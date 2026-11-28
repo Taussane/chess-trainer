@@ -11984,14 +11984,14 @@ function repTreeHtml(gr, st, propRow){
   const out = [];
   const chain = (n, depth)=>{   // n: the first node of a line
     if(n.prop){ out.push(`<div class="rep-branch" style="--d:${depth}">${propRow(n.prop)}</div>`); return; }
-    const sans = [], from = n.i; let added = false, cur = n;
-    for(;;){ sans[cur.i] = cur.m; added = added || cur.added; if(cur.kids.length!==1 || cur.kids[0].prop) break; cur = cur.kids[0]; }
+    const sans = [], from = n.i; let cur = n;
+    for(;;){ sans[cur.i] = cur.m; if(cur.kids.length!==1 || cur.kids[0].prop) break; cur = cur.kids[0]; }
     // (a row: the line on the board from where the row starts, followed to its end)
     let end = cur; while(end.kids.some(k=>!k.prop)) end = end.kids.find(k=>!k.prop);
     const p = end.path.join(' ');   // (the line a row opens: skipped as a whole)
     repViewLines.push({ c:gr.c, ch:gr.ch, line:end.path, from, p, leaf:cur===end });
     const skip = cur===end && repSkippedAt(gr.c, p);   // (greyed out)
-    out.push(`<p class="rep-moves rep-branch rep-view${skip ? ' rep-skipped' : ''}" style="--d:${depth}" data-vline="${repViewLines.length - 1}">${added ? '<span class="rep-plus">+</span> ' : ''}${repMoveHtml(sans, from)}</p>`);   // (+: added from your games)
+    out.push(`<p class="rep-moves rep-branch rep-view${skip ? ' rep-skipped' : ''}" style="--d:${depth}" data-vline="${repViewLines.length - 1}">${repMoveHtml(sans, from)}</p>`);
     for(const k of cur.kids) chain(k, depth + 1);
   };
   for(const k of root.kids) chain(k, 0);
@@ -12109,6 +12109,7 @@ function renderRepLine(){
       const ai = st.add.findIndex(a=>a.c===ed.c && a.k===k && a.san===m);
       if(ai >= 0) st.add.splice(ai, 1); else (st.rm = st.rm || []).push({ c:ed.c, k, san:m }); });
     st.skipL = (st.skipL || []).filter(k=>!(k.c===ed.c && k.p===ed.p));
+    st.lines = (st.lines || []).filter(l=>!(l.c===ed.c && (ed.p===l.line.join(' ') || ed.p.startsWith(l.line.join(' ') + ' ')) && l.line.length > ed.from));   // (no longer one you added)
     const chI = REPERTOIRE[ed.c].ch.indexOf(ed.ch);
     repSave(); repGames = null; if(st.study && chI >= 0) repPushChapter(ed.c, chI);
     rep.view = 'review'; render(); });
@@ -12117,15 +12118,17 @@ function renderRepLine(){
     const chI = ed ? REPERTOIRE[x.c].ch.indexOf(ed.ch) : repGapChIdx(x.c, x.k), g2 = new Chess();
     line.forEach((m, i)=>{ const k = repKey(g2.fen()), side = g2.turn(); g2.move(m);
       if(i >= gapN - 1 && !repMoves(x.c, k).some(a=>a[0]===m)) st.add.push({ c:x.c, k, san:m, flag:side===x.c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });   // (the first new move: the chapter of the line; the rest follow it)
-    (st.lines = st.lines || []).push({ c:x.c, line:line.slice() });
+    (st.lines = st.lines || []).push({ c:x.c, line:line.slice(), ...(ed ? { src:'edit' } : {}) });
     if(st.study) repPushChapter(x.c, chI);   // (into your Lichess study too)
     if(!ed) delete st.prop[x.id]; repSave(); repGames = null; rep.view = 'review'; render();
   });
 }
 // One of your lines on the board (from the Review's tree): step through it, the engine's top move and other good ones
 // (or the most played), the study's comment on each move; Lichess, Explore
+// (where a line of yours comes from: added from your games, or your study's)
+const repFromGames = v=>(repLoad().lines || []).some(l=>l.c===v.c && l.src!=='edit' && (v.p===l.line.join(' ') || v.p.startsWith(l.line.join(' ') + ' ')) && l.line.length > v.from);
 const repSeeChapter = v=>{ const t = v.ch.indexOf(': ');
-  return escHtml(t < 0 ? v.ch : v.ch.slice(0, t) + ' · ' + v.ch.slice(t + 2)) + `<br>${v.c==='w' ? 'White' : 'Black'} · ${Math.ceil(v.line.length / 2)} moves`; };
+  return escHtml(t < 0 ? v.ch : v.ch.slice(0, t) + ' · ' + v.ch.slice(t + 2)) + `<br>${repFromGames(v) ? 'From your games' : 'From your study'} · ${Math.ceil(v.line.length / 2)} moves`; };
 function renderRepSee(){
   // one of your lines, as in the drills: the study's comment and marks (the Comment toggle, shared with the drills),
   // the next move of the line; Lichess, Explore, ◀ ▶
