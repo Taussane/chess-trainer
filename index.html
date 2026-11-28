@@ -434,6 +434,7 @@
   .link-inline{background:none; border:none; padding:0; font:inherit; color:var(--accent); text-decoration:underline; cursor:pointer;}
   .btn.ghost{background:transparent; color:var(--text); border-color:var(--border);}
   .btn.danger{background:var(--bad); color:#fff;}
+  .rep-tr{position:relative;} .depth-note.rep-why{left:auto; width:min(260px, 100%);}
   .title-chip.rep-rm{background:var(--bad); border-color:var(--bad); color:#fff;}   /* (Remove: red, as a delete) */
   .title-chip.rep-skipc{display:inline-grid; justify-items:center;} .rep-skipc > span, .rep-skipc::after{grid-area:1/1;} .rep-skipc::after{content:'Unskip'; visibility:hidden;}   /* (Skip as wide as Unskip: the button stays put) */
   .mg-note, .mg-status{margin:0; font-size:0.84rem; color:var(--text-mute);}
@@ -12076,16 +12077,17 @@ function renderRepLine(){
   const played = !Object.keys(x.replies).length ? 'Not answered in your games.'
     : `You played ${ans ? ans.map(a=>`<b>${escHtml(a.san)}</b> (<span style="color:${labelColor(a.label)}">${a.label}</span> ${fmtSigned(done && info.san===a.san ? info : a.info)})`).join(', ') : Object.keys(x.replies).map(escHtml).join(', ') + ' …'}${ans ? '.' : ''}`;
   app.innerHTML = `
-    <div class="title-row">
+    <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>${ed ? 'Edit line' : 'New line'}</h1>
       ${skipped ? (ed ? `<button class="title-chip rep-rm${ed.leaf ? '' : ' rep-off'}" id="repRmLine" ${ed.leaf ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : `<button class="title-chip rep-add" id="repAddLine" ${hasNew && !clash ? '' : 'disabled'}>Add</button>`}<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>
+    ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove them first.</p>' : ''}
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} isn't in your study${gapPct ? ` · ${gapPct}` : ''} · ${x.n} ${x.n > 1 ? 'games' : 'game'}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
-      <p class="prompt rep-prompt">${lv.rmWhy ? 'Other lines go on from this one: remove them first.' : clash ? 'Change your own moves on Lichess.' : hasNew ? `New line ends at <b>${endInfo ? fmtSigned(mine(endInfo)) : '…'}</b> for you.` : ed ? 'Play another move for them.' : 'Play your answer.'}</p>
+      <p class="prompt rep-prompt">${clash ? 'Change your own moves on Lichess.' : hasNew ? `New line ends at <b>${endInfo ? fmtSigned(mine(endInfo)) : '…'}</b> for you.` : ed ? 'Play another move for them.' : 'Play your answer.'}</p>
       <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: <b>${escHtml(popTop[0])}</b> (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
         : info && info.san ? `Top move: <b>${escHtml(info.san)}</b> (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed ? '<br>' + played : ''}</p>
       <div class="actions-row xp-nav">
@@ -12132,7 +12134,7 @@ function renderRepLine(){
     lv.rmAsk = lv.rmWhy = false; repSave(); render(); });   // (you stay on the line)
   // Remove (a line with nothing branching from it): its own moves out of your study, here and in its Lichess chapter
   on('repRmLine', ()=>{
-    if(!ed.leaf){ lv.rmWhy = true; render(); return; }   // (off: why, in the prompt)
+    if(!ed.leaf){ lv.rmWhy = !lv.rmWhy; render(); if(lv.rmWhy) setTimeout(()=>document.addEventListener('click', ()=>{ if(lv.rmWhy){ lv.rmWhy = false; render(); } }, { once:true }), 0); return; }   // (off: why, in a note under it; a tap anywhere closes it)
     if(!lv.rmAsk){ lv.rmAsk = true; render(); return; }
     const g4 = new Chess(); ed.line.forEach((m, i)=>{ const k = repKey(g4.fen()); g4.move(m); if(i < ed.from) return;
       const ai = st.add.findIndex(a=>a.c===ed.c && a.k===k && a.san===m);
