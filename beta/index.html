@@ -11193,9 +11193,10 @@ function repLoad(){
 }
 function repSave(){ try{ localStorage.setItem('cst.rep', JSON.stringify(repStore)); }catch(e){} }
 // the moves at a position: [san, flag (0 opponent, 1 your move, 2 your sideline), comment, chapter]; your additions too
-// (your study's other moves where it's your move: moves to avoid, unless Stockfish grades them Best, Good or Ok, or you
-// added them: then alternatives, yours too)
-const repAltOn = (c, k, san)=>{ const st = repLoad(), id = c + '|' + k + '|' + san, g = st.vg && st.vg[id]; return !!(st.alt && st.alt[id]) || !!(g && !BAD_GRADES.includes(g.label)); };
+// (your study's other moves where it's your move: moves to avoid, unless Stockfish grades them Best or Good, or you
+// added them: then alternatives, yours too; Ok or worse: yours to decide, as a proposal)
+const REP_ALT_OK = ['Best', 'Good'];
+const repAltOn = (c, k, san)=>{ const st = repLoad(), id = c + '|' + k + '|' + san, g = st.vg && st.vg[id]; return !!(st.alt && st.alt[id]) || !!(g && REP_ALT_OK.includes(g.label)); };
 function repMoves(c, k){
   const rm = repLoad().rm || [], base1 = (REPERTOIRE[c] && REPERTOIRE[c].n[k]) || [];
   const base0 = base1.some(m=>m[1]===2) ? base1.map(m=>m[1]===2 && repAltOn(c, k, m[0]) ? [m[0], 1, m[2], m[3]] : m) : base1;
@@ -11209,7 +11210,7 @@ const repChapter = (c, m)=>m && m[3] >= 0 ? REPERTOIRE[c].ch[m[3]] : '';
 // every position of a colour, from the start: the shortest way there (fens, sans, the chapter of each move)
 const repIdx = {};
 function repIndex(c){
-  const st0 = repLoad(), sig = st0.add.length + '|' + (st0.rm || []).length + '|' + Object.values(st0.vg || {}).filter(g=>!BAD_GRADES.includes(g.label)).length + '|' + Object.keys(st0.alt || {}).length + '|' + repDataVer; if(repIdx[c] && repIdx[c].sig===sig) return repIdx[c];
+  const st0 = repLoad(), sig = st0.add.length + '|' + (st0.rm || []).length + '|' + Object.values(st0.vg || {}).filter(g=>REP_ALT_OK.includes(g.label)).length + '|' + Object.keys(st0.alt || {}).length + '|' + repDataVer; if(repIdx[c] && repIdx[c].sig===sig) return repIdx[c];
   const at = {}, q = [{ fen:EXPLORER_START, sans:[], fens:[EXPLORER_START], moves:[], ch:'' }];
   at[repKey(EXPLORER_START)] = q[0];
   while(q.length){
@@ -11688,24 +11689,28 @@ function repCandidates(){
     .concat(Object.values(gs.dm).filter(x=>!repMoves(x.c, x.k).some(m=>m[0]===x.san)))   // (a move to avoid you played: with that move below)
     .concat(vars);
 }
-// Your study's moves to avoid graded as errors: proposals of their own (add one: an alternative of yours), with the games
+// Your study's moves to avoid graded Ok or worse: proposals of their own (add one: an alternative of yours), with the games
 // you played them in
 function repVars(){
   const gs = repGameStats(), st = repLoad(), out = [];
   for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue; const at = repIndex(c).at;
     for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
-      if(m[1]!==2 || !at[k]) continue; const id0 = c + '|' + k + '|' + m[0], g = st.vg[id0]; if(!g || !BAD_GRADES.includes(g.label) || st.alt[id0]) continue;
+      if(m[1]!==2 || !at[k]) continue; const id0 = c + '|' + k + '|' + m[0], g = st.vg[id0]; if(!g || REP_ALT_OK.includes(g.label) || st.alt[id0]) continue;
       const main = repMain(c, k), d = gs.dm['d|' + id0];
       out.push({ id:'v|' + id0, kind:'var', c, k, san:m[0], sans:at[k].sans.concat(m[0]), main:main && main[0], replies:{}, n:d ? d.n : 0, label:g.label, info:g.info });
     } }
   return out;
 }
 const repPropById = id=>{ const gs = repGameStats(); return gs.gaps[id] || gs.dm[id] || repVars().find(x=>x.id===id) || null; };
-// a move graded as the reviews grade it (the position searched, the move on its own if it isn't among the top lines)
-async function repGradeAsync(fen, san){
-  const r = await repEval(fen, { multipv:3, movetime:800, depth:LIVE_DEPTH });
-  if(evalFailed(r) || !r.lines || !r.lines.length) return null;
-  return repMoveGrade(fen, san, r.lines) || repWait(()=>repMoveGrade(fen, san, r.lines), 20000);
+// a move graded as the reviews grade it (the position searched, the move on its own if it isn't among the top lines);
+// your study's moves to avoid: 3 s each, a grade that holds (quicker ones change from one search to the next near Ok)
+async function repGradeAsync(fen, san, mt = 800){
+  const m = new Chess(fen).move(san); if(!m) return null; const u = m.from + m.to + (m.promotion || '');
+  const r = await repEval(fen, { multipv:3, movetime:mt, depth:mt > 800 ? 30 : LIVE_DEPTH }); if(evalFailed(r) || !r.lines || !r.lines.length) return null;
+  let l = r.lines.find(x=>x.uci===u);
+  if(!l){ const b = await repEval(fen, { searchmoves:u, multipv:1, movetime:mt, depth:mt > 800 ? 30 : LIVE_DEPTH }); if(evalFailed(b) || !b.lines || !b.lines.length) return null; l = b.lines[0]; }
+  const sgn = fen.split(' ')[1]==='w' ? 1 : -1, val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp;
+  return { label:labelFromWinDrop(Math.max(0, winPercent(val(r.lines[0])) - winPercent(val(l))), l.uci===r.lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } };
 }
 // Each candidate checked once, in the background (from any repertoire page), kept with the repertoire and checked
 // again only when more games meet it: how often their move is played at your level and, a rare one (under 10%), how
@@ -11719,9 +11724,9 @@ async function repCheckAll(){
     for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
       for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
         const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] || !at) continue;
-        const g = await repGradeAsync(at.fen, m[0]); if(!g) continue;
+        const g = await repGradeAsync(at.fen, m[0], 3000); if(!g) continue;
         st.vg[id] = { label:g.label, info:g.info }; repSave();
-        if(!BAD_GRADES.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }   // (an alternative: its line in the tree and the drills)
+        if(REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }   // (an alternative: its line in the tree and the drills)
         if(screen==='repertoire' && rep && rep.view==='review') render();
       } }
     for(;;){
@@ -11996,7 +12001,7 @@ function renderRepReview(){
   // (their move only: the line is searched once you open it)
   const propRow = x=>{
     const pc = x.pct==null ? '' : x.pct < 1 ? '<1%' : Math.round(x.pct) + '%';
-    return `<button class="rep-prop-row${x.skipped ? ' rep-skipped' : ''}" data-rline="${escHtml(x.id)}"><span class="rep-plus">+</span><span class="rep-pm">${repMoveHtml(x.sans, x.sans.length - 1)}</span> ${x.skipped ? '' : `<span class="rep-meta">${[x.label && BAD_GRADES.includes(x.label) ? `<span style="color:${labelColor(x.label)}">${x.label}</span>` : pc, x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''].filter(Boolean).join(' · ')}</span>`}</button>`; };
+    return `<button class="rep-prop-row${x.skipped ? ' rep-skipped' : ''}" data-rline="${escHtml(x.id)}"><span class="rep-plus">+</span><span class="rep-pm">${repMoveHtml(x.sans, x.sans.length - 1)}</span> ${x.skipped ? '' : `<span class="rep-meta">${[x.label && (BAD_GRADES.includes(x.label) || x.kind==='var') ? `<span style="color:${labelColor(x.label)}">${x.label}</span>` : pc, x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''].filter(Boolean).join(' · ')}</span>`}</button>`; };
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button>
@@ -12134,7 +12139,7 @@ function renderRepLine(){
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
-      <p class="prompt rep-prompt">${bad && line.length===gapN ? `<b>${escHtml(x.san)}</b> is ${/^I/.test(x.label) ? 'an' : 'a'} <span style="color:${labelColor(x.label)}">${x.label}</span> (${fmtSigned(x.info)}).${x.main ? ` Your line plays <b>${escHtml(x.main)}</b>.` : ''}` : hasNew ? `New line ends at <b>${endInfo ? fmtSigned(mine(endInfo)) : '…'}</b> for you.` : ed ? 'Play another move for them.' : 'Play your answer.'}</p>
+      <p class="prompt rep-prompt">${x.kind==='var' && !bad && line.length===gapN ? `<b>${escHtml(x.san)}</b> is <span style="color:${labelColor(x.label)}">${x.label}</span> (${fmtSigned(x.info)}).${x.main ? ` Your line plays <b>${escHtml(x.main)}</b>.` : ''}` : bad && line.length===gapN ? `<b>${escHtml(x.san)}</b> is ${/^I/.test(x.label) ? 'an' : 'a'} <span style="color:${labelColor(x.label)}">${x.label}</span> (${fmtSigned(x.info)}).${x.main ? ` Your line plays <b>${escHtml(x.main)}</b>.` : ''}` : hasNew ? `New line ends at <b>${endInfo ? fmtSigned(mine(endInfo)) : '…'}</b> for you.` : ed ? 'Play another move for them.' : 'Play your answer.'}</p>
       <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: <b>${escHtml(popTop[0])}</b> (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
         : info && info.san ? `Top move: <b>${escHtml(info.san)}</b> (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed && !yours ? '<br>' + played : ''}</p>
       <div class="actions-row xp-nav">

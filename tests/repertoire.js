@@ -179,8 +179,10 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     r.chunk = repChunks('b').some(ch => { const g = new Chess(); return ch.sans.some(m => { const kk = repKey(g.fen()); g.move(m); return kk === k && m === san; }); });
     delete st.alt[id]; st.vg[id] = { label: 'Good', info: { cp: 20 } }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
     r.good = repMoves('b', k).find(m => m[0] === san)[1] === 1 && !repVars().some(x => x.id === 'v|' + id);
+    st.vg[id] = { label: 'Ok', info: { cp: -60 } }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
+    r.ok = repMoves('b', k).find(m => m[0] === san)[1] === 2 && repVars().some(x => x.id === 'v|' + id); render(); const rw = document.querySelector(`[data-rline="v|${id}"]`); r.okRow = !!rw && /Ok/.test(rw.textContent);
     st.vg[id] = { label: 'Mistake', info: { cp: -90 } }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; return r; });
-  check("a move to avoid graded an error: a proposal to add as yours; graded good: yours already", alt.row && /is a move to avoid in your study/.test(alt.top) && /is a Mistake \(.*\)\. Your line plays /.test(alt.prompt) && alt.add && alt.alt && alt.chunk && alt.good, alt);
+  check("a move to avoid graded an error: a proposal to add as yours (Ok too); graded Best or Good: yours already", alt.row && /is a move to avoid in your study/.test(alt.top) && /is a Mistake \(.*\)\. Your line plays /.test(alt.prompt) && alt.add && alt.alt && alt.chunk && alt.good && alt.ok && alt.okRow, alt);
   // the drills: another of your moves, this chapter's line not checked today: that line; otherwise tried again, no penalty
   const dr = await p.evaluate(() => { const st = repLoad(), r = {};
     const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
