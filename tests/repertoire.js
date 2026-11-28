@@ -14,7 +14,10 @@ const open = async (b, vp) => {
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   await p.goto('http://localhost:8798/beta/');
   await p.waitForFunction(() => typeof render === 'function' && typeof renderRepertoire === 'function', null, { timeout: 60000 });
-  await p.evaluate(() => { lichessAuth = { username: 'Taussane' }; localStorage.removeItem('cst.rep'); repStore = null; rep = null; screen = 'repertoire'; render(); });
+  await p.evaluate(() => { lichessAuth = { username: 'Taussane' }; localStorage.removeItem('cst.rep'); repStore = null; rep = null;
+    // (the study's moves to avoid, graded as errors up front: the tests that follow see them as moves to avoid)
+    const st = repLoad(); for(const c of ['w', 'b']) for(const [k, l] of Object.entries(REPERTOIRE[c].n)) for(const m of l) if(m[1] === 2) st.vg[c + '|' + k + '|' + m[0]] = { label: 'Mistake', info: { cp: -90 } }; repSave();
+    screen = 'repertoire'; render(); });
   return p;
 };
 // plays a move by clicking its squares
@@ -154,7 +157,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     document.getElementById('repSkipLine').click(); r.stay = rep.view; r.chips = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|'); rep.view = 'review'; render(); r.n0 = n0; r.n1 = repCounts().total; r.tag = document.querySelectorAll('.rep-view.rep-skipped').length;
     const row2 = [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].p === v.p); row2.click(); document.getElementById('repSeeEdit').click(); r.unskip = document.getElementById('repSkipLine').textContent;
     document.getElementById('repSkipLine').click(); r.n2 = repCounts().total; return r; });
-  check('Edit: their other move to add, yours changed on Lichess, Skip that line alone out of the drills (not its branches) and back', edt.open.title === 'Edit line' && edt.open.add && edt.open.prompt === 'Play another move for them.' && !edt.theirs.add && /^New line ends at/.test(edt.theirs.prompt) && edt.mine.add && edt.mine.prompt === 'Change your own moves on Lichess.' && edt.n1 < edt.n0 && edt.tag === 1 && edt.stay === 'line' && /^(Remove\|)?Unskip$/.test(edt.chips) && edt.unskip === 'Unskip' && edt.n2 === edt.n0, edt);
+  check('Edit: their other move to add, another of yours to add as an alternative, Skip that line alone out of the drills (not its branches) and back', edt.open.title === 'Edit line' && edt.open.add && edt.open.prompt === 'Play another move for them.' && !edt.theirs.add && /^New line ends at/.test(edt.theirs.prompt) && !edt.mine.add && /^New line ends at/.test(edt.mine.prompt) && edt.n1 < edt.n0 && edt.tag === 1 && edt.stay === 'line' && /^(Remove\|)?Unskip$/.test(edt.chips) && edt.unskip === 'Unskip' && edt.n2 === edt.n0, edt);
   // Remove: on a line with nothing branching from it, its own moves out of your study (asked once)
   const rm = await p.evaluate(() => { rep.view = 'review'; render();
     const leafRow = [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].leaf && repViewLines[+x.dataset.vline].from > 3), v = repViewLines[+leafRow.dataset.vline];
@@ -166,6 +169,33 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const r = { before, after, none, ask, view: rep.view, gone: !repMoves(v.c, k).some(m => m[0] === v.line[v.from]), row: repViewLines.some(x => x.p === v.p) };
     repStore.rm = []; repSave(); render(); r.back = repViewLines.some(x => x.p === v.p); return r; });
   check('Remove: once skipped, in place of Add, only on a line with nothing after it (else off, saying why), asked once, its moves out of your study', rm.before === 'Add|Skip' && rm.after === 'Remove|Unskip' && rm.none && rm.ask === 'Confirm' && rm.view === 'review' && rm.gone && !rm.row && rm.back, rm);
+  // your study's moves to avoid: an error, a proposal (Add: yours, an alternative); a good one, an alternative already
+  const alt = await p.evaluate(() => { const st = repLoad(), r = {};
+    const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
+    rep.c = 'b'; rep.view = 'review'; render();
+    const row = document.querySelector(`[data-rline="v|${id}"]`); r.row = !!row && /Mistake/.test(row.textContent);
+    row.click(); r.top = document.querySelector('.pos-title').textContent; r.prompt = document.querySelector('.rep-prompt').textContent; r.add = !!document.getElementById('repAddLine');
+    document.getElementById('repAddLine').click(); r.alt = repMoves('b', k).find(m => m[0] === san)[1] === 1 && !document.querySelector(`[data-rline="v|${id}"]`);
+    r.chunk = repChunks('b').some(ch => { const g = new Chess(); return ch.sans.some(m => { const kk = repKey(g.fen()); g.move(m); return kk === k && m === san; }); });
+    delete st.alt[id]; st.vg[id] = { label: 'Good', info: { cp: 20 } }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
+    r.good = repMoves('b', k).find(m => m[0] === san)[1] === 1 && !repVars().some(x => x.id === 'v|' + id);
+    st.vg[id] = { label: 'Mistake', info: { cp: -90 } }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; return r; });
+  check("a move to avoid graded an error: a proposal to add as yours; graded good: yours already", alt.row && /is a move to avoid in your study/.test(alt.top) && /is a Mistake \(.*\)\. Your line plays /.test(alt.prompt) && alt.add && alt.alt && alt.chunk && alt.good, alt);
+  // the drills: another of your moves, this chapter's line not checked today: that line; otherwise tried again, no penalty
+  const dr = await p.evaluate(() => { const st = repLoad(), r = {};
+    const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
+    st.vg[id] = { label: 'Good', info: { cp: 20 } }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
+    const main = repMain('b', k)[0], ch = repDrillChunks('b').find(x => { const g = new Chess(); let hit = false; x.sans.forEach((m, i) => { if(repKey(g.fen()) === k && m === main && i >= x.start) hit = true; g.move(m); }); return hit; });
+    const go = () => { rep.c = 'b'; rep.view = 'train'; rep.drill = null; repStart(); const d = rep.drill, i = (() => { const g = new Chess(); for(let i = 0; i < ch.sans.length; i++){ if(repKey(g.fen()) === k) return i; g.move(ch.sans[i]); } })();
+      const g = new Chess(), fens = [g.fen()], moves = []; ch.sans.slice(0, i).forEach(m => { const mv = g.move(m); moves.push({ from: mv.from, to: mv.to }); fens.push(g.fen()); });
+      Object.assign(d, { c: 'b', fens, sans: ch.sans.slice(0, i), moves, ch: ch.ch, chunk: ch, plan: ch.plan, end: ch.sans.length, wrong: null, done: false, tries: 0, marks: [] }); render(); return d; };
+    let d = go(); repTry(new Chess(d.fens[d.fens.length - 1]).moves({ verbose: true }).find(m => m.san === san));
+    r.switched = !d.wrong && d.chunk !== ch && d.sans[d.sans.length - 1] === san;
+    const other = d.chunk; st.l['b|' + other.key] = [1, Date.now() + 864e5, 1, Date.now(), 0]; repSave();
+    d = go(); repTry(new Chess(d.fens[d.fens.length - 1]).moves({ verbose: true }).find(m => m.san === san));
+    r.retry = !!d.wrong && d.wrong.alt && d.tries === 0 && /another move is expected here: you've checked its line today/.test(d.msg);
+    delete st.l['b|' + other.key]; st.vg[id] = { label: 'Mistake', info: { cp: -90 } }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; rep.drill = null; repStart(); render(); return r; });
+  check('drills: another move of yours, its line in this chapter not checked today: that line; otherwise tried again, no penalty', dr.switched && dr.retry, dr);
   check('the back button: from a line to Review, then to the drills', bk[0] === 'repertoire:review' && bk[1] === 'repertoire:train', bk);
   await p.evaluate(() => { rep.view = 'review'; render(); });
   await p.click('[data-rline]');
@@ -188,7 +218,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   check('Skip a proposal: you stay on it, Unskip, no Add', sk0.view === 'line' && sk0.chips === 'Unskip', sk0);
   await p.evaluate(() => { rep.view = 'review'; render(); });
   const sk = await p.evaluate(() => { const b = document.querySelector('[data-rline]'); return { view: rep.view, skipped: !!b && b.classList.contains('rep-skipped') && !/Skipped|game/.test(b.textContent) && getComputedStyle(b).borderTopWidth === '0px', sub: document.querySelector('.rep-review .rep-sub:nth-of-type(1)') && [...document.querySelectorAll('.rep-review > .rep-sub')].map(x => x.textContent).join(' | ') }; });
-  check('Skip: still in the tree, greyed out, not counted', sk.view === 'review' && sk.skipped && /Every reply/.test(sk.sub), sk);
+  check('Skip: still in the tree, greyed out, not counted', sk.view === 'review' && sk.skipped && /^(Every reply|2 lines to examine)/.test(sk.sub), sk);
   await p.click('[data-rline]');
   const us = await p.evaluate(() => { const ch = document.getElementById('repSkipLine').textContent; document.getElementById('repSkipLine').click(); rep.view = 'review'; render(); const b = document.querySelector('[data-rline]'); return { ch, back: !b.classList.contains('rep-skipped') && /2 games/.test(b.textContent) }; });
   check('Unskip: proposed again, with its games', us.ch === 'Unskip' && us.back, us);

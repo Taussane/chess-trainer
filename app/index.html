@@ -11145,7 +11145,7 @@ let repStore = null;     // { s: { 'w|key': [box, due, seen] }, add: [{ c, k, sa
 function repLoad(){
   if(repStore) return repStore;
   try{ repStore = JSON.parse(localStorage.getItem('cst.rep') || 'null'); }catch(e){}
-  repStore = Object.assign({ s:{}, l:{}, add:[], skip:[], skipL:[], rm:[], prop:{}, lines:[], chk:{}, c:'both', o:{ comment:false } }, repStore || {});
+  repStore = Object.assign({ s:{}, l:{}, add:[], skip:[], skipL:[], rm:[], vg:{}, alt:{}, prop:{}, lines:[], chk:{}, c:'both', o:{ comment:false } }, repStore || {});
   // (lines added from before proposals were whole lines: their answer, as the copy for Lichess)
   if(!repStore.lines.length) repStore.lines = repStore.add.filter(a=>a.line).map(a=>({ c:a.c, line:a.line }));
   if(!repStore.lt) repStore.lt = Date.now();
@@ -11160,8 +11160,12 @@ function repLoad(){
 }
 function repSave(){ try{ localStorage.setItem('cst.rep', JSON.stringify(repStore)); }catch(e){} }
 // the moves at a position: [san, flag (0 opponent, 1 your move, 2 your sideline), comment, chapter]; your additions too
+// (your study's other moves where it's your move: moves to avoid, unless Stockfish grades them Best, Good or Ok, or you
+// added them: then alternatives, yours too)
+const repAltOn = (c, k, san)=>{ const st = repLoad(), id = c + '|' + k + '|' + san, g = st.vg && st.vg[id]; return !!(st.alt && st.alt[id]) || !!(g && !BAD_GRADES.includes(g.label)); };
 function repMoves(c, k){
-  const rm = repLoad().rm || [], base0 = (REPERTOIRE[c] && REPERTOIRE[c].n[k]) || [];
+  const rm = repLoad().rm || [], base1 = (REPERTOIRE[c] && REPERTOIRE[c].n[k]) || [];
+  const base0 = base1.some(m=>m[1]===2) ? base1.map(m=>m[1]===2 && repAltOn(c, k, m[0]) ? [m[0], 1, m[2], m[3]] : m) : base1;
   const base = rm.some(x=>x.c===c && x.k===k) ? base0.filter(m=>!rm.some(x=>x.c===c && x.k===k && x.san===m[0])) : base0;   // (less the moves you removed, until your study has them no more)
   const add = repLoad().add.filter(a=>a.c===c && a.k===k && !base.some(m=>m[0]===a.san)).map(a=>[a.san, a.flag, -1, a.ch==null ? -1 : a.ch]);   // (its chapter: the one it was proposed in)
   return add.length ? base.concat(add) : base;
@@ -11172,7 +11176,7 @@ const repChapter = (c, m)=>m && m[3] >= 0 ? REPERTOIRE[c].ch[m[3]] : '';
 // every position of a colour, from the start: the shortest way there (fens, sans, the chapter of each move)
 const repIdx = {};
 function repIndex(c){
-  const sig = repLoad().add.length + '|' + (repLoad().rm || []).length + '|' + repDataVer; if(repIdx[c] && repIdx[c].sig===sig) return repIdx[c];
+  const st0 = repLoad(), sig = st0.add.length + '|' + (st0.rm || []).length + '|' + Object.values(st0.vg || {}).filter(g=>!BAD_GRADES.includes(g.label)).length + '|' + Object.keys(st0.alt || {}).length + '|' + repDataVer; if(repIdx[c] && repIdx[c].sig===sig) return repIdx[c];
   const at = {}, q = [{ fen:EXPLORER_START, sans:[], fens:[EXPLORER_START], moves:[], ch:'' }];
   at[repKey(EXPLORER_START)] = q[0];
   while(q.length){
@@ -11193,7 +11197,7 @@ function repIndex(c){
 let repGames = null;
 function repGameStats(){
   if(repGames && repGames.n===myGames.length) return repGames;
-  const reach = {}, gaps = {}, devs = {};
+  const reach = {}, gaps = {}, devs = {}, dm = {};
   for(const g of myGames){
     const c = g.me; if(c!=='w' && c!=='b' || !REPERTOIRE[c] || !g.sans) continue;
     const ch = new Chess();
@@ -11202,10 +11206,11 @@ function repGameStats(){
       if(!moves.length) break;   // (the end of your line: what follows is the middlegame)
       if(fen.split(' ')[1]===c){
         reach[c + '|' + k] = (reach[c + '|' + k] || 0) + 1;
-        const main = moves.find(m=>m[1]===1);
+        const mains = moves.filter(m=>m[1]===1), main = mains[0];
         if(!main) break;
-        if(main[0]!==san){
-          if(i > 1){ const d = devs[c + '|' + k] = devs[c + '|' + k] || { c, k, sans:g.sans.slice(0, i), main:main[0], played:{}, n:0 }; d.n++; d.played[san] = (d.played[san] || 0) + 1; }   // (your very first move: another opening, not a forgotten line)
+        if(!mains.some(m=>m[0]===san)){   // (one of your alternatives: still your line)
+          if(i > 1){ const d = devs[c + '|' + k] = devs[c + '|' + k] || { c, k, sans:g.sans.slice(0, i), main:main[0], played:{}, n:0 }; d.n++; d.played[san] = (d.played[san] || 0) + 1;
+            const id = 'd|' + c + '|' + k + '|' + san, y = dm[id] = dm[id] || { id, kind:'dev', c, k, san, sans:g.sans.slice(0, i + 1), main:main[0], replies:{}, n:0 }; y.n++; }   // (your very first move: another opening, not a forgotten line)
           break;
         }
       } else if(!moves.some(m=>m[0]===san)){
@@ -11217,7 +11222,7 @@ function repGameStats(){
       if(!ch.move(san)) break;
     }
   }
-  return repGames = { n:myGames.length, reach, gaps, devs };
+  return repGames = { n:myGames.length, reach, gaps, devs, dm };
 }
 // The pile: due first (shown ones first of all, then the most overdue), then the new ones (closest to the start
 // Your games' weight on a position: how often they reach it, and leave your line there
@@ -11406,6 +11411,21 @@ function repTry(mv){
     repSlide(m);
     if(!hit) repWhyNot(d, fen, m); render(); return;
   }
+  // one of your alternatives, not this line's move: its line, if it's one of this chapter's not checked today; otherwise
+  // tried again, no penalty
+  const exp = repExpect(d);
+  if(exp && m.san!==exp){
+    const pre = d.sans.concat(m.san).join(' '), rd = repRound();
+    const on = repDrillChunks(d.c).filter(x=>x.key===pre || x.key.startsWith(pre + ' ')), same = on.filter(x=>x.ch===d.ch);
+    const free = same.find(x=>{ const t = repLineSt(x); return !(t && (t[3] || 0) >= rd.t); });
+    if(free){ d.chunk = free; d.plan = free.plan; d.end = free.sans.length; }
+    else {
+      if(!d.wrong) d.noteBefore = d.note; d.note = repComment(d.c, hit);
+      d.msg = `In your study too, but another move is expected here: ${same.length ? "you've checked its line today" : 'its line is in another chapter'}.`;
+      d.wrong = { fen:g.fen(), from:m.from, to:m.to, checking:false, m, alt:true };
+      repSlide(m); render(); return;
+    }
+  }
   repGrade(d, k); repPush(d, m, g); repSlide(m);
   d.note = repComment(d.c, hit); d.msg = ''; d.tries = 0; d.shown = false; d.showOn = false;
   const reply = d.sans.length < d.end && d.plan[repKey(g.fen())] || null;   // (the chunk's own reply; its end: done)
@@ -11424,8 +11444,9 @@ function repTry(mv){
 // A move that isn't yours: how much it gives away next to yours (Stockfish, both moves searched), and after what:
 // the engine's line. A pawn or more: "it loses"; 0.3 or more:
 // "weaker"; less: "playable, but not your move".
+const repExpect = d=>d.chunk && d.chunk.sans[d.sans.length] || null;   // (this line's move here: one of your alternatives, maybe)
 function repWhyNot(d, fen, m){
-  const main = repMain(d.c, repKey(fen)), g0 = new Chess(fen), mm = main && g0.move(main[0]); if(!mm){ if(d.wrong) d.wrong.checking = false; return; }
+  const main = repExpect(d) ? [repExpect(d)] : repMain(d.c, repKey(fen)), g0 = new Chess(fen), mm = main && g0.move(main[0]); if(!mm){ if(d.wrong) d.wrong.checking = false; return; }
   const uci = x=>x.from + x.to + (x.promotion || ''), wrong = d.wrong;   // (the explanation belongs to this wrong move, while it's on the board)
   repEval(fen, { searchmoves:uci(m) + ' ' + uci(mm), multipv:2, movetime:700, depth:LIVE_DEPTH }).then(r=>{
     if(rep.drill!==d || d.wrong!==wrong) return;
@@ -11460,7 +11481,7 @@ function repPos(){
   const d = rep && rep.drill, w = d && d.wrong, fen = w ? w.fen : d ? d.fens[d.fens.length - 1] : EXPLORER_START, m = w || d && d.moves[d.moves.length - 1];
   return { key:'rep:' + fen, fen, side: fen.split(' ')[1], moveNo: +fen.split(' ')[5], last: m ? { squares:[m.from, m.to] } : null, hist:{} };
 }
-const repFlip = ()=>{ if(rep && rep.view==='see') return !!rep.vw && rep.vw.c==='b'; if(rep && rep.view==='line'){ if(rep.lv && rep.lv.edit) return rep.lv.edit.c==='b'; const x = rep.lv && repGameStats().gaps[rep.lv.id]; return !!x && x.c==='b'; } return !!(rep && rep.drill && rep.drill.c==='b'); };   // (a proposed line: your side at the bottom)
+const repFlip = ()=>{ if(rep && rep.view==='see') return !!rep.vw && rep.vw.c==='b'; if(rep && rep.view==='line'){ if(rep.lv && rep.lv.edit) return rep.lv.edit.c==='b'; const x = rep.lv && repPropById(rep.lv.id); return !!x && x.c==='b'; } return !!(rep && rep.drill && rep.drill.c==='b'); };   // (a proposed line: your side at the bottom)
 // The study's marks on a position: 'Ge2e4' an arrow, 'Re4' a circled square; green, red, blue, yellow: the 1st to
 // 4th arrow colours of Settings (the same by default)
 const REP_MARK = { G:'var(--pick1)', R:'var(--pick2)', B:'var(--pick3)', Y:'var(--system)' };
@@ -11547,7 +11568,7 @@ function renderRepertoire(){
   if(d){
     const svg = document.getElementById('arrows'), list = [], rings = [];
     if(o.comment) for(const m of marks){ const col = REP_MARK[m[0]] || REP_MARK.G; m.length > 3 ? list.push({ from:m.slice(1, 3), to:m.slice(3, 5), color:col }) : rings.push({ sq:m.slice(1, 3), col }); }
-    if(d.showOn && !d.done && !d.wrong){ const main = repMain(d.c, repKey(p.fen)), mv = main && new Chess(p.fen).move(main[0]); if(mv) list.push({ from:mv.from, to:mv.to, color:'var(--system)' }); }
+    if(d.showOn && !d.done && !d.wrong){ const main = repExpect(d) ? [repExpect(d)] : repMain(d.c, repKey(p.fen)), mv = main && new Chess(p.fen).move(main[0]); if(mv) list.push({ from:mv.from, to:mv.to, color:'var(--system)' }); }
     drawArrows(svg, list, 'rp_');
     svg.insertAdjacentHTML('beforeend', rings.map(({ sq, col })=>{ const c = squareCenter(sq); return `<circle cx="${c.x}" cy="${c.y}" r="26" fill="none" stroke="${col}" stroke-width="5" opacity=".85" filter="url(#rp_sh)"/>`; }).join(''));
   }
@@ -11629,8 +11650,29 @@ function repGapAnswers(x){
 // skipped, or skipped and met in more games since
 // Replies your study has no answer to, met in 2 games or more, all colours
 function repCandidates(){
-  const gs = repGameStats();
-  return Object.values(gs.gaps).filter(x=>x.n >= 2 && !repMoves(x.c, x.k).some(m=>m[0]===x.san));
+  const gs = repGameStats(), st = repLoad(), vars = repVars();
+  return Object.values(gs.gaps).filter(x=>x.n >= 2 && !repMoves(x.c, x.k).some(m=>m[0]===x.san))
+    .concat(Object.values(gs.dm).filter(x=>!repMoves(x.c, x.k).some(m=>m[0]===x.san)))   // (a move to avoid you played: with that move below)
+    .concat(vars);
+}
+// Your study's moves to avoid graded as errors: proposals of their own (add one: an alternative of yours), with the games
+// you played them in
+function repVars(){
+  const gs = repGameStats(), st = repLoad(), out = [];
+  for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue; const at = repIndex(c).at;
+    for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
+      if(m[1]!==2 || !at[k]) continue; const id0 = c + '|' + k + '|' + m[0], g = st.vg[id0]; if(!g || !BAD_GRADES.includes(g.label) || st.alt[id0]) continue;
+      const main = repMain(c, k), d = gs.dm['d|' + id0];
+      out.push({ id:'v|' + id0, kind:'var', c, k, san:m[0], sans:at[k].sans.concat(m[0]), main:main && main[0], replies:{}, n:d ? d.n : 0, label:g.label, info:g.info });
+    } }
+  return out;
+}
+const repPropById = id=>{ const gs = repGameStats(); return gs.gaps[id] || gs.dm[id] || repVars().find(x=>x.id===id) || null; };
+// a move graded as the reviews grade it (the position searched, the move on its own if it isn't among the top lines)
+async function repGradeAsync(fen, san){
+  const r = await repEval(fen, { multipv:3, movetime:800, depth:LIVE_DEPTH });
+  if(evalFailed(r) || !r.lines || !r.lines.length) return null;
+  return repMoveGrade(fen, san, r.lines) || repWait(()=>repMoveGrade(fen, san, r.lines), 20000);
 }
 // Each candidate checked once, in the background (from any repertoire page), kept with the repertoire and checked
 // again only when more games meet it: how often their move is played at your level and, a rare one (under 10%), how
@@ -11641,16 +11683,25 @@ const repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n;
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
+    for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
+      for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
+        const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] || !at) continue;
+        const g = await repGradeAsync(at.fen, m[0]); if(!g) continue;
+        st.vg[id] = { label:g.label, info:g.info }; repSave();
+        if(!BAD_GRADES.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }   // (an alternative: its line in the tree and the drills)
+        if(screen==='repertoire' && rep && rep.view==='review') render();
+      } }
     for(;;){
       const st = repLoad(), x = repCandidates().find(x=>repChkDue(st, x)); if(!x) break;
       const pre = new Chess(); x.sans.slice(0, -1).forEach(m=>pre.move(m));
       const pct = BETA && lichessAuth && lichessAuth.token ? popNum(await repWait(()=>movePopularity(pre.fen()), 30000), x.san) : null;
-      let show = true;
+      let show = true, grade = null;
+      if(x.kind==='dev'){ const g = await repGradeAsync(pre.fen(), x.san); if(g) grade = { label:g.label, info:g.info }; }
       if(pct!=null && pct < 10 && Object.keys(x.replies).length){
         const ans = await repWait(()=>repGapAnswers(x), 60000);
         if(ans && ans.length && ans.every(a=>a.label==='Best' || a.label==='Good')) show = false;
       }
-      st.chk[x.id] = { n:x.n, pct, show }; repSave();
+      st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}) }; repSave();
       if(screen==='repertoire' && rep && rep.view==='review') render();
     }
   } finally { repChkRun = false; }
@@ -11659,10 +11710,10 @@ async function repCheckAll(){
 // listed, marked, last (you can still open and add them)
 function repOffers(){
   const gs = repGameStats(), st = repLoad();
-  st.skip = st.skip.map(k=>typeof k==='string' ? { id:k, n:(gs.gaps[k] || {}).n || 0 } : k);   // (skips from before: kept at today's count)
+  st.skip = st.skip.map(k=>typeof k==='string' ? { id:k, n:(gs.gaps[k] || {}).n || 0 } : k); st.vg = st.vg || {}; st.alt = st.alt || {};   // (skips from before: kept at today's count)
   repCheckAll();
   return repCandidates().filter(x=>repColours().includes(x.c) && !repChkDue(st, x) && st.chk[x.id].show)
-    .map(x=>Object.assign(x, { skipped:st.skip.some(k=>k.id===x.id && k.n >= x.n), pct:st.chk[x.id].pct }))
+    .map(x=>Object.assign(x, { skipped:st.skip.some(k=>k.id===x.id && k.n >= x.n), pct:st.chk[x.id].pct }, x.kind==='dev' && st.chk[x.id].label ? { label:st.chk[x.id].label, info:st.chk[x.id].info } : {}))
     .sort((a, b)=>(a.skipped ? 1 : 0) - (b.skipped ? 1 : 0) || b.n - a.n).slice(0, 30);
 }
 const repChkLeft = ()=>{ const st = repLoad(); return repCandidates().filter(x=>repColours().includes(x.c) && repChkDue(st, x)).length; };
@@ -11689,6 +11740,7 @@ function repChapterPgn(c, chIdx){
     let n = root; const g = new Chess();
     ch.sans.forEach(san=>{ const before = g.fen(), k = repKey(before), m = repMoves(c, k).find(x=>x[0]===san), side = g.turn(); g.move(san);
       const nn = kid(n, san); nn.key = repKey(g.fen()); nn.mine = side===c;
+      if(side===c){ const ms = repMoves(c, k), b = ((REPERTOIRE[c].n[k]) || []).find(x=>x[0]===san); if((ms.find(x=>x[1]===1) || [])[0]!==san && (!b || b[1]!==1)) nn.good = true; }   // (an alternative: ! on Lichess, read back as one)
       if(m && m[2] >= 0) nn.text = com[m[2]];
       // (your moves to avoid here: a variation each, with what your study has after it, up to where it comes back into
       // your lines)
@@ -11705,8 +11757,8 @@ function repChapterPgn(c, chIdx){
   const out = [];
   const line = (kids, ply, force)=>{ if(!kids.length) return;
     const [main, ...alts] = kids, num = (p, f)=>p % 2===0 ? `${p / 2 + 1}. ` : f ? `${Math.floor(p / 2) + 1}... ` : '';
-    out.push(num(ply, force) + main.san + cmt(main));
-    for(const a of alts){ out.push('(' + num(ply, true) + a.san + cmt(a)); line(a.kids, ply + 1, true); out.push(')'); }
+    out.push(num(ply, force) + main.san + (main.good ? '!' : '') + cmt(main));
+    for(const a of alts){ out.push('(' + num(ply, true) + a.san + (a.good ? '!' : '') + cmt(a)); line(a.kids, ply + 1, true); out.push(')'); }
     line(main.kids, ply + 1, alts.length > 0 || !!cmt(main));
   };
   const start = marks(repKey(EXPLORER_START));
@@ -11766,12 +11818,14 @@ function pgnRead(text){
     const re = /\{([^}]*)\}|;[^\n]*|\(|\)|\$\d+|\d+\.(?:\.\.)?|1-0|0-1|1\/2-1\/2|\*|([^\s(){};$]+)/g; let m;
     while((m = re.exec(body))){
       const t = m[0];
-      if(m[1]!=null){ (last || cur).com = ((last || cur).com ? (last || cur).com + ' ' : '') + m[1].trim(); }
+      if(t==='$1' || t==='$3'){ if(last) last.good = true; }
+      else if(m[1]!=null){ (last || cur).com = ((last || cur).com ? (last || cur).com + ' ' : '') + m[1].trim(); }
       else if(t==='('){ stack.push(cur); cur = cur.parent || root; last = null; }
       else if(t===')'){ cur = stack.pop() || root; last = cur; }
       else if(m[2]!=null && !/^\d+\.+$/.test(t)){
         const g = new Chess(cur.fen), sn = t.replace(/[!?]+$/, ''), mv = g.move(sn) || g.move(sn, { sloppy:true }); if(!mv) continue;   // (strict first: sloppy reads "bxc6" as a bishop)
         let k = cur.kids.find(x=>x.san===mv.san); if(!k){ k = { san:mv.san, fen:g.fen(), kids:[], com:'', parent:cur }; cur.kids.push(k); }
+        if(/^[^!?]*!!?$/.test(t)) k.good = true;
         cur = k; last = k;
       }
     }
@@ -11790,6 +11844,7 @@ function repFromStudy(games){
     const root = { kids:[], com:'', fen:EXPLORER_START, mk:[] };
     const graft = (dst, src, label)=>{ for(const v of src.kids){ let ex = dst.kids.find(d=>d.san===v.san);
       if(!ex){ ex = { san:v.san, fen:v.fen, kids:[], com:'', mk:[], ch:label }; dst.kids.push(ex); }
+      if(v.good) ex.good = true;
       const t = text(v.com || ''); if(t && !ex.com.includes(t)) ex.com = (ex.com + ' ' + t).trim();
       for(const s of shapes(v.com || '')) if(!ex.mk.includes(s)) ex.mk.push(s);
       graft(ex, v, label); } };
@@ -11800,7 +11855,7 @@ function repFromStudy(games){
       for(const s of shapes(g.root.com || '')) if(!root.mk.includes(s)) root.mk.push(s);
       graft(root, g.root, name);
     }
-    const nodes = {}, comments = [], names = [], marks = {}, all = [];
+    const nodes = {}, comments = [], names = [], marks = {}, all = [], goods = new Set();
     const walk = n=>{ all.push(n); n.kids.forEach(walk); }; walk(root);
     const cid = t=>{ if(!t) return -1; let i = comments.indexOf(t); if(i < 0){ comments.push(t); i = comments.length - 1; } return i; };
     // (your lines' positions: your first move, all of theirs; an answer ending on one of them comes back into your line)
@@ -11809,17 +11864,17 @@ function repFromStudy(games){
       const k = repKey(n.fen), side = n.fen.split(' ')[1], lst = nodes[k] = nodes[k] || [];
       for(const s of n.mk){ const m = s[0].toUpperCase() + s.slice(1, 3) + (s.slice(3, 5)===s.slice(1, 3) ? '' : s.slice(3, 5)); (marks[k] = marks[k] || []).includes(m) || marks[k].push(m); }
       n.kids.forEach((v, i)=>{
-        const flag = side===c ? (i===0 ? 1 : 2) : 0;
+        const flag = side===c ? (i===0 || v.good ? 1 : 2) : 0;   // (a move of yours marked !: an alternative)
         if(!names.includes(v.ch)) names.push(v.ch);
         const old = lst.find(m=>m[0]===v.san); if(old){ if(flag===1) old[1] = 1; return; }
-        const row = [v.san, flag, cid(v.com), names.indexOf(v.ch)];
+        const row = [v.san, flag, cid(v.com), names.indexOf(v.ch)]; if(v.good) goods.add(row);
         if(flag===2){ const ref = []; let x = v;
           while(x.kids.length && ref.length < 3){ const f = x.fen.split(' '), nx = x.kids[0]; ref.push((f[1]==='w' ? f[5] + '.' : ref.length ? '' : f[5] + '...') + nx.san); x = nx; }
           row.push(mainKeys.has(repKey(x.fen)) ? '=' : ref.join(' ')); }
         lst.push(row);
       });
     }
-    for(const lst of Object.values(nodes)){ const mains = lst.filter(m=>m[1]===1); mains.slice(1).forEach(m=>{ m[1] = 2; }); }
+    for(const lst of Object.values(nodes)){ const mains = lst.filter(m=>m[1]===1); mains.slice(1).forEach(m=>{ if(!goods.has(m)) m[1] = 2; }); }
     data[c] = { n:Object.fromEntries(Object.entries(nodes).filter(([, v])=>v.length)), c:comments, ch:names, mk:marks };
   }
   return data;
@@ -11908,13 +11963,7 @@ function renderRepReview(){
   // (their move only: the line is searched once you open it)
   const propRow = x=>{
     const pc = x.pct==null ? '' : x.pct < 1 ? '<1%' : Math.round(x.pct) + '%';
-    return `<button class="rep-prop-row${x.skipped ? ' rep-skipped' : ''}" data-rline="${escHtml(x.id)}"><span class="rep-plus">+</span><span class="rep-pm">${repMoveHtml(x.sans, x.sans.length - 1)}</span> ${x.skipped ? '' : `<span class="rep-meta">${pc ? pc + ' · ' : ''}${x.n} ${x.n > 1 ? 'games' : 'game'}</span>`}</button>`; };
-  const devs = Object.values(gs.devs).filter(x=>repColours().includes(x.c) && x.n >= 1).sort((a, b)=>b.n - a.n).slice(0, 8);
-  const devRow = x=>`<div class="rep-item">
-      <div class="rep-item-top"><span class="rep-tag">${x.c==='w' ? 'White' : 'Black'}</span><span class="rep-n">${x.n} ${x.n > 1 ? 'games' : 'game'}</span></div>
-      <p class="rep-moves">${repMoveHtml(x.sans)}</p>
-      <p class="rep-sub">Your line: <b>${escHtml(x.main)}</b> · you played ${escHtml(Object.entries(x.played).map(([s, n])=>`${s} (${n})`).join(', '))}</p>
-    </div>`;
+    return `<button class="rep-prop-row${x.skipped ? ' rep-skipped' : ''}" data-rline="${escHtml(x.id)}"><span class="rep-plus">+</span><span class="rep-pm">${repMoveHtml(x.sans, x.sans.length - 1)}</span> ${x.skipped ? '' : `<span class="rep-meta">${[x.label && BAD_GRADES.includes(x.label) ? `<span style="color:${labelColor(x.label)}">${x.label}</span>` : pc, x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''].filter(Boolean).join(' · ')}</span>`}</button>`; };
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button>
@@ -11923,16 +11972,13 @@ function renderRepReview(){
     <div class="rep-review">
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account in your profile: your games are compared with your repertoire.</p>` : ''}
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft();
-        return `<p class="rep-sub">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine, from your games` : left ? 'Looking at your games…' : 'Every reply in your games is in your repertoire.'}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</p>`; })()}
+        return `<p class="rep-sub">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : 'Every reply in your games is in your repertoire.'}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</p>`; })()}
       ${groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
         const prev = groups[gi - 1], [study, chap] = sp(gr.ch), newC = !prev || prev.c!==gr.c, newS = newC || sp(prev.ch)[0]!==study;
         // (the colour, then the study, then each chapter: each said once)
         return `${newC ? `<h2 class="rep-hc">${gr.c==='w' ? 'White' : 'Black'}</h2>` : ''}${newS ? `<h3 class="rep-hs">${escHtml(study)}</h3>` : ''}${chap ? `<h4 class="rep-hch">${escHtml(chap)}</h4>` : ''}
         <div class="rep-lines">${repTreeHtml(gr, st, propRow)}</div>`; }).join('')}
       ${loose.length ? `<h2>Other</h2><div class="rep-lines">${loose.map(propRow).join('')}</div>` : ''}
-      <h2>You left your line</h2>
-      <p class="rep-sub">These positions come up first in practice.</p>
-      ${devs.length ? devs.map(devRow).join('') : '<p class="rep-sub">You followed your lines in every game.</p>'}
       ${lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study ? 'Your repertoire study on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study ? `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">Open</a>` : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
@@ -11941,7 +11987,7 @@ function renderRepReview(){
   const sel = document.getElementById('repColour'); if(sel) sel.onchange = ()=>{ rep.c = repStore.c = sel.value; repSave(); repStart(); render(); };
   app.querySelectorAll('.rep-view').forEach(b=>b.onclick = ()=>{ const v = repViewLines[+b.dataset.vline]; if(!v) return;   // (a row: one button, its line from where the row starts)
     rep.view = 'see'; rep.vw = Object.assign({}, v, { ply:v.from, auto:true }); render(); });   // (their move first: played for you)
-  app.querySelectorAll('[data-rline]').forEach(b=>b.onclick = ()=>{ const x = gs.gaps[b.dataset.rline]; if(!x) return;
+  app.querySelectorAll('[data-rline]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.rline); if(!x) return;
     rep.view = 'line'; xpBar.shown = null;   // (the bar starts at this line's own reading)
     rep.lv = { id:x.id, ply:x.sans.length }; render(); });
 }
@@ -12000,20 +12046,23 @@ function repTreeHtml(gr, st, propRow){
 function renderRepLine(){
   // (Edit: one of your lines, changed from any of their moves; nothing kept until you add it)
   const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), lv = rep.lv, ed = lv && lv.edit;
-  const x = ed ? { id:'edit', c:ed.c, sans:[], replies:{} } : lv && gs.gaps[lv.id];
+  const x = ed ? { id:'edit', c:ed.c, sans:[], replies:{} } : lv && repPropById(lv.id);
+  const yours = !ed && !!x && (x.kind==='dev' || x.kind==='var');   // (a move of yours: from your games, or your study's move to avoid)
+  if(x && x.kind==='dev' && !x.label){ const ck = st.chk[x.id]; if(ck && ck.label){ x.label = ck.label; x.info = ck.info; } }
+  const bad = yours && BAD_GRADES.includes(x.label);
   if(!x){ rep.view = 'review'; return renderRepReview(); }
   let pr = ed ? lv.pr : st.prop[x.id];
-  if(!ed && (!pr || !Array.isArray(pr.line) || 'done' in pr || pr.line.slice(0, x.sans.length).join(' ')!==x.sans.join(' '))) pr = st.prop[x.id] = { line:x.sans.slice(), auto:true };
+  if(!ed && (!pr || !Array.isArray(pr.line) || 'done' in pr || pr.line.slice(0, x.sans.length).join(' ')!==x.sans.join(' '))) pr = st.prop[x.id] = { line:x.sans.slice(), auto:!yours };   // (their move: your answer proposed; yours: their answer is yours to play)
   const gapN = x.sans.length;
   // (the engine's top answer, proposed until you play a move of your own)
   if(!ed){ const gFen = (()=>{ const g = new Chess(); x.sans.forEach(m=>g.move(m)); return g.fen(); })(), gi = repFenInfo(gFen);
     if(pr.auto && pr.line.length===gapN && gi && gi.san){ pr.line.push(gi.san); repSave(); } }
-  // (what's new in it: the moves not in your study; one of yours where your study has another: changed on Lichess)
-  let firstNew = -1, clash = false;
+  // (what's new in it: the moves not in your study; one of yours where your study has another: an alternative)
+  let firstNew = -1;
   { const g3 = new Chess(); pr.line.forEach((m, i)=>{ const k = repKey(g3.fen()), ms = repMoves(x.c, k);
-      if(i >= gapN - 1 && !ms.some(a=>a[0]===m)){ if(firstNew < 0) firstNew = i; if(ed && g3.turn()===x.c && ms.some(a=>a[1]===1)) clash = true; }
+      if(i >= gapN - 1 && !ms.some(a=>a[0]===m && a[1]!==2)){ if(firstNew < 0) firstNew = i; }
       g3.move(m); }); }
-  const hasNew = ed ? firstNew >= 0 : pr.line.length > gapN;
+  const hasNew = ed ? firstNew >= 0 : yours ? !(bad && x.kind==='dev') : pr.line.length > gapN;   // (a move of yours: added as it is; an error from your games: not to add)
   const skipped = ed ? repSkippedAt(ed.c, ed.p) : st.skip.some(k=>k.id===x.id && k.n >= x.n);   // (a proposal: until more games against it)   // (skipped: Unskip; not to add, a line of yours to remove)
   const line = pr.line, ply = lv.ply = Math.max(0, Math.min(lv.ply, line.length));
   const g = new Chess(); let last = null; line.slice(0, ply).forEach(m=>{ last = g.move(m); });
@@ -12045,16 +12094,16 @@ function renderRepLine(){
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>${ed ? 'Edit line' : 'New line'}</h1>
-      ${skipped ? (ed ? `<button class="title-chip rep-rm${ed.leaf ? '' : ' rep-off'}" id="repRmLine" ${ed.leaf ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : `<button class="title-chip rep-add" id="repAddLine" ${hasNew && !clash ? '' : 'disabled'}>Add</button>`}<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>
+      ${skipped ? (ed ? `<button class="title-chip rep-rm${ed.leaf ? '' : ' rep-off'}" id="repRmLine" ${ed.leaf ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : `${bad && x.kind==='dev' ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}`}<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove them first.</p>' : ''}
     </div>
-    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} isn't in your study${gapPct ? ` · ${gapPct}` : ''} · ${x.n} ${x.n > 1 ? 'games' : 'game'}`}</div></div>
+    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} ${x.kind==='var' ? 'is a move to avoid in your study' : "isn't in your study"}${gapPct ? ` · ${gapPct}` : ''}${x.n ? ` · ${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
-      <p class="prompt rep-prompt">${clash ? 'Change your own moves on Lichess.' : hasNew ? `New line ends at <b>${endInfo ? fmtSigned(mine(endInfo)) : '…'}</b> for you.` : ed ? 'Play another move for them.' : 'Play your answer.'}</p>
+      <p class="prompt rep-prompt">${bad && line.length===gapN ? `<b>${escHtml(x.san)}</b> is ${/^I/.test(x.label) ? 'an' : 'a'} <span style="color:${labelColor(x.label)}">${x.label}</span> (${fmtSigned(x.info)}).${x.main ? ` Your line plays <b>${escHtml(x.main)}</b>.` : ''}` : hasNew ? `New line ends at <b>${endInfo ? fmtSigned(mine(endInfo)) : '…'}</b> for you.` : ed ? 'Play another move for them.' : 'Play your answer.'}</p>
       <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: <b>${escHtml(popTop[0])}</b> (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
-        : info && info.san ? `Top move: <b>${escHtml(info.san)}</b> (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed ? '<br>' + played : ''}</p>
+        : info && info.san ? `Top move: <b>${escHtml(info.san)}</b> (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed && !yours ? '<br>' + played : ''}</p>
       <div class="actions-row xp-nav">
         <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a><button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button><button class="icon-btn rep-pop${popOn ? ' on' : ''}" id="repPop" aria-pressed="${popOn}" aria-label="Most played moves" title="Most played moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <span class="xp-steps"><button class="icon-btn" id="repCut" aria-label="Remove the last move" title="Remove the last move" ${ply > gapN ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12 9l6 6 M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="icon-btn" id="repPrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repNextMv" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
@@ -12110,7 +12159,8 @@ function renderRepLine(){
     repSave(); repGames = null; if(st.study && chI >= 0) repPushChapter(ed.c, chI);
     rep.view = 'review'; render(); });
   on('repAddLine', ()=>{
-    if(!hasNew || clash) return;
+    if(!hasNew) return;
+    if(x.kind==='var') st.alt[x.c + '|' + x.k + '|' + x.san] = true;   // (your study's move to avoid: one of yours now)
     const chI = ed ? REPERTOIRE[x.c].ch.indexOf(ed.ch) : repGapChIdx(x.c, x.k), g2 = new Chess();
     line.forEach((m, i)=>{ const k = repKey(g2.fen()), side = g2.turn(); g2.move(m);
       if(i >= gapN - 1 && !repMoves(x.c, k).some(a=>a[0]===m)) st.add.push({ c:x.c, k, san:m, flag:side===x.c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });   // (the first new move: the chapter of the line; the rest follow it)
