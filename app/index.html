@@ -11625,7 +11625,6 @@ function repGapAnswers(x){
   });
   return null;
 }
-function repLineText(sans){ return sans.map((s, i)=>i % 2 ? s : (i / 2 + 1) + '.' + s).join(' '); }
 // The proposals worth showing: a reply your study has no answer to, met in 2 games or more, not
 // skipped, or skipped and met in more games since
 // Replies your study has no answer to, met in 2 games or more, all colours
@@ -11916,7 +11915,6 @@ function renderRepReview(){
       <p class="rep-moves">${repMoveHtml(x.sans)}</p>
       <p class="rep-sub">Your line: <b>${escHtml(x.main)}</b> · you played ${escHtml(Object.entries(x.played).map(([s, n])=>`${s} (${n})`).join(', '))}</p>
     </div>`;
-  const added = st.lines || [];
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button>
@@ -11935,14 +11933,12 @@ function renderRepReview(){
       <h2>You left your line</h2>
       <p class="rep-sub">These positions come up first in practice.</p>
       ${devs.length ? devs.map(devRow).join('') : '<p class="rep-sub">You followed your lines in every game.</p>'}
-      ${added.length ? `<div class="rep-added"><span class="rep-sub">${added.length} ${added.length > 1 ? 'lines' : 'line'} added</span><button class="btn secondary" id="repCopy">Copy for Lichess</button></div>` : ''}
       ${lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study ? 'Your repertoire study on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study ? `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">Open</a>` : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repBack', ()=>{ rep.view = 'train'; render(); });
   on('repStudy', ()=>repCreateStudy());
   const sel = document.getElementById('repColour'); if(sel) sel.onchange = ()=>{ rep.c = repStore.c = sel.value; repSave(); repStart(); render(); };
-  on('repCopy', ()=>{ const t = added.map(a=>repLineText(a.line)).join('\n'); try{ navigator.clipboard.writeText(t); }catch(e){} const b = document.getElementById('repCopy'); if(b) b.textContent = 'Copied'; });
   app.querySelectorAll('.rep-view').forEach(b=>b.onclick = ()=>{ const v = repViewLines[+b.dataset.vline]; if(!v) return;   // (a row: one button, its line from where the row starts)
     rep.view = 'see'; rep.vw = Object.assign({}, v, { ply:v.from, auto:true }); render(); });   // (their move first: played for you)
   app.querySelectorAll('[data-rline]').forEach(b=>b.onclick = ()=>{ const x = gs.gaps[b.dataset.rline]; if(!x) return;

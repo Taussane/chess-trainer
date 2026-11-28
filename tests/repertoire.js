@@ -199,7 +199,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   check('more games against it: proposed again, with the new count', /3 games/.test(r2) && !/skipped/i.test(r2), r2);
   await p.click('[data-rline]'); await p.click('#repAddLine');
   const r1 = await p.evaluate(() => { const g = new Chess(); ['d4', 'c6', 'Bf4'].forEach(s => g.move(s)); const k = repKey(g.fen()); g.move('d5'); g.move('e3'); return { main: (repMain('b', k) || [])[0], main2: (repMain('b', repKey(g.fen())) || [])[0], line: repChunks('b').some(ch => ch.sans.join(' ') === 'd4 c6 Bf4 d5 e3 Bf5'), added: (() => { const row = [...document.querySelectorAll('.rep-lines .rep-view')].reverse().find(t => /^d4 c6 Bf4 d5 e3 Bf5/.test(repViewLines[+t.dataset.vline].p)); if(!row || row.querySelector('.rep-plus')) return false; row.click(); const src = /From your games/.test(document.querySelector('.pos-title').textContent); rep.view = 'review'; render(); return src; })(), tags: document.querySelectorAll('.rep-lines .rep-tag').length, copy: repStore.lines.some(l => l.line.join(' ') === 'd4 c6 Bf4 d5 e3 Bf5') }; });
-  check('Add: the whole line in your repertoire, a line to drill, From your games, to copy', r1.main === 'd5' && r1.main2 === 'Bf5' && r1.line && r1.added && !r1.tags && r1.copy, r1);
+  check('Add: the whole line in your repertoire, a line to drill, From your games', r1.main === 'd5' && r1.main2 === 'Bf5' && r1.line && r1.added && !r1.tags && r1.copy, r1);
   await p.close();
   // phone
   const ph = await open(b, { width: 412, height: 915 });
