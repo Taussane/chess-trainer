@@ -158,14 +158,14 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   // Remove: on a line with nothing branching from it, its own moves out of your study (asked once)
   const rm = await p.evaluate(() => { rep.view = 'review'; render();
     const leafRow = [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].leaf && repViewLines[+x.dataset.vline].from > 3), v = repViewLines[+leafRow.dataset.vline];
-    const notLeaf = [...document.querySelectorAll('.rep-view')].find(x => !repViewLines[+x.dataset.vline].leaf); notLeaf.click(); document.getElementById('repSeeEdit').click(); const none = !document.getElementById('repRmLine');
+    const notLeaf = [...document.querySelectorAll('.rep-view')].find(x => !repViewLines[+x.dataset.vline].leaf); notLeaf.click(); document.getElementById('repSeeEdit').click(); const none0 = !document.getElementById('repRmLine'); document.getElementById('repSkipLine').click(); const off = document.getElementById('repRmLine'); off.click(); const none = none0 && off.classList.contains('rep-off') && rep.view === 'line' && /remove them first/.test(document.querySelector('.rep-prompt').textContent); document.getElementById('repSkipLine').click();
     rep.view = 'review'; render(); [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].p === v.p && repViewLines[+x.dataset.vline].leaf).click(); document.getElementById('repSeeEdit').click(); const before = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|');
     document.getElementById('repSkipLine').click(); const after = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|');
     document.getElementById('repRmLine').click(); const ask = document.getElementById('repRmLine').textContent; document.getElementById('repRmLine').click();
     const g = new Chess(); v.line.slice(0, v.from).forEach(m => g.move(m)); const k = repKey(g.fen());
     const r = { before, after, none, ask, view: rep.view, gone: !repMoves(v.c, k).some(m => m[0] === v.line[v.from]), row: repViewLines.some(x => x.p === v.p) };
     repStore.rm = []; repSave(); render(); r.back = repViewLines.some(x => x.p === v.p); return r; });
-  check('Remove: once skipped, in place of Add, only on a line with nothing after it, asked once, its moves out of your study', rm.before === 'Add|Skip' && rm.after === 'Remove|Unskip' && rm.none && rm.ask === 'Confirm' && rm.view === 'review' && rm.gone && !rm.row && rm.back, rm);
+  check('Remove: once skipped, in place of Add, only on a line with nothing after it (else off, saying why), asked once, its moves out of your study', rm.before === 'Add|Skip' && rm.after === 'Remove|Unskip' && rm.none && rm.ask === 'Confirm' && rm.view === 'review' && rm.gone && !rm.row && rm.back, rm);
   check('the back button: from a line to Review, then to the drills', bk[0] === 'repertoire:review' && bk[1] === 'repertoire:train', bk);
   await p.evaluate(() => { rep.view = 'review'; render(); });
   await p.click('[data-rline]');

@@ -653,7 +653,7 @@
   .rep-prop-row{display:flex; align-items:center; gap:8px; width:fit-content; min-width:min(100%, 300px); max-width:100%; text-align:left; font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--accent); border-radius:8px; padding:8px 10px; cursor:pointer;}
   .rep-prop-row .rep-pm{font-size:0.92rem;} .rep-view{cursor:pointer;} .rep-view:hover, .rep-view:hover b{color:var(--accent);} .rep-plus{color:var(--accent); font-weight:700;} .rep-checking{color:var(--text-mute);} .rep-added{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px;} .rep-meta{margin-left:auto; color:var(--text-mute); font-size:0.82rem; white-space:nowrap;} .title-row h1 + .rep-sel{margin-left:auto;}
   .rep-prop-row.rep-skipped{border:0; background:none; padding:0; min-width:0; gap:.28em;} .rep-skipped, .rep-skipped b, .rep-prop-row.rep-skipped .rep-plus{color:var(--text-mute);}   /* (skipped: still there, greyed out as a line of the tree) */ .rep-cur{color:var(--accent);} #repMv .rep-new{color:var(--text);}   /* (New line: the moves you would add, in white) */ #repMv [data-ply]{cursor:pointer;}
-  .actions-row.split > .btn.rep-half{flex:1 1 0;} .xp-nav #repLineXp svg, .xp-nav #repPop svg, .xp-nav #repCut svg, .xp-nav #repSeeXp svg, .xp-nav #repSeeCm svg{width:20px; height:20px;} .xp-nav .icon-btn.rep-pop.on{background:var(--accent); color:#1b1b1b; border-color:var(--accent);} .title-chip.rep-add{background:var(--accent); color:#1b1b1b; border-color:var(--accent);} .title-chip:disabled{opacity:.45; cursor:default;}   /* (a proposed line: Skip and Add share the half) */
+  .actions-row.split > .btn.rep-half{flex:1 1 0;} .xp-nav #repLineXp svg, .xp-nav #repPop svg, .xp-nav #repCut svg, .xp-nav #repSeeXp svg, .xp-nav #repSeeCm svg{width:20px; height:20px;} .xp-nav .icon-btn.rep-pop.on{background:var(--accent); color:#1b1b1b; border-color:var(--accent);} .title-chip.rep-add{background:var(--accent); color:#1b1b1b; border-color:var(--accent);} .title-chip:disabled, .title-chip.rep-off{opacity:.45; cursor:default;}   /* (a proposed line: Skip and Add share the half) */
   .rep-item-act{display:flex; align-items:center; gap:8px;} .rep-prop{margin-right:auto; font-size:0.9rem;} .rep-item-act .btn{padding:6px 14px;}
   /* Buttons that will fade in later already take their space, so nothing grows when they appear. */
   .actions-row.pending{visibility:hidden;}
@@ -12048,13 +12048,13 @@ function renderRepLine(){
     <div class="title-row">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>${ed ? 'Edit line' : 'New line'}</h1>
-      ${skipped ? (ed && ed.leaf ? `<button class="title-chip rep-rm" id="repRmLine">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : `<button class="title-chip rep-add" id="repAddLine" ${hasNew && !clash ? '' : 'disabled'}>Add</button>`}<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>
+      ${skipped ? (ed ? `<button class="title-chip rep-rm${ed.leaf ? '' : ' rep-off'}" id="repRmLine" ${ed.leaf ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : `<button class="title-chip rep-add" id="repAddLine" ${hasNew && !clash ? '' : 'disabled'}>Add</button>`}<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} isn't in your study${gapPct ? ` · ${gapPct}` : ''} · ${x.n} ${x.n > 1 ? 'games' : 'game'}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
-      <p class="prompt rep-prompt">${clash ? 'Change your own moves on Lichess.' : hasNew ? `New line ends at <b>${endInfo ? fmtSigned(mine(endInfo)) : '…'}</b> for you.` : ed ? 'Play another move for them.' : 'Play your answer.'}</p>
+      <p class="prompt rep-prompt">${lv.rmWhy ? 'Other lines go on from this one: remove them first.' : clash ? 'Change your own moves on Lichess.' : hasNew ? `New line ends at <b>${endInfo ? fmtSigned(mine(endInfo)) : '…'}</b> for you.` : ed ? 'Play another move for them.' : 'Play your answer.'}</p>
       <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: <b>${escHtml(popTop[0])}</b> (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
         : info && info.san ? `Top move: <b>${escHtml(info.san)}</b> (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed ? '<br>' + played : ''}</p>
       <div class="actions-row xp-nav">
@@ -12064,7 +12064,7 @@ function renderRepLine(){
   // the board: from their move on, play a move (either side) to change the line there or go on with it
   const bs = boardObjFromGame(g), canPlay = ply >= gapN && !g.game_over();
   const dest = canPlay && lv.sel ? g.moves({ square:lv.sel, verbose:true }).map(m=>m.to) : [];
-  const playMv = mv=>{ pr.line = line[ply]===mv.san ? line : line.slice(0, ply).concat(mv.san); pr.auto = false; lv.ply = ply + 1; lv.sel = null; repSave(); repSlide(mv); render(); };   // (the line's own move: the line goes on)
+  const playMv = mv=>{ pr.line = line[ply]===mv.san ? line : line.slice(0, ply).concat(mv.san); pr.auto = false; lv.ply = ply + 1; lv.sel = null; lv.rmWhy = false; repSave(); repSlide(mv); render(); };   // (the line's own move: the line goes on)
   renderBoard(document.getElementById('board'), bs, last ? { squares:[last.from, last.to] } : null, { selectedSq:lv.sel, destSquares:dest, onSquareClick: sq=>{
     if(!canPlay) return;
     if(lv.sel && dest.includes(sq)){
@@ -12084,9 +12084,9 @@ function renderRepLine(){
   xpBarEase(pct);
   const mvEl = document.getElementById('repMv');
   if(mvEl){ const cur = mvEl.querySelector('.rep-cur'); if(cur) mvEl.scrollLeft = Math.max(0, cur.offsetLeft - mvEl.clientWidth / 2); repMvFade(mvEl);
-    mvEl.querySelectorAll('[data-ply]').forEach(b=>b.onclick = ()=>{ lv.ply = +b.dataset.ply; lv.sel = null; render(); }); }
+    mvEl.querySelectorAll('[data-ply]').forEach(b=>b.onclick = ()=>{ lv.ply = +b.dataset.ply; lv.sel = null; lv.rmWhy = false; render(); }); }
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
-  const step = dl=>{ const n = Math.max(0, Math.min(line.length, ply + dl)); if(n===ply) return; lv.ply = n; lv.sel = null;
+  const step = dl=>{ const n = Math.max(0, Math.min(line.length, ply + dl)); if(n===ply) return; lv.ply = n; lv.sel = null; lv.rmWhy = false;
     if(dl > 0){ const mv = new Chess(fen).move(line[ply]); if(mv) repSlide(mv); } render(); };
   on('repLineBack', ()=>{ rep.view = ed ? 'see' : 'review'; render(); });
   on('repPrev', ()=>step(-1)); on('repNextMv', ()=>step(1));
@@ -12098,9 +12098,10 @@ function renderRepLine(){
   on('repSkipLine', ()=>{
     if(ed){ const was = repSkippedAt(ed.c, ed.p); st.skipL = (st.skipL || []).filter(k=>!(k.c===ed.c && k.p===ed.p)); if(!was) st.skipL.push({ c:ed.c, p:ed.p }); }   // (this line out of the drills)
     else { const was = skipped; st.skip = st.skip.filter(k=>k.id!==x.id); if(!was) st.skip.push({ id:x.id, n:x.n }); }   // (Unskip: proposed again)
-    lv.rmAsk = false; repSave(); render(); });   // (you stay on the line)
+    lv.rmAsk = lv.rmWhy = false; repSave(); render(); });   // (you stay on the line)
   // Remove (a line with nothing branching from it): its own moves out of your study, here and in its Lichess chapter
   on('repRmLine', ()=>{
+    if(!ed.leaf){ lv.rmWhy = true; render(); return; }   // (off: why, in the prompt)
     if(!lv.rmAsk){ lv.rmAsk = true; render(); return; }
     const g4 = new Chess(); ed.line.forEach((m, i)=>{ const k = repKey(g4.fen()); g4.move(m); if(i < ed.from) return;
       const ai = st.add.findIndex(a=>a.c===ed.c && a.k===k && a.san===m);
