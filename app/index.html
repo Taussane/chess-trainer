@@ -12125,10 +12125,11 @@ function renderRepLine(){
 }
 // One of your lines on the board (from the Review's tree): step through it, the engine's top move and other good ones
 // (or the most played), the study's comment on each move; Lichess, Explore
-// (where a line of yours comes from: added from your games, or your study's)
-const repFromGames = v=>(repLoad().lines || []).some(l=>l.c===v.c && l.src!=='edit' && (v.p===l.line.join(' ') || v.p.startsWith(l.line.join(' ') + ' ')) && l.line.length > v.from);
+// (where a line of yours comes from: your Lichess study, a proposal from your games, or your own edit)
+const repLineSrc = v=>{ const l = (repLoad().lines || []).find(l=>l.c===v.c && (v.p===l.line.join(' ') || v.p.startsWith(l.line.join(' ') + ' ')) && l.line.length > v.from);
+  return !l ? 'From your study' : l.src==='edit' ? 'From your edits' : 'From your games'; };
 const repSeeChapter = v=>{ const t = v.ch.indexOf(': ');
-  return escHtml(t < 0 ? v.ch : v.ch.slice(0, t) + ' · ' + v.ch.slice(t + 2)) + `<br>${repFromGames(v) ? 'From your games' : 'From your study'} · ${Math.ceil(v.line.length / 2)} moves`; };
+  return escHtml(t < 0 ? v.ch : v.ch.slice(0, t) + ' · ' + v.ch.slice(t + 2)) + `<br>${repLineSrc(v)} · ${Math.ceil(v.line.length / 2)} moves`; };
 function renderRepSee(){
   // one of your lines, as in the drills: the study's comment and marks (the Comment toggle, shared with the drills),
   // the next move of the line; Lichess, Explore, ◀ ▶
