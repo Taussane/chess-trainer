@@ -11483,6 +11483,11 @@ function repTry(mv){
 // A move that isn't yours: how much it gives away next to yours (Stockfish, both moves searched), and after what:
 // the engine's line. A pawn or more: "it loses"; 0.3 or more:
 // "weaker"; less: "playable, but not your move".
+// (a move out of your repertoire: the one you added, and your study's too (a line you added, once synced, is in both))
+function repDropMove(st, c, k, san){
+  st.add = st.add.filter(a=>!(a.c===c && a.k===k && a.san===san));
+  if(((REPERTOIRE[c] && REPERTOIRE[c].n[k]) || []).some(m=>m[0]===san) && !(st.rm = st.rm || []).some(x=>x.c===c && x.k===k && x.san===san)) st.rm.push({ c, k, san });
+}
 // (a move's comment and marks are its study's: on a line of another study (an opening of its own), none)
 const repSameStudy = (c, row, chName)=>{ if(!row || row[3]==null || row[3] < 0 || !chName) return true; const st = t=>(t || '').split(': ')[0]; return st(REPERTOIRE[c].ch[row[3]])===st(chName); };
 const repExpect = d=>d.chunk && d.chunk.sans[d.sans.length] || null;   // (this line's move here: one of your alternatives, maybe)
@@ -12285,8 +12290,7 @@ function renderRepLine(){
     // (its moves from the row's start, and the skipped lines going on from them: out of your study and their chapters)
     const lines = [ed.line].concat(rmKids.map(e=>e.sans)), done = new Set(), chs = new Set([REPERTOIRE[ed.c].ch.indexOf(ed.ch)]);
     for(const l of lines){ const g4 = new Chess(); l.forEach((m, i)=>{ const k = repKey(g4.fen()); g4.move(m); if(i < rmFrom || done.has(k + ' ' + m)) return; done.add(k + ' ' + m);
-      const ai = st.add.findIndex(a=>a.c===ed.c && a.k===k && a.san===m);
-      if(ai >= 0) st.add.splice(ai, 1); else (st.rm = st.rm || []).push({ c:ed.c, k, san:m }); }); }
+      repDropMove(st, ed.c, k, m); }); }
     for(const e of rmKids) chs.add(REPERTOIRE[ed.c].ch.indexOf(e.ch));
     const ps = new Set([ed.p].concat(rmKids.map(e=>e.key)));
     st.skipL = (st.skipL || []).filter(k=>!(k.c===ed.c && ps.has(k.p)));
@@ -12297,8 +12301,7 @@ function renderRepLine(){
   on('repSaveLine', ()=>{
     if(edMode==='cut'){   // (the moves cut: out of your study, here and in its Lichess chapter)
       const g4 = new Chess(); ed.line.forEach((m, i)=>{ const k = repKey(g4.fen()); g4.move(m); if(i < line.length) return;
-        const ai = st.add.findIndex(a=>a.c===ed.c && a.k===k && a.san===m);
-        if(ai >= 0) st.add.splice(ai, 1); else (st.rm = st.rm || []).push({ c:ed.c, k, san:m }); });
+        repDropMove(st, ed.c, k, m); });
       st.skipL = (st.skipL || []).filter(k=>!(k.c===ed.c && k.p===ed.p));
       const chI = REPERTOIRE[ed.c].ch.indexOf(ed.ch);
       repSave(); repGames = null; if(st.study && chI >= 0) repPushChapter(ed.c, chI);
