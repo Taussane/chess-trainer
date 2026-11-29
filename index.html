@@ -686,7 +686,7 @@
   .rep-im-link{display:flex; gap:8px; align-items:center; margin:10px 0;} .rep-im-link .cc-field{flex:1; min-width:0; margin:0;} .rep-im-link .title-chip{margin-left:0;}
   .rep-im-pgn{display:block; width:100%; box-sizing:border-box; min-height:150px; margin:10px 0; font-family:ui-monospace, monospace; font-size:0.8rem; resize:vertical;} .rep-im-go{margin-top:12px;}
   .rep-im-ch{width:100%; background:none; border:0; border-bottom:1px solid var(--border); font:inherit; color:var(--text); text-align:left; cursor:pointer;} .rep-im-box{flex:none; width:18px; height:18px; border:2px solid var(--text-mute); border-radius:4px; box-sizing:border-box;} .rep-im-ch.on .rep-im-box{background:var(--accent); border-color:var(--accent);}
-  .rep-op-q{display:block; width:100%; box-sizing:border-box; margin:6px 0 10px;} .rep-op-path{margin:0 0 8px; color:var(--text-mute); font-size:0.9rem;} .rep-op-crumb{background:none; border:0; padding:0; font:inherit; color:var(--accent); cursor:pointer;}
+  .rep-op-q{display:block; width:100%; box-sizing:border-box; margin:10px 0;}   /* (where the study's link and the PGN's field sit) */ .rep-op-path{margin:0 0 8px; color:var(--text-mute); font-size:0.9rem;} .rep-op-crumb{background:none; border:0; padding:0; font:inherit; color:var(--accent); cursor:pointer;}
   .rep-op-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);} .rep-op-main{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:none; border:0; padding:0; font:inherit; color:var(--text); text-align:left; cursor:pointer;}
   .rep-op-name{font-weight:600;} .rep-op-mv{color:var(--text-mute); font-size:0.85rem;} .rep-op-mv .rep-new{color:var(--text);}   /* (its own moves, past the line it goes on from) */ .rep-op-row .title-chip{margin-left:0; flex:none;}   /* (Import's openings: a name and its moves, opening its line; its variations, a level down) */
   .rep-prop-row{display:flex; align-items:center; gap:8px; width:fit-content; min-width:min(100%, 300px); max-width:100%; text-align:left; font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--accent); border-radius:8px; padding:8px 10px; cursor:pointer;}
@@ -12606,7 +12606,7 @@ function renderRepImport(){
 }
 const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['study', 'Lichess study'], ['pgn', 'PGN']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
 function repImWire(app, im){
-  app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>{ im.src = b.dataset.src; im.err = ''; render(); });
+  app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>{ if(im.src!==b.dataset.src) im.sel = null; im.src = b.dataset.src; im.err = ''; render(); });   // (another tab: not the chapters picked in this one)
 }
 // (a study or a PGN: where it comes from, then its chapters to tick, then Import)
 function renderRepImportFrom(app, im){

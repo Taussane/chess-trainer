@@ -279,8 +279,8 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   // (a study's or PGN's chapters: All chapters unticks them all, then ticks them all)
   const all = await p.evaluate(() => { const was = rep.im, wa = lichessAuth, st = repLoad(), ws = st.study; lichessAuth = { username:'me', studyToken:'s' }; st.study = 'abcdefgh'; rep.im = { src:'pgn', path:[], q:'', sel:{ title:'2 chapters', ch:[{ name:'A', col:'w', lines:1 }, { name:'B', col:'b', lines:2 }], on:new Set([0, 1]) } }; rep.view = 'import'; render();
     const out = [document.getElementById('repImAll').classList.contains('on')]; document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImGo').disabled);
-    document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImAll').classList.contains('on')); rep.im = was; lichessAuth = wa; st.study = ws; rep.view = 'review'; render(); return out; });
-  check('All chapters: unticks them all, then ticks them all', all.join(' ') === 'true 0 true 2 true', all);
+    document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImAll').classList.contains('on')); document.querySelector('[data-src="study"]').click(); out.push(rep.im.sel === null && !document.getElementById('repImAll')); rep.im = was; lichessAuth = wa; st.study = ws; rep.view = 'review'; render(); return out; });
+  check('All chapters: unticks them all, then ticks them all', all.join(' ') === 'true 0 true 2 true true', all);   // (and another tab: its own page, not these chapters)
   // (and from a line opened a few levels down: each level back up, then Review)
   await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); }); await p.waitForTimeout(600);
   await p.evaluate(() => document.getElementById('repImport').click()); await p.waitForTimeout(200);
