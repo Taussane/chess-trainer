@@ -12617,7 +12617,7 @@ function renderRepImportFrom(app, im){
   const body = !canWrite ? `<p class="rep-sub">Imports go into your repertoire study on Lichess: create it first, at the bottom of Review.</p>`
     : im.busy ? `<p class="rep-sub">${escHtml(im.busy)}</p>`
     : im.sel ? `<p class="rep-op-path"><button class="rep-op-crumb" id="repImBackSrc">${im.src==='pgn' ? 'PGN' : 'Studies'}</button> › ${escHtml(im.sel.title)}</p>
-        <div class="rep-op-list">${chRows}</div>
+        <div class="rep-op-list">${im.sel.ch.length > 1 ? `<button class="rep-op-row rep-im-ch rep-im-all${im.sel.on.size===im.sel.ch.length ? ' on' : ''}" id="repImAll"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">All chapters</span></span></button>` : ''}${chRows}</div>
         <div class="actions-row rep-im-go"><button class="btn" id="repImGo" ${n ? '' : 'disabled'}>${n ? `Import ${n} ${n > 1 ? 'chapters' : 'chapter'}` : 'Tick the chapters to import'}</button></div>`
     : im.src==='study' ? `<div class="rep-im-link"><input class="cc-field" id="repImLink" type="url" autocomplete="off" spellcheck="false" placeholder="A study's link" aria-label="A study's link" value="${escHtml(im.link || '')}"><button class="title-chip" id="repImOpen">Open</button></div>
         ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}
@@ -12642,6 +12642,7 @@ function renderRepImportFrom(app, im){
   on('repImBackSrc', ()=>{ im.sel = null; render(); });
   on('repImOpen', ()=>{ const v = (document.getElementById('repImLink') || {}).value || ''; im.link = v; const m = v.match(/study\/([A-Za-z0-9]{8})/); if(!m){ im.err = "That isn't a Lichess study's link."; render(); return; } repImLoadStudy(m[1]); });
   app.querySelectorAll('[data-study]').forEach(b=>b.onclick = ()=>repImLoadStudy(b.dataset.study));
+  on('repImAll', ()=>{ im.sel.on = im.sel.on.size===im.sel.ch.length ? new Set() : new Set(im.sel.ch.map((x, i)=>i)); render(); });   // (all ticked: none; else all)
   app.querySelectorAll('[data-ch]').forEach(b=>b.onclick = ()=>{ const i = +b.dataset.ch; im.sel.on.has(i) ? im.sel.on.delete(i) : im.sel.on.add(i); render(); });
   on('repImGo', ()=>repImImport());
   const ta = document.getElementById('repImPgn'); if(ta) ta.oninput = ()=>{ im.pgn = ta.value; };

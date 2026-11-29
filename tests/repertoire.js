@@ -276,6 +276,11 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   const ib = []; for(let i = 0; i < 2; i++){ await p.evaluate(() => history.back()); await p.waitForTimeout(300); ib.push(await p.evaluate(() => rep.view + (rep.im && rep.im.q ? '+search' : ''))); }
   await p.evaluate(() => { rep.im = null; rep.view = 'review'; render(); });
   check("the back button from an opening's line: Import, then Review", ib.join(' ') === 'import+search review', ib);
+  // (a study's or PGN's chapters: All chapters unticks them all, then ticks them all)
+  const all = await p.evaluate(() => { const was = rep.im, wa = lichessAuth, st = repLoad(), ws = st.study; lichessAuth = { username:'me', studyToken:'s' }; st.study = 'abcdefgh'; rep.im = { src:'pgn', path:[], q:'', sel:{ title:'2 chapters', ch:[{ name:'A', col:'w', lines:1 }, { name:'B', col:'b', lines:2 }], on:new Set([0, 1]) } }; rep.view = 'import'; render();
+    const out = [document.getElementById('repImAll').classList.contains('on')]; document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImGo').disabled);
+    document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImAll').classList.contains('on')); rep.im = was; lichessAuth = wa; st.study = ws; rep.view = 'review'; render(); return out; });
+  check('All chapters: unticks them all, then ticks them all', all.join(' ') === 'true 0 true 2 true', all);
   // (and from a line opened a few levels down: each level back up, then Review)
   await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); }); await p.waitForTimeout(600);
   await p.evaluate(() => document.getElementById('repImport').click()); await p.waitForTimeout(200);
@@ -285,7 +290,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   await p.evaluate(() => { rep.im = null; rep.view = 'review'; render(); });
   check("the back button through Import's levels: the line, each level up, then Review", lb.join(' ') === 'line import3 import2 import1 import0 review', lb);
   // Import, a PGN or a Lichess study: chapters named (a study's "Study · Chapter", a PGN's after its opening), their
-  // colour (its orientation, or the one chosen), their lines; ticked, copied into your study
+  // colour (its orientation, or its opening's), their lines; ticked, copied into your study
   const ip = await p.evaluate(async () => { const r = {};
     const pgn = '[Event "?"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 (3... Nf6 4. d3) 4. c3 *\n\n[Event "x"]\n[Orientation "black"]\n\n1. d4 Nf6 2. c4 e6 *';
     const ch = repImChapters(pgn, false, 'w'); r.pgn = ch.map(x => [x.name, x.col, x.lines].join('/'));
@@ -294,7 +299,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     // (the import itself, Lichess answering here)
     const st = repLoad(), was = [st.study, lichessAuth, window.fetch], calls = []; st.study = 'abcdefgh'; lichessAuth = { username: 'me', token: 't', studyToken: 's' };
     window.fetch = async (u, o) => { calls.push([String(u), o && o.body ? Object.fromEntries(new URLSearchParams(o.body)) : null]); return { ok: true, status: 200, text: async () => '' }; };
-    rep.view = 'import'; rep.im = { path: [], q: '', c: 'w', src: 'pgn', pgn }; render(); document.getElementById('repImRead').click(); r.ticked = document.querySelectorAll('.rep-im-ch.on').length; r.go = document.getElementById('repImGo').textContent;
+    rep.view = 'import'; rep.im = { path: [], q: '', c: 'w', src: 'pgn', pgn }; render(); document.getElementById('repImRead').click(); r.ticked = document.querySelectorAll('[data-ch].on').length; r.go = document.getElementById('repImGo').textContent;
     await repImImport(); r.calls = calls.filter(c => /import-pgn/.test(c[0])).map(c => [c[1].name, c[1].orientation, /Bc4/.test(c[1].pgn) || /d4/.test(c[1].pgn)].join('/'));
     [st.study, lichessAuth, window.fetch] = was; repStudyNote = ''; rep.im = null; rep.view = 'review'; repSave(); render(); return r; });
   check('Import, PGN or study: chapters named and coloured, ticked ones copied into your study', ip.pgn.join(' ; ') === 'Italian Game · Classical Variation/w/2 ; Indian Defense · Normal Variation/b/1' && ip.study.join() === 'My Study · Ch1/w' && ip.ticked === 2 && ip.go === 'Import 2 chapters' && ip.calls.join(' ; ') === 'Italian Game · Classical Variation/white/true ; Indian Defense · Normal Variation/black/true', ip);
