@@ -149,15 +149,15 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   const edt = await p.evaluate(() => { rep.view = 'review'; render(); const n0 = repCounts().total;
     const row = [...document.querySelectorAll('.rep-view')].find(x => +x.querySelector('[data-ply]').dataset.ply > 3 && x.nextElementSibling && x.nextElementSibling.classList.contains('rep-view') && +getComputedStyle(x.nextElementSibling).getPropertyValue('--d') > +getComputedStyle(x).getPropertyValue('--d')), v = repViewLines[+row.dataset.vline]; row.click();
     rep.vw.ply = v.from; rep.vw.auto = false; render(); document.getElementById('repSeeEdit').click();
-    const st = () => ({ title: document.querySelector('.title-row h1').textContent, add: (document.getElementById('repAddLine') || document.getElementById('repSaveLine')).disabled, save: !!document.getElementById('repSaveLine'), chips: [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent + (x.disabled ? '(off)' : '')).join('|'), prompt: document.querySelector('.rep-prompt').textContent });
+    const st = () => ({ title: document.querySelector('.title-row h1').textContent, add: (document.getElementById('repAddLine') || document.getElementById('repSaveLine') || { disabled: true }).disabled, save: !!document.getElementById('repSaveLine'), chips: [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent + (x.disabled ? '(off)' : '')).join('|'), prompt: document.querySelector('.rep-prompt').textContent });
     const r = { open: st() };
     const other = (sans, i) => { const g = new Chess(); sans.slice(0, i).forEach(m => g.move(m)); return g.moves().find(m => m !== sans[i]); };
     rep.lv.pr.line = v.line.slice(0, v.from).concat(other(v.line, v.from)); render(); r.theirs = st();
     rep.lv.pr.line = v.line.slice(0, v.from + 1).concat(other(v.line, v.from + 1)); render(); r.mine = st();
-    document.getElementById('repSkipLine').click(); r.stay = rep.view; r.chips = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|'); rep.view = 'review'; render(); r.n0 = n0; r.n1 = repCounts().total; r.tag = document.querySelectorAll('.rep-view.rep-skipped').length;
+    document.getElementById('repEdCancel').click(); document.getElementById('repSkipLine').click(); r.stay = rep.view; r.chips = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|'); rep.view = 'review'; render(); r.n0 = n0; r.n1 = repCounts().total; r.tag = document.querySelectorAll('.rep-view.rep-skipped').length;
     const row2 = [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].p === v.p); row2.click(); document.getElementById('repSeeEdit').click(); r.unskip = document.getElementById('repSkipLine').textContent;
     document.getElementById('repSkipLine').click(); r.n2 = repCounts().total; return r; });
-  check('Edit: their other move to add, another of yours to add as an alternative, Skip that line alone out of the drills (not its branches) and back', edt.open.title === 'Edit line' && edt.open.add && edt.open.prompt === 'Play another move.' && edt.open.chips === 'Cancel(off)|Save(off)|Skip' && !edt.theirs.add && /^New line ends at/.test(edt.theirs.prompt) && !edt.mine.add && /^New line ends at/.test(edt.mine.prompt) && edt.n1 < edt.n0 && edt.tag === 1 && edt.stay === 'line' && /^Cancel\|(Remove\|)?Unskip$/.test(edt.chips) && edt.unskip === 'Unskip' && edt.n2 === edt.n0, edt);
+  check('Edit: their other move to add, another of yours to add as an alternative, Skip that line alone out of the drills (not its branches) and back', edt.open.title === 'Edit line' && edt.open.add && edt.open.prompt === 'Play another move.' && edt.open.chips === 'Skip' && !edt.theirs.add && /^New line ends at/.test(edt.theirs.prompt) && !edt.mine.add && /^New line ends at/.test(edt.mine.prompt) && edt.n1 < edt.n0 && edt.tag === 1 && edt.stay === 'line' && /^(Remove\|)?Unskip$/.test(edt.chips) && edt.unskip === 'Unskip' && edt.n2 === edt.n0, edt);
   // Edit: a move of the line's own cut, Save (out of your study); Cancel puts the line back as it was
   const sv = await p.evaluate(() => { rep.view = 'review'; render(); const r = {};
     const ext = l => repChunks(l.c).some(ch => ch.sans.length > l.line.length && ch.sans.slice(0, l.line.length).join(' ') === l.line.join(' '));
@@ -169,7 +169,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     rep.lv.ply = v.line.length; render(); document.getElementById('repCut').click(); document.getElementById('repSaveLine').click();
     const g = new Chess(); v.line.slice(0, -1).forEach(m => g.move(m)); r.gone = !repMoves(v.c, repKey(g.fen())).some(m => m[0] === v.line[v.line.length - 1]); r.view = rep.view; r.len = rep.vw && rep.vw.line.length;
     repStore.rm = []; repSave(); repDataVer++; delete repIdx[v.c]; delete repChunkIdx[v.c]; r.want = v.line.length - 1; return r; });
-  check('Edit: cut a move of the line\'s own, Save (out of your study, back on your line); Cancel as it was; shared moves not cut', sv.cut === 'Cancel|Save|Skip' && sv.back && sv.floor && sv.shared && sv.gone && sv.view === 'see' && sv.len === sv.want, sv);
+  check('Edit: cut a move of the line\'s own, Save (out of your study, back on your line); Cancel as it was; shared moves not cut', sv.cut === 'Cancel|Save' && sv.back && sv.floor && sv.shared && sv.gone && sv.view === 'see' && sv.len === sv.want, sv);
   // Remove: on a line with nothing branching from it, its own moves out of your study (asked once)
   const rm = await p.evaluate(() => { rep.view = 'review'; render();
     const leafRow = [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].leaf && repViewLines[+x.dataset.vline].from > 3), v = repViewLines[+leafRow.dataset.vline];
@@ -180,7 +180,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const g = new Chess(); v.line.slice(0, v.from).forEach(m => g.move(m)); const k = repKey(g.fen());
     const r = { before, after, none, ask, view: rep.view, gone: !repMoves(v.c, k).some(m => m[0] === v.line[v.from]), row: repViewLines.some(x => x.p === v.p) };
     repStore.rm = []; repSave(); render(); r.back = repViewLines.some(x => x.p === v.p); return r; });
-  check('Remove: once skipped, in place of Add, only on a line with nothing after it (else off, saying why), asked once, its moves out of your study', rm.before === 'Cancel|Save|Skip' && rm.after === 'Cancel|Remove|Unskip' && rm.none && rm.ask === 'Confirm' && rm.view === 'review' && rm.gone && !rm.row && rm.back, rm);
+  check('Remove: once skipped, in place of Add, only on a line with nothing after it (else off, saying why), asked once, its moves out of your study', rm.before === 'Skip' && rm.after === 'Remove|Unskip' && rm.none && rm.ask === 'Confirm' && rm.view === 'review' && rm.gone && !rm.row && rm.back, rm);
   // your study's moves to avoid: an error, a proposal (Add: yours, an alternative); a good one, an alternative already
   const alt = await p.evaluate(() => { const st = repLoad(), r = {};
     const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
