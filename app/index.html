@@ -12193,7 +12193,7 @@ function renderRepLine(){
         // (Edit: what you can do; changed, the line as it was (its part yours to change), as a reminder)
         const was = ed && edMode ? `<br>Before: ${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}` : '';
         if(ed && edMode==='cut') return 'Save to take the moves cut out of your study.' + was;
-        return hasNew ? `New line ends at ${endInfo ? fmtSigned(endInfo) : '…'}.` + cmp + was : ed ? 'Play moves to extend this line or branch off a new one, or remove its last moves.' : 'Play your answer.'; })()}</p>
+        return hasNew ? `New line ends at ${endInfo ? fmtSigned(endInfo) : '…'}.` + cmp + was : ed ? 'Extend, branch off or remove the last moves of this line.' : 'Play your answer.'; })()}</p>
       <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
         : info && info.san ? `Top move: ${escHtml(info.san)} (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed && !yours ? '<br>' + played : ''}${yourMv ? '<br>' + yourMv : ''}</p>
       <div class="actions-row xp-nav">
