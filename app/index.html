@@ -657,7 +657,7 @@
   .rep-im-ch{width:100%; background:none; border:0; border-bottom:1px solid var(--border); font:inherit; color:var(--text); text-align:left; cursor:pointer;} .rep-im-box{flex:none; width:18px; height:18px; border:2px solid var(--text-mute); border-radius:4px; box-sizing:border-box;} .rep-im-ch.on .rep-im-box{background:var(--accent); border-color:var(--accent);}
   .rep-op-q{display:block; width:100%; box-sizing:border-box; margin:6px 0 10px;} .rep-op-path{margin:0 0 8px; color:var(--text-mute); font-size:0.9rem;} .rep-op-crumb{background:none; border:0; padding:0; font:inherit; color:var(--accent); cursor:pointer;}
   .rep-op-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);} .rep-op-main{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:none; border:0; padding:0; font:inherit; color:var(--text); text-align:left; cursor:pointer;}
-  .rep-op-name{font-weight:600;} .rep-op-mv{color:var(--text-mute); font-size:0.85rem;} .rep-op-n{color:var(--text-mute); font-size:0.85rem;} .rep-op-n::after{content:' ›';} .rep-op-row .title-chip{margin-left:0;}   /* (Import's openings: a name, its moves, how many under it, Add) */
+  .rep-op-name{font-weight:600;} .rep-op-mv{color:var(--text-mute); font-size:0.85rem;} .rep-op-row .title-chip{margin-left:0; flex:none;}   /* (Import's openings: a name and its moves, opening its line; its variations, a level down) */
   .rep-prop-row{display:flex; align-items:center; gap:8px; width:fit-content; min-width:min(100%, 300px); max-width:100%; text-align:left; font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--accent); border-radius:8px; padding:8px 10px; cursor:pointer;}
   .rep-prop-row .rep-pm{font-size:0.92rem;} .rep-view{cursor:pointer;} .rep-view:hover, .rep-view:hover b{color:var(--accent);} .rep-plus{color:var(--accent); font-weight:700;} .rep-checking{color:var(--text-mute);} .rep-added{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px;} .rep-meta{margin-left:auto; color:var(--text-mute); font-size:0.82rem; white-space:nowrap;} .title-row h1 + .rep-sel{margin-left:auto;}
   .rep-prop-row.rep-skipped{border:0; background:none; padding:0; min-width:0; gap:.28em;} .rep-skipped, .rep-skipped b, .rep-prop-row.rep-skipped .rep-plus{color:var(--text-mute);}   /* (skipped: still there, greyed out as a line of the tree) */ .rep-cur{color:var(--accent);} #repMv .rep-new{color:var(--text);}   /* (New line: the moves you would add, in white) */ #repMv [data-ply]{cursor:pointer;}
@@ -12215,7 +12215,7 @@ function renderRepLine(){
   const bad = yours && BAD_GRADES.includes(x.label);
   if(!x){ rep.view = 'review'; return renderRepReview(); }
   let pr = ed ? lv.pr : st.prop[x.id];
-  if(!ed && (!pr || !Array.isArray(pr.line) || 'done' in pr || pr.line.slice(0, x.sans.length).join(' ')!==x.sans.join(' '))) pr = st.prop[x.id] = { line:x.sans.slice(), auto:opn ? (()=>{ const g = new Chess(); x.sans.forEach(m=>g.move(m)); return g.turn()===x.c; })() : !yours };   // (their move: your answer proposed; yours: their answer is yours to play)
+  if(!ed && (!pr || !Array.isArray(pr.line) || 'done' in pr || pr.line.slice(0, x.sans.length).join(' ')!==x.sans.join(' '))) pr = st.prop[x.id] = { line:x.sans.slice(), auto:!opn && !yours };   // (an opening from the list: its moves as they are, your answer yours to play)   // (their move: your answer proposed; yours: their answer is yours to play)
   const gapN = x.sans.length;
   // (the engine's top answer, proposed until you play a move of your own)
   if(!ed){ const gFen = (()=>{ const g = new Chess(); x.sans.forEach(m=>g.move(m)); return g.fen(); })(), gi = repFenInfo(gFen);
@@ -12291,7 +12291,7 @@ function renderRepLine(){
        : `${skipped ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}${opn ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
-    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml(repChName(x.c, repOpenPlace(x, line, firstNew)))}<br>From the openings list · ${Math.ceil(x.sans.length / 2)} moves` : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} ${x.kind==='var' ? 'is just an example for study' : "isn't in your study"}${gapPct ? ` · ${gapPct}` : ''}${x.n ? ` · ${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''}`}</div></div>
+    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml(x.name.replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); return firstNew < 0 ? 'In your repertoire already' : 'Into ' + escHtml(repChName(x.c, pl)) + (pl.i >= 0 ? '' : ' (a new chapter)'); })()}` : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} ${x.kind==='var' ? 'is just an example for study' : "isn't in your study"}${gapPct ? ` · ${gapPct}` : ''}${x.n ? ` · ${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
@@ -12515,9 +12515,10 @@ function renderRepImport(){
   const can = !!(lichessAuth && lichessAuth.token), need = can ? [...new Set(rows.filter(k=>k.pre && games(k)==null).map(k=>k.pre))] : [];
   if(need.length) opPopAsk(need);
   if(can && !need.length) rows = rows.map((k, i)=>[k, games(k), i]).sort((a, b)=>(b[1] || 0) - (a[1] || 0) || a[2] - b[2]).map(x=>x[0]);
+  // (a row: tapped, its line opens (a name of no line of its own: a level down); its variations, a level down)
   const row = (label, name, sans, kids, n)=>`<div class="rep-op-row">
-      <button class="rep-op-main" ${kids ? `data-go="${escHtml(label)}"` : name ? `data-add="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans)}</span>` : ''}</button>
-      ${kids ? `<span class="rep-op-n">${n}</span>` : ''}${name ? `<button class="title-chip" data-add="${escHtml(name)}">Add</button>` : ''}</div>`;
+      <button class="rep-op-main" ${name ? `data-add="${escHtml(name)}"` : kids ? `data-go="${escHtml(label)}"` : ''}><span class="rep-op-name">${escHtml(label)}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans)}</span>` : ''}</button>
+      ${kids ? `<button class="title-chip rep-op-go" data-go="${escHtml(label)}" aria-label="Its variations">${n} ›</button>` : ''}</div>`;
   const list = (need.length ? `<p class="rep-sub">Ordering by popularity… ${need.length} to go</p>` : '') + (hits ? (rows.length ? rows.map(k=>row(k.full, k.name, k.sans, false, 0)).join('') : '<p class="rep-sub">No opening by that name.</p>')
     : rows.map(k=>row(k.label, k.name, k.sans, k.list.length > 0, k.count)).join(''));
   const crumbs = im.path.length && !hits ? `<p class="rep-op-path"><button class="rep-op-crumb" data-up="0">Openings</button>${im.path.map((l, i)=>` › ${i < im.path.length - 1 ? `<button class="rep-op-crumb" data-up="${i + 1}">${escHtml(l)}</button>` : escHtml(l)}`).join('')}</p>` : '';
