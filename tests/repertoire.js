@@ -259,10 +259,14 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const mv = [...document.querySelectorAll('.rep-op-mv')].map(x => x.textContent.split(' ').filter(t => !/\./.test(t)).length); r.order = mv.every((n, i) => !i || mv[i - 1] <= n);
     const q = document.getElementById('repOpQ'); q.value = 'pianissimo canal'; q.oninput(); r.hits = names();
     document.querySelector('[data-add]').click(); r.view = rep.view; r.top = document.querySelector('.pos-title').textContent; r.chips = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|');
+    r.h1 = document.querySelector('.title-row h1').textContent; r.xp = !document.getElementById('repLineXp');
+    document.getElementById('repLineFlip').click(); r.flipB = rep.lv.op.c === 'b' && repFlip() && rep.lv.id === 'o|b|' + rep.lv.op.name && repLoad().prop[rep.lv.id].line.length === 11;
+    document.getElementById('repLineFlip').click(); r.flipW = rep.lv.op.c === 'w' && !repFlip() && !repLoad().prop['o|b|' + rep.lv.op.name];
     document.getElementById('repAddLine').click(); const st = repLoad(), l = st.lines[st.lines.length - 1];
     r.added = rep.view === 'review' && l && l.src === 'open' && l.line.join(' ') === 'e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5' && repChunks('w').some(c => c.sans.join(' ') === l.line.join(' ') && c.ch === 'Italian Game');
     st.add = st.add.filter(a => !['Bc4', 'Bc5', 'd3', 'Nf6', 'Nc3', 'd6', 'Bg5'].includes(a.san) || a.c !== 'w'); st.lines.pop(); st.newCh = st.newCh.filter(c => c.name !== 'Italian Game'); REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Italian Game'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; rep.im = null; return r; });
   check('Import, openings: families of the colour (alphabetical; the most played first once known), variations in move order, search, Add as a new line in its chapter', im.fam && im.colours && im.pop && im.path === 'Openings › Italian Game' && im.order && im.hits.length === 1 && /Canal Variation/.test(im.hits[0]) && im.view === 'line' && /^Italian Game · Giuoco Pianissimo, Canal Variation.*Into Italian Game( \(a new chapter\))?$/.test(im.top) && im.goChip && im.chips === 'Add' && im.added, im);
+  check("Import line: titled so, the flip button (not Explore) taking it to the other side and back", im.h1 === 'Import line' && im.xp && im.flipB && im.flipW, [im.h1, im.xp, im.flipB, im.flipW]);
   check('Import, openings: by the popularity shipped with the app, signed in or not', im.shipped === "King's Pawn Game / Sicilian Defense", im.shipped);
   await p.evaluate(() => { for(const [k, d] of Object.entries(OPENINGS_POP)) opPop.set(k, d); });
   // the phone's back button from an opening's line: Import, then Review
