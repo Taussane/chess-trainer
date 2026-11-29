@@ -40,7 +40,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   check('a move not in your line: said, kept on the board, Try again (no Skip line)', w1.n === 0 && /Not your move/.test(w1.msg) && w1.tries === 1 && w1.kept && w1.btns.join() === 'repXp,repComment,repRetry', w1);
   await p.waitForFunction(() => rep.drill.msg !== 'Not your move here.', null, { timeout: 60000 }).catch(() => {});
   const w1b = await p.evaluate(() => rep.drill.msg);
-  check('1.d4 instead of 1.e4: graded as the reviews grade (Best/Good/Ok), not your move', /^<b style="color:[^"]+">(Good|Ok)<\/b>, but not your move/.test(w1b), w1b);
+  check('1.d4 instead of 1.e4: graded as the reviews grade (Best/Good/Ok), not your move', /^<span style="color:[^"]+">(Good|Ok)<\/span>, but not your move/.test(w1b), w1b);
   // Try again right away: the explanation still on its way stays with the wrong move, never over "Your move?"
   await tryMove('g1', 'f3'); await p.click('#repRetry'); await p.waitForTimeout(2500);
   const t1 = await p.evaluate(() => ({ msg: rep.drill.msg, prompt: document.querySelector('.layer:not(.ghost) .rep-prompt').textContent }));
