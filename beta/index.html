@@ -684,6 +684,10 @@
   .rep-moves{margin:0; font-size:0.92rem;} .rep-sub{margin:0; font-size:0.84rem; color:var(--text-mute);}
   .rep-lines{display:flex; flex-direction:column; gap:4px;} .rep-lines > .rep-moves{line-height:1.45;}
   .rep-branch{margin-left:calc(min(var(--d), 6) * 14px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
+  .rep-im-tabs{display:flex; gap:8px; margin:6px 0 4px; flex-wrap:wrap;} .rep-im-tabs .title-chip{margin-left:0;} .rep-im-tabs .title-chip.on{background:var(--accent); border-color:var(--accent); color:#1b1b1b;}
+  .rep-im-link{display:flex; gap:8px; align-items:center; margin:10px 0;} .rep-im-link .cc-field{flex:1; min-width:0; margin:0;} .rep-im-link .title-chip{margin-left:0;}
+  .rep-im-pgn{display:block; width:100%; box-sizing:border-box; min-height:150px; margin:10px 0; font-family:ui-monospace, monospace; font-size:0.8rem; resize:vertical;} .rep-im-go{margin-top:12px;}
+  .rep-im-ch{width:100%; background:none; border:0; border-bottom:1px solid var(--border); font:inherit; color:var(--text); text-align:left; cursor:pointer;} .rep-im-box{flex:none; width:18px; height:18px; border:2px solid var(--text-mute); border-radius:4px; box-sizing:border-box;} .rep-im-ch.on .rep-im-box{background:var(--accent); border-color:var(--accent);}
   .rep-op-q{display:block; width:100%; box-sizing:border-box; margin:6px 0 10px;} .rep-op-path{margin:0 0 8px; color:var(--text-mute); font-size:0.9rem;} .rep-op-crumb{background:none; border:0; padding:0; font:inherit; color:var(--accent); cursor:pointer;}
   .rep-op-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);} .rep-op-main{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:none; border:0; padding:0; font:inherit; color:var(--text); text-align:left; cursor:pointer;}
   .rep-op-name{font-weight:600;} .rep-op-mv{color:var(--text-mute); font-size:0.85rem;} .rep-op-n{color:var(--text-mute); font-size:0.85rem;} .rep-op-n::after{content:' ›';} .rep-op-row .title-chip{margin-left:0;}   /* (Import's openings: a name, its moves, how many under it, Add) */
@@ -11958,7 +11962,7 @@ async function repSyncStudy(force){
   if(!st.study || !tok || repSyncing || (!force && Date.now() - (st.studyAt || 0) < 120000)) return;
   repSyncing = true;
   try{
-    const r = await fetch(LICHESS + `/api/study/${st.study}.pgn?comments=true&variations=true&clocks=false`, { headers:{ Authorization:'Bearer ' + tok } });
+    const r = await fetch(LICHESS + `/api/study/${st.study}.pgn?comments=true&variations=true&clocks=false&orientation=true`, { headers:{ Authorization:'Bearer ' + tok } });
     if(r.status===404){ st.study = null; st.studyPgn = null; repStudyNote = 'Your repertoire study was deleted on Lichess.'; repSave(); repStudySave(null); return; }
     if(!r.ok) return;
     const pgn = await r.text(); st.studyAt = Date.now();
@@ -12376,8 +12380,63 @@ function openingCatalog(){
   return openingCat = { root, best };
 }
 const repFold = t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Lichess study or PGN: its chapters to pick, copied into your repertoire study as chapters (a study's named "Study ·
+// Chapter", a PGN's after the opening its moves name), then read back as your study is: their moves merged with yours,
+// another move of yours where you have one graded as your study's other moves are (Best or Good: an alternative; Ok or
+// worse: a proposal), their comments and arrows with them.
+function repImChapters(text, fromStudy, c){
+  const parts = text.replace(/\r/g, '').split(/\n\s*\n(?=\[)/).filter(t=>/\S/.test(t)), out = [];
+  for(const part of parts){
+    let g; try{ g = pgnRead(part)[0]; }catch(e){ continue; } if(!g || !g.root.kids.length) continue;
+    const main = []; for(let n = g.root; n.kids.length; n = n.kids[0]) main.push(n.kids[0].san);
+    let lines = 0; const leaves = n=>{ if(!n.kids.length){ lines++; return; } n.kids.forEach(leaves); }; leaves(g.root);
+    const h = g.headers, o = (h.Orientation || '').toLowerCase(), op = openingOf(main);
+    const name = fromStudy && h.ChapterName ? (h.StudyName ? h.StudyName + ' · ' : '') + h.ChapterName : op ? op.replace(': ', ' · ') : h.Event && h.Event!=='?' ? h.Event : 'Imported chapter';
+    out.push({ name, col:o ? (o==='black' ? 'b' : 'w') : c, fixed:!!o, lines, main, pgn:part.replace(/^\[(Event|Site|ChapterName|ChapterURL|StudyName|Orientation|Annotator|UTCDate|UTCTime)\s.*\]\s*$/gm, '').trim() });
+  }
+  return out;
+}
+async function repImLoadStudy(id){
+  const im = rep.im, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token);
+  im.busy = 'Reading the study…'; im.err = ''; render();
+  try{
+    const r = await fetch(LICHESS + `/api/study/${id}.pgn?comments=true&variations=true&clocks=false&orientation=true`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
+    if(!r.ok) throw new Error(r.status===404 ? "that study isn't public, or isn't yours" : 'Lichess said ' + r.status);
+    const ch = repImChapters(await r.text(), true, im.c); if(!ch.length) throw new Error('no chapters with moves in it');
+    im.sel = { title:(ch[0].name.split(' · ')[0]) || 'Study', ch, on:new Set() };
+  }catch(e){ im.err = 'Not read: ' + e.message + '.'; }
+  im.busy = ''; render();
+}
+async function repImStudies(){
+  const im = rep.im, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token); if(!lichessAuth || im.studies) return;
+  im.studies = 'loading';
+  try{
+    const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(lichessAuth.username)}`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
+    const t = r.ok ? await r.text() : ''; const own = repLoad().study;
+    im.studies = t.split('\n').filter(Boolean).map(l=>{ try{ return JSON.parse(l); }catch(e){ return null; } }).filter(x=>x && x.id && x.id!==own).sort((a, b)=>(b.updatedAt || 0) - (a.updatedAt || 0));
+  }catch(e){ im.studies = []; }
+  if(screen==='repertoire' && rep.view==='import') render();
+}
+async function repImImport(){
+  const im = rep.im, st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!im.sel || !st.study || !tok) return;
+  const pick = im.sel.ch.filter((x, i)=>im.sel.on.has(i)); if(!pick.length) return;
+  im.busy = `Importing ${pick.length} ${pick.length > 1 ? 'chapters' : 'chapter'}…`; render();
+  const H = { Authorization:'Bearer ' + tok }, taken = new Set(['w', 'b'].flatMap(c=>(REPERTOIRE[c] ? REPERTOIRE[c].ch : []).map(n=>n.split(': ').join(' · '))));
+  let done = 0, err = '';
+  for(const x of pick){
+    let name = x.name, k = 2; while(taken.has(name)) name = `${x.name} (${k++})`; taken.add(name);   // (a name already there: numbered)
+    try{ const r = await fetch(LICHESS + `/api/study/${st.study}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn:x.pgn, name, orientation:x.col==='b' ? 'black' : 'white', variant:'standard' }) });
+      if(r.ok) done++; else err = `${r.status} ${(await r.text()).slice(0, 200)}`; }catch(e){ err = e.message; }
+  }
+  repStudyNote = done ? `${done} ${done > 1 ? 'chapters' : 'chapter'} imported to your Lichess study.${err ? ' Not all: ' + err : ''}` : `Not imported: ${err}`;
+  im.busy = ''; im.sel = null; st.studyAt = 0; repSave();
+  try{ await repSyncStudy(true); }catch(e){}
+  rep.view = 'review'; render();
+}
 function renderRepImport(){
   const app = document.getElementById('app'), im = rep.im = rep.im || { path:[], q:'', c:rep.c==='b' ? 'b' : 'w' }, cat = openingCatalog();
+  im.src = im.src || 'open';
+  if(im.src!=='open') return renderRepImportFrom(app, im);
   let node = cat.root; for(const l of im.path){ const k = node.kids.get(l); if(!k){ im.path = []; node = cat.root; break; } node = k; }
   const q = im.q.trim(), words = repFold(q).split(/\s+/).filter(Boolean);
   const hits = words.length && q.length >= 2 ? [...cat.best.keys()].filter(n=>{ const f = repFold(n); return words.every(w=>f.includes(w)); }).sort((a, b)=>a.localeCompare(b)).slice(0, 60) : null;
@@ -12390,16 +12449,17 @@ function renderRepImport(){
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>Import</h1><select class="title-chip rep-sel" id="repImColour" aria-label="Colour">${[['w', 'White'], ['b', 'Black']].map(([k, l])=>`<option value="${k}"${im.c===k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <h1>Import</h1>${repImColourSel(im)}
     </div>
     <div class="rep-review rep-import">
+      ${repImTabs(im)}
       <input class="cc-field rep-op-q" id="repOpQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search openings" aria-label="Search openings" value="${escHtml(im.q)}">
       ${crumbs}
       <div class="rep-op-list">${list}</div>
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
-  on('repImBack', ()=>{ if(im.q){ im.q = ''; render(); return; } if(im.path.length){ im.path.pop(); render(); return; } rep.view = 'review'; render(); });
-  const sel = document.getElementById('repImColour'); if(sel) sel.onchange = ()=>{ im.c = sel.value; };
+  on('repImBack', ()=>{ if(im.path.length && !im.q){ im.path.pop(); render(); return; } im.q = ''; rep.view = 'review'; render(); });   // (a level up; from a search or the families: Review)
+  repImWire(app, im);
   const inp = document.getElementById('repOpQ');
   if(inp){ inp.oninput = ()=>{ im.q = inp.value; const at = inp.selectionStart; render(); const i2 = document.getElementById('repOpQ'); if(i2){ i2.focus(); try{ i2.setSelectionRange(at, at); }catch(e){} } }; if(im.focus){ im.focus = false; inp.focus(); } }
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=>{ im.path.push(b.dataset.go); render(); window.scrollTo(0, 0); });
@@ -12408,6 +12468,53 @@ function renderRepImport(){
     const g = new Chess(); sans.slice(0, -1).forEach(m=>g.move(m));
     const op = { id:'o|' + im.c + '|' + name, kind:'open', c:im.c, name, sans:sans.slice(), k:repKey(g.fen()), san:sans[sans.length - 1], replies:{}, n:0 };
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
+}
+const repImColourSel = im=>`<select class="title-chip rep-sel" id="repImColour" aria-label="Colour">${[['w', 'White'], ['b', 'Black']].map(([k, l])=>`<option value="${k}"${im.c===k ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['study', 'Lichess study'], ['pgn', 'PGN']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
+function repImWire(app, im){
+  const sel = document.getElementById('repImColour'); if(sel) sel.onchange = ()=>{ im.c = sel.value; if(im.sel && im.src==='pgn') im.sel.ch.forEach(x=>{ if(!x.fixed) x.col = im.c; }); render(); };
+  app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>{ im.src = b.dataset.src; im.err = ''; render(); });
+}
+// (a study or a PGN: where it comes from, then its chapters to tick, then Import)
+function renderRepImportFrom(app, im){
+  const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);
+  if(im.src==='study' && lichessAuth && !im.studies) repImStudies();
+  const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv">${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}</span></span></button>`).join('') : '';
+  const n = im.sel ? im.sel.on.size : 0;
+  const body = !canWrite ? `<p class="rep-sub">Imports go into your repertoire study on Lichess: create it first, at the bottom of Review.</p>`
+    : im.busy ? `<p class="rep-sub">${escHtml(im.busy)}</p>`
+    : im.sel ? `<p class="rep-op-path"><button class="rep-op-crumb" id="repImBackSrc">${im.src==='pgn' ? 'PGN' : 'Studies'}</button> › ${escHtml(im.sel.title)}</p>
+        <div class="rep-op-list">${chRows}</div>
+        <div class="actions-row rep-im-go"><button class="btn" id="repImGo" ${n ? '' : 'disabled'}>${n ? `Import ${n} ${n > 1 ? 'chapters' : 'chapter'}` : 'Tick the chapters to import'}</button></div>`
+    : im.src==='study' ? `<div class="rep-im-link"><input class="cc-field" id="repImLink" type="url" autocomplete="off" spellcheck="false" placeholder="A study's link" aria-label="A study's link" value="${escHtml(im.link || '')}"><button class="title-chip" id="repImOpen">Open</button></div>
+        ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}
+        <h3 class="rep-hs">Your studies</h3>
+        ${!lichessAuth ? '<p class="rep-sub">Sign in with Lichess to see your studies.</p>' : im.studies==='loading' ? '<p class="rep-sub">Looking…</p>' : !im.studies.length ? '<p class="rep-sub">No other study of yours.</p>'
+          : `<div class="rep-op-list">${im.studies.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-study="${escHtml(x.id)}"><span class="rep-op-name">${escHtml(x.name)}</span></button></div>`).join('')}</div>`}`
+    : `<textarea class="cc-field rep-im-pgn" id="repImPgn" spellcheck="false" placeholder="Paste a PGN: each game, a chapter" aria-label="PGN">${escHtml(im.pgn || '')}</textarea>
+        <div class="actions-row rep-im-go"><label class="btn secondary" for="repImFile">Choose a file<input type="file" id="repImFile" accept=".pgn,text/plain" hidden></label><button class="btn" id="repImRead">Read</button></div>
+        ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}`;
+  app.innerHTML = `
+    <div class="title-row">
+      <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
+      <h1>Import</h1>${im.src==='study' ? '' : repImColourSel(im)}
+    </div>
+    <div class="rep-review rep-import">
+      ${repImTabs(im)}
+      ${body}
+    </div>`;
+  repImWire(app, im);
+  const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
+  on('repImBack', ()=>{ if(im.sel){ im.sel = null; render(); return; } rep.view = 'review'; render(); });
+  on('repImBackSrc', ()=>{ im.sel = null; render(); });
+  on('repImOpen', ()=>{ const v = (document.getElementById('repImLink') || {}).value || ''; im.link = v; const m = v.match(/study\/([A-Za-z0-9]{8})/); if(!m){ im.err = "That isn't a Lichess study's link."; render(); return; } repImLoadStudy(m[1]); });
+  app.querySelectorAll('[data-study]').forEach(b=>b.onclick = ()=>repImLoadStudy(b.dataset.study));
+  app.querySelectorAll('[data-ch]').forEach(b=>b.onclick = ()=>{ const i = +b.dataset.ch; im.sel.on.has(i) ? im.sel.on.delete(i) : im.sel.on.add(i); render(); });
+  on('repImGo', ()=>repImImport());
+  const ta = document.getElementById('repImPgn'); if(ta) ta.oninput = ()=>{ im.pgn = ta.value; };
+  const f = document.getElementById('repImFile'); if(f) f.onchange = async ()=>{ const file = f.files && f.files[0]; if(!file) return; im.pgn = await file.text(); render(); };
+  on('repImRead', ()=>{ const ch = repImChapters(im.pgn || '', false, im.c);
+    if(!ch.length){ im.err = 'No game with moves in it.'; render(); return; } im.err = ''; im.sel = { title:`${ch.length} ${ch.length > 1 ? 'chapters' : 'chapter'}`, ch, on:new Set(ch.map((x, i)=>i)) }; render(); });
 }
 function renderRepSee(){
   // one of your lines, as in the drills: the study's comment and marks (the Comment toggle, shared with the drills),

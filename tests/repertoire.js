@@ -256,9 +256,31 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   check('Import, openings: families alphabetical, variations in move order, search, Add as a new line in its chapter', im.fam && im.path === 'Openings › Italian Game' && im.order && im.hits.length === 1 && /Canal Variation/.test(im.hits[0]) && im.view === 'line' && /^Italian Game.*From the openings list · 6 moves$/.test(im.top) && im.chips === 'Add' && im.added, im);
   // the phone's back button from an opening's line: Import, then Review
   await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); document.getElementById('repImport').click(); const q = document.getElementById('repOpQ'); q.value = 'canal'; q.oninput(); document.querySelector('[data-add]').click(); });
-  const ib = []; for(let i = 0; i < 2; i++){ await p.evaluate(() => history.back()); await p.waitForTimeout(300); ib.push(await p.evaluate(() => rep.view)); }
+  const ib = []; for(let i = 0; i < 2; i++){ await p.evaluate(() => history.back()); await p.waitForTimeout(300); ib.push(await p.evaluate(() => rep.view + (rep.im && rep.im.q ? '+search' : ''))); }
   await p.evaluate(() => { rep.im = null; rep.view = 'review'; render(); });
-  check("the back button from an opening's line: Import, then Review", ib.join(' ') === 'import review', ib);
+  check("the back button from an opening's line: Import, then Review", ib.join(' ') === 'import+search review', ib);
+  // Import, a PGN or a Lichess study: chapters named (a study's "Study · Chapter", a PGN's after its opening), their
+  // colour (its orientation, or the one chosen), their lines; ticked, copied into your study
+  const ip = await p.evaluate(async () => { const r = {};
+    const pgn = '[Event "?"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 (3... Nf6 4. d3) 4. c3 *\n\n[Event "x"]\n[Orientation "black"]\n\n1. d4 Nf6 2. c4 e6 *';
+    const ch = repImChapters(pgn, false, 'w'); r.pgn = ch.map(x => [x.name, x.col, x.lines].join('/'));
+    const sp = '[Event "My Study: Ch1"]\n[StudyName "My Study"]\n[ChapterName "Ch1"]\n[Orientation "white"]\n\n1. e4 c5 *';
+    r.study = repImChapters(sp, true, 'b').map(x => [x.name, x.col].join('/'));
+    // (the import itself, Lichess answering here)
+    const st = repLoad(), was = [st.study, lichessAuth, window.fetch], calls = []; st.study = 'abcdefgh'; lichessAuth = { username: 'me', token: 't', studyToken: 's' };
+    window.fetch = async (u, o) => { calls.push([String(u), o && o.body ? Object.fromEntries(new URLSearchParams(o.body)) : null]); return { ok: true, status: 200, text: async () => '' }; };
+    rep.view = 'import'; rep.im = { path: [], q: '', c: 'w', src: 'pgn', pgn }; render(); document.getElementById('repImRead').click(); r.ticked = document.querySelectorAll('.rep-im-ch.on').length; r.go = document.getElementById('repImGo').textContent;
+    await repImImport(); r.calls = calls.filter(c => /import-pgn/.test(c[0])).map(c => [c[1].name, c[1].orientation, /Bc4/.test(c[1].pgn) || /d4/.test(c[1].pgn)].join('/'));
+    [st.study, lichessAuth, window.fetch] = was; repStudyNote = ''; rep.im = null; rep.view = 'review'; repSave(); render(); return r; });
+  check('Import, PGN or study: chapters named and coloured, ticked ones copied into your study', ip.pgn.join(' ; ') === 'Italian Game · Classical Variation/w/2 ; Indian Defense · Normal Variation/b/1' && ip.study.join() === 'My Study · Ch1/w' && ip.ticked === 2 && ip.go === 'Import 2 chapters' && ip.calls.join(' ; ') === 'Italian Game · Classical Variation/white/true ; Indian Defense · Normal Variation/black/true', ip);
+  // an imported chapter read back with your study: its other first move of yours one of your study's other moves (graded:
+  // Best or Good yours, Ok or worse a proposal), its colour from its orientation
+  const rb = await p.evaluate(() => { const own = REPERTOIRE.b.ch.map((n, i) => repChapterPgn('b', i)).filter(Boolean).map((t, i) => `[Event "x"]\n[ChapterName "${REPERTOIRE.b.ch[i].replace(': ', ' · ')}"]\n[Orientation "black"]\n\n` + t.replace(/^\[.*\]\s*$/gm, '').trim()).join('\n\n');
+    const imp = '[Event "x"]\n[ChapterName "Sicilian Najdorf · English Attack"]\n[Orientation "black"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 *';
+    const d = repFromStudy(pgnRead(own + '\n\n' + imp)), k = repKey((() => { const g = new Chess(); g.move('e4'); return g.fen(); })());
+    const row = d.b.n[k].find(m => m[0] === 'c5'), main = d.b.n[k].find(m => m[1] === 1);
+    return { c5: row && row[1], main: main && main[0], ch: d.b.ch.includes('Sicilian Najdorf: English Attack'), white: !d.w.ch.includes('Sicilian Najdorf: English Attack') }; });
+  check('an imported chapter read back: its other move of yours one to grade, its colour from its orientation', rb.c5 === 2 && rb.main === 'c6' && rb.ch && rb.white, rb);
   // the drills: another of your moves, this chapter's line not checked today: that line; otherwise tried again, no penalty
   const dr = await p.evaluate(() => { const st = repLoad(), r = {};
     const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
