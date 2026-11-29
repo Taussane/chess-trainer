@@ -13539,8 +13539,8 @@ function openShared(code){
 function renderScreen(){
   syncPos();
   const wrap = document.querySelector('.wrap');
-  wrap.classList.toggle('ex', ACTIVITIES.includes(screen) || screen==='explorer' || screen==='planq' || screen==='repertoire' && !(rep && rep.view==='review'));
-  wrap.classList.toggle('rvw', screen==='repertoire' && !!(rep && rep.view==='review'));   // (its title where the drills' is)
+  wrap.classList.toggle('ex', ACTIVITIES.includes(screen) || screen==='explorer' || screen==='planq' || screen==='repertoire' && !(rep && (rep.view==='review' || rep.view==='import')));
+  wrap.classList.toggle('rvw', screen==='repertoire' && !!(rep && (rep.view==='review' || rep.view==='import')));   // (its title where the drills' is)
   wrap.classList.toggle('home', screen==='home');
   wrap.dataset.scr = onProfile() ? 'account' : screen;
   renderSide();
