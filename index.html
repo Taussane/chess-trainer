@@ -6586,15 +6586,15 @@ function updateMyEta(){
   myEta = left ? (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ' ' + (min % 60) + ' min' : ''}`) : null;
 }
 // The owner's screen stays on while games are being analysed with the page in view (the browser slows a hidden page
-// down, and a sleeping screen stops it): released when it's done.
+// down, and a sleeping screen stops it), and anyone's while Import's popularity is being fetched: released when it's done.
 let myWakeLock = null;
-async function keepAwake(on){
+async function keepAwake(on, anyone){
   try{
-    if(on && !myWakeLock && !document.hidden && navigator.wakeLock && isOwner()){ myWakeLock = await navigator.wakeLock.request('screen'); myWakeLock.addEventListener('release', ()=>{ myWakeLock = null; }); }
+    if(on && !myWakeLock && !document.hidden && navigator.wakeLock && (anyone || isOwner())){ myWakeLock = await navigator.wakeLock.request('screen'); myWakeLock.addEventListener('release', ()=>{ myWakeLock = null; }); }
     else if(!on && myWakeLock){ const l = myWakeLock; myWakeLock = null; await l.release(); }
   }catch(e){ myWakeLock = null; }
 }
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && myBgRunning) keepAwake(true); });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && myBgRunning) keepAwake(true); if(!document.hidden && opPopQ.length) keepAwake(true, true); });
 const gameRank = g=>g.retired ? 3 : siteOf(g)==='chesscom' ? 2 : lichessEvals(g) ? 0 : 1;
 const tick = ()=>new Promise(r=>{ const ch = new MessageChannel(); ch.port1.onmessage = ()=>r(); ch.port2.postMessage(0); });   // (a message, not a timer: a hidden page's timers are slowed down)
 async function myBackground(){
@@ -10445,7 +10445,8 @@ function opPopAsk(fens){
   opPopPump();
 }
 async function opPopPump(){
-  if(opPopBusy || !opPopQ.length) return; opPopBusy = true;
+  if(!opPopQ.length && !opPopBusy && !myBgRunning) keepAwake(false);   // (all fetched: the screen may sleep again)
+  if(opPopBusy || !opPopQ.length) return; opPopBusy = true; keepAwake(true, true);
   const fen = opPopQ.shift(), k = fen.split(' ').slice(0, 4).join(' ');
   try{
     const r = await fetch(`https://explorer.lichess.ovh/lichess?variant=standard&fen=${encodeURIComponent(fen)}&speeds=blitz,rapid,classical&moves=20&topGames=0&recentGames=0`, { headers:{ Authorization:'Bearer ' + lichessAuth.token } });
