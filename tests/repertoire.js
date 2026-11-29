@@ -242,7 +242,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   check('Skip a proposal: you stay on it, Unskip, no Add', sk0.view === 'line' && sk0.chips === 'Unskip', sk0);
   await p.evaluate(() => { rep.view = 'review'; render(); });
   const sk = await p.evaluate(() => { const b = document.querySelector('[data-rline]'); return { view: rep.view, skipped: !!b && b.classList.contains('rep-skipped') && !/Skipped|game/.test(b.textContent) && getComputedStyle(b).borderTopWidth === '0px', sub: document.querySelector('.rep-review .rep-sub:nth-of-type(1)') && [...document.querySelectorAll('.rep-review > .rep-sub')].map(x => x.textContent).join(' | ') }; });
-  check('Skip: still in the tree, greyed out, not counted', sk.view === 'review' && sk.skipped && /^(Every reply|2 lines to examine)/.test(sk.sub), sk);
+  check('Skip: still in the tree, greyed out, not counted', sk.view === 'review' && sk.skipped && /^(No lines to examine|2 lines to examine)/.test(sk.sub), sk);
   await p.click('[data-rline]');
   const us = await p.evaluate(() => { const ch = document.getElementById('repSkipLine').textContent; document.getElementById('repSkipLine').click(); rep.view = 'review'; render(); const b = document.querySelector('[data-rline]'); return { ch, back: !b.classList.contains('rep-skipped') && /2 games/.test(b.textContent) }; });
   check('Unskip: proposed again, with its games', us.ch === 'Unskip' && us.back, us);

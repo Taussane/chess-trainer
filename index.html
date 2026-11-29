@@ -12016,7 +12016,7 @@ function renderRepReview(){
     <div class="rep-review">
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account in your profile: your games are compared with your repertoire.</p>` : ''}
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft();
-        return `<p class="rep-sub">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : 'Every reply in your games is in your repertoire.'}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</p>`; })()}
+        return `<p class="rep-sub">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : 'No lines to examine.'}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</p>`; })()}
       ${groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
         const prev = groups[gi - 1], [study, chap] = sp(gr.ch), newC = !prev || prev.c!==gr.c, newS = newC || sp(prev.ch)[0]!==study;
         // (the colour, then the study, then each chapter: each said once)
