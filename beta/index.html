@@ -12194,7 +12194,8 @@ function renderRepLine(){
   // (another move of yours where your line has one: that move's reading, to compare the new line with)
   let altMain = null, altFen = null, altIdx = -1;
   if(yours){ altMain = x.main; altFen = preG.fen(); altIdx = gapN - 1; }
-  else if(ed && firstNew >= 0){ const g5 = new Chess(); line.slice(0, firstNew).forEach(m=>g5.move(m)); const mm = g5.turn()===x.c && repMain(x.c, repKey(g5.fen())); if(mm && mm[0]!==line[firstNew]){ altMain = mm[0]; altFen = g5.fen(); altIdx = firstNew; } }
+  else if(ed && edMode==='add' && edDiv < ed.line.length){ const g5 = new Chess(); line.slice(0, edDiv).forEach(m=>g5.move(m));   // (Edit: the line you entered, where you left it with a move of yours)
+    if(g5.turn()===x.c){ altMain = ed.line[edDiv]; altFen = g5.fen(); altIdx = edDiv; } }
   // (one search of the position where you choose, the explorer's, shown as its top move there: your move, your line's
   // move and a new line ending on your move all read from it, so the numbers agree)
   const altEv = altFen ? explorerEval(altFen, REVIEW_CAP_MS, altFen!==fen) : null, altLines = altEv && !evalFailed(altEv) && altEv.lines.length ? altEv.lines : null;
@@ -12221,10 +12222,10 @@ function renderRepLine(){
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
       <p class="prompt rep-prompt">${(()=>{   // (what the new move or line gives; then, the same everywhere, your existing line)
-        const cmp = altMain ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
+        const cmp = altMain && !ed ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';   // (Edit: in Before)
         if(yours && line.length===gapN && myG && !REP_ALT_OK.includes(myG.label)) return `${escHtml(x.san)} is ${myG.label==='Ok' ? '' : /^I/.test(myG.label) ? 'an ' : 'a '}<span style="color:${labelColor(myG.label)}">${myG.label}</span>: ${fmtSigned(myG.info)}.` + cmp;
         // (Edit: what you can do; changed, the line as it was (its part yours to change), as a reminder)
-        const was = ed && edMode ? `<br>Before: ${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}` : '';
+        const was = ed && edMode ? `<br>Before: ${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}${altMain ? ` (${altInfo ? fmtSigned(altInfo) : '…'})` : ''}` : '';
         if(ed && edMode==='cut') return 'Save to take the moves cut out of your study.' + was;
         return hasNew ? `New line ends at ${endInfo ? fmtSigned(endInfo) : '…'}.` + cmp + was : ed ? 'Extend, branch off or remove the last moves of this line.' : 'Play your answer.'; })()}</p>
       <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
