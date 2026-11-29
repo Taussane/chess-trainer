@@ -7479,7 +7479,8 @@ function pageDepth0(){
   let d = ['settings', 'metrics', 'tests'].includes(screen) ? 2
         : screen==='support' ? (supportFrom==='home' ? 1 : 2)
         : ACTIVITIES.includes(screen) ? (testMode ? 3 : replayMode || rushMode ? 2 : 1) : 1;
-  if(screen==='repertoire' && typeof rep!=='undefined' && rep) d += rep.view==='review' ? 1 : rep.view==='line' && rep.lv && (rep.lv.edit || rep.lv.op) ? 3 : rep.view==='line' || rep.view==='see' || rep.view==='import' ? 2 : 0;   // (the drills 1, Review 2, a line from it or Import 3, a line edited or imported 4)
+  if(screen==='repertoire' && typeof rep!=='undefined' && rep) { const imD = rep.im && !rep.im.q && Array.isArray(rep.im.path) ? rep.im.path.length : 0;   // (Import's openings: a level per opening opened)
+    d += rep.view==='review' ? 1 : rep.view==='line' && rep.lv && rep.lv.op ? 3 + imD : rep.view==='line' && rep.lv && rep.lv.edit ? 3 : rep.view==='import' ? 2 + imD : rep.view==='line' || rep.view==='see' ? 2 : 0; }   // (the drills 1, Review 2, a line from it or Import 3, a line edited or imported 4)
   if(aspPicker) d++;
   return d;
 }

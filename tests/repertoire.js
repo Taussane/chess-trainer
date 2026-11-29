@@ -276,6 +276,14 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   const ib = []; for(let i = 0; i < 2; i++){ await p.evaluate(() => history.back()); await p.waitForTimeout(300); ib.push(await p.evaluate(() => rep.view + (rep.im && rep.im.q ? '+search' : ''))); }
   await p.evaluate(() => { rep.im = null; rep.view = 'review'; render(); });
   check("the back button from an opening's line: Import, then Review", ib.join(' ') === 'import+search review', ib);
+  // (and from a line opened a few levels down: each level back up, then Review)
+  await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); }); await p.waitForTimeout(600);
+  await p.evaluate(() => document.getElementById('repImport').click()); await p.waitForTimeout(200);
+  for (const l of ["King's Pawn Game", "King's Knight Opening", 'Normal Variation']) { await p.evaluate(l => [...document.querySelectorAll('.rep-op-go')].find(b => b.dataset.go === l).click(), l); await p.waitForTimeout(200); }
+  await p.evaluate(() => [...document.querySelectorAll('.rep-op-main')].find(b => b.dataset.add === 'Italian Game').click()); await p.waitForTimeout(300);
+  const lb = [await p.evaluate(() => rep.view)]; for (let i = 0; i < 5; i++) { await p.evaluate(() => history.back()); await p.waitForTimeout(300); lb.push(await p.evaluate(() => rep.view + (rep.view === 'import' ? rep.im.path.length : ''))); }
+  await p.evaluate(() => { rep.im = null; rep.view = 'review'; render(); });
+  check("the back button through Import's levels: the line, each level up, then Review", lb.join(' ') === 'line import3 import2 import1 import0 review', lb);
   // Import, a PGN or a Lichess study: chapters named (a study's "Study · Chapter", a PGN's after its opening), their
   // colour (its orientation, or the one chosen), their lines; ticked, copied into your study
   const ip = await p.evaluate(async () => { const r = {};
