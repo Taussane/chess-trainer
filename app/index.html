@@ -12172,7 +12172,7 @@ function renderRepLine(){
   // (a new line ending on your move: that move's reading)
   const endInfo = altIdx >= 0 && line.length===altIdx + 1 && hasNew ? (gMine ? gMine.info : null) : endInfo0;
   // (the move of yours proposed, on the board where it's played: graded as the reviews grade it)
-  const yourMv = yours && ply===gapN - 1 ? `${x.kind==='dev' ? 'Game move' : 'Proposed'}: ${escHtml(x.san)} (${myG ? `<span style="color:${labelColor(myG.label)}">${myG.label}</span> ${fmtSigned(myG.info)}` : '…'}${popPct(pop, x.san) ? ' · ' + popPct(pop, x.san) : ''}).` : '';
+  const yourMv = yours && ply===gapN - 1 ? `${x.kind==='dev' ? 'Game move' : 'Study move'}: ${escHtml(x.san)} (${myG ? `<span style="color:${labelColor(myG.label)}">${myG.label}</span> ${fmtSigned(myG.info)}` : '…'}${popPct(pop, x.san) ? ' · ' + popPct(pop, x.san) : ''}).` : '';
   const played = !Object.keys(x.replies).length ? 'Not answered in your games.'
     : `Game move${ans && ans.length > 1 ? 's' : ''}: ${ans ? ans.map(a=>`${escHtml(a.san)} (<span style="color:${labelColor(a.label)}">${a.label}</span> ${fmtSigned(done && info.san===a.san ? info : a.info)})`).join(', ') : Object.keys(x.replies).map(escHtml).join(', ') + ' …'}${ans ? '.' : ''}`;
   app.innerHTML = `
@@ -12190,7 +12190,10 @@ function renderRepLine(){
       <p class="prompt rep-prompt">${(()=>{   // (what the new move or line gives; then, the same everywhere, your existing line)
         const cmp = altMain ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
         if(yours && line.length===gapN && myG && !REP_ALT_OK.includes(myG.label)) return `${escHtml(x.san)} is ${myG.label==='Ok' ? '' : /^I/.test(myG.label) ? 'an ' : 'a '}<span style="color:${labelColor(myG.label)}">${myG.label}</span>: ${fmtSigned(myG.info)}.` + cmp;
-        return hasNew ? `New line ends at ${endInfo ? fmtSigned(endInfo) : '…'}.` + cmp : ed ? 'Play another move.' : 'Play your answer.'; })()}</p>
+        // (Edit: what you can do; changed, the line as it was (its part yours to change), as a reminder)
+        const was = ed && edMode ? `<br>Before: ${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}` : '';
+        if(ed && edMode==='cut') return 'Save to take the moves cut out of your study.' + was;
+        return hasNew ? `New line ends at ${endInfo ? fmtSigned(endInfo) : '…'}.` + cmp + was : ed ? 'Play moves to extend this line or branch off a new one, or remove its last moves.' : 'Play your answer.'; })()}</p>
       <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
         : info && info.san ? `Top move: ${escHtml(info.san)} (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed && !yours ? '<br>' + played : ''}${yourMv ? '<br>' + yourMv : ''}</p>
       <div class="actions-row xp-nav">
