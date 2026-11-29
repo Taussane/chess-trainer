@@ -11621,7 +11621,8 @@ function repMoveGrade(fen, san, lines){
   const inL = lines.find(l=>l.uci===uci); if(inL) return grade(inL);
   const k = fen + '|' + san; if(repMoveG.has(k)){ const l = repMoveG.get(k); return l ? grade(l) : null; }
   repMoveG.set(k, null);
-  repEval(fen, { searchmoves:uci, multipv:1, movetime:800, depth:LIVE_DEPTH }).then(r=>{
+  // (the move on its own, searched as deep as the top lines were: numbers that compare with theirs)
+  repEval(fen, { searchmoves:uci, multipv:1, movetime:3000, depth:lines[0].depth || LIVE_DEPTH }).then(r=>{
     if(evalFailed(r) || !r.lines || !r.lines.length){ repMoveG.delete(k); return; }
     repMoveG.set(k, r.lines[0]); if(repLineShown()) render();
   });
@@ -12125,7 +12126,7 @@ function renderRepLine(){
   // as shown; otherwise its own search)
   const endG = new Chess(); line.slice(0, -1).forEach(m=>endG.move(m)); const preFen = endG.fen();
   if(line.length) endG.move(line[line.length - 1]);
-  const endInfo = !hasNew ? null : ply===line.length ? (done ? info : null) : ply===line.length - 1 && done && info.san===line[line.length - 1] ? info : repFenInfo(endG.fen());
+  const endInfo0 = !hasNew ? null : ply===line.length ? (done ? info : null) : ply===line.length - 1 && done && info.san===line[line.length - 1] ? info : repFenInfo(endG.fen());
   const mine = v=>v && (v.mate!=null ? { mate:v.mate * (x.c==='w' ? 1 : -1) } : { cp:v.cp * (x.c==='w' ? 1 : -1) });
   const ans = repGapAnswers(x);
   const no = i=>Math.floor(i / 2) + 1 + (i % 2 ? '… ' : '. ');
@@ -12139,12 +12140,20 @@ function renderRepLine(){
   const popOn = !!st.o.pop, pop = movePopularity(fen), popTop = pop && pop.top ? pop.top.slice(0, 3) : [];
   const mostG = popOn && popTop.length && done ? repMoveGrade(fen, popTop[0], ev.lines) : null;   // (the most played move, graded against the top one)
   // (another move of yours where your line has one: that move's reading, to compare the new line with)
-  let altMain = null, altFen = null;
-  if(yours){ altMain = x.main; altFen = preG.fen(); }
-  else if(ed && firstNew >= 0){ const g5 = new Chess(); line.slice(0, firstNew).forEach(m=>g5.move(m)); const mm = g5.turn()===x.c && repMain(x.c, repKey(g5.fen())); if(mm && mm[0]!==line[firstNew]){ altMain = mm[0]; altFen = g5.fen(); } }
-  const altInfo = altMain ? (()=>{ const g6 = new Chess(altFen); g6.move(altMain); return repFenInfo(g6.fen()); })() : null;
+  let altMain = null, altFen = null, altIdx = -1;
+  if(yours){ altMain = x.main; altFen = preG.fen(); altIdx = gapN - 1; }
+  else if(ed && firstNew >= 0){ const g5 = new Chess(); line.slice(0, firstNew).forEach(m=>g5.move(m)); const mm = g5.turn()===x.c && repMain(x.c, repKey(g5.fen())); if(mm && mm[0]!==line[firstNew]){ altMain = mm[0]; altFen = g5.fen(); altIdx = firstNew; } }
+  // (one search of the position where you choose, the explorer's, shown as its top move there: your move, your line's
+  // move and a new line ending on your move all read from it, so the numbers agree)
+  const altEv = altFen ? explorerEval(altFen) : null, altLines = altEv && !evalFailed(altEv) && altEv.lines.length ? altEv.lines : null;
+  const gMine = altLines ? repMoveGrade(altFen, line[altIdx], altLines) : null, gMain = altLines && altMain ? repMoveGrade(altFen, altMain, altLines) : null;
+  const altInfo = gMain && gMain.info;
+  if(gMine && x.kind==='dev' && st.chk[x.id] && st.chk[x.id].label!==gMine.label){ Object.assign(st.chk[x.id], { label:gMine.label, info:gMine.info }); repSave(); }   // (the same grade in the tree)
+  const myG = gMine || (yours && x.label ? { label:x.label, info:x.info } : null);
+  // (a new line ending on your move: that move's reading)
+  const endInfo = altIdx >= 0 && line.length===altIdx + 1 && hasNew ? (gMine ? gMine.info : null) : endInfo0;
   // (the move of yours proposed, on the board where it's played: graded as the reviews grade it)
-  const yourMv = yours && ply===gapN - 1 ? `${x.kind==='dev' ? 'You played' : 'Proposed'}: ${escHtml(x.san)} (${x.label ? `<span style="color:${labelColor(x.label)}">${x.label}</span> ${fmtSigned(x.info)}` : '…'}${popPct(pop, x.san) ? ' · ' + popPct(pop, x.san) : ''}).` : '';
+  const yourMv = yours && ply===gapN - 1 ? `${x.kind==='dev' ? 'You played' : 'Proposed'}: ${escHtml(x.san)} (${myG ? `<span style="color:${labelColor(myG.label)}">${myG.label}</span> ${fmtSigned(myG.info)}` : '…'}${popPct(pop, x.san) ? ' · ' + popPct(pop, x.san) : ''}).` : '';
   const played = !Object.keys(x.replies).length ? 'Not answered in your games.'
     : `You played ${ans ? ans.map(a=>`${escHtml(a.san)} (<span style="color:${labelColor(a.label)}">${a.label}</span> ${fmtSigned(done && info.san===a.san ? info : a.info)})`).join(', ') : Object.keys(x.replies).map(escHtml).join(', ') + ' …'}${ans ? '.' : ''}`;
   app.innerHTML = `
@@ -12160,7 +12169,7 @@ function renderRepLine(){
     ${stackedPanel(`
       <p class="prompt rep-prompt">${(()=>{   // (what the new move or line gives; then, the same everywhere, your existing line)
         const cmp = altMain ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(mine(altInfo)) : '…'}.` : '';
-        if(yours && line.length===gapN && x.label && !REP_ALT_OK.includes(x.label)) return `${escHtml(x.san)} is ${x.label==='Ok' ? '' : /^I/.test(x.label) ? 'an ' : 'a '}<span style="color:${labelColor(x.label)}">${x.label}</span>: ${fmtSigned(mine(x.info))} for you.` + cmp;
+        if(yours && line.length===gapN && myG && !REP_ALT_OK.includes(myG.label)) return `${escHtml(x.san)} is ${myG.label==='Ok' ? '' : /^I/.test(myG.label) ? 'an ' : 'a '}<span style="color:${labelColor(myG.label)}">${myG.label}</span>: ${fmtSigned(mine(myG.info))} for you.` + cmp;
         return hasNew ? `New line ends at ${endInfo ? fmtSigned(mine(endInfo)) : '…'} for you.` + cmp : ed ? 'Play another move for them.' : 'Play your answer.'; })()}</p>
       <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
         : info && info.san ? `Top move: ${escHtml(info.san)} (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed && !yours ? '<br>' + played : ''}${yourMv ? '<br>' + yourMv : ''}</p>
