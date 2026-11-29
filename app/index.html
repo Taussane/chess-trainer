@@ -10447,14 +10447,17 @@ function goodAlts(lines){
 // (searched again if you come back).
 const explorerEvals = {};
 const EXPLORER_DROPPED = { dropped:true };
-function explorerEval(fen){
+// (ms: the repertoire's lines ask for longer, REVIEW_CAP_MS, still depth 20 at most; keep: another position searched
+// alongside, not dropped for the one on the board)
+function explorerEval(fen, ms = EXPLORER_MS, keep = false){
   let e = explorerEvals[fen];
+  if(e && e.status==='done' && ms > (e.ms || EXPLORER_MS) && e.data && e.data.lines && e.data.lines[0] && (e.data.lines[0].depth || 0) < LIVE_DEPTH){ delete explorerEvals[fen]; e = null; }   // (a quicker look than asked: searched again)
   if(!e){
-    for(let i = sfQueue.length - 1; i >= 0; i--) if(sfQueue[i].explorer && sfQueue[i].fen!==fen){ const j = sfQueue.splice(i, 1)[0]; j.resolve(EXPLORER_DROPPED); }
-    e = explorerEvals[fen] = { status:'pending', data:null };
+    for(let i = sfQueue.length - 1; i >= 0; i--) if(sfQueue[i].explorer && !sfQueue[i].keep && sfQueue[i].fen!==fen){ const j = sfQueue.splice(i, 1)[0]; j.resolve(EXPLORER_DROPPED); }
+    e = explorerEvals[fen] = { status:'pending', data:null, ms };
     new Promise(resolve=>{
       if(sfState==='error'){ resolve(FAILED); return; }
-      queueJob({ fen, movetime: EXPLORER_MS, depth: LIVE_DEPTH, multipv: 3, explorer: true, resolve }); pumpEngineQueue();   // (depth 20 at most, as the reviews: an endgame stops there)
+      queueJob({ fen, movetime: ms, depth: LIVE_DEPTH, multipv: 3, explorer: true, keep, resolve }); pumpEngineQueue();   // (depth 20 at most, as the reviews: an endgame stops there)
       if(sfBusy) preemptForOpen();   // a long search prepared in advance gives way (searched again later)
     }).then(d=>{
       if(d===EXPLORER_DROPPED){ delete explorerEvals[fen]; return; }
@@ -11627,7 +11630,7 @@ function repMoveGrade(fen, san, lines){
   const k = fen + '|' + san; if(repMoveG.has(k)){ const l = repMoveG.get(k); return l ? grade(l) : null; }
   repMoveG.set(k, null);
   // (the move on its own, searched as deep as the top lines were: numbers that compare with theirs)
-  repEval(fen, { searchmoves:uci, multipv:1, movetime:3000, depth:lines[0].depth || LIVE_DEPTH }).then(r=>{
+  repEval(fen, { searchmoves:uci, multipv:1, movetime:REVIEW_CAP_MS, depth:lines[0].depth || LIVE_DEPTH }).then(r=>{
     if(evalFailed(r) || !r.lines || !r.lines.length){ repMoveG.delete(k); return; }
     repMoveG.set(k, r.lines[0]); if(repLineShown()) render();
   });
@@ -11676,13 +11679,13 @@ function repVars(){
   return out;
 }
 const repPropById = id=>{ const gs = repGameStats(); return gs.gaps[id] || gs.dm[id] || repVars().find(x=>x.id===id) || null; };
-// a move graded as the reviews grade it (the position searched, the move on its own if it isn't among the top lines);
-// your study's moves to avoid: 3 s each, a grade that holds (quicker ones change from one search to the next near Ok)
-async function repGradeAsync(fen, san, mt = 800){
+// a move graded as the reviews grade it (the position searched to depth 20, at most 3 s as the reviews' searches, the
+// move on its own as deep if it isn't among the top lines): the same reading as the lines' screens give
+async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS){
   const m = new Chess(fen).move(san); if(!m) return null; const u = m.from + m.to + (m.promotion || '');
-  const r = await repEval(fen, { multipv:3, movetime:mt, depth:mt > 800 ? 30 : LIVE_DEPTH }); if(evalFailed(r) || !r.lines || !r.lines.length) return null;
+  const r = await repEval(fen, { multipv:3, movetime:mt, depth:LIVE_DEPTH }); if(evalFailed(r) || !r.lines || !r.lines.length) return null;
   let l = r.lines.find(x=>x.uci===u);
-  if(!l){ const b = await repEval(fen, { searchmoves:u, multipv:1, movetime:mt, depth:mt > 800 ? 30 : LIVE_DEPTH }); if(evalFailed(b) || !b.lines || !b.lines.length) return null; l = b.lines[0]; }
+  if(!l){ const b = await repEval(fen, { searchmoves:u, multipv:1, movetime:mt, depth:r.lines[0].depth || LIVE_DEPTH }); if(evalFailed(b) || !b.lines || !b.lines.length) return null; l = b.lines[0]; }
   const sgn = fen.split(' ')[1]==='w' ? 1 : -1, val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp;
   return { label:labelFromWinDrop(Math.max(0, winPercent(val(r.lines[0])) - winPercent(val(l))), l.uci===r.lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } };
 }
@@ -11698,7 +11701,7 @@ async function repCheckAll(){
     for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
       for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
         const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] || !at) continue;
-        const g = await repGradeAsync(at.fen, m[0], 3000); if(!g) continue;
+        const g = await repGradeAsync(at.fen, m[0]); if(!g) continue;
         st.vg[id] = { label:g.label, info:g.info }; repSave();
         if(REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }   // (an alternative: its line in the tree and the drills)
         if(screen==='repertoire' && rep && rep.view==='review') render();
@@ -12106,7 +12109,7 @@ function renderRepLine(){
   const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), lv = rep.lv, ed = lv && lv.edit;
   const x = ed ? { id:'edit', c:ed.c, sans:[], replies:{} } : lv && repPropById(lv.id);
   const yours = !ed && !!x && (x.kind==='dev' || x.kind==='var');   // (a move of yours: from your games, or your study's move to avoid)
-  if(x && x.kind==='dev' && !x.label){ const ck = st.chk[x.id]; if(ck && ck.label){ x.label = ck.label; x.info = ck.info; } }
+  if(x && x.kind==='dev'){ const ck = st.chk[x.id]; if(ck && ck.label){ x.label = ck.label; x.info = ck.info; } }   // (its latest grade: the one on screen)
   const bad = yours && BAD_GRADES.includes(x.label);
   if(!x){ rep.view = 'review'; return renderRepReview(); }
   let pr = ed ? lv.pr : st.prop[x.id];
@@ -12120,13 +12123,22 @@ function renderRepLine(){
   { const g3 = new Chess(); pr.line.forEach((m, i)=>{ const k = repKey(g3.fen()), ms = repMoves(x.c, k);
       if(i >= gapN - 1 && !ms.some(a=>a[0]===m && a[1]!==2)){ if(firstNew < 0) firstNew = i; }
       g3.move(m); }); }
-  const hasNew = ed ? firstNew >= 0 : yours ? !(bad && x.kind==='dev') : pr.line.length > gapN;   // (a move of yours: added as it is; an error from your games: not to add)
+  // (Edit: the line as you entered it; its moves no other line has (from the last one it shares), yours to cut; Save
+  // for the line cut or continued, Add for another line from it, which keeps it)
+  let edDiv = 0, edFloor = 0, edMode = '';
+  if(ed){ const o = ed.line; while(edDiv < o.length && edDiv < pr.line.length && o[edDiv]===pr.line[edDiv]) edDiv++;
+    for(const ch of repChunks(ed.c)){ const t = ch.sans; let i = 0; while(i < t.length && i < o.length && t[i]===o[i]) i++; if(i < t.length && i > edFloor) edFloor = i; }   // (a line that leaves this one after i moves, or goes on from it (another chapter's): those i shared)
+    edFloor = Math.max(edFloor, Math.min(ed.from, o.length));
+    edMode = edDiv===o.length && edDiv===pr.line.length ? '' : edDiv===pr.line.length ? 'cut' : edDiv===o.length ? 'more' : 'add'; }
+  const rmOk = !!ed && edFloor <= ed.from;   // (Remove: the row's moves all its own, no line going on from them)
+  const hasNew = ed ? edMode==='more' || edMode==='add' : yours ? !(bad && x.kind==='dev') : pr.line.length > gapN;   // (a move of yours: added as it is; an error from your games: not to add)
   const skipped = ed ? repSkippedAt(ed.c, ed.p) : st.skip.some(k=>k.id===x.id && k.n >= x.n);   // (a proposal: until more games against it)   // (skipped: Unskip; not to add, a line of yours to remove)
   const line = pr.line, ply = lv.ply = Math.max(0, Math.min(lv.ply, line.length));
+  const canCut = ed ? ply > 0 && (ply - 1 >= edDiv || ply - 1 >= edFloor) : ply > gapN;   // (Edit: a new move, or one of the line's own)
   const g = new Chess(); let last = null; line.slice(0, ply).forEach(m=>{ last = g.move(m); });
   const fen = g.fen(), top = x.c==='b' ? 'w' : 'b';
   // the position shown: searched as the explorer searches it (1.5 s, three lines, its reading shown as it deepens)
-  const ev = explorerEval(fen), failed = evalFailed(ev), done = ev && !failed && ev.lines.length ? ev.lines[0] : null, live = !ev ? explorerLive[fen] : null;
+  const ev = explorerEval(fen, REVIEW_CAP_MS), failed = evalFailed(ev), done = ev && !failed && ev.lines.length ? ev.lines[0] : null, live = !ev ? explorerLive[fen] : null;
   const cur = done || live, info = cur ? Object.assign(toWhitePerspective(cur, fen), { uci:cur.uci, san:(()=>{ const m = cur.uci && new Chess(fen).move({ from:cur.uci.slice(0, 2), to:cur.uci.slice(2, 4), promotion:cur.uci[4] }); return m && m.san; })(),
     alts:done ? goodAlts(ev.lines) : live.alts || [] }) : null;
   // (the line's end: the position shown when it is, or the one before when its top move ends the line: the same number
@@ -12152,22 +12164,22 @@ function renderRepLine(){
   else if(ed && firstNew >= 0){ const g5 = new Chess(); line.slice(0, firstNew).forEach(m=>g5.move(m)); const mm = g5.turn()===x.c && repMain(x.c, repKey(g5.fen())); if(mm && mm[0]!==line[firstNew]){ altMain = mm[0]; altFen = g5.fen(); altIdx = firstNew; } }
   // (one search of the position where you choose, the explorer's, shown as its top move there: your move, your line's
   // move and a new line ending on your move all read from it, so the numbers agree)
-  const altEv = altFen ? explorerEval(altFen) : null, altLines = altEv && !evalFailed(altEv) && altEv.lines.length ? altEv.lines : null;
+  const altEv = altFen ? explorerEval(altFen, REVIEW_CAP_MS, altFen!==fen) : null, altLines = altEv && !evalFailed(altEv) && altEv.lines.length ? altEv.lines : null;
   const gMine = altLines ? repMoveGrade(altFen, line[altIdx], altLines) : null, gMain = altLines && altMain ? repMoveGrade(altFen, altMain, altLines) : null;
   const altInfo = gMain && gMain.info;
-  if(gMine && x.kind==='dev' && st.chk[x.id] && st.chk[x.id].label!==gMine.label){ Object.assign(st.chk[x.id], { label:gMine.label, info:gMine.info }); repSave(); }   // (the same grade in the tree)
+  if(gMine && x.kind==='dev' && st.chk[x.id] && st.chk[x.id].label!==gMine.label){ Object.assign(st.chk[x.id], { label:gMine.label, info:gMine.info }); repSave(); setTimeout(render, 0); }   // (the grade on screen decides: Add or not, and the tree's)
   const myG = gMine || (yours && x.label ? { label:x.label, info:x.info } : null);
   // (a new line ending on your move: that move's reading)
   const endInfo = altIdx >= 0 && line.length===altIdx + 1 && hasNew ? (gMine ? gMine.info : null) : endInfo0;
   // (the move of yours proposed, on the board where it's played: graded as the reviews grade it)
-  const yourMv = yours && ply===gapN - 1 ? `${x.kind==='dev' ? 'You played' : 'Proposed'}: ${escHtml(x.san)} (${myG ? `<span style="color:${labelColor(myG.label)}">${myG.label}</span> ${fmtSigned(myG.info)}` : '…'}${popPct(pop, x.san) ? ' · ' + popPct(pop, x.san) : ''}).` : '';
+  const yourMv = yours && ply===gapN - 1 ? `${x.kind==='dev' ? 'Game move' : 'Proposed'}: ${escHtml(x.san)} (${myG ? `<span style="color:${labelColor(myG.label)}">${myG.label}</span> ${fmtSigned(myG.info)}` : '…'}${popPct(pop, x.san) ? ' · ' + popPct(pop, x.san) : ''}).` : '';
   const played = !Object.keys(x.replies).length ? 'Not answered in your games.'
-    : `You played ${ans ? ans.map(a=>`${escHtml(a.san)} (<span style="color:${labelColor(a.label)}">${a.label}</span> ${fmtSigned(done && info.san===a.san ? info : a.info)})`).join(', ') : Object.keys(x.replies).map(escHtml).join(', ') + ' …'}${ans ? '.' : ''}`;
+    : `Game move${ans && ans.length > 1 ? 's' : ''}: ${ans ? ans.map(a=>`${escHtml(a.san)} (<span style="color:${labelColor(a.label)}">${a.label}</span> ${fmtSigned(done && info.san===a.san ? info : a.info)})`).join(', ') : Object.keys(x.replies).map(escHtml).join(', ') + ' …'}${ans ? '.' : ''}`;
   app.innerHTML = `
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>${ed ? 'Edit line' : 'New line'}</h1>
-      ${skipped ? (ed ? `<button class="title-chip rep-rm${ed.leaf ? '' : ' rep-off'}" id="repRmLine" ${ed.leaf ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : `${bad && x.kind==='dev' ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}`}<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>
+      ${ed ? `<button class="title-chip" id="repEdCancel" ${edMode ? '' : 'disabled'}>Cancel</button>` : ''}${skipped ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' ? '' : ed && edMode!=='add' ? `<button class="title-chip rep-add" id="repSaveLine" ${edMode ? '' : 'disabled'}>Save</button>` : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove them first.</p>' : ''}
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} ${x.kind==='var' ? 'is a move to avoid in your study' : "isn't in your study"}${gapPct ? ` · ${gapPct}` : ''}${x.n ? ` · ${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''}`}</div></div>
@@ -12175,14 +12187,14 @@ function renderRepLine(){
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
       <p class="prompt rep-prompt">${(()=>{   // (what the new move or line gives; then, the same everywhere, your existing line)
-        const cmp = altMain ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(mine(altInfo)) : '…'}.` : '';
-        if(yours && line.length===gapN && myG && !REP_ALT_OK.includes(myG.label)) return `${escHtml(x.san)} is ${myG.label==='Ok' ? '' : /^I/.test(myG.label) ? 'an ' : 'a '}<span style="color:${labelColor(myG.label)}">${myG.label}</span>: ${fmtSigned(mine(myG.info))} for you.` + cmp;
-        return hasNew ? `New line ends at ${endInfo ? fmtSigned(mine(endInfo)) : '…'} for you.` + cmp : ed ? 'Play another move for them.' : 'Play your answer.'; })()}</p>
+        const cmp = altMain ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
+        if(yours && line.length===gapN && myG && !REP_ALT_OK.includes(myG.label)) return `${escHtml(x.san)} is ${myG.label==='Ok' ? '' : /^I/.test(myG.label) ? 'an ' : 'a '}<span style="color:${labelColor(myG.label)}">${myG.label}</span>: ${fmtSigned(myG.info)}.` + cmp;
+        return hasNew ? `New line ends at ${endInfo ? fmtSigned(endInfo) : '…'}.` + cmp : ed ? 'Play another move.' : 'Play your answer.'; })()}</p>
       <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
         : info && info.san ? `Top move: ${escHtml(info.san)} (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed && !yours ? '<br>' + played : ''}${yourMv ? '<br>' + yourMv : ''}</p>
       <div class="actions-row xp-nav">
         <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a><button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button><button class="icon-btn rep-pop${popOn ? ' on' : ''}" id="repPop" aria-pressed="${popOn}" aria-label="Most played moves" title="Most played moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
-        <span class="xp-steps"><button class="icon-btn" id="repCut" aria-label="Remove the last move" title="Remove the last move" ${ply > gapN ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12 9l6 6 M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="icon-btn" id="repPrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repNextMv" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
+        <span class="xp-steps"><button class="icon-btn" id="repCut" aria-label="Remove the last move" title="Remove the last move" ${canCut ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12 9l6 6 M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="icon-btn" id="repPrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repNextMv" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
       </div>`, [])}`;
   // the board: from their move on, play a move (either side) to change the line there or go on with it
   const bs = boardObjFromGame(g), canPlay = ply >= gapN && !g.game_over();
@@ -12214,7 +12226,7 @@ function renderRepLine(){
   on('repLineBack', ()=>{ rep.view = ed ? 'see' : 'review'; render(); });
   on('repPrev', ()=>step(-1)); on('repNextMv', ()=>step(1));
   // a step back, the line cut there (their move stays)
-  on('repCut', ()=>{ if(ply <= gapN) return; pr.line = line.slice(0, ply - 1); pr.auto = false; lv.ply = ply - 1; lv.sel = null; repSave(); render(); });
+  on('repCut', ()=>{ if(!canCut) return; pr.line = line.slice(0, ply - 1); pr.auto = false; lv.ply = ply - 1; lv.sel = null; repSave(); render(); });
   on('repPop', ()=>{ st.o.pop = !popOn; repSave(); render(); });
   on('repLineXp', ()=>exploreFrom({ fen, sans:sansL, ply, flip:x.c==='b' }));
   repLineKeys.step = step;
@@ -12224,7 +12236,7 @@ function renderRepLine(){
     lv.rmAsk = lv.rmWhy = false; repSave(); render(); });   // (you stay on the line)
   // Remove (a line with nothing branching from it): its own moves out of your study, here and in its Lichess chapter
   on('repRmLine', ()=>{
-    if(!ed.leaf){ lv.rmWhy = !lv.rmWhy; render(); if(lv.rmWhy) setTimeout(()=>document.addEventListener('click', ()=>{ if(lv.rmWhy){ lv.rmWhy = false; render(); } }, { once:true }), 0); return; }   // (off: why, in a note under it; a tap anywhere closes it)
+    if(!rmOk){ lv.rmWhy = !lv.rmWhy; render(); if(lv.rmWhy) setTimeout(()=>document.addEventListener('click', ()=>{ if(lv.rmWhy){ lv.rmWhy = false; render(); } }, { once:true }), 0); return; }   // (off: why, in a note under it; a tap anywhere closes it)
     if(!lv.rmAsk){ lv.rmAsk = true; render(); return; }
     const g4 = new Chess(); ed.line.forEach((m, i)=>{ const k = repKey(g4.fen()); g4.move(m); if(i < ed.from) return;
       const ai = st.add.findIndex(a=>a.c===ed.c && a.k===k && a.san===m);
@@ -12234,6 +12246,25 @@ function renderRepLine(){
     const chI = REPERTOIRE[ed.c].ch.indexOf(ed.ch);
     repSave(); repGames = null; if(st.study && chI >= 0) repPushChapter(ed.c, chI);
     rep.view = 'review'; render(); });
+  on('repEdCancel', ()=>{ pr.line = ed.line.slice(); lv.ply = lv.ply0; lv.sel = null; lv.rmAsk = lv.rmWhy = false; render(); });   // (as you entered it)
+  on('repSaveLine', ()=>{
+    if(edMode==='cut'){   // (the moves cut: out of your study, here and in its Lichess chapter)
+      const g4 = new Chess(); ed.line.forEach((m, i)=>{ const k = repKey(g4.fen()); g4.move(m); if(i < line.length) return;
+        const ai = st.add.findIndex(a=>a.c===ed.c && a.k===k && a.san===m);
+        if(ai >= 0) st.add.splice(ai, 1); else (st.rm = st.rm || []).push({ c:ed.c, k, san:m }); });
+      st.skipL = (st.skipL || []).filter(k=>!(k.c===ed.c && k.p===ed.p));
+      const chI = REPERTOIRE[ed.c].ch.indexOf(ed.ch);
+      repSave(); repGames = null; if(st.study && chI >= 0) repPushChapter(ed.c, chI);
+    } else if(edMode==='more'){   // (the moves on from it: added, in its chapter)
+      const chI = REPERTOIRE[ed.c].ch.indexOf(ed.ch), g2 = new Chess();
+      line.forEach((m, i)=>{ const k = repKey(g2.fen()), side = g2.turn(); g2.move(m); if(i < ed.line.length) return;
+        if(!repMoves(ed.c, k).some(a=>a[0]===m)) st.add.push({ c:ed.c, k, san:m, flag:side===ed.c ? 1 : 0, ch:-1 }); });
+      const was = (st.skipL || []).find(k=>k.c===ed.c && k.p===ed.p); if(was) was.p = line.join(' ');
+      repSave(); repGames = null; if(st.study) repPushChapter(ed.c, chI);
+    } else return;
+    // (back to your line as it is now; cut to nothing of its own: the tree)
+    if(line.length <= ed.from){ rep.view = 'review'; render(); return; }
+    rep.vw = Object.assign({}, ed, { line:line.slice(), p:line.join(' '), ply:Math.min(ply, line.length) }); rep.view = 'see'; render(); });
   on('repAddLine', ()=>{
     if(!hasNew) return;
     if(x.kind==='var') st.alt[x.c + '|' + x.k + '|' + x.san] = true;   // (your study's move to avoid: one of yours now)
@@ -12265,7 +12296,7 @@ function renderRepSee(){
   const note = own && lastM && lastM[2] >= 0 ? repComment(c, lastM) : '';
   const nx = line[ply], mine = fen.split(' ')[1]===c;
   // the next move graded as the reviews grade, its evaluation and how often it's played at your level
-  const ev = nx ? explorerEval(fen) : null, gr = ev && !evalFailed(ev) && ev.lines.length ? repMoveGrade(fen, nx, ev.lines) : null;
+  const ev = nx ? explorerEval(fen, REVIEW_CAP_MS) : null, gr = ev && !evalFailed(ev) && ev.lines.length ? repMoveGrade(fen, nx, ev.lines) : null;
   const pp = nx ? popPct(movePopularity(fen), nx) : '';
   const about = [gr ? `<span style="color:${labelColor(gr.label)}">${gr.label}</span> ${fmtSigned(gr.info)}` : '…', pp].filter(Boolean).join(' · ');
   const prompt = nx ? `${mine ? 'Your move' : 'Their move'}: ${escHtml(nx)} (${about}).` : 'End of the line.';
@@ -12302,7 +12333,7 @@ function renderRepSee(){
   const step = dl=>{ const n = Math.max(0, Math.min(line.length, ply + dl)); if(n===ply) return; vw.ply = n;
     if(dl > 0){ const mv = new Chess(fen).move(line[ply]); if(mv) repSlide(mv); } render(); };
   on('repSeeBack', ()=>{ rep.view = 'review'; render(); });
-  on('repSeeEdit', ()=>{ rep.view = 'line'; xpBar.shown = null; rep.lv = { edit:vw, ply, pr:{ line:line.slice(), auto:false } }; render(); });
+  on('repSeeEdit', ()=>{ rep.view = 'line'; xpBar.shown = null; rep.lv = { edit:vw, ply, ply0:ply, pr:{ line:line.slice(), auto:false } }; render(); });
   on('repSeePrev', ()=>step(-1)); on('repSeeNext', ()=>step(1));
   on('repSeeCm', ()=>{ o.comment = !o.comment; repSave(); render(); });
   on('repSeeXp', ()=>exploreFrom({ fen, sans:line.slice(0, ply), ply, flip:c==='b' }));
