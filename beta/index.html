@@ -12001,7 +12001,7 @@ function renderRepReview(){
   // (their move only: the line is searched once you open it)
   const propRow = x=>{
     const pc = x.pct==null ? '' : x.pct < 1 ? '<1%' : Math.round(x.pct) + '%';
-    return `<button class="rep-prop-row${x.skipped ? ' rep-skipped' : ''}" data-rline="${escHtml(x.id)}"><span class="rep-plus">+</span><span class="rep-pm">${repMoveHtml(x.sans, x.sans.length - 1)}</span> ${x.skipped ? '' : `<span class="rep-meta">${[x.label && (BAD_GRADES.includes(x.label) || x.kind==='var') ? `<span style="color:${labelColor(x.label)}">${x.label}</span>` : pc, x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''].filter(Boolean).join(' · ')}</span>`}</button>`; };
+    return `<button class="rep-prop-row${x.skipped ? ' rep-skipped' : ''}" data-rline="${escHtml(x.id)}"><span class="rep-plus">+</span><span class="rep-pm">${repMoveHtml(x.sans, x.sans.length - 1)}</span> ${x.skipped ? '' : `<span class="rep-meta">${[pc, x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''].filter(Boolean).join(' · ')}</span>`}</button>`; };
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button>
