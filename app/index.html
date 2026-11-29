@@ -12067,12 +12067,14 @@ function repTreeHtml(gr, st, propRow){
   const put = (sans, prop)=>{ let n = root; const g = new Chess();
     sans.forEach((m, i)=>{ const k = repKey(g.fen()); g.move(m);
       let c = !prop && n.kids.find(x=>x.m===m && !x.prop);
-      if(!c){ c = { m, i, kids:[], prop:null, path:sans.slice(0, i + 1), added: st.add.some(a=>a.c===gr.c && a.k===k && a.san===m) }; n.kids.push(c); }
+      if(!c){ c = { m, i, kids:[], prop:null, path:sans.slice(0, i + 1), key:repKey(g.fen()), added: st.add.some(a=>a.c===gr.c && a.k===k && a.san===m) }; n.kids.push(c); }
       n = c; });
     return n; };
   for(const r of gr.rows){ put(r.ch.sans);
     for(const x of r.props){ let n = root, i = 0; const pre = x.sans.slice(0, -1);   // (the proposal hangs where it leaves your line)
       for(; i < pre.length; i++){ const c = n.kids.find(k=>k.m===pre[i] && !k.prop); if(!c) break; n = c; }
+      // (reached in your games by another move order: under your line's node of that same position)
+      if(i < pre.length){ const find = nd=>{ for(const c of nd.kids){ if(c.prop) continue; if(c.key===x.k) return c; const f = find(c); if(f) return f; } return null; }; const f = find(root); if(f){ n = f; i = f.i + 1; } }
       n.kids.push({ prop:x, i }); } }
   const out = [];
   const chain = (n, depth)=>{   // n: the first node of a line

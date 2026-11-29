@@ -195,6 +195,16 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     r.ch = REPERTOIRE.w.ch.includes('Three Knights Opening') && repChunks('w').some(ch => ch.ch === 'Three Knights Opening' && ch.sans.join(' ') === 'e4 e5 Nf3 Nc6 Nc3');
     st.add = st.add.filter(a => a.san !== 'Nc3'); st.newCh = []; st.lines = st.lines.filter(l => !l.line.includes('Nc3')); delete gs.dm[x.id]; REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Three Knights Opening'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; return r; });
   check('off your openings: named by its move order (a transposition stays), under its own heading, added in a chapter of its own', op.name === 'Three Knights Opening' && op.trans && op.scotch && /"i":-1,"name":"Three Knights Opening"/.test(op.place) && op.head && /1\. e4 e5 2\. Nf3 Nc6 3\. Nc3/.test(op.row) && /^Three Knights Opening/.test(op.top) && /With d4, your existing line is at/.test(op.cmp) && /You played: Nc3 \(Good/.test(op.yp) && op.ch, op);
+  // a proposal reached by another move order: under your line's own node of that position
+  const tp = await p.evaluate(() => { const line = ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Bf5', 'Ng3'], alt = ['e4', 'c6', 'Nc3', 'd5', 'd4', 'dxe4', 'Nxe4', 'Bf5', 'Ng3'];
+    const g = new Chess(); alt.forEach(m => g.move(m)); const k = repKey(g.fen()); if(!(REPERTOIRE.b.n[k] || []).length) return { skip: true };
+    const x = { id: 'd|b|' + k + '|Bg4', kind: 'dev', c: 'b', k, san: 'Bg4', sans: alt.concat('Bg4'), main: 'Bg6', replies: {}, n: 2 };
+    const gs = repGameStats(); gs.dm[x.id] = x; repLoad().chk[x.id] = { n: 2, pct: 3, show: true, label: 'Mistake', info: { cp: 90 } }; repSave();
+    rep.c = 'b'; rep.view = 'review'; render();
+    const row = document.querySelector(`[data-rline="${x.id}"]`), d = row && +getComputedStyle(row.closest('.rep-branch')).getPropertyValue('--d');
+    const sib = [...document.querySelectorAll('.rep-view')].find(r => /Bg6/.test(r.textContent) && repViewLines[+r.dataset.vline].line.slice(0, 9).join(' ') === line.join(' ')), ds = sib && +getComputedStyle(sib).getPropertyValue('--d');
+    delete gs.dm[x.id]; delete repLoad().chk[x.id]; repSave(); render(); return { d, ds, txt: sib && sib.textContent }; });
+  check('a proposal reached by another move order: at the depth of your line there', tp.skip || (tp.d != null && tp.d === tp.ds), tp);
   // the drills: another of your moves, this chapter's line not checked today: that line; otherwise tried again, no penalty
   const dr = await p.evaluate(() => { const st = repLoad(), r = {};
     const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
