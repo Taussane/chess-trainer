@@ -245,17 +245,18 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   // Import, openings: families alphabetical, then variations in move order; a search; Add: the opening's moves as a new line
   const im = await p.evaluate(() => { rep.c = 'w'; rep.im = null; rep.view = 'review'; render(); const shipped = new Map(opPop); opPop.clear(); document.getElementById('repImport').click(); const r = {};   // (first without the numbers shipped: alphabetical, move order)
     const names = () => [...document.querySelectorAll('.rep-op-name')].map(x => x.textContent);
-    const f = names(), cat = openingCatalog(); r.fam = f.length === cat.root.list.filter(k => k.side === 'w').length && f.every((n, i) => !i || f[i - 1].localeCompare(n) <= 0) && f.includes('Italian Game') && !f.includes('Sicilian Defense');
-    const sel = document.getElementById('repImColour'); sel.value = 'b'; sel.onchange(); const fb = names(); sel.value = 'both'; sel.onchange(); const fa = names(); sel.value = 'w'; sel.onchange();
-    r.colours = fb.includes('Sicilian Defense') && !fb.includes('Italian Game') && fa.length === cat.root.list.length;
+    const f = names(), cat = openingCatalog(); r.fam = f.length === cat.root.list.filter(k => k.sides.has('w')).length && f.every((n, i) => !i || f[i - 1].localeCompare(n) <= 0) && f.includes("King's Pawn Game") && !f.includes('Italian Game');
+    // (the families nested by moves: the Sicilian under the King's Pawn Game, for Black only; the Italian under the King's Knight Opening)
+    rep.im.path = ["King's Pawn Game"]; render(); const fw = names(); const sel = document.getElementById('repImColour'); sel.value = 'b'; sel.onchange(); const fb = names(); sel.value = 'both'; sel.onchange(); const fa = names(); sel.value = 'w'; sel.onchange(); rep.im.path = []; render();
+    r.colours = fb.includes('Sicilian Defense') && !fw.includes('Sicilian Defense') && fw.includes("King's Knight Opening") && fa.length >= Math.max(fw.length, fb.length) && cat.root.kids.get('Italian Game').up.label === "King's Knight Opening";
     // (the most played first, once Lichess's numbers are in: here, made up)
-    const was = lichessAuth; lichessAuth = { username: 'Taussane', token: 't' }; const ks = cat.root.list.filter(k => k.side === 'w'), made = new Map();
+    const was = lichessAuth; lichessAuth = { username: 'Taussane', token: 't' }; const ks = cat.root.list.filter(k => k.sides.has('w')), made = new Map();
     ks.forEach((k, i) => { const key = k.pre.split(' ').slice(0, 4).join(' '), d = made.get(key) || {}; d[k.last] = (i * 7) % 50 + 1; made.set(key, d); });
     for(const [key, d] of made) opPop.set(key, d); render();
     const pop = names(), want = ks.map(k => [k.label, made.get(k.pre.split(' ').slice(0, 4).join(' '))[k.last]]).sort((a, b) => b[1] - a[1] || 0); r.pop = pop[0] === want[0][0] && pop.length === ks.length;
     for(const key of made.keys()) opPop.delete(key); lichessAuth = was; render();
     for(const [k, d] of shipped) opPop.set(k, d); render(); const sw = names(); sel.value = 'b'; sel.onchange(); const sb = names(); sel.value = 'w'; sel.onchange(); r.shipped = sw[0] + ' / ' + sb[0]; opPop.clear(); render();
-    [...document.querySelectorAll('[data-go]')].find(b => b.dataset.go === 'Italian Game').click(); r.path = document.querySelector('.rep-op-path').textContent; r.goChip = !document.querySelector('.rep-op-row .title-chip:not(.rep-op-go)') && !!document.querySelector('.rep-op-go');
+    rep.im.path = ["King's Pawn Game", "King's Knight Opening"]; render(); [...document.querySelectorAll('[data-go]')].find(b => b.dataset.go === 'Italian Game').click(); r.path = document.querySelector('.rep-op-path').textContent; r.goChip = !document.querySelector('.rep-op-row .title-chip:not(.rep-op-go)') && !!document.querySelector('.rep-op-go');
     const mv = [...document.querySelectorAll('.rep-op-mv')].map(x => x.textContent.split(' ').filter(t => !/\./.test(t)).length); r.order = mv.every((n, i) => !i || mv[i - 1] <= n);
     const q = document.getElementById('repOpQ'); q.value = 'pianissimo canal'; q.oninput(); r.hits = names();
     document.querySelector('[data-add]').click(); r.view = rep.view; r.top = document.querySelector('.pos-title').textContent; r.chips = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|');
@@ -265,9 +266,9 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     document.getElementById('repAddLine').click(); const st = repLoad(), l = st.lines[st.lines.length - 1];
     r.added = rep.view === 'review' && l && l.src === 'open' && l.line.join(' ') === 'e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5' && repChunks('w').some(c => c.sans.join(' ') === l.line.join(' ') && c.ch === 'Italian Game');
     st.add = st.add.filter(a => !['Bc4', 'Bc5', 'd3', 'Nf6', 'Nc3', 'd6', 'Bg5'].includes(a.san) || a.c !== 'w'); st.lines.pop(); st.newCh = st.newCh.filter(c => c.name !== 'Italian Game'); REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Italian Game'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; rep.im = null; return r; });
-  check('Import, openings: families of the colour (alphabetical; the most played first once known), variations in move order, search, Add as a new line in its chapter', im.fam && im.colours && im.pop && im.path === 'Openings › Italian Game' && im.order && im.hits.length === 1 && /Canal Variation/.test(im.hits[0]) && im.view === 'line' && /^Italian Game · Giuoco Pianissimo, Canal Variation.*Into Italian Game( \(a new chapter\))?$/.test(im.top) && im.goChip && im.chips === 'Add' && im.added, im);
+  check('Import, openings: families of the colour (alphabetical; the most played first once known), variations in move order, search, Add as a new line in its chapter', im.fam && im.colours && im.pop && im.path === "Openings › King's Pawn Game › King's Knight Opening › Italian Game" && im.order && im.hits.length === 1 && /Canal Variation/.test(im.hits[0]) && im.view === 'line' && /^Italian Game · Giuoco Pianissimo, Canal Variation.*Into Italian Game( \(a new chapter\))?$/.test(im.top) && im.goChip && im.chips === 'Add' && im.added, im);
   check("Import line: titled so, the flip button (not Explore) taking it to the other side and back", im.h1 === 'Import line' && im.xp && im.flipB && im.flipW, [im.h1, im.xp, im.flipB, im.flipW]);
-  check('Import, openings: by the popularity shipped with the app, signed in or not', im.shipped === "King's Pawn Game / Sicilian Defense", im.shipped);
+  check('Import, openings: by the popularity shipped with the app, signed in or not', im.shipped === "King's Pawn Game / King's Pawn Game", im.shipped);
   await p.evaluate(() => { for(const [k, d] of Object.entries(OPENINGS_POP)) opPop.set(k, d); });
   // the phone's back button from an opening's line: Import, then Review
   await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); }); await p.waitForTimeout(600);   // (the page's own steps back, done)

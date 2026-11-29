@@ -12466,6 +12466,18 @@ function openingCatalog(){
   const depth = n=>n.min!=null ? n.min : (n.min = Math.min(n.sans ? n.sans.length : 1e9, ...[...n.kids.values()].map(depth)));
   const sortKids = (n, alpha)=>{ n.list = [...n.kids.values()].sort(alpha ? (a, b)=>a.label.localeCompare(b.label) : (a, b)=>depth(a) - depth(b) || a.label.localeCompare(b.label)); n.list.forEach(k=>sortKids(k, false)); };
   sortKids(root, true);
+  // (the families nested by their moves: each under the one whose line its own goes on from (the Italian under the
+  // King's Knight Opening, that under the King's Pawn Game), beside that one's variations; still found by name from the top)
+  const fams = root.list.filter(f=>f.first);
+  for(const f of fams){ f.fam = true; let up = null;
+    for(const o of fams) if(o!==f && o.first.length < f.first.length && o.first.every((m, i)=>f.first[i]===m) && (!up || o.first.length > up.first.length) && !o.kids.has(f.label)) up = o;
+    f.up = up; }
+  for(const f of fams) if(f.up){ f.up.kids.set(f.label, f); f.up.list.push(f); }
+  root.list = root.list.filter(f=>!f.up);
+  for(const f of fams) if(f.up) f.up.list.sort((a, b)=>depth(a) - depth(b) || a.label.localeCompare(b.label));
+  // (how many under each; the sides whose openings are in it, for the colour shown)
+  const tally = n=>{ n.count = 0; n.sides = new Set(n.fam && n.side ? [n.side] : []); for(const k of n.list){ tally(k); n.count += (k.name ? 1 : 0) + k.count; if(k.fam) k.sides.forEach(x=>n.sides.add(x)); } };
+  tally(root);
   return openingCat = { root, best };
 }
 // (making the shipped order: every position of the list asked, then saved as a file for scripts/openings_pop.py; for the
@@ -12548,7 +12560,7 @@ function renderRepImport(){
   // (the families, for one colour: the openings that colour chooses (White's Italian, Black's Sicilian); then, at every
   // level, the most played first (how often its move is played on Lichess, all levels), once they're all in)
   const nodeOf = nm=>{ let n = cat.root; const i = nm.indexOf(': '), lv = [i < 0 ? nm : nm.slice(0, i)].concat(i < 0 ? [] : nm.slice(i + 2).split(', ')); for(const l of lv){ n = n.kids.get(l); if(!n) return null; } return n; };
-  let rows = hits ? hits.map(nodeOf).filter(Boolean) : node.list.filter(k=>im.path.length || im.c==='both' || k.side===im.c);
+  let rows = hits ? hits.map(nodeOf).filter(Boolean) : node.list.filter(k=>im.c==='both' || !k.fam || k.sides.has(im.c));   // (an opening of the colour, or one leading to some)
   const games = k=>{ const d = k.pre && opPop.get(k.pre.split(' ').slice(0, 4).join(' ')); return d ? d[k.last] || 0 : null; };
   // (the numbers ship with the app: asked of Lichess only for a position they miss, when signed in)
   const miss = [...new Set(rows.filter(k=>k.pre && games(k)==null).map(k=>k.pre))], need = lichessAuth && lichessAuth.token ? miss : [];
