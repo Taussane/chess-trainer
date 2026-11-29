@@ -11477,6 +11477,8 @@ function repTry(mv){
 // A move that isn't yours: how much it gives away next to yours (Stockfish, both moves searched), and after what:
 // the engine's line. A pawn or more: "it loses"; 0.3 or more:
 // "weaker"; less: "playable, but not your move".
+// (a move's comment and marks are its study's: on a line of another study (an opening of its own), none)
+const repSameStudy = (c, row, chName)=>{ if(!row || row[3]==null || row[3] < 0 || !chName) return true; const st = t=>(t || '').split(': ')[0]; return st(REPERTOIRE[c].ch[row[3]])===st(chName); };
 const repExpect = d=>d.chunk && d.chunk.sans[d.sans.length] || null;   // (this line's move here: one of your alternatives, maybe)
 function repWhyNot(d, fen, m){
   const main = repExpect(d) ? [repExpect(d)] : repMain(d.c, repKey(fen)), g0 = new Chess(fen), mm = main && g0.move(main[0]); if(!mm){ if(d.wrong) d.wrong.checking = false; return; }
@@ -11545,10 +11547,13 @@ function renderRepertoire(){
   const app = document.getElementById('app'), d = rep.drill, p = repPos(), cn = repCounts(), o = repStore.o;
   const colourSel = repColourSel();
   const prompt = !d ? 'No lines in your repertoire yet.' : d.done ? `Line complete${repSummary(d) ? ': ' + repSummary(d) : ''}.` : d.wait ? '…' : (d.wrong && d.wrong.checking ? 'Not the move: evaluating…' : d.msg || 'Your move?');
-  const fen = d ? d.fens[d.fens.length - 1] : EXPLORER_START, marks = d ? repMarks(d.c, d.wrong ? d.wrong.fen : fen) : [];
   // the comment: the study's, on the move just played (a wrong move: the study's word on it), with its marks; one
-  // toggle, at all times
-  const note = d && d.note || '', showNote = d && o.comment && !!note;
+  // toggle, at all times; only your line's study's (a move it shares with another opening: not that one's word)
+  const fen = d ? d.fens[d.fens.length - 1] : EXPLORER_START;
+  const lastRow = !d ? null : d.wrong ? repMoves(d.c, repKey(fen)).find(m=>m[0]===d.wrong.m.san) : d.sans.length > 0 && d.fens.length > 1 ? repMoves(d.c, repKey(d.fens[d.fens.length - 2])).find(m=>m[0]===d.sans[d.sans.length - 1]) : null;
+  const own = !d || repSameStudy(d.c, lastRow, d.ch);
+  const marks = d && own ? repMarks(d.c, d.wrong ? d.wrong.fen : fen) : [];
+  const note = d && own && d.note || '', showNote = d && o.comment && !!note;
   // (nothing to show here: the toggle stays on or off, and switchable, its icon faded)
   const tg = (id, k, on, off, label)=>`<button class="btn secondary icon-only rep-tg${on ? ' on' : ''}${off ? ' rep-none' : ''}" id="${id}" aria-pressed="${!!on}" ${off==='wait' ? 'disabled' : ''} aria-label="${label}" title="${label}">${REP_ICONS[k]}</button>`;
   // the row, as the exercises': three icons in its first half (Lichess, Explore: once the line is complete or a move
@@ -12286,8 +12291,9 @@ function renderRepSee(){
   const line = vw.line, ply = vw.ply = Math.max(0, Math.min(vw.ply, line.length)), c = vw.c;
   const g = new Chess(); let last = null, lastM = null;
   line.slice(0, ply).forEach(m=>{ const k = repKey(g.fen()); lastM = repMoves(c, k).find(x=>x[0]===m); last = g.move(m); });
-  const fen = g.fen(), top = c==='b' ? 'w' : 'b', marks = repMarks(c, fen);
-  const note = lastM && lastM[2] >= 0 ? repComment(c, lastM) : '';
+  const own = repSameStudy(c, lastM, vw.ch);   // (a move this line shares with another opening: not that one's word)
+  const fen = g.fen(), top = c==='b' ? 'w' : 'b', marks = own ? repMarks(c, fen) : [];
+  const note = own && lastM && lastM[2] >= 0 ? repComment(c, lastM) : '';
   const nx = line[ply], mine = fen.split(' ')[1]===c;
   // the next move graded as the reviews grade, its evaluation and how often it's played at your level
   const ev = nx ? explorerEval(fen) : null, gr = ev && !evalFailed(ev) && ev.lines.length ? repMoveGrade(fen, nx, ev.lines) : null;
