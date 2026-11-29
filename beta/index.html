@@ -12478,12 +12478,12 @@ function openingCatalog(){
   for(const n of named.sort((a, b)=>a.sans.length - b.sans.length || a.name.localeCompare(b.name))){
     let up = null; for(let l = n.sans.length - 1; l > 0 && !up; l--) up = byLine.get(n.sans.slice(0, l).join(' ')) || null;
     n.up = up; (up ? up.list : top).push(n);
-    n.fam = !up || up.home!==n.home; n.famSide = n.home.side; }   // (where its own family begins here: its colour, for the filter)
+    }
   root.list = top.sort((a, b)=>a.label.localeCompare(b.label));
   const reorder = n=>{ if(n!==root) n.list.sort((a, b)=>a.sans.length - b.sans.length || a.label.localeCompare(b.label)); n.go = new Map(n.list.map(k=>[k.name, k])); n.list.forEach(reorder); };
   reorder(root);
   // (how many under each; the sides whose openings are in it, for the colour shown)
-  const tally = n=>{ n.count = 0; n.sides = new Set(n.fam && n.famSide ? [n.famSide] : []); for(const k of n.list){ tally(k); n.count += (k.name ? 1 : 0) + k.count; k.sides.forEach(x=>n.sides.add(x)); } };
+  const tally = n=>{ n.count = 0; for(const k of n.list){ tally(k); n.count += (k.name ? 1 : 0) + k.count; } };
   tally(root);
   return openingCat = { root, best, byName };
 }
@@ -12506,7 +12506,7 @@ const repFold = t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
 // Chapter", a PGN's after the opening its moves name), then read back as your study is: their moves merged with yours,
 // another move of yours where you have one graded as your study's other moves are (Best or Good: an alternative; Ok or
 // worse: a proposal), their comments and arrows with them.
-function repImChapters(text, fromStudy, c){
+function repImChapters(text, fromStudy){
   const parts = text.replace(/\r/g, '').split(/\n\s*\n(?=\[)/).filter(t=>/\S/.test(t)), out = [];
   for(const part of parts){
     let g; try{ g = pgnRead(part)[0]; }catch(e){ continue; } if(!g || !g.root.kids.length) continue;
@@ -12514,7 +12514,8 @@ function repImChapters(text, fromStudy, c){
     let lines = 0; const leaves = n=>{ if(!n.kids.length){ lines++; return; } n.kids.forEach(leaves); }; leaves(g.root);
     const h = g.headers, o = (h.Orientation || '').toLowerCase(), op = openingOf(main);
     const name = fromStudy && h.ChapterName ? (h.StudyName ? h.StudyName + ' · ' : '') + h.ChapterName : op ? op.replace(': ', ' · ') : h.Event && h.Event!=='?' ? h.Event : 'Imported chapter';
-    out.push({ name, col:o ? (o==='black' ? 'b' : 'w') : c, fixed:!!o, lines, main, pgn:part.replace(/^\[(Event|Site|ChapterName|ChapterURL|StudyName|Orientation|Annotator|UTCDate|UTCTime)\s.*\]\s*$/gm, '').trim() });
+    const fam = op && openingCatalog().root.kids.get(openingFam(op));   // (no orientation: the side that chooses its opening, or the repertoire's shown)
+    out.push({ name, col:o ? (o==='black' ? 'b' : 'w') : (fam && fam.side) || rep.c || 'w', fixed:!!o, lines, main, pgn:part.replace(/^\[(Event|Site|ChapterName|ChapterURL|StudyName|Orientation|Annotator|UTCDate|UTCTime)\s.*\]\s*$/gm, '').trim() });
   }
   return out;
 }
@@ -12524,7 +12525,7 @@ async function repImLoadStudy(id){
   try{
     const r = await fetch(LICHESS + `/api/study/${id}.pgn?comments=true&variations=true&clocks=false&orientation=true`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
     if(!r.ok) throw new Error(r.status===404 ? "that study isn't public, or isn't yours" : 'Lichess said ' + r.status);
-    const ch = repImChapters(await r.text(), true, im.c); if(!ch.length) throw new Error('no chapters with moves in it');
+    const ch = repImChapters(await r.text(), true); if(!ch.length) throw new Error('no chapters with moves in it');
     im.sel = { title:(ch[0].name.split(' · ')[0]) || 'Study', ch, on:new Set() };
   }catch(e){ im.err = 'Not read: ' + e.message + '.'; }
   im.busy = ''; render();
@@ -12559,7 +12560,7 @@ async function repImImport(){
 function renderRepImport(){
   const app = document.getElementById('app'), im = rep.im = rep.im || { path:[], q:'', c:rep.c || 'w' }, cat = openingCatalog();
   if(/poptool/.test(location.search + location.hash)) im.popTool = true;   // (?poptool: the owner's tool to make the shipped order)
-  im.src = im.src || 'open'; if(im.src!=='open' && im.c==='both') im.c = 'w';
+  im.src = im.src || 'open';
   if(im.src!=='open') return renderRepImportFrom(app, im);
   let node = cat.root; for(const l of im.path){ const k = node.go.get(l); if(!k){ im.path = []; node = cat.root; break; } node = k; }
   const q = im.q.trim(), words = repFold(q).split(/\s+/).filter(Boolean);
@@ -12567,7 +12568,7 @@ function renderRepImport(){
   // (the families, for one colour: the openings that colour chooses (White's Italian, Black's Sicilian); then, at every
   // level, the most played first (how often its move is played on Lichess, all levels), once they're all in)
   const nodeOf = nm=>{ let n = cat.root; const i = nm.indexOf(': '), lv = [i < 0 ? nm : nm.slice(0, i)].concat(i < 0 ? [] : nm.slice(i + 2).split(', ')); for(const l of lv){ n = n.kids.get(l); if(!n) return null; } return n; };
-  let rows = hits ? hits.map(nodeOf).filter(Boolean) : node.list.filter(k=>im.c==='both' || !k.fam || k.sides.has(im.c));   // (an opening of the colour, or one leading to some)
+  let rows = hits ? hits.map(nodeOf).filter(Boolean) : node.list;
   const games = k=>{ const d = k.pre && opPop.get(k.pre.split(' ').slice(0, 4).join(' ')); return d ? d[k.last] || 0 : null; };
   // (the numbers ship with the app: asked of Lichess only for a position they miss, when signed in)
   const miss = [...new Set(rows.filter(k=>k.pre && games(k)==null).map(k=>k.pre))], need = lichessAuth && lichessAuth.token ? miss : [];
@@ -12583,7 +12584,7 @@ function renderRepImport(){
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>Import</h1>${repImColourSel(im)}
+      <h1>Import</h1>
     </div>
     <div class="rep-review rep-import">
       ${repImTabs(im)}
@@ -12601,14 +12602,12 @@ function renderRepImport(){
   app.querySelectorAll('[data-up]').forEach(b=>b.onclick = ()=>{ im.path = im.path.slice(0, +b.dataset.up); render(); });
   app.querySelectorAll('[data-add]').forEach(b=>b.onclick = e=>{ e.stopPropagation(); const name = b.dataset.add, sans = cat.best.get(name); if(!sans) return;
     const g = new Chess(); sans.slice(0, -1).forEach(m=>g.move(m));
-    const fam = cat.root.kids.get(openingFam(name)), c = im.c==='both' ? (fam && fam.side) || 'w' : im.c;   // (Both: the colour that chooses its opening)
+    const fam = cat.root.kids.get(openingFam(name)), c = (fam && fam.side) || 'w';   // (the colour that chooses its opening; the line's flip button for the other)
     const op = { id:'o|' + c + '|' + name, kind:'open', c, name, sans:sans.slice(), k:repKey(g.fen()), san:sans[sans.length - 1], replies:{}, n:0 };
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
 }
-const repImColourSel = im=>`<select class="title-chip rep-sel" id="repImColour" aria-label="Colour">${[['w', 'White'], ['b', 'Black']].concat(im.src==='open' ? [['both', 'Both']] : []).map(([k, l])=>`<option value="${k}"${im.c===k ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
 const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['study', 'Lichess study'], ['pgn', 'PGN']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
 function repImWire(app, im){
-  const sel = document.getElementById('repImColour'); if(sel) sel.onchange = ()=>{ im.c = sel.value; if(im.sel && im.src==='pgn') im.sel.ch.forEach(x=>{ if(!x.fixed) x.col = im.c; }); render(); };
   app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>{ im.src = b.dataset.src; im.err = ''; render(); });
 }
 // (a study or a PGN: where it comes from, then its chapters to tick, then Import)
@@ -12633,7 +12632,7 @@ function renderRepImportFrom(app, im){
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>Import</h1>${im.src==='study' ? '' : repImColourSel(im)}
+      <h1>Import</h1>
     </div>
     <div class="rep-review rep-import">
       ${repImTabs(im)}
@@ -12649,7 +12648,7 @@ function renderRepImportFrom(app, im){
   on('repImGo', ()=>repImImport());
   const ta = document.getElementById('repImPgn'); if(ta) ta.oninput = ()=>{ im.pgn = ta.value; };
   const f = document.getElementById('repImFile'); if(f) f.onchange = async ()=>{ const file = f.files && f.files[0]; if(!file) return; im.pgn = await file.text(); render(); };
-  on('repImRead', ()=>{ const ch = repImChapters(im.pgn || '', false, im.c);
+  on('repImRead', ()=>{ const ch = repImChapters(im.pgn || '', false);
     if(!ch.length){ im.err = 'No game with moves in it.'; render(); return; } im.err = ''; im.sel = { title:`${ch.length} ${ch.length > 1 ? 'chapters' : 'chapter'}`, ch, on:new Set(ch.map((x, i)=>i)) }; render(); });
 }
 function renderRepSee(){
