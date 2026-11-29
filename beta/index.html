@@ -10435,6 +10435,17 @@ function explorerPos(){
 // shown first; kept for the session; a "too many requests" pauses it a minute.
 const POP_BANDS = [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500];
 const popCache = new Map(); let popBusy = false, popQ = [], popPauseUntil = 0;   // (popQ: positions to ask for, the latest asked first)
+// (kept between visits, for the filter they were asked with: Import's openings, ordered at once next time)
+const POP_LS = 'cst.pop';
+try{ const v = JSON.parse(localStorage.getItem(POP_LS) || 'null'); if(v && v.e) for(const [k, d] of Object.entries(v.e)) popCache.set(k, d); }catch(e){}
+let popSaveT = 0;
+function popSave(){ clearTimeout(popSaveT); popSaveT = setTimeout(()=>{ try{ const e = {}; [...popCache].slice(-1500).forEach(([k, d])=>{ if(d.total) e[k] = d; }); localStorage.setItem(POP_LS, JSON.stringify({ e })); }catch(x){} }, 2000); }
+// (a batch of positions to ask for, after the ones asked already: Import's list, its order once they're in)
+function popAsk(fens){
+  if(!BETA || !lichessAuth || !lichessAuth.token) return;
+  for(const f of fens){ const k = f.split(' ').slice(0, 4).join(' '); if(!popCache.has(k) && !popQ.includes(f)) popQ.push(f); }
+  popPump();
+}
 function popFilter(){
   const lg = myGames.filter(g=>siteOf(g)==='lichess').slice(-40);
   const elos = lg.map(g=>g.me==='w' ? g.whiteElo : g.blackElo).filter(e=>e > 0).sort((a, b)=>a - b);
@@ -10463,8 +10474,8 @@ async function popPump(){
     else if(!r.ok) popCache.set(k, { total:0, pct:{}, top:[] });
     else{ const d = await r.json(), total = (d.white || 0) + (d.draws || 0) + (d.black || 0), pct = {};
       for(const m of d.moves || []){ const n = (m.white || 0) + (m.draws || 0) + (m.black || 0); if(total && m.san) pct[m.san] = n / total * 100; }   // (by its SAN: Lichess writes castling as the king taking its rook)
-      popCache.set(k, { total, pct, top:Object.keys(pct).sort((a, b)=>pct[b] - pct[a]) });
-      if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review' || rep.view==='see')) render(); }
+      popCache.set(k, { total, pct, top:Object.keys(pct).sort((a, b)=>pct[b] - pct[a]) }); popSave();
+      if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review' || rep.view==='see' || rep.view==='import' && !popQ.length)) render(); }
   }catch(e){ popCache.set(k, { total:0, pct:{}, top:[] }); }
   popBusy = false; popPump();
 }
@@ -12053,7 +12064,7 @@ function renderRepReview(){
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repBack', ()=>{ rep.view = 'train'; render(); });
-  on('repImport', ()=>{ rep.view = 'import'; rep.im = rep.im || { path:[], q:'', c:rep.c==='b' ? 'b' : 'w' }; render(); window.scrollTo(0, 0); });
+  on('repImport', ()=>{ rep.view = 'import'; rep.im = rep.im || { path:[], q:'', c:rep.c || 'w' }; render(); window.scrollTo(0, 0); });
   on('repStudy', ()=>repCreateStudy());
   const sel = document.getElementById('repColour'); if(sel) sel.onchange = ()=>{ rep.c = repStore.c = sel.value; repSave(); repStart(); render(); };
   app.querySelectorAll('.rep-view').forEach(b=>b.onclick = ()=>{ const v = repViewLines[+b.dataset.vline]; if(!v) return;   // (a row: one button, its line from where the row starts)
@@ -12415,10 +12426,10 @@ function openingCatalog(){
   if(openingCat) return openingCat;
   // (each name: its move order through its own family (the Max Lange by 3. Bc4, not by the Scotch's 3. d4), the shortest)
   const best = new Map(), score = new Map();
-  const walk = (n, sans, prev)=>{ for(const [m, c] of Object.entries(n.k)){ const p = sans.concat(m);
-    if(c.name){ const sc = (prev && openingFam(prev)===openingFam(c.name) || !prev ? 0 : 1000) + p.length; if(!best.has(c.name) || score.get(c.name) > sc){ best.set(c.name, p); score.set(c.name, sc); } }
-    walk(c, p, c.name || prev); } };
-  walk(openingRoot(), [], null);
+  const walk = (n, sans, prev, seen)=>{ for(const [m, c] of Object.entries(n.k)){ const p = sans.concat(m);
+    if(c.name && !seen.has(c.name)){ const sc = (prev && openingFam(prev)===openingFam(c.name) || !prev ? 0 : 1000) + p.length; if(!best.has(c.name) || score.get(c.name) > sc){ best.set(c.name, p); score.set(c.name, sc); } }   // (a name met again further on: not its move order)
+    walk(c, p, c.name || prev, c.name ? new Set(seen).add(c.name) : seen); } };
+  walk(openingRoot(), [], null, new Set());
   const root = { label:'', kids:new Map(), count:0 };
   for(const [name, sans] of best){
     const i = name.indexOf(': '), lv = [i < 0 ? name : name.slice(0, i)].concat(i < 0 ? [] : name.slice(i + 2).split(', '));
@@ -12427,6 +12438,10 @@ function openingCatalog(){
       if(!n.kids.has(l)) n.kids.set(l, { label:l, full, kids:new Map(), count:0, name:null, sans:null }); n = n.kids.get(l); });
     n.count++; n.name = name; n.sans = sans;
   }
+  // (each node: its first move order (its own, or its shortest under it); whose move names it; the position before it)
+  const fill = n=>{ for(const k of n.kids.values()) fill(k); if(!n.sans){ const ks = [...n.kids.values()].filter(k=>k.first).sort((a, b)=>a.first.length - b.first.length); n.first = ks.length ? ks[0].first : null; } else n.first = n.sans;
+    if(n.first){ n.side = n.first.length % 2 ? 'w' : 'b'; const g = new Chess(); n.first.slice(0, -1).forEach(m=>g.move(m)); n.pre = g.fen(); n.last = n.first[n.first.length - 1]; } };
+  fill(root);
   // (each level's order: families alphabetical, variations in move order, the shortest first)
   const depth = n=>n.min!=null ? n.min : (n.min = Math.min(n.sans ? n.sans.length : 1e9, ...[...n.kids.values()].map(depth)));
   const sortKids = (n, alpha)=>{ n.list = [...n.kids.values()].sort(alpha ? (a, b)=>a.label.localeCompare(b.label) : (a, b)=>depth(a) - depth(b) || a.label.localeCompare(b.label)); n.list.forEach(k=>sortKids(k, false)); };
@@ -12488,17 +12503,25 @@ async function repImImport(){
   rep.view = 'review'; render();
 }
 function renderRepImport(){
-  const app = document.getElementById('app'), im = rep.im = rep.im || { path:[], q:'', c:rep.c==='b' ? 'b' : 'w' }, cat = openingCatalog();
-  im.src = im.src || 'open';
+  const app = document.getElementById('app'), im = rep.im = rep.im || { path:[], q:'', c:rep.c || 'w' }, cat = openingCatalog();
+  im.src = im.src || 'open'; if(im.src!=='open' && im.c==='both') im.c = 'w';
   if(im.src!=='open') return renderRepImportFrom(app, im);
   let node = cat.root; for(const l of im.path){ const k = node.kids.get(l); if(!k){ im.path = []; node = cat.root; break; } node = k; }
   const q = im.q.trim(), words = repFold(q).split(/\s+/).filter(Boolean);
   const hits = words.length && q.length >= 2 ? [...cat.best.keys()].filter(n=>{ const f = repFold(n); return words.every(w=>f.includes(w)); }).sort((a, b)=>a.localeCompare(b)).slice(0, 60) : null;
+  // (the families, for one colour: the openings that colour chooses (White's Italian, Black's Sicilian); then, at every
+  // level, the most played first (how often its move is played at your level on Lichess), once they're all in)
+  const nodeOf = nm=>{ let n = cat.root; const i = nm.indexOf(': '), lv = [i < 0 ? nm : nm.slice(0, i)].concat(i < 0 ? [] : nm.slice(i + 2).split(', ')); for(const l of lv){ n = n.kids.get(l); if(!n) return null; } return n; };
+  let rows = hits ? hits.map(nodeOf).filter(Boolean) : node.list.filter(k=>im.path.length || im.c==='both' || k.side===im.c);
+  const games = k=>{ const d = k.pre && popCache.get(k.pre.split(' ').slice(0, 4).join(' ')); return d ? (d.total || 0) * ((d.pct && d.pct[k.last]) || 0) / 100 : null; };
+  const can = BETA && lichessAuth && lichessAuth.token, need = can ? [...new Set(rows.filter(k=>k.pre && games(k)==null).map(k=>k.pre))] : [];
+  if(need.length) popAsk(need);
+  if(can && !need.length) rows = rows.map((k, i)=>[k, games(k), i]).sort((a, b)=>(b[1] || 0) - (a[1] || 0) || a[2] - b[2]).map(x=>x[0]);
   const row = (label, name, sans, kids, n)=>`<div class="rep-op-row">
       <button class="rep-op-main" ${kids ? `data-go="${escHtml(label)}"` : name ? `data-add="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans)}</span>` : ''}</button>
       ${kids ? `<span class="rep-op-n">${n}</span>` : ''}${name ? `<button class="title-chip" data-add="${escHtml(name)}">Add</button>` : ''}</div>`;
-  const list = hits ? (hits.length ? hits.map(n=>row(n, n, cat.best.get(n), false, 0)).join('') : '<p class="rep-sub">No opening by that name.</p>')
-    : node.list.map(k=>row(k.label, k.name, k.sans, k.list.length > 0, k.count)).join('');
+  const list = (need.length ? `<p class="rep-sub">Ordering by popularity… ${need.length} to go</p>` : '') + (hits ? (rows.length ? rows.map(k=>row(k.full, k.name, k.sans, false, 0)).join('') : '<p class="rep-sub">No opening by that name.</p>')
+    : rows.map(k=>row(k.label, k.name, k.sans, k.list.length > 0, k.count)).join(''));
   const crumbs = im.path.length && !hits ? `<p class="rep-op-path"><button class="rep-op-crumb" data-up="0">Openings</button>${im.path.map((l, i)=>` › ${i < im.path.length - 1 ? `<button class="rep-op-crumb" data-up="${i + 1}">${escHtml(l)}</button>` : escHtml(l)}`).join('')}</p>` : '';
   app.innerHTML = `
     <div class="title-row">
@@ -12520,10 +12543,11 @@ function renderRepImport(){
   app.querySelectorAll('[data-up]').forEach(b=>b.onclick = ()=>{ im.path = im.path.slice(0, +b.dataset.up); render(); });
   app.querySelectorAll('[data-add]').forEach(b=>b.onclick = e=>{ e.stopPropagation(); const name = b.dataset.add, sans = cat.best.get(name); if(!sans) return;
     const g = new Chess(); sans.slice(0, -1).forEach(m=>g.move(m));
-    const op = { id:'o|' + im.c + '|' + name, kind:'open', c:im.c, name, sans:sans.slice(), k:repKey(g.fen()), san:sans[sans.length - 1], replies:{}, n:0 };
+    const fam = cat.root.kids.get(openingFam(name)), c = im.c==='both' ? (fam && fam.side) || 'w' : im.c;   // (Both: the colour that chooses its opening)
+    const op = { id:'o|' + c + '|' + name, kind:'open', c, name, sans:sans.slice(), k:repKey(g.fen()), san:sans[sans.length - 1], replies:{}, n:0 };
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
 }
-const repImColourSel = im=>`<select class="title-chip rep-sel" id="repImColour" aria-label="Colour">${[['w', 'White'], ['b', 'Black']].map(([k, l])=>`<option value="${k}"${im.c===k ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+const repImColourSel = im=>`<select class="title-chip rep-sel" id="repImColour" aria-label="Colour">${[['w', 'White'], ['b', 'Black']].concat(im.src==='open' ? [['both', 'Both']] : []).map(([k, l])=>`<option value="${k}"${im.c===k ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
 const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['study', 'Lichess study'], ['pgn', 'PGN']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
 function repImWire(app, im){
   const sel = document.getElementById('repImColour'); if(sel) sel.onchange = ()=>{ im.c = sel.value; if(im.sel && im.src==='pgn') im.sel.ch.forEach(x=>{ if(!x.fixed) x.col = im.c; }); render(); };

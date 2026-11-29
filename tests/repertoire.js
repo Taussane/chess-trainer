@@ -243,9 +243,17 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const st = repLoad(); st.add = st.add.filter(a => a.san !== 'Bc4'); st.newCh = st.newCh.filter(c => c.name !== 'Italian Game'); st.lines = st.lines.filter(l => !l.line.includes('Bc4')); REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Italian Game'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; return r; });
   check('Edit: another move of yours where your line has one, naming another opening: its own line, in that chapter; removed, only its own moves', ea.skip || (ea.chunk && ea.row && ea.rmOn && ea.rm), ea);
   // Import, openings: families alphabetical, then variations in move order; a search; Add: the opening's moves as a new line
-  const im = await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); document.getElementById('repImport').click(); const r = {};
+  const im = await p.evaluate(() => { rep.c = 'w'; rep.im = null; rep.view = 'review'; render(); document.getElementById('repImport').click(); const r = {};
     const names = () => [...document.querySelectorAll('.rep-op-name')].map(x => x.textContent);
-    const f = names(); r.fam = f.length === openingCatalog().root.list.length && f.every((n, i) => !i || f[i - 1].localeCompare(n) <= 0) && f.includes('Italian Game');
+    const f = names(), cat = openingCatalog(); r.fam = f.length === cat.root.list.filter(k => k.side === 'w').length && f.every((n, i) => !i || f[i - 1].localeCompare(n) <= 0) && f.includes('Italian Game') && !f.includes('Sicilian Defense');
+    const sel = document.getElementById('repImColour'); sel.value = 'b'; sel.onchange(); const fb = names(); sel.value = 'both'; sel.onchange(); const fa = names(); sel.value = 'w'; sel.onchange();
+    r.colours = fb.includes('Sicilian Defense') && !fb.includes('Italian Game') && fa.length === cat.root.list.length;
+    // (the most played first, once Lichess's numbers are in: here, made up)
+    const was = lichessAuth; lichessAuth = { username: 'Taussane', token: 't' }; const ks = cat.root.list.filter(k => k.side === 'w'), made = new Map();
+    ks.forEach((k, i) => { const key = k.pre.split(' ').slice(0, 4).join(' '), d = made.get(key) || { total: 1000, pct: {}, top: [] }; d.pct[k.last] = (i * 7) % 50 + 1; made.set(key, d); });
+    for(const [key, d] of made) popCache.set(key, d); render();
+    const pop = names(), want = ks.map(k => [k.label, made.get(k.pre.split(' ').slice(0, 4).join(' ')).pct[k.last]]).sort((a, b) => b[1] - a[1] || 0); r.pop = pop[0] === want[0][0] && pop.length === ks.length;
+    for(const key of made.keys()) popCache.delete(key); lichessAuth = was; render();
     [...document.querySelectorAll('[data-go]')].find(b => b.dataset.go === 'Italian Game').click(); r.path = document.querySelector('.rep-op-path').textContent;
     const mv = [...document.querySelectorAll('.rep-op-mv')].map(x => x.textContent.split(' ').filter(t => !/\./.test(t)).length); r.order = mv.every((n, i) => !i || mv[i - 1] <= n);
     const q = document.getElementById('repOpQ'); q.value = 'pianissimo canal'; q.oninput(); r.hits = names();
@@ -253,7 +261,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     document.getElementById('repAddLine').click(); const st = repLoad(), l = st.lines[st.lines.length - 1];
     r.added = rep.view === 'review' && l && l.src === 'open' && l.line.join(' ') === 'e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5' && repChunks('w').some(c => c.sans.join(' ') === l.line.join(' ') && c.ch === 'Italian Game');
     st.add = st.add.filter(a => !['Bc4', 'Bc5', 'd3', 'Nf6', 'Nc3', 'd6', 'Bg5'].includes(a.san) || a.c !== 'w'); st.lines.pop(); st.newCh = st.newCh.filter(c => c.name !== 'Italian Game'); REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Italian Game'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; rep.im = null; return r; });
-  check('Import, openings: families alphabetical, variations in move order, search, Add as a new line in its chapter', im.fam && im.path === 'Openings › Italian Game' && im.order && im.hits.length === 1 && /Canal Variation/.test(im.hits[0]) && im.view === 'line' && /^Italian Game.*From the openings list · 6 moves$/.test(im.top) && im.chips === 'Add' && im.added, im);
+  check('Import, openings: families of the colour (alphabetical; the most played first once known), variations in move order, search, Add as a new line in its chapter', im.fam && im.colours && im.pop && im.path === 'Openings › Italian Game' && im.order && im.hits.length === 1 && /Canal Variation/.test(im.hits[0]) && im.view === 'line' && /^Italian Game.*From the openings list · 6 moves$/.test(im.top) && im.chips === 'Add' && im.added, im);
   // the phone's back button from an opening's line: Import, then Review
   await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); }); await p.waitForTimeout(600);   // (the page's own steps back, done)
   await p.evaluate(() => { document.getElementById('repImport').click(); const q = document.getElementById('repOpQ'); q.value = 'canal'; q.oninput(); document.querySelector('[data-add]').click(); }); await p.waitForTimeout(300);
