@@ -690,7 +690,7 @@
   .rep-im-ch{width:100%; background:none; border:0; border-bottom:1px solid var(--border); font:inherit; color:var(--text); text-align:left; cursor:pointer;} .rep-im-box{flex:none; width:18px; height:18px; border:2px solid var(--text-mute); border-radius:4px; box-sizing:border-box;} .rep-im-ch.on .rep-im-box{background:var(--accent); border-color:var(--accent);}
   .rep-op-q{display:block; width:100%; box-sizing:border-box; margin:6px 0 10px;} .rep-op-path{margin:0 0 8px; color:var(--text-mute); font-size:0.9rem;} .rep-op-crumb{background:none; border:0; padding:0; font:inherit; color:var(--accent); cursor:pointer;}
   .rep-op-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);} .rep-op-main{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:none; border:0; padding:0; font:inherit; color:var(--text); text-align:left; cursor:pointer;}
-  .rep-op-name{font-weight:600;} .rep-op-mv{color:var(--text-mute); font-size:0.85rem;} .rep-op-row .title-chip{margin-left:0; flex:none;}   /* (Import's openings: a name and its moves, opening its line; its variations, a level down) */
+  .rep-op-name{font-weight:600;} .rep-op-mv{color:var(--text-mute); font-size:0.85rem;} .rep-op-mv .rep-new{color:var(--text);}   /* (its own moves, past the line it goes on from) */ .rep-op-row .title-chip{margin-left:0; flex:none;}   /* (Import's openings: a name and its moves, opening its line; its variations, a level down) */
   .rep-prop-row{display:flex; align-items:center; gap:8px; width:fit-content; min-width:min(100%, 300px); max-width:100%; text-align:left; font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--accent); border-radius:8px; padding:8px 10px; cursor:pointer;}
   .rep-prop-row .rep-pm{font-size:0.92rem;} .rep-view{cursor:pointer;} .rep-view:hover, .rep-view:hover b{color:var(--accent);} .rep-plus{color:var(--accent); font-weight:700;} .rep-checking{color:var(--text-mute);} .rep-added{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px;} .rep-meta{margin-left:auto; color:var(--text-mute); font-size:0.82rem; white-space:nowrap;} .title-row h1 + .rep-sel{margin-left:auto;}
   .rep-prop-row.rep-skipped{border:0; background:none; padding:0; min-width:0; gap:.28em;} .rep-skipped, .rep-skipped b, .rep-prop-row.rep-skipped .rep-plus{color:var(--text-mute);}   /* (skipped: still there, greyed out as a line of the tree) */ .rep-cur{color:var(--accent);} #repMv .rep-new{color:var(--text);}   /* (New line: the moves you would add, in white) */ #repMv [data-ply]{cursor:pointer;}
@@ -12082,7 +12082,7 @@ function renderRepReview(){
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repBack', ()=>{ rep.view = 'train'; render(); });
-  on('repImport', ()=>{ rep.view = 'import'; rep.im = rep.im || { path:[], q:'', c:rep.c || 'w' }; render(); window.scrollTo(0, 0); });
+  on('repImport', ()=>{ rep.view = 'import'; rep.im = rep.im || { path:[], q:'' }; render(); window.scrollTo(0, 0); });
   on('repStudy', ()=>repCreateStudy());
   const sel = document.getElementById('repColour'); if(sel) sel.onchange = ()=>{ rep.c = repStore.c = sel.value; repSave(); repStart(); render(); };
   app.querySelectorAll('.rep-view').forEach(b=>b.onclick = ()=>{ const v = repViewLines[+b.dataset.vline]; if(!v) return;   // (a row: one button, its line from where the row starts)
@@ -12482,7 +12482,7 @@ function openingCatalog(){
   root.list = top.sort((a, b)=>a.label.localeCompare(b.label));
   const reorder = n=>{ if(n!==root) n.list.sort((a, b)=>a.sans.length - b.sans.length || a.label.localeCompare(b.label)); n.go = new Map(n.list.map(k=>[k.name, k])); n.list.forEach(reorder); };
   reorder(root);
-  // (how many under each; the sides whose openings are in it, for the colour shown)
+  // (how many under each)
   const tally = n=>{ n.count = 0; for(const k of n.list){ tally(k); n.count += (k.name ? 1 : 0) + k.count; } };
   tally(root);
   return openingCat = { root, best, byName };
@@ -12558,7 +12558,7 @@ async function repImImport(){
   rep.view = 'review'; render();
 }
 function renderRepImport(){
-  const app = document.getElementById('app'), im = rep.im = rep.im || { path:[], q:'', c:rep.c || 'w' }, cat = openingCatalog();
+  const app = document.getElementById('app'), im = rep.im = rep.im || { path:[], q:'' }, cat = openingCatalog();
   if(/poptool/.test(location.search + location.hash)) im.popTool = true;   // (?poptool: the owner's tool to make the shipped order)
   im.src = im.src || 'open';
   if(im.src!=='open') return renderRepImportFrom(app, im);
@@ -12575,11 +12575,11 @@ function renderRepImport(){
   if(need.length) opPopAsk(need);
   if(!miss.length) rows = rows.map((k, i)=>[k, games(k), i]).sort((a, b)=>(b[1] || 0) - (a[1] || 0) || a[2] - b[2]).map(x=>x[0]);
   // (a row: tapped, its line opens (a name of no line of its own: a level down); its variations, a level down)
-  const row = (label, name, sans, kids, n)=>`<div class="rep-op-row">
-      <button class="rep-op-main" ${name ? `data-add="${escHtml(name)}"` : kids ? `data-go="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans)}</span>` : ''}</button>
+  const row = (label, name, sans, kids, n, fresh)=>`<div class="rep-op-row">
+      <button class="rep-op-main" ${name ? `data-add="${escHtml(name)}"` : kids ? `data-go="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans, 0, -1, fresh)}</span>` : ''}</button>
       ${kids ? `<button class="title-chip rep-op-go" data-go="${escHtml(name)}" aria-label="Its variations">${n} ›</button>` : ''}</div>`;
-  const list = (need.length ? `<p class="rep-sub">Ordering by popularity… ${need.length} to go</p>` : '') + (hits ? (rows.length ? rows.map(k=>row(k.full, k.name, k.sans, false, 0)).join('') : '<p class="rep-sub">No opening by that name.</p>')
-    : rows.map(k=>row(k.label, k.name, k.sans, k.list.length > 0, k.count)).join(''));
+  const list = (need.length ? `<p class="rep-sub">Ordering by popularity… ${need.length} to go</p>` : '') + (hits ? (rows.length ? rows.map(k=>row(k.full, k.name, k.sans, false, 0, k.up ? k.up.sans.length : 0)).join('') : '<p class="rep-sub">No opening by that name.</p>')
+    : rows.map(k=>row(k.label, k.name, k.sans, k.list.length > 0, k.count, k.up ? k.up.sans.length : 0)).join(''));
   const crumbs = im.path.length && !hits ? `<p class="rep-op-path"><button class="rep-op-crumb" data-up="0">Openings</button>${im.path.map((l, i)=>{ const t = escHtml((cat.byName.get(l) || { label:l }).label); return ` › ${i < im.path.length - 1 ? `<button class="rep-op-crumb" data-up="${i + 1}">${t}</button>` : t}`; }).join('')}</p>` : '';
   app.innerHTML = `
     <div class="title-row">
