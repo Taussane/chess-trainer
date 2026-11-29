@@ -255,7 +255,8 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     st.add = st.add.filter(a => !['Bc4', 'Bc5', 'd3', 'Nf6', 'Nc3', 'd6', 'Bg5'].includes(a.san) || a.c !== 'w'); st.lines.pop(); st.newCh = st.newCh.filter(c => c.name !== 'Italian Game'); REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Italian Game'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; rep.im = null; return r; });
   check('Import, openings: families alphabetical, variations in move order, search, Add as a new line in its chapter', im.fam && im.path === 'Openings › Italian Game' && im.order && im.hits.length === 1 && /Canal Variation/.test(im.hits[0]) && im.view === 'line' && /^Italian Game.*From the openings list · 6 moves$/.test(im.top) && im.chips === 'Add' && im.added, im);
   // the phone's back button from an opening's line: Import, then Review
-  await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); document.getElementById('repImport').click(); const q = document.getElementById('repOpQ'); q.value = 'canal'; q.oninput(); document.querySelector('[data-add]').click(); });
+  await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); }); await p.waitForTimeout(600);   // (the page's own steps back, done)
+  await p.evaluate(() => { document.getElementById('repImport').click(); const q = document.getElementById('repOpQ'); q.value = 'canal'; q.oninput(); document.querySelector('[data-add]').click(); }); await p.waitForTimeout(300);
   const ib = []; for(let i = 0; i < 2; i++){ await p.evaluate(() => history.back()); await p.waitForTimeout(300); ib.push(await p.evaluate(() => rep.view + (rep.im && rep.im.q ? '+search' : ''))); }
   await p.evaluate(() => { rep.im = null; rep.view = 'review'; render(); });
   check("the back button from an opening's line: Import, then Review", ib.join(' ') === 'import+search review', ib);
@@ -281,6 +282,20 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const row = d.b.n[k].find(m => m[0] === 'c5'), main = d.b.n[k].find(m => m[1] === 1);
     return { c5: row && row[1], main: main && main[0], ch: d.b.ch.includes('Sicilian Najdorf: English Attack'), white: !d.w.ch.includes('Sicilian Najdorf: English Attack') }; });
   check('an imported chapter read back: its other move of yours one to grade, its colour from its orientation', rb.c5 === 2 && rb.main === 'c6' && rb.ch && rb.white, rb);
+  // a chapter the app made, past 10 lines: split by variation, one level under its name (each group of 2 lines or more),
+  // the new chapter made first, then the lines taken out of this one
+  const sp = await p.evaluate(async () => { const st = repLoad(), cat = openingCatalog(), was = [st.study, repPushChapter, repSyncStudy, st.add.slice(), st.newCh.slice(), REPERTOIRE.w.ch.slice()];
+    st.study = 'abcdefgh'; const ci = repEnsureCh('w', 'Italian Game'), calls = [];
+    const names = [...cat.best.keys()].filter(n => /^Italian Game: (Two Knights Defense|Evans Gambit)/.test(n)).sort().slice(0, 30);
+    for(const n of names){ const g = new Chess(); let first = true; for(const m of cat.best.get(n)){ const k = repKey(g.fen()), side = g.turn(); g.move(m); if(!repMoves('w', k).some(a => a[0] === m)){ st.add.push({ c: 'w', k, san: m, flag: side === 'w' ? 1 : 0, ch: first ? ci : -1 }); first = false; } } }
+    repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w;
+    const ends = repChunks('w').filter(x => x.ch === 'Italian Game').length;
+    repPushChapter = async (c, i, o = {}) => { calls.push([o.newName || REPERTOIRE.w.ch[i], repChunks('w').filter(x => x.ch === REPERTOIRE.w.ch[i] && (!o.keep || o.keep(x))).length]); return true; }; repSyncStudy = async () => {};
+    await repSplitCheck('w', ci);
+    const r = { ends, calls: calls.map(c => c.join('=')), newCh: st.newCh.map(x => x.name) };
+    [st.study, repPushChapter, repSyncStudy] = was; st.add = was[3]; st.newCh = was[4]; REPERTOIRE.w.ch = was[5]; repStudyNote = ''; repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; return r; });
+  const spOk = sp.ends > 10 && sp.calls.length >= 2 && sp.calls.length % 2 === 0 && sp.calls.every((c, i) => i % 2 ? c.startsWith('Italian Game=') : /^Italian Game: [^:=]+=\d+$/.test(c) && +c.split('=')[1] >= 2) && sp.newCh.includes('Italian Game: Evans Gambit');   // (here Lichess doesn't answer: the lines stay, so the counts after the first split are as before)
+  check('a chapter the app made, past 10 lines: split by variation into chapters of their own', spOk, sp);
   // the drills: another of your moves, this chapter's line not checked today: that line; otherwise tried again, no penalty
   const dr = await p.evaluate(() => { const st = repLoad(), r = {};
     const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
