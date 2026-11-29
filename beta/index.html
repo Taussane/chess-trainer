@@ -12177,9 +12177,9 @@ function renderRepLine(){
   else if(ed && firstNew >= 0){ const g5 = new Chess(); line.slice(0, firstNew).forEach(m=>g5.move(m)); const mm = g5.turn()===x.c && repMain(x.c, repKey(g5.fen())); if(mm && mm[0]!==line[firstNew]){ altMain = mm[0]; altFen = g5.fen(); } }
   const altInfo = altMain ? (()=>{ const g6 = new Chess(altFen); g6.move(altMain); return repFenInfo(g6.fen()); })() : null;
   // (the move of yours proposed, on the board where it's played: graded as the reviews grade it)
-  const yourMv = yours && ply===gapN - 1 ? `${x.kind==='dev' ? 'You played' : 'Proposed'}: <b>${escHtml(x.san)}</b> (${x.label ? `<span style="color:${labelColor(x.label)}">${x.label}</span> ${fmtSigned(x.info)}` : '…'}${popPct(pop, x.san) ? ' · ' + popPct(pop, x.san) : ''}).` : '';
+  const yourMv = yours && ply===gapN - 1 ? `${x.kind==='dev' ? 'You played' : 'Proposed'}: ${escHtml(x.san)} (${x.label ? `<span style="color:${labelColor(x.label)}">${x.label}</span> ${fmtSigned(x.info)}` : '…'}${popPct(pop, x.san) ? ' · ' + popPct(pop, x.san) : ''}).` : '';
   const played = !Object.keys(x.replies).length ? 'Not answered in your games.'
-    : `You played ${ans ? ans.map(a=>`<b>${escHtml(a.san)}</b> (<span style="color:${labelColor(a.label)}">${a.label}</span> ${fmtSigned(done && info.san===a.san ? info : a.info)})`).join(', ') : Object.keys(x.replies).map(escHtml).join(', ') + ' …'}${ans ? '.' : ''}`;
+    : `You played ${ans ? ans.map(a=>`${escHtml(a.san)} (<span style="color:${labelColor(a.label)}">${a.label}</span> ${fmtSigned(done && info.san===a.san ? info : a.info)})`).join(', ') : Object.keys(x.replies).map(escHtml).join(', ') + ' …'}${ans ? '.' : ''}`;
   app.innerHTML = `
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
@@ -12192,11 +12192,11 @@ function renderRepLine(){
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
       <p class="prompt rep-prompt">${(()=>{   // (what the new move or line gives; then, the same everywhere, your existing line)
-        const cmp = altMain ? `<br>With <b>${escHtml(altMain)}</b>, your existing line is at <b>${altInfo ? fmtSigned(mine(altInfo)) : '…'}</b>.` : '';
-        if(yours && line.length===gapN && x.label && !REP_ALT_OK.includes(x.label)) return `<b>${escHtml(x.san)}</b> is ${x.label==='Ok' ? '' : /^I/.test(x.label) ? 'an ' : 'a '}<span style="color:${labelColor(x.label)}">${x.label}</span>: <b>${fmtSigned(mine(x.info))}</b> for you.` + cmp;
-        return hasNew ? `New line ends at <b>${endInfo ? fmtSigned(mine(endInfo)) : '…'}</b> for you.` + cmp : ed ? 'Play another move for them.' : 'Play your answer.'; })()}</p>
-      <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: <b>${escHtml(popTop[0])}</b> (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
-        : info && info.san ? `Top move: <b>${escHtml(info.san)}</b> (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed && !yours ? '<br>' + played : ''}${yourMv ? '<br>' + yourMv : ''}</p>
+        const cmp = altMain ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(mine(altInfo)) : '…'}.` : '';
+        if(yours && line.length===gapN && x.label && !REP_ALT_OK.includes(x.label)) return `${escHtml(x.san)} is ${x.label==='Ok' ? '' : /^I/.test(x.label) ? 'an ' : 'a '}<span style="color:${labelColor(x.label)}">${x.label}</span>: ${fmtSigned(mine(x.info))} for you.` + cmp;
+        return hasNew ? `New line ends at ${endInfo ? fmtSigned(mine(endInfo)) : '…'} for you.` + cmp : ed ? 'Play another move for them.' : 'Play your answer.'; })()}</p>
+      <p class="rep-note">${popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}). ` : 'Not played at your level. ') : lichessAuth && lichessAuth.token ? 'Most played: … ' : 'Most played: sign in with Lichess. ')
+        : info && info.san ? `Top move: ${escHtml(info.san)} (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}). ` : ''}${ply===gapN && !ed && !yours ? '<br>' + played : ''}${yourMv ? '<br>' + yourMv : ''}</p>
       <div class="actions-row xp-nav">
         <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a><button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button><button class="icon-btn rep-pop${popOn ? ' on' : ''}" id="repPop" aria-pressed="${popOn}" aria-label="Most played moves" title="Most played moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <span class="xp-steps"><button class="icon-btn" id="repCut" aria-label="Remove the last move" title="Remove the last move" ${ply > gapN ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12 9l6 6 M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="icon-btn" id="repPrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repNextMv" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
@@ -12284,7 +12284,7 @@ function renderRepSee(){
   const ev = nx ? explorerEval(fen) : null, gr = ev && !evalFailed(ev) && ev.lines.length ? repMoveGrade(fen, nx, ev.lines) : null;
   const pp = nx ? popPct(movePopularity(fen), nx) : '';
   const about = [gr ? `<span style="color:${labelColor(gr.label)}">${gr.label}</span> ${fmtSigned(gr.info)}` : '…', pp].filter(Boolean).join(' · ');
-  const prompt = nx ? `${mine ? 'Your move' : 'Their move'}: <b>${escHtml(nx)}</b> (${about}).` : 'End of the line.';
+  const prompt = nx ? `${mine ? 'Your move' : 'Their move'}: ${escHtml(nx)} (${about}).` : 'End of the line.';
 
   const lichess = `https://lichess.org/analysis/pgn/${line.slice(0, ply).map(m=>encodeURIComponent(m.replace(/[+#]/g, ''))).join('_')}?color=${c==='b' ? 'black' : 'white'}#${ply}`;
   const none = !note && !marks.length;
