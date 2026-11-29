@@ -11311,7 +11311,7 @@ function repChunks(c){
       if(start >= 0 && !seenChunk.has(key)){ seenChunk.add(key);
         list.push({ c, key, ch:chs[i - 1], sans:path.slice(0, i).map(x=>x.san), start,
           plan:Object.fromEntries(path.slice(start, i).filter(x=>!x.mine).map(x=>[repKey(x.fen), x.m])),
-          pos:path.slice(start, i).filter(x=>x.mine).map(x=>repKey(x.fen)) }); }
+          pos:path.slice(start, i).filter(x=>x.mine).map(x=>repKey(x.fen)), mv:path.slice(start, i).filter(x=>x.mine).map(x=>repKey(x.fen) + ' ' + x.san) }); }
       a = i;
     }
   };
@@ -11320,9 +11320,10 @@ function repChunks(c){
   // opening moves, where the Sicilian's chapter takes over)
   const pre = (x, y)=>x!==y && x.ch===y.ch && y.sans.length > x.sans.length && x.sans.every((s, i)=>y.sans[i]===s);
   for(let i = list.length - 1; i >= 0; i--) if(list.some(y=>pre(list[i], y))) list.splice(i, 1);
-  // (the same positions to play reached by another move order: once)
+  // (the same positions to play, with the same moves of yours, reached by another move order: once; another move of
+  // yours there (an alternative): a line of its own)
   const seenPos = new Set();
-  for(let i = 0; i < list.length; i++){ const k = list[i].pos.slice().sort().join('|'); if(seenPos.has(k)){ list.splice(i--, 1); continue; } seenPos.add(k); }
+  for(let i = 0; i < list.length; i++){ const k = list[i].mv.slice().sort().join('|'); if(seenPos.has(k)){ list.splice(i--, 1); continue; } seenPos.add(k); }
   repChunkIdx[c] = { idx, list };
   return list;
 }
@@ -12273,7 +12274,11 @@ function renderRepLine(){
   on('repAddLine', ()=>{
     if(!hasNew) return;
     if(x.kind==='var') st.alt[x.c + '|' + x.k + '|' + x.san] = true;   // (your study's move to avoid: one of yours now)
-    const pl = ed ? null : repPropPlace(x), chI = ed ? REPERTOIRE[x.c].ch.indexOf(ed.ch) : pl.i >= 0 ? pl.i : pl.name ? repEnsureCh(x.c, pl.name) : -1, g2 = new Chess();
+    // (its chapter: as a proposal's; Edit, a branch naming another opening (3. Bc4 off a Ruy Lopez: the Italian) goes to that
+    // opening's chapter, otherwise the line's own)
+    const edK = ed ? (()=>{ const g7 = new Chess(); line.slice(0, edDiv).forEach(m=>g7.move(m)); return repKey(g7.fen()); })() : null;
+    const pl = ed ? repPropPlace({ c:x.c, k:edK, sans:line.slice(0, edDiv + 1) }) : repPropPlace(x);
+    const chI = ed && !pl.name && (pl.i < 0 || openingOf(line.slice(0, edDiv + 1), true)===null) ? REPERTOIRE[x.c].ch.indexOf(ed.ch) : pl.i >= 0 ? pl.i : pl.name ? repEnsureCh(x.c, pl.name) : -1, g2 = new Chess();
     line.forEach((m, i)=>{ const k = repKey(g2.fen()), side = g2.turn(); g2.move(m);
       if(i >= gapN - 1 && !repMoves(x.c, k).some(a=>a[0]===m)) st.add.push({ c:x.c, k, san:m, flag:side===x.c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });   // (the first new move: the chapter of the line; the rest follow it)
     (st.lines = st.lines || []).push({ c:x.c, line:line.slice(), ...(ed ? { src:'edit' } : {}) });

@@ -218,6 +218,14 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const sib = [...document.querySelectorAll('.rep-view')].find(r => /Bg6/.test(r.textContent) && repViewLines[+r.dataset.vline].line.slice(0, 9).join(' ') === line.join(' ')), ds = sib && +getComputedStyle(sib).getPropertyValue('--d');
     delete gs.dm[x.id]; delete repLoad().chk[x.id]; repSave(); render(); return { d, ds, txt: sib && sib.textContent }; });
   check('a proposal reached by another move order: at the depth of your line there', tp.skip || (tp.d != null && tp.d === tp.ds), tp);
+  // Edit: another move of yours at the same position, naming another opening: a line of its own, in that opening's chapter
+  const ea = await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render();
+    const row = [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].line.slice(0, 5).join(' ') === 'e4 e5 Nf3 Nc6 d4'); if(!row) return { skip: true }; const v = repViewLines[+row.dataset.vline];
+    row.click(); rep.vw.auto = false; rep.vw.ply = 4; render(); document.getElementById('repSeeEdit').click();
+    rep.lv.pr.line = v.line.slice(0, 4).concat('Bc4'); rep.lv.ply = 5; render(); document.getElementById('repAddLine').click();
+    const r = { chunk: repChunks('w').some(c => c.sans.join(' ') === 'e4 e5 Nf3 Nc6 Bc4' && c.ch === 'Italian Game'), row: [...document.querySelectorAll('.rep-view')].some(x => repViewLines[+x.dataset.vline].line.join(' ') === 'e4 e5 Nf3 Nc6 Bc4') };
+    const st = repLoad(); st.add = st.add.filter(a => a.san !== 'Bc4'); st.newCh = st.newCh.filter(c => c.name !== 'Italian Game'); st.lines = st.lines.filter(l => !l.line.includes('Bc4')); REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Italian Game'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; return r; });
+  check('Edit: another move of yours where your line has one, naming another opening: its own line, in that chapter', ea.skip || (ea.chunk && ea.row), ea);
   // the drills: another of your moves, this chapter's line not checked today: that line; otherwise tried again, no penalty
   const dr = await p.evaluate(() => { const st = repLoad(), r = {};
     const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
