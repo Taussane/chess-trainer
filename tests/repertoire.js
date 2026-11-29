@@ -173,7 +173,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   // Remove: on a line with nothing branching from it, its own moves out of your study (asked once)
   const rm = await p.evaluate(() => { rep.view = 'review'; render();
     const leafRow = [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].leaf && repViewLines[+x.dataset.vline].from > 3), v = repViewLines[+leafRow.dataset.vline];
-    const notLeaf = [...document.querySelectorAll('.rep-view')].find(x => !repViewLines[+x.dataset.vline].leaf); notLeaf.click(); document.getElementById('repSeeEdit').click(); const none0 = !document.getElementById('repRmLine'); document.getElementById('repSkipLine').click(); const off = document.getElementById('repRmLine'); off.click(); const none = none0 && off.classList.contains('rep-off') && rep.view === 'line' && /remove them first/.test((document.querySelector('.rep-why') || {}).textContent); document.getElementById('repSkipLine').click();
+    const notLeaf = [...document.querySelectorAll('.rep-view')].find(x => !repViewLines[+x.dataset.vline].leaf); notLeaf.click(); document.getElementById('repSeeEdit').click(); const none0 = !document.getElementById('repRmLine'); document.getElementById('repSkipLine').click(); const off = document.getElementById('repRmLine'); off.click(); const none = none0 && off.classList.contains('rep-off') && rep.view === 'line' && /remove or skip them first/.test((document.querySelector('.rep-why') || {}).textContent); document.getElementById('repSkipLine').click();
     rep.view = 'review'; render(); [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].p === v.p && repViewLines[+x.dataset.vline].leaf).click(); document.getElementById('repSeeEdit').click(); const before = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|');
     document.getElementById('repSkipLine').click(); const after = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|');
     document.getElementById('repRmLine').click(); const ask = document.getElementById('repRmLine').textContent; document.getElementById('repRmLine').click();
@@ -181,6 +181,18 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const r = { before, after, none, ask, view: rep.view, gone: !repMoves(v.c, k).some(m => m[0] === v.line[v.from]), row: repViewLines.some(x => x.p === v.p) };
     repStore.rm = []; repSave(); render(); r.back = repViewLines.some(x => x.p === v.p); return r; });
   check('Remove: once skipped, in place of Add, only on a line with nothing after it (else off, saying why), asked once, its moves out of your study', rm.before === 'Skip' && rm.after === 'Remove|Unskip' && rm.none && rm.ask === 'Confirm' && rm.view === 'review' && rm.gone && !rm.row && rm.back, rm);
+  // Remove, lines going on from it: once they're all skipped, it goes with them
+  const rk = await p.evaluate(() => { rep.c = 'b'; rep.view = 'review'; render(); const r = {};
+    const row = [...document.querySelectorAll('.rep-view')].find(x => { const l = repViewLines[+x.dataset.vline]; return !l.leaf && l.from > 2; }); const v = repViewLines[+row.dataset.vline];
+    row.click(); rep.vw.auto = false; document.getElementById('repSeeEdit').click(); document.getElementById('repSkipLine').click();
+    const kids = (() => { const all = repChunks('b'), o = v.line, ends = all.filter(x => !all.some(y => y !== x && y.sans.length > x.sans.length && x.sans.every((m, i) => y.sans[i] === m)));
+      return ends.filter(e => { if(e.key === o.join(' ')) return false; let i = 0; while(i < e.sans.length && i < o.length && e.sans[i] === o[i]) i++; return i > v.from; }); })();
+    r.kids = kids.length; r.off = document.getElementById('repRmLine').classList.contains('rep-off');
+    const st = repLoad(); for(const e of kids) st.skipL.push({ c: 'b', p: e.key }); repSave(); render(); r.on = !document.getElementById('repRmLine').classList.contains('rep-off');
+    document.getElementById('repRmLine').click(); document.getElementById('repRmLine').click();
+    const g = new Chess(); v.line.slice(0, v.from).forEach(m => g.move(m)); r.gone = !repMoves('b', repKey(g.fen())).some(m => m[0] === v.line[v.from]) && !repChunks('b').some(c => kids.some(e => c.key === e.key));
+    st.rm = []; st.skipL = []; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; repGames = null; return r; });
+  check('Remove a line others go on from: off until they\'re all skipped, then it goes with them', rk.kids > 0 && rk.off && rk.on && rk.gone, rk);
   // your study's moves to avoid: an error, a proposal (Add: yours, an alternative); a good one, an alternative already
   const alt = await p.evaluate(() => { const st = repLoad(), r = {};
     const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;

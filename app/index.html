@@ -12131,7 +12131,10 @@ function renderRepLine(){
     for(const ch of repChunks(ed.c)){ const t = ch.sans; let i = 0; while(i < t.length && i < o.length && t[i]===o[i]) i++; if(i < t.length && i > edFloor) edFloor = i; }   // (a line that leaves this one after i moves, or goes on from it (another chapter's): those i shared)
     edFloor = Math.max(edFloor, Math.min(ed.from, o.length));
     edMode = edDiv===o.length && edDiv===pr.line.length ? '' : edDiv===pr.line.length ? 'cut' : edDiv===o.length ? 'more' : 'add'; }
-  const rmOk = !!ed && edFloor <= ed.from;   // (Remove: the row's moves all its own, no line going on from them)
+  // (Remove: the row's moves its own, or the lines going on from them all skipped: those go with it)
+  const rmKids = ed ? (()=>{ const o = ed.line, all = repChunks(ed.c), ends = all.filter(x=>!all.some(y=>y!==x && y.sans.length > x.sans.length && x.sans.every((m, i)=>y.sans[i]===m)));
+    return ends.filter(e=>{ if(e.key===o.join(' ')) return false; let i = 0; while(i < e.sans.length && i < o.length && e.sans[i]===o[i]) i++; return i > ed.from; }); })() : [];
+  const rmOk = !!ed && rmKids.every(e=>repSkippedAt(ed.c, e.key));
   const hasNew = ed ? edMode==='more' || edMode==='add' : yours ? !(bad && x.kind==='dev') : pr.line.length > gapN;   // (a move of yours: added as it is; an error from your games: not to add)
   const skipped = ed ? repSkippedAt(ed.c, ed.p) : st.skip.some(k=>k.id===x.id && k.n >= x.n);   // (a proposal: until more games against it)   // (skipped: Unskip; not to add, a line of yours to remove)
   const line = pr.line, ply = lv.ply = Math.max(0, Math.min(lv.ply, line.length));
@@ -12183,7 +12186,7 @@ function renderRepLine(){
       <h1>${ed ? 'Edit line' : 'New line'}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
        : `${skipped ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}
-    ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove them first.</p>' : ''}
+    ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} ${x.kind==='var' ? 'is a move to avoid in your study' : "isn't in your study"}${gapPct ? ` · ${gapPct}` : ''}${x.n ? ` · ${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
@@ -12244,13 +12247,16 @@ function renderRepLine(){
   on('repRmLine', ()=>{
     if(!rmOk){ lv.rmWhy = !lv.rmWhy; render(); if(lv.rmWhy) setTimeout(()=>document.addEventListener('click', ()=>{ if(lv.rmWhy){ lv.rmWhy = false; render(); } }, { once:true }), 0); return; }   // (off: why, in a note under it; a tap anywhere closes it)
     if(!lv.rmAsk){ lv.rmAsk = true; render(); return; }
-    const g4 = new Chess(); ed.line.forEach((m, i)=>{ const k = repKey(g4.fen()); g4.move(m); if(i < ed.from) return;
+    // (its moves from the row's start, and the skipped lines going on from them: out of your study and their chapters)
+    const lines = [ed.line].concat(rmKids.map(e=>e.sans)), done = new Set(), chs = new Set([REPERTOIRE[ed.c].ch.indexOf(ed.ch)]);
+    for(const l of lines){ const g4 = new Chess(); l.forEach((m, i)=>{ const k = repKey(g4.fen()); g4.move(m); if(i < ed.from || done.has(k + ' ' + m)) return; done.add(k + ' ' + m);
       const ai = st.add.findIndex(a=>a.c===ed.c && a.k===k && a.san===m);
-      if(ai >= 0) st.add.splice(ai, 1); else (st.rm = st.rm || []).push({ c:ed.c, k, san:m }); });
-    st.skipL = (st.skipL || []).filter(k=>!(k.c===ed.c && k.p===ed.p));
-    st.lines = (st.lines || []).filter(l=>!(l.c===ed.c && (ed.p===l.line.join(' ') || ed.p.startsWith(l.line.join(' ') + ' ')) && l.line.length > ed.from));   // (no longer one you added)
-    const chI = REPERTOIRE[ed.c].ch.indexOf(ed.ch);
-    repSave(); repGames = null; if(st.study && chI >= 0) repPushChapter(ed.c, chI);
+      if(ai >= 0) st.add.splice(ai, 1); else (st.rm = st.rm || []).push({ c:ed.c, k, san:m }); }); }
+    for(const e of rmKids) chs.add(REPERTOIRE[ed.c].ch.indexOf(e.ch));
+    const ps = new Set([ed.p].concat(rmKids.map(e=>e.key)));
+    st.skipL = (st.skipL || []).filter(k=>!(k.c===ed.c && ps.has(k.p)));
+    st.lines = (st.lines || []).filter(l=>!(l.c===ed.c && [...ps].some(p=>p===l.line.join(' ') || p.startsWith(l.line.join(' ') + ' ')) && l.line.length > ed.from));   // (no longer ones you added)
+    repSave(); repGames = null; if(st.study) (async()=>{ for(const chI of chs) if(chI >= 0) await repPushChapter(ed.c, chI); })();   // (one chapter after the other)
     rep.view = 'review'; render(); });
   on('repEdCancel', ()=>{ pr.line = ed.line.slice(); lv.ply = lv.ply0; lv.sel = null; lv.rmAsk = lv.rmWhy = false; render(); });   // (as you entered it)
   on('repSaveLine', ()=>{
