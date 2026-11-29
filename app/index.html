@@ -10402,16 +10402,28 @@ function explorerPos(){
 // shown first; kept for the session; a "too many requests" pauses it a minute.
 const POP_BANDS = [1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500];
 const popCache = new Map(); let popBusy = false, popQ = [], popPauseUntil = 0;   // (popQ: positions to ask for, the latest asked first)
-// (kept between visits, for the filter they were asked with: Import's openings, ordered at once next time)
-const POP_LS = 'cst.pop';
-try{ const v = JSON.parse(localStorage.getItem(POP_LS) || 'null'); if(v && v.e) for(const [k, d] of Object.entries(v.e)) popCache.set(k, d); }catch(e){}
-let popSaveT = 0;
-function popSave(){ clearTimeout(popSaveT); popSaveT = setTimeout(()=>{ try{ const e = {}; [...popCache].slice(-1500).forEach(([k, d])=>{ if(d.total) e[k] = d; }); localStorage.setItem(POP_LS, JSON.stringify({ e })); }catch(x){} }, 2000); }
-// (a batch of positions to ask for, after the ones asked already: Import's list, its order once they're in)
-function popAsk(fens){
-  if(!BETA || !lichessAuth || !lichessAuth.token) return;
-  for(const f of fens){ const k = f.split(' ').slice(0, 4).join(' '); if(!popCache.has(k) && !popQ.includes(f)) popQ.push(f); }
-  popPump();
+// Import's openings, the most played first: every level and speed on Lichess (not yours: the same order for everyone),
+// asked once per position and kept for good
+const opPop = new Map(); let opPopQ = [], opPopBusy = false;
+try{ const v = JSON.parse(localStorage.getItem('cst.oppop') || 'null'); if(v) for(const [k, d] of Object.entries(v)) opPop.set(k, d); }catch(e){}
+function opPopAsk(fens){
+  if(!lichessAuth || !lichessAuth.token) return;
+  for(const f of fens){ const k = f.split(' ').slice(0, 4).join(' '); if(!opPop.has(k) && !opPopQ.includes(f)) opPopQ.push(f); }
+  opPopPump();
+}
+async function opPopPump(){
+  if(opPopBusy || !opPopQ.length) return; opPopBusy = true;
+  const fen = opPopQ.shift(), k = fen.split(' ').slice(0, 4).join(' ');
+  try{
+    const r = await fetch(`https://explorer.lichess.ovh/lichess?variant=standard&fen=${encodeURIComponent(fen)}&speeds=blitz,rapid,classical&moves=20&topGames=0&recentGames=0`, { headers:{ Authorization:'Bearer ' + lichessAuth.token } });
+    if(r.status===429){ opPopQ.unshift(fen); opPopBusy = false; setTimeout(opPopPump, 61000); return; }
+    const d = r.ok ? await r.json() : null, n = {};
+    for(const m of (d && d.moves) || []) if(m.san) n[m.san] = (m.white || 0) + (m.draws || 0) + (m.black || 0);
+    opPop.set(k, n); try{ localStorage.setItem('cst.oppop', JSON.stringify(Object.fromEntries(opPop))); }catch(e){}
+  }catch(e){ opPop.set(k, {}); }
+  opPopBusy = false;
+  if(!opPopQ.length && screen==='repertoire' && rep && rep.view==='import') render();
+  opPopPump();
 }
 function popFilter(){
   const lg = myGames.filter(g=>siteOf(g)==='lichess').slice(-40);
@@ -10441,8 +10453,8 @@ async function popPump(){
     else if(!r.ok) popCache.set(k, { total:0, pct:{}, top:[] });
     else{ const d = await r.json(), total = (d.white || 0) + (d.draws || 0) + (d.black || 0), pct = {};
       for(const m of d.moves || []){ const n = (m.white || 0) + (m.draws || 0) + (m.black || 0); if(total && m.san) pct[m.san] = n / total * 100; }   // (by its SAN: Lichess writes castling as the king taking its rook)
-      popCache.set(k, { total, pct, top:Object.keys(pct).sort((a, b)=>pct[b] - pct[a]) }); popSave();
-      if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review' || rep.view==='see' || rep.view==='import' && !popQ.length)) render(); }
+      popCache.set(k, { total, pct, top:Object.keys(pct).sort((a, b)=>pct[b] - pct[a]) });
+      if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review' || rep.view==='see')) render(); }
   }catch(e){ popCache.set(k, { total:0, pct:{}, top:[] }); }
   popBusy = false; popPump();
 }
@@ -11725,9 +11737,10 @@ async function repCheckAll(){
   try{
     for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
       for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
-        const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] || !at) continue;
+        const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] && st.vg[id].v===2 || !at) continue;   // (graded before today's depth 20: graded again)
         const g = await repGradeAsync(at.fen, m[0]); if(!g) continue;
-        st.vg[id] = { label:g.label, info:g.info }; repSave();
+        const was = st.vg[id]; st.vg[id] = { label:g.label, info:g.info, v:2 }; repSave();
+        if(was && REP_ALT_OK.includes(was.label)!==REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }
         if(REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }   // (an alternative: its line in the tree and the drills)
         if(screen==='repertoire' && rep && rep.view==='review') render();
       } }
@@ -12466,6 +12479,7 @@ async function repImImport(){
   }
   repStudyNote = done ? `${done} ${done > 1 ? 'chapters' : 'chapter'} imported to your Lichess study.${err ? ' Not all: ' + err : ''}` : `Not imported: ${err}`;
   im.busy = ''; im.sel = null; st.studyAt = 0; repSave();
+  for(let i = 0; i < 100 && repSyncing; i++) await new Promise(r=>setTimeout(r, 100));   // (a sync under way: after it, read again)
   try{ await repSyncStudy(true); }catch(e){}
   rep.view = 'review'; render();
 }
@@ -12477,12 +12491,12 @@ function renderRepImport(){
   const q = im.q.trim(), words = repFold(q).split(/\s+/).filter(Boolean);
   const hits = words.length && q.length >= 2 ? [...cat.best.keys()].filter(n=>{ const f = repFold(n); return words.every(w=>f.includes(w)); }).sort((a, b)=>a.localeCompare(b)).slice(0, 60) : null;
   // (the families, for one colour: the openings that colour chooses (White's Italian, Black's Sicilian); then, at every
-  // level, the most played first (how often its move is played at your level on Lichess), once they're all in)
+  // level, the most played first (how often its move is played on Lichess, all levels), once they're all in)
   const nodeOf = nm=>{ let n = cat.root; const i = nm.indexOf(': '), lv = [i < 0 ? nm : nm.slice(0, i)].concat(i < 0 ? [] : nm.slice(i + 2).split(', ')); for(const l of lv){ n = n.kids.get(l); if(!n) return null; } return n; };
   let rows = hits ? hits.map(nodeOf).filter(Boolean) : node.list.filter(k=>im.path.length || im.c==='both' || k.side===im.c);
-  const games = k=>{ const d = k.pre && popCache.get(k.pre.split(' ').slice(0, 4).join(' ')); return d ? (d.total || 0) * ((d.pct && d.pct[k.last]) || 0) / 100 : null; };
-  const can = BETA && lichessAuth && lichessAuth.token, need = can ? [...new Set(rows.filter(k=>k.pre && games(k)==null).map(k=>k.pre))] : [];
-  if(need.length) popAsk(need);
+  const games = k=>{ const d = k.pre && opPop.get(k.pre.split(' ').slice(0, 4).join(' ')); return d ? d[k.last] || 0 : null; };
+  const can = !!(lichessAuth && lichessAuth.token), need = can ? [...new Set(rows.filter(k=>k.pre && games(k)==null).map(k=>k.pre))] : [];
+  if(need.length) opPopAsk(need);
   if(can && !need.length) rows = rows.map((k, i)=>[k, games(k), i]).sort((a, b)=>(b[1] || 0) - (a[1] || 0) || a[2] - b[2]).map(x=>x[0]);
   const row = (label, name, sans, kids, n)=>`<div class="rep-op-row">
       <button class="rep-op-main" ${kids ? `data-go="${escHtml(label)}"` : name ? `data-add="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans)}</span>` : ''}</button>

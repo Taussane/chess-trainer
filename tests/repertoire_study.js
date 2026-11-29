@@ -17,7 +17,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   await p.waitForFunction(() => typeof renderRepertoire === 'function', null, { timeout: 60000 });
   const r = await p.evaluate(async () => {
     localStorage.removeItem('cst.rep'); repStore = null; rep = null; screen = 'repertoire'; render();
-    const st = repLoad(); for (const c of ['w', 'b']) for (const [k, l] of Object.entries(REPERTOIRE[c].n)) for (const m of l) if (m[1] === 2) st.vg[c + '|' + k + '|' + m[0]] = { label: 'Mistake', info: { cp: 0 } }; repSave();
+    const st = repLoad(); for (const c of ['w', 'b']) for (const [k, l] of Object.entries(REPERTOIRE[c].n)) for (const m of l) if (m[1] === 2) st.vg[c + '|' + k + '|' + m[0]] = { label: 'Mistake', info: { cp: 0 } , v: 2 }; repSave();
     // (the stand-in study: today's chapters)
     const fake = []; let n = 0; const id = () => ('c' + (n++)).padEnd(8, 'x'), body = t => t.replace(/^(\[[A-Za-z]+ "[^"]*"\]\s*\n)+/, '').trim();
     for (const c of ['w', 'b']) REPERTOIRE[c].ch.forEach((nm, i) => { const t = repChapterPgn(c, i); if (t) fake.push({ id: id(), name: nm.split(': ').join(' · '), o: c === 'w' ? 'white' : 'black', body: body(t) }); });
