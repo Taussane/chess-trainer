@@ -183,6 +183,18 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     r.ok = repMoves('b', k).find(m => m[0] === san)[1] === 2 && repVars().some(x => x.id === 'v|' + id); render(); const rw = document.querySelector(`[data-rline="v|${id}"]`); r.okRow = !!rw && !/Ok|Mistake/.test(rw.textContent);
     st.vg[id] = { label: 'Mistake', info: { cp: -90 } }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; return r; });
   check("a move to avoid graded an error: a proposal to add as yours (Ok too); graded Best or Good: yours already", alt.row && /is a move to avoid in your study/.test(alt.top) && /is a Mistake \(.*\)\. Your line plays /.test(alt.prompt) && alt.add && alt.alt && alt.chunk && alt.good && alt.ok && alt.okRow, alt);
+  // a proposal off your openings: named (Lichess's list), under its own heading; added: a chapter of its own
+  const op = await p.evaluate(() => { const r = {}, pre = ['e4', 'e5', 'Nf3', 'Nc6'], g = new Chess(); pre.forEach(m => g.move(m)); const k = repKey(g.fen());
+    r.name = openingOf(pre.concat('Nc3')); r.scotch = repPropPlace({ c: 'w', k, sans: pre.concat('d4') }).i === REPERTOIRE.w.ch.findIndex(c => /^Scotch/.test(c));
+    const x = { id: 'd|w|' + k + '|Nc3', kind: 'dev', c: 'w', k, san: 'Nc3', sans: pre.concat('Nc3'), main: 'd4', replies: {}, n: 2 };
+    r.place = JSON.stringify(repPropPlace(x));
+    const gs = repGameStats(); gs.dm[x.id] = x; const st = repLoad(); st.chk[x.id] = { n: 2, pct: 9, show: true, label: 'Good', info: { cp: 20 } }; repSave();
+    rep.c = 'w'; rep.view = 'review'; render();
+    const hs = [...document.querySelectorAll('.rep-hs')].map(h => h.textContent); r.head = hs.includes('Three Knights Opening'); const row = document.querySelector(`[data-rline="${x.id}"]`); r.row = row && row.textContent.replace(/\s+/g, ' ');
+    row.click(); r.top = document.querySelector('.pos-title').textContent; rep.lv.ply = 5; document.getElementById('repAddLine').click();
+    r.ch = REPERTOIRE.w.ch.includes('Three Knights Opening') && repChunks('w').some(ch => ch.ch === 'Three Knights Opening' && ch.sans.join(' ') === 'e4 e5 Nf3 Nc6 Nc3');
+    st.add = st.add.filter(a => a.san !== 'Nc3'); st.newCh = []; st.lines = st.lines.filter(l => !l.line.includes('Nc3')); delete gs.dm[x.id]; REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Three Knights Opening'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; return r; });
+  check('off your openings: named, under its own heading, added in a chapter of its own', op.name === 'Three Knights Opening' && op.scotch && /"i":-1,"name":"Three Knights Opening"/.test(op.place) && op.head && /1\. e4 e5 2\. Nf3 Nc6 3\. Nc3/.test(op.row) && /^Three Knights Opening/.test(op.top) && op.ch, op);
   // the drills: another of your moves, this chapter's line not checked today: that line; otherwise tried again, no penalty
   const dr = await p.evaluate(() => { const st = repLoad(), r = {};
     const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
