@@ -246,9 +246,9 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   const im = await p.evaluate(() => { rep.c = 'w'; rep.im = null; rep.view = 'review'; render(); const shipped = new Map(opPop); opPop.clear(); document.getElementById('repImport').click(); const r = {};   // (first without the numbers shipped: alphabetical, move order)
     const names = () => [...document.querySelectorAll('.rep-op-name')].map(x => x.textContent);
     const f = names(), cat = openingCatalog(); r.fam = f.length === cat.root.list.filter(k => k.sides.has('w')).length && f.every((n, i) => !i || f[i - 1].localeCompare(n) <= 0) && f.includes("King's Pawn Game") && !f.includes('Italian Game');
-    // (the families nested by moves: the Sicilian under the King's Pawn Game, for Black only; the Italian under the King's Knight Opening)
+    // (the families nested by moves: the French under the King's Pawn Game, for Black only; the Italian under the King's Knight Opening)
     rep.im.path = ["King's Pawn Game"]; render(); const fw = names(); const sel = document.getElementById('repImColour'); sel.value = 'b'; sel.onchange(); const fb = names(); sel.value = 'both'; sel.onchange(); const fa = names(); sel.value = 'w'; sel.onchange(); rep.im.path = []; render();
-    r.colours = fb.includes('Sicilian Defense') && !fw.includes('Sicilian Defense') && fw.includes("King's Knight Opening") && fa.length >= Math.max(fw.length, fb.length) && cat.root.kids.get('Italian Game').up.label === 'Normal Variation' && cat.root.kids.get('Center Game').go.has('Philidor Gambit');
+    r.colours = fb.includes('French Defense') && !fw.includes('French Defense') && fw.includes("King's Knight Opening") && fa.length >= Math.max(fw.length, fb.length) && cat.byName.get('Italian Game').up.name === "King's Knight Opening: Normal Variation" && cat.byName.get('Italian Game: Classical Variation').up.name === 'Italian Game: Giuoco Piano';
     // (the most played first, once Lichess's numbers are in: here, made up)
     const was = lichessAuth; lichessAuth = { username: 'Taussane', token: 't' }; const ks = cat.root.list.filter(k => k.sides.has('w')), made = new Map();
     ks.forEach((k, i) => { const key = k.pre.split(' ').slice(0, 4).join(' '), d = made.get(key) || {}; d[k.last] = (i * 7) % 50 + 1; made.set(key, d); });
@@ -256,7 +256,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const pop = names(), want = ks.map(k => [k.label, made.get(k.pre.split(' ').slice(0, 4).join(' '))[k.last]]).sort((a, b) => b[1] - a[1] || 0); r.pop = pop[0] === want[0][0] && pop.length === ks.length;
     for(const key of made.keys()) opPop.delete(key); lichessAuth = was; render();
     for(const [k, d] of shipped) opPop.set(k, d); render(); const sw = names(); sel.value = 'b'; sel.onchange(); const sb = names(); sel.value = 'w'; sel.onchange(); r.shipped = sw[0] + ' / ' + sb[0]; opPop.clear(); render();
-    rep.im.path = ["King's Pawn Game", "King's Knight Opening", "Normal Variation"]; render(); [...document.querySelectorAll('[data-go]')].find(b => b.dataset.go === 'Italian Game').click(); r.path = document.querySelector('.rep-op-path').textContent; r.goChip = !document.querySelector('.rep-op-row .title-chip:not(.rep-op-go)') && !!document.querySelector('.rep-op-go');
+    rep.im.path = ["King's Pawn Game", "King's Knight Opening", "King's Knight Opening: Normal Variation"]; render(); [...document.querySelectorAll('[data-go]')].find(b => b.dataset.go === 'Italian Game').click(); r.path = document.querySelector('.rep-op-path').textContent; r.goChip = !document.querySelector('.rep-op-row .title-chip:not(.rep-op-go)') && !!document.querySelector('.rep-op-go');
     const mv = [...document.querySelectorAll('.rep-op-mv')].map(x => x.textContent.split(' ').filter(t => !/\./.test(t)).length); r.order = mv.every((n, i) => !i || mv[i - 1] <= n);
     const q = document.getElementById('repOpQ'); q.value = 'pianissimo canal'; q.oninput(); r.hits = names();
     document.querySelector('[data-add]').click(); r.view = rep.view; r.top = document.querySelector('.pos-title').textContent; r.chips = [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|');
@@ -279,7 +279,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   // (and from a line opened a few levels down: each level back up, then Review)
   await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); }); await p.waitForTimeout(600);
   await p.evaluate(() => document.getElementById('repImport').click()); await p.waitForTimeout(200);
-  for (const l of ["King's Pawn Game", "King's Knight Opening", 'Normal Variation']) { await p.evaluate(l => [...document.querySelectorAll('.rep-op-go')].find(b => b.dataset.go === l).click(), l); await p.waitForTimeout(200); }
+  for (const l of ["King's Pawn Game", "King's Knight Opening", "King's Knight Opening: Normal Variation"]) { await p.evaluate(l => [...document.querySelectorAll('.rep-op-go')].find(b => b.dataset.go === l).click(), l); await p.waitForTimeout(200); }
   await p.evaluate(() => [...document.querySelectorAll('.rep-op-main')].find(b => b.dataset.add === 'Italian Game').click()); await p.waitForTimeout(300);
   const lb = [await p.evaluate(() => rep.view)]; for (let i = 0; i < 5; i++) { await p.evaluate(() => history.back()); await p.waitForTimeout(300); lb.push(await p.evaluate(() => rep.view + (rep.view === 'import' ? rep.im.path.length : ''))); }
   await p.evaluate(() => { rep.im = null; rep.view = 'review'; render(); });
