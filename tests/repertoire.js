@@ -276,6 +276,17 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   const ib = []; for(let i = 0; i < 2; i++){ await p.evaluate(() => history.back()); await p.waitForTimeout(300); ib.push(await p.evaluate(() => rep.view + (rep.im && rep.im.q ? '+search' : ''))); }
   await p.evaluate(() => { rep.im = null; rep.view = 'review'; render(); });
   check("the back button from an opening's line: Import, then Review", ib.join(' ') === 'import+search review', ib);
+  // (a study's example, skipped: Remove, then Confirm: out of your repertoire and its chapter)
+  const rv = await p.evaluate(async () => { const x = repOffers().find(o => o.kind === 'var'); if (!x) return 'no example offered';
+    const st = repLoad(), was = [st.study, lichessAuth, window.fetch], pushed = []; st.study = 'abcdefgh'; lichessAuth = { username: 'me', studyToken: 's' };
+    window.fetch = async (u, o) => { if (/moves/.test(String(u))) pushed.push(String(u)); return { ok: true, status: 200, text: async () => '{}' }; };
+    const san = x.san.replace(/[+#]/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), inPgn = () => REPERTOIRE[x.c].ch.some((n, i) => new RegExp('\\(\\d+\\.+ ' + san + '\\b').test(repChapterPgn(x.c, i) || ''));
+    rep.c = x.c; rep.view = 'line'; rep.lv = { id: x.id, ply: x.sans.length }; render(); const out = [inPgn(), !document.getElementById('repRmVar')];
+    document.getElementById('repSkipLine').click(); document.getElementById('repRmVar').click(); out.push(document.getElementById('repRmVar').textContent); document.getElementById('repRmVar').click();
+    await new Promise(r => setTimeout(r, 300));
+            out.push(!repMoves(x.c, x.k).some(m => m[0] === x.san), !repOffers().some(o => o.id === x.id), !inPgn(), rep.view);
+    [st.study, lichessAuth, window.fetch] = was; st.rm = (st.rm || []).filter(r => !(r.k === x.k && r.san === x.san)); repSave(); render(); return out.join(' '); });
+  check("a study's example skipped: Remove, Confirm, out of your repertoire and its Lichess chapter", rv === 'true true Confirm true true true review', rv);
   // (a study's or PGN's chapters: All chapters unticks them all, then ticks them all)
   const all = await p.evaluate(() => { const was = rep.im, wa = lichessAuth, st = repLoad(), ws = st.study; lichessAuth = { username:'me', studyToken:'s' }; st.study = 'abcdefgh'; rep.im = { src:'pgn', path:[], q:'', sel:{ title:'2 chapters', ch:[{ name:'A', col:'w', lines:1 }, { name:'B', col:'b', lines:2 }], on:new Set([0, 1]) } }; rep.view = 'import'; render();
     const out = [document.getElementById('repImAll').classList.contains('on')]; document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImGo').disabled);

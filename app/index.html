@@ -11714,7 +11714,7 @@ function repVars(){
   const gs = repGameStats(), st = repLoad(), out = [];
   for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue; const at = repIndex(c).at;
     for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
-      if(m[1]!==2 || !at[k]) continue; const id0 = c + '|' + k + '|' + m[0], g = st.vg[id0]; if(!g || REP_ALT_OK.includes(g.label) || st.alt[id0]) continue;
+      if(m[1]!==2 || !at[k] || (st.rm || []).some(r=>r.c===c && r.k===k && r.san===m[0])) continue; const id0 = c + '|' + k + '|' + m[0], g = st.vg[id0]; if(!g || REP_ALT_OK.includes(g.label) || st.alt[id0]) continue;
       const main = repMain(c, k), d = gs.dm['d|' + id0];
       out.push({ id:'v|' + id0, kind:'var', c, k, san:m[0], sans:at[k].sans.concat(m[0]), main:main && main[0], replies:{}, n:d ? d.n : 0, label:g.label, info:g.info });
     } }
@@ -12291,7 +12291,7 @@ function renderRepLine(){
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>${ed ? 'Edit line' : opn ? 'Import line' : 'New line'}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
-       : `${skipped ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}${opn ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
+       : `${skipped ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}${opn ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml(x.name.replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); return firstNew < 0 ? 'In your repertoire already' : 'Into ' + escHtml(repChName(x.c, pl)) + (pl.i >= 0 ? '' : ' (a new chapter)'); })()}` : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} ${x.kind==='var' ? 'is just an example for study' : "isn't in your study"}${gapPct ? ` · ${gapPct}` : ''}${x.n ? ` · ${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''}`}</div></div>
@@ -12365,6 +12365,14 @@ function renderRepLine(){
     st.skipL = (st.skipL || []).filter(k=>!(k.c===ed.c && ps.has(k.p)));
     st.lines = (st.lines || []).filter(l=>!(l.c===ed.c && [...ps].some(p=>p===l.line.join(' ') || p.startsWith(l.line.join(' ') + ' ')) && l.line.length > rmFrom));   // (no longer ones you added)
     repSave(); repGames = null; if(st.study) (async()=>{ const nm = [...chs].map(i=>REPERTOIRE[ed.c].ch[i]); for(const chI of chs) if(chI >= 0) await repPushChapter(ed.c, chI); for(const n of nm) await repDropEmptyChapter(ed.c, n); })();   // (one chapter after the other; a chapter the app made, left empty: gone)
+    rep.view = 'review'; render(); });
+  // Remove (a study's example, skipped): out of your study, here and in the Lichess chapters holding it
+  on('repRmVar', ()=>{
+    if(!lv.rmAsk){ lv.rmAsk = true; render(); return; }
+    const n = REPERTOIRE[x.c].ch.length, before = Array.from({ length:n }, (_, i)=>repChapterPgn(x.c, i));
+    repDropMove(st, x.c, x.k, x.san); st.skip = (st.skip || []).filter(s=>s.id!==x.id);
+    const chs = before.map((t, i)=>t!==repChapterPgn(x.c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[x.c].ch[i]);
+    repSave(); repGames = null; if(st.study) (async()=>{ for(const i of chs) await repPushChapter(x.c, i); for(const t of nm) await repDropEmptyChapter(x.c, t); })();
     rep.view = 'review'; render(); });
   on('repEdCancel', ()=>{ pr.line = ed.line.slice(); lv.ply = lv.ply0; lv.sel = null; lv.rmAsk = lv.rmWhy = false; render(); });   // (as you entered it)
   on('repSaveLine', ()=>{
