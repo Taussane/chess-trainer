@@ -5085,7 +5085,7 @@ function renderSide(){
     <div class="side-sec">Rush</div>
     ${item('rush:routine', RUSH_ICON, 'Mixed rush', progressLoaded && rushBest('mixed')!=null ? rushBest('mixed') : '', !rushCan('mixed'))}
     ${ROUTINE.map(a=>item('rush:' + a, `<span class="side-ic">${ACT_GLYPHS[a]}<span class="side-chrono">${RUSH_ICON}</span></span>`, ACT_NAMES[a], progressLoaded && rushBest(a)!=null ? rushBest(a) : '', !rushCan(a))).join('')}
-    <div class="side-sec">More</div>${item('explorer', SIDE_ICONS.explorer, 'Strategy explorer')}${repOn() ? item('repertoire', SIDE_ICONS.repertoire, 'Repertoire') : ''}
+    <div class="side-sec">More</div>${item('explorer', SIDE_ICONS.explorer, 'Strategy explorer')}${repOn() ? item('repertoire', SIDE_ICONS.repertoire, 'Opening trainer') : ''}
     <div class="side-sec">You</div>
     ${item('account', '<img class="side-app-icon" src="icons/icon.svg" alt="" aria-hidden="true">', displayName() || 'Profile')}
     ${item('settings', SIDE_ICONS.settings, 'Settings')}
@@ -5744,7 +5744,7 @@ function renderHome(){
       <button class="card xp-entry" id="xpOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.explorer}</span>
           <span><span class="card-title">Strategy explorer</span><span class="card-desc">Imbalances, plans and game analysis.</span></span></button>
       ${repOn() ? `<button class="card xp-entry" id="repOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.repertoire}</span>
-          <span><span class="card-title">Repertoire</span><span class="card-desc">Your openings, line by line.</span></span></button>` : ''}
+          <span><span class="card-title">Opening trainer</span><span class="card-desc">Your openings, line by line.</span></span></button>` : ''}
       ${isLand() ? donateHtml : ''}
     </div>
     ${isLand() ? '' : donateHtml}
@@ -11591,7 +11591,7 @@ function renderRepertoire(){
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back" id="homeBtn" aria-label="Back">${BACK_ARROW}</button>
-      <h1>Repertoire</h1>
+      <h1>Opening trainer</h1>
       <button class="title-chip" id="repReview">Repertoire</button>${colourSel}
     </div>
     <div class="posbar"><div class="pos-title">${cn.total} lines · ${cn.today} checked today · ${cn.due} due<br>${repSource(d)}</div></div>
