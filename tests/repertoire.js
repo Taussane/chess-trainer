@@ -295,6 +295,15 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     for (const m of ['Bc5', 'd3']) { repLoad().prop[op.id].line.push(m); rep.lv.ply++; render(); out.push(t()); }
     delete repLoad().prop[op.id]; rep.view = 'review'; render(); return out.join(' / '); });
   check("Import line: the opening's name follows the line", nm === 'Italian Game / Italian Game · Giuoco Piano / Italian Game · Giuoco Pianissimo', nm);
+  // (a line screen's last move, an error: its badge on its square)
+  const bd = await p.evaluate(() => { const name = 'Italian Game', sans = openingCatalog().best.get(name), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
+    const op = { id: 'o|w|' + name, kind: 'open', c: 'w', name, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
+    repLoad().prop[op.id] = { line: sans.concat('f6'), auto: false }; rep.c = 'w'; rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length + 1 }; render();
+    const before = new Chess(); sans.forEach(m => before.move(m)); const f = before.fen(), mv = before.move('f6');
+    explorerEvals[f] = { status: 'done', ms: REVIEW_CAP_MS, data: { lines: [{ uci: 'g8f6', cp: 20, depth: 20 }, { uci: 'f7f6', cp: -350, depth: 20 }] } };
+    document.querySelectorAll('.xpg-badge').forEach(x => x.remove()); repMoveBadge(sans, mv); const b = document.querySelector('.board-outer .xpg-badge');
+    const out = b ? b.textContent + ' ' + b.style.left + ' ' + b.style.top : 'none'; delete repLoad().prop[op.id]; delete explorerEvals[f]; rep.view = 'review'; render(); return out; });
+  check("a line screen's last move, an error: its badge on its square (f6, White's side)", /^\?\?? 75% 25%$/.test(bd), bd);
   // (a study's or PGN's chapters: All chapters unticks them all, then ticks them all)
   const all = await p.evaluate(() => { const was = rep.im, wa = lichessAuth, st = repLoad(), ws = st.study; lichessAuth = { username:'me', studyToken:'s' }; st.study = 'abcdefgh'; rep.im = { src:'pgn', path:[], q:'', sel:{ title:'2 chapters', ch:[{ name:'A', col:'w', lines:1 }, { name:'B', col:'b', lines:2 }], on:new Set([0, 1]) } }; rep.view = 'import'; render();
     const out = [document.getElementById('repImAll').classList.contains('on')]; document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImGo').disabled);
