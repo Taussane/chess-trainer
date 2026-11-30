@@ -12433,7 +12433,8 @@ function openingCatalog(){
   }
   // (each node: its first move order (its own, or its shortest under it); whose move names it; the position before it)
   const fill = n=>{ for(const k of n.kids.values()) fill(k); if(!n.sans){ const ks = [...n.kids.values()].filter(k=>k.first).sort((a, b)=>a.first.length - b.first.length); n.first = ks.length ? ks[0].first : null; } else n.first = n.sans;
-    if(n.first){ n.side = n.first.length % 2 ? 'w' : 'b'; const g = new Chess(); n.first.slice(0, -1).forEach(m=>g.move(m)); n.pre = g.fen(); n.last = n.first[n.first.length - 1]; } };
+    if(n.first){ n.side = n.first.length % 2 ? 'w' : 'b'; n.last = n.first[n.first.length - 1];
+      let pre = null; Object.defineProperty(n, 'pre', { get(){ if(pre==null){ const g = new Chess(); n.first.slice(0, -1).forEach(m=>g.move(m)); pre = g.fen(); } return pre; } }); } };   // (the position before it: worked out when asked (a few rows at a time), not for all 3,000 at once: seconds on a phone)
   fill(root);
   // (each level's order: families alphabetical, variations in move order, the shortest first)
   const depth = n=>n.min!=null ? n.min : (n.min = Math.min(n.sans ? n.sans.length : 1e9, ...[...n.kids.values()].map(depth)));
