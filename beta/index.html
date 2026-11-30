@@ -12341,8 +12341,8 @@ function renderRepLine(){
       const cmp = altMain && !ed ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
       const was = ed && edMode ? `<br>Before: ${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}${altMain ? ` (${altInfo ? fmtSigned(altInfo) : '…'})` : ''}` : '';
       if(ed && edMode==='cut') return 'Save to take the moves cut out of your study.' + was;
-      return hasNew ? (topTxt || '…') + cmp + was : ed ? 'Extend, branch off or remove the last moves of this line.' : 'In your repertoire already: play on to extend it.'; })();
-  const noteHtml = ed || opn ? (hasNew && !(ed && edMode==='cut') ? '' : topTxt) : '';
+      return hasNew ? (topTxt || '…') + cmp + was : ed ? `<span class="rep-q">Extend, reduce or branch off this line.</span><br>${topTxt || 'Top move: …'}` : 'In your repertoire already: play on to extend it.'; })();
+  const noteHtml = opn && !hasNew ? topTxt : '';   // (Edit: its top move under its question)
   app.innerHTML = `
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
