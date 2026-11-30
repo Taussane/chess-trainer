@@ -12337,9 +12337,9 @@ function renderRepLine(){
     : !ed && !opn ? topTxt || '…'
     : (()=>{   // (Edit, Import line's end: what the new line gives; Edit, changed: the line as it was)
       const cmp = altMain && !ed ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
-      const was = ed && edMode ? `<br>Before: ${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}${altMain ? ` (${altInfo ? fmtSigned(altInfo) : '…'})` : ''}` : '';
-      if(ed && edMode==='cut') return 'Save to take the moves cut out of your study.' + was;
-      return hasNew ? (topTxt || '…') + cmp + was : ed ? `<span class="rep-q">Extend, reduce or branch off this line.</span><br>${topTxt || 'Top move: …'}` : 'In your repertoire already: play on to extend it.'; })();
+      // (Edit: its question, or, changed (cut too), the line as it was, in grey; then the top move)
+      if(ed) return `<span class="rep-q">${edMode ? `Before: ${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}${altMain ? ` (${altInfo ? fmtSigned(altInfo) : '…'})` : ''}` : 'Extend, reduce or branch off this line.'}</span><br>${topTxt || 'Top move: …'}`;
+      return hasNew ? (topTxt || '…') + cmp : 'In your repertoire already: play on to extend it.'; })();
   const noteHtml = opn && !hasNew ? topTxt : '';   // (Edit: its top move under its question)
   app.innerHTML = `
     <div class="title-row rep-tr">
