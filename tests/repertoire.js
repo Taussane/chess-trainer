@@ -287,6 +287,14 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
             out.push(!repMoves(x.c, x.k).some(m => m[0] === x.san), !repOffers().some(o => o.id === x.id), !inPgn(), rep.view);
     [st.study, lichessAuth, window.fetch] = was; st.rm = (st.rm || []).filter(r => !(r.k === x.k && r.san === x.san)); repSave(); render(); return out.join(' '); });
   check("a study's example skipped: Remove, Confirm, out of your repertoire and its Lichess chapter", rv === 'true true Confirm true true true review', rv);
+  // (Import line: the opening's name follows the line as it goes on)
+  const nm = await p.evaluate(async () => { const cat = openingCatalog(), name = 'Italian Game', sans = cat.best.get(name), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
+    const op = { id: 'o|w|' + name, kind: 'open', c: 'w', name, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
+    repLoad().prop[op.id] = { line: sans.slice(), auto: false }; rep.c = 'w'; rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length }; render();
+    const t = () => document.querySelector('.pos-title').firstChild.textContent, out = [t()];
+    for (const m of ['Bc5', 'd3']) { repLoad().prop[op.id].line.push(m); rep.lv.ply++; render(); out.push(t()); }
+    delete repLoad().prop[op.id]; rep.view = 'review'; render(); return out.join(' / '); });
+  check("Import line: the opening's name follows the line", nm === 'Italian Game / Italian Game · Giuoco Piano / Italian Game · Giuoco Pianissimo', nm);
   // (a study's or PGN's chapters: All chapters unticks them all, then ticks them all)
   const all = await p.evaluate(() => { const was = rep.im, wa = lichessAuth, st = repLoad(), ws = st.study; lichessAuth = { username:'me', studyToken:'s' }; st.study = 'abcdefgh'; rep.im = { src:'pgn', path:[], q:'', sel:{ title:'2 chapters', ch:[{ name:'A', col:'w', lines:1 }, { name:'B', col:'b', lines:2 }], on:new Set([0, 1]) } }; rep.view = 'import'; render();
     const out = [document.getElementById('repImAll').classList.contains('on')]; document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImGo').disabled);
