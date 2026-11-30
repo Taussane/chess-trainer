@@ -244,7 +244,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   check('Edit: another move of yours where your line has one, naming another opening: its own line, in that chapter; removed, only its own moves', ea.skip || (ea.chunk && ea.row && ea.rmOn && ea.rm), ea);
   // Import, openings: families alphabetical, then variations in move order; a search; Add: the opening's moves as a new line
   const im = await p.evaluate(() => { rep.c = 'w'; rep.im = null; rep.view = 'review'; render(); const shipped = new Map(opPop); opPop.clear(); document.getElementById('repImport').click(); const r = {};   // (first without the numbers shipped: alphabetical, move order)
-    const names = () => [...document.querySelectorAll('.rep-op-name')].map(x => x.textContent);
+    const names = () => [...document.querySelectorAll('.rep-op-name')].map(x => x.firstChild.textContent);
     const f = names(), cat = openingCatalog(); r.fam = f.length === cat.root.list.length && f.every((n, i) => !i || f[i - 1].localeCompare(n) <= 0) && f.includes("King's Pawn Game") && !f.includes('Italian Game');
     // (the families nested by moves: the French and the King's Knight Opening under the King's Pawn Game; the Italian under the King's Knight Opening)
     rep.im.path = ["King's Pawn Game"]; render(); const fw = names(); rep.im.path = []; render();
