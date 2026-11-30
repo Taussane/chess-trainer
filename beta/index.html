@@ -10868,17 +10868,21 @@ function gameMoveBadge(x){
   b.style.cssText = `left:${(col + 1) * 12.5}%; top:${row * 12.5}%; background:${labelColor(gr.label)}; font-size:${Math.max(10, outer.clientWidth * 0.034).toFixed(1)}px`;
   outer.appendChild(b);
 }
-// A line screen's last move, an error (Inaccuracy, Mistake, Blunder): its badge on its square, graded from the reading
-// of the position before it (searched too, kept)
-function repMoveBadge(before, mv){
-  const g = new Chess(); before.forEach(m=>g.move(m)); const fen = g.fen(), ev = explorerEval(fen, REVIEW_CAP_MS, true);
-  if(!ev || evalFailed(ev) || !ev.lines.length) return;
-  const gr = repMoveGrade(fen, mv.san, ev.lines), i = gr ? BAD_GRADES.indexOf(gr.label) : -1; if(i < 0) return;
+// A line screen's last move, an error (Inaccuracy, Mistake, Blunder): its badge on its square, at once, from the readings
+// the bar shows (the position before it, then this one; still searching: their latest), as the explorer's
+function repMoveBadge(before, mv, after){
+  if(!after) return;
+  const g = new Chess(); before.forEach(m=>g.move(m)); const fen = g.fen(), e = explorerEvals[fen];
+  const l = e && e.status==='done' && e.data && e.data.lines && e.data.lines[0] || explorerLive[fen];
+  if(!l){ explorerEval(fen, REVIEW_CAP_MS, true); return; }   // (not read yet: read, the badge then)
+  const b = toWhitePerspective(l, fen), sg = mv.color==='w' ? 1 : -1, val = v=>v.mate!=null ? Math.sign(v.mate) * 1e4 : v.cp;
+  const drop = Math.max(0, winPercent(sg * val(b)) - winPercent(sg * val(after)));
+  const label = labelFromWinDrop(drop, l.uci===mv.from + mv.to + (mv.promotion || '')).label, i = BAD_GRADES.indexOf(label); if(i < 0) return;
   const outer = document.querySelector('.board-outer'); if(!outer || outer.querySelector('.xpg-badge')) return;
   const f = mv.to.charCodeAt(0) - 97, r = +mv.to[1], flip = boardFlipped(), col = flip ? 7 - f : f, row = flip ? r - 1 : 8 - r;
-  const b = document.createElement('div'); b.className = 'xpg-badge'; b.textContent = ['?!', '?', '??'][i];
-  b.style.cssText = `left:${(col + 1) * 12.5}%; top:${row * 12.5}%; background:${labelColor(gr.label)}; font-size:${Math.max(10, outer.clientWidth * 0.034).toFixed(1)}px`;
-  outer.appendChild(b);
+  const d = document.createElement('div'); d.className = 'xpg-badge'; d.textContent = ['?!', '?', '??'][i];
+  d.style.cssText = `left:${(col + 1) * 12.5}%; top:${row * 12.5}%; background:${labelColor(label)}; font-size:${Math.max(10, outer.clientWidth * 0.034).toFixed(1)}px`;
+  outer.appendChild(d);
 }
 // Checkmate on the board: a black "#" badge on the mated king (as a bad move's badge sits on its square)
 function mateBadge(x){
@@ -12383,7 +12387,7 @@ function renderRepLine(){
   const dest = canPlay && lv.sel ? g.moves({ square:lv.sel, verbose:true }).map(m=>m.to) : [];
   const playMv = mv=>{ pr.line = line[ply]===mv.san ? line : line.slice(0, ply).concat(mv.san); pr.auto = false; lv.ply = ply + 1; lv.sel = null; lv.rmWhy = false; repSave(); repSlide(mv); render(); };   // (the line's own move: the line goes on)
   // (the move that came here, an error: its badge on its square, as in your games)
-  if(last && ply > 0) queueMicrotask(()=>repMoveBadge(line.slice(0, ply - 1), last));
+  if(last && ply > 0) queueMicrotask(()=>repMoveBadge(line.slice(0, ply - 1), last, info));
   renderBoard(document.getElementById('board'), bs, last ? { squares:[last.from, last.to] } : null, { selectedSq:lv.sel, destSquares:dest, onSquareClick: sq=>{
     if(!canPlay) return;
     if(lv.sel && dest.includes(sq)){
