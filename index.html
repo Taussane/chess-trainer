@@ -687,7 +687,7 @@
   .rep-item{background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;}
   .rep-item-top{display:flex; align-items:center; gap:8px;} .rep-n{margin-left:auto; color:var(--text-mute); font-size:0.82rem;}
   .rep-tag{font-size:0.74rem; font-weight:600; border:1px solid var(--border); border-radius:10px; padding:1px 8px;}
-  .rep-moves{margin:0; font-size:0.92rem;} .rep-sub{margin:0; font-size:0.84rem; color:var(--text-mute);}
+  .rep-moves{margin:0; font-size:0.92rem;} .rep-sub{margin:0; font-size:0.84rem; color:var(--text-mute);} .rep-subrow{display:flex; align-items:center; justify-content:space-between; gap:8px 12px;}   /* (the colour on the right, under Import) */
   .rep-lines{display:flex; flex-direction:column; gap:4px;} .rep-lines > .rep-moves{line-height:1.45;}
   .rep-branch{margin-left:calc(min(var(--d), 6) * 14px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
   .rep-im-tabs{display:flex; gap:8px; margin:6px 0 4px; flex-wrap:wrap;} .rep-im-tabs .title-chip{margin-left:0;} .rep-im-tabs .title-chip.on{background:var(--accent); border-color:var(--accent); color:#1b1b1b;}
@@ -11623,9 +11623,9 @@ function renderRepertoire(){
     <div class="title-row">
       <button class="icon-btn back" id="homeBtn" aria-label="Back">${BACK_ARROW}</button>
       <h1>Opening trainer</h1>
-      <button class="title-chip" id="repReview">Repertoire</button>${colourSel}
+      <button class="title-chip" id="repReview">Repertoire</button>
     </div>
-    <div class="posbar"><div class="pos-title">${cn.total} lines · ${cn.today} checked today · ${cn.due} due<br>${repSource(d)}</div></div>
+    <div class="posbar"><div class="pos-title">${cn.total} lines · ${cn.today} checked today · ${cn.due} due<br>${repSource(d)}</div>${colourSel}</div>
     <div class="stage"><div class="board-col">${repPlayer(p.fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(p.fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${d ? repMovesText(d) || 'Start position' : ''}</span></div>
     ${stackedPanel(`
@@ -12072,12 +12072,12 @@ function renderRepReview(){
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>Repertoire</h1><button class="title-chip" id="repImport">Import</button>${repColourSel()}
+      <h1>Repertoire</h1><button class="title-chip" id="repImport">Import</button>
     </div>
     <div class="rep-review">
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account in your profile: your games are compared with your repertoire.</p>` : ''}
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft();
-        return `<p class="rep-sub">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : (t=>`${t} ${t===1 ? 'line' : 'lines'}.`)(repChunks(rep.c).length)}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</p>`; })()}
+        return `<div class="rep-subrow"><p class="rep-sub">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : (t=>`${t} ${t===1 ? 'line' : 'lines'}.`)((rep.c==='both' ? ['w', 'b'] : [rep.c]).reduce((n, c)=>n + repChunks(c).length, 0))}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</p>${repColourSel()}</div>`; })()}
       ${groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
         const prev = groups[gi - 1], [study, chap] = sp(gr.ch), newC = !prev || prev.c!==gr.c, newS = newC || sp(prev.ch)[0]!==study;
         // (the colour, then the study, then each chapter: each said once)
