@@ -641,7 +641,7 @@
   .btn.secondary.rep-tg.on{background:var(--accent); color:#1b1b1b;} .rep-tg.rep-none svg{opacity:.4;} .rep-gap{visibility:hidden;}   /* (Lichess and Explore's places, kept while you play) */ .rep-tg .li-logo{width:17px; height:17px;}
   .title-chip.rep-sel{appearance:none; -webkit-appearance:none; padding-right:30px; background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center;} .title-chip + .title-chip.rep-sel{margin-left:8px;}   /* (Comment, Marks, Show move: on, in yellow) */
 
-  .rep-prompt b{font-weight:600;} .rep-prompt{min-height:2.9em; overflow:hidden; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical;}   /* (up to 4 lines: the top move, your game moves, your line's, before) */
+  .rep-prompt b{font-weight:600;} .rep-q{color:var(--text-mute);}   /* (a proposal's question) */ .rep-prompt{min-height:2.9em; overflow:hidden; display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical;}   /* (up to 4 lines: the top move, your game moves, your line's, before) */
   .rep-note{margin:0; height:calc(1.45em * var(--rep-note-n, 2)); font-size:0.88rem; line-height:1.45; color:var(--text-mute); overflow:hidden; display:-webkit-box; -webkit-line-clamp:var(--rep-note-n, 2); -webkit-box-orient:vertical;}   /* (the prompt two lines, the comment as many as the study's longest takes at this width: the panel never grows nor cuts) */
   .rep-review{display:flex; flex-direction:column; gap:10px; max-width:720px; width:100%;} .rep-review h2{margin:14px 0 0; font-size:1.05rem;}
   .rep-review h2.rep-hc{font-size:1.3rem; margin-top:18px;} .rep-review h3.rep-hs{margin:14px 0 0; font-size:1.05rem;} .rep-review h4.rep-hch{margin:4px 0 0; font-size:0.92rem; color:var(--text-mute); font-weight:600;}   /* (colour, study, chapter: each once) */
@@ -12056,7 +12056,7 @@ function renderRepReview(){
     rep.view = 'see'; rep.vw = Object.assign({}, v, { ply:v.from, auto:true }); render(); });   // (their move first: played for you)
   app.querySelectorAll('[data-rline]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.rline); if(!x) return;
     rep.view = 'line'; xpBar.shown = null;   // (the bar starts at this line's own reading)
-    rep.lv = { id:x.id, ply:x.sans.length }; render(); });
+    rep.lv = { id:x.id, ply:x.sans.length - (x.kind==='dev' || x.kind==='var' ? 1 : 0) }; render(); });   // (on the decision: after their move, before yours)
 }
 // Opening names: Lichess's list of named openings (scripts/openings.py writes it here), each named position by its FEN,
 // read from its tree of moves the first time a name's needed
@@ -12218,11 +12218,10 @@ function renderRepLine(){
   const bad = yours && BAD_GRADES.includes(x.label);
   if(!x){ rep.view = 'review'; return renderRepReview(); }
   let pr = ed ? lv.pr : st.prop[x.id];
-  if(!ed && (!pr || !Array.isArray(pr.line) || 'done' in pr || pr.line.slice(0, x.sans.length).join(' ')!==x.sans.join(' '))) pr = st.prop[x.id] = { line:x.sans.slice(), auto:!opn && !yours };   // (an opening from the list: its moves as they are, your answer yours to play)   // (their move: your answer proposed; yours: their answer is yours to play)
+  if(!ed && (!pr || !Array.isArray(pr.line) || 'done' in pr || pr.line.slice(0, x.sans.length).join(' ')!==x.sans.join(' '))) pr = st.prop[x.id] = { line:x.sans.slice(), auto:false };   // (an opening from the list: its moves as they are, your answer yours to play)   // (their move: your answer proposed; yours: their answer is yours to play)
   const gapN = x.sans.length;
-  // (the engine's top answer, proposed until you play a move of your own)
-  if(!ed){ const gFen = (()=>{ const g = new Chess(); x.sans.forEach(m=>g.move(m)); return g.fen(); })(), gi = repFenInfo(gFen);
-    if(pr.auto && pr.line.length===gapN && gi && gi.san){ pr.line.push(gi.san); repSave(); } }
+  // (no answer of the engine's added for you (it was, once): your own, played on the board)
+  if(!ed && pr.auto){ pr = st.prop[x.id] = { line:x.sans.slice(), auto:false }; repSave(); }
   // (what's new in it: the moves not in your study; one of yours where your study has another: an alternative)
   let firstNew = -1;
   { const g3 = new Chess(); pr.line.forEach((m, i)=>{ const k = repKey(g3.fen()), ms = repMoves(x.c, k);
@@ -12252,7 +12251,6 @@ function renderRepLine(){
   const cur = done || live, info = cur ? Object.assign(toWhitePerspective(cur, fen), { uci:cur.uci, san:(()=>{ const m = cur.uci && new Chess(fen).move({ from:cur.uci.slice(0, 2), to:cur.uci.slice(2, 4), promotion:cur.uci[4] }); return m && m.san; })(),
     alts:done ? goodAlts(ev.lines) : live.alts || [] }) : null;
   const mine = v=>v && (v.mate!=null ? { mate:v.mate * (x.c==='w' ? 1 : -1) } : { cp:v.cp * (x.c==='w' ? 1 : -1) });
-  const ans = repGapAnswers(x);
   const no = i=>Math.floor(i / 2) + 1 + (i % 2 ? '… ' : '. ');
   // the bar as the explorer's: it stays where it was until the new reading, then eases there
   if(info){ lv.lastPct = info.mate===0 ? (fen.split(' ')[1]==='b' ? 99 : 1) : cpToPct(info.cp, info.mate); lv.lastInfo = info; }
@@ -12275,15 +12273,34 @@ function renderRepLine(){
   const altInfo = gMain && gMain.info;
   if(gMine && x.kind==='dev' && st.chk[x.id] && st.chk[x.id].label!==gMine.label){ Object.assign(st.chk[x.id], { label:gMine.label, info:gMine.info }); repSave(); setTimeout(render, 0); }   // (the grade on screen decides: Add or not, and the tree's)
   const myG = gMine || (yours && x.label ? { label:x.label, info:x.info } : null);
-  // (the move of yours proposed, on the board where it's played: graded as the reviews grade it)
-  const yourMv = yours && ply===gapN - 1 ? `${x.kind==='dev' ? 'Game move' : 'Study move'}: ${escHtml(x.san)} (${myG ? `<span style="color:${labelColor(myG.label)}">${myG.label}</span> ${fmtSigned(myG.info)}` : '…'}${popPct(pop, x.san) ? ' · ' + popPct(pop, x.san) : ''}).` : '';
-  const played = !Object.keys(x.replies).length ? 'Not answered in your games.'
-    : `Game move${ans && ans.length > 1 ? 's' : ''}: ${ans ? ans.map(a=>{ const r = done && ev.lines.length ? repMoveGrade(fen, a.san, ev.lines) : null, gl = r || a, pp = popPct(pop, a.san);   // (graded from the position's one reading, as its top move: the same move, the same grade)
-      return `${escHtml(a.san)} (<span style="color:${labelColor(gl.label)}">${gl.label}</span> ${fmtSigned(gl.info)}${pp ? ' · ' + pp : ''})`; }).join(', ') : Object.keys(x.replies).map(escHtml).join(', ') + ' …'}${ans ? '.' : ''}`;
-  // (the top move here, or the most played, and your game moves under it: in the prompt once the line is new, else in the note)
-  const gameTxt = ply===gapN && !ed && !yours && !opn ? played : '';
+  // (the top move here, or the most played)
   const topTxt = popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}).` : 'Not played at your level.') : lichessAuth && lichessAuth.token ? 'Most played: …' : 'Most played: sign in with Lichess.')
     : info && info.san ? `Top move: ${escHtml(info.san)} (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}).` : '';
+  // What the panel says, the same on every line screen: before the decision (and on Import line, before its end), the
+  // next move as Your line says it; at the decision (a proposal opens there: after their move, or before yours), the
+  // question in grey, the top move, your games' or study's move and your repertoire's; past it, the top move.
+  const grade = (san, extra)=>{ const r = (done && ev.lines.length ? repMoveGrade(fen, san, ev.lines) : null) || (yours && ply===gapN - 1 && san===x.san ? myG : null);   // (your proposed move: its grade so far, until this reading's)
+    return `${escHtml(san)} (${r ? `<span style="color:${labelColor(r.label)}">${r.label}</span> ${fmtSigned(r.info)}` : '…'}${extra ? ' · ' + extra : ''})`; };
+  const games = n=>n + (n > 1 ? ' games' : ' game');
+  const list = (what, ms)=>`${what} move${ms.length > 1 ? 's' : ''}: ${ms.join(', ')}.`;
+  const dil = ed ? -1 : opn ? line.length : yours ? gapN - 1 : gapN, nx = line[ply];
+  const atDil = ()=>{
+    const out = [`<span class="rep-q">${yours ? 'Should we keep that alternative?' : 'Should we plan an answer?'}</span>`, topTxt || 'Top move: …'];
+    if(x.kind==='var') out.push(list('Study', [grade(x.san, popPct(pop, x.san))]));
+    else if(yours) out.push(list('Game', [grade(x.san, x.n ? games(x.n) : '')]));
+    else { const rs = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]); out.push(rs.length ? list('Game', rs.map(([m, n])=>grade(m, games(n)))) : 'Not answered in your games.'); }
+    const mine = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
+    if(mine.length) out.push(list('Repertoire', mine.map(m=>grade(m[0], popPct(pop, m[0])))));
+    return out.join('<br>'); };
+  const promptHtml = !ed && nx && ply < dil ? `${fen.split(' ')[1]===x.c ? 'Your move' : 'Their move'}: ${grade(nx, popPct(pop, nx))}.`
+    : !ed && !opn && ply===dil ? atDil()
+    : !ed && !opn ? topTxt || '…'
+    : (()=>{   // (Edit, Import line's end: what the new line gives; Edit, changed: the line as it was)
+      const cmp = altMain && !ed ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
+      const was = ed && edMode ? `<br>Before: ${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}${altMain ? ` (${altInfo ? fmtSigned(altInfo) : '…'})` : ''}` : '';
+      if(ed && edMode==='cut') return 'Save to take the moves cut out of your study.' + was;
+      return hasNew ? (topTxt || '…') + cmp + was : ed ? 'Extend, branch off or remove the last moves of this line.' : 'In your repertoire already: play on to extend it.'; })();
+  const noteHtml = ed || opn ? (hasNew && !(ed && edMode==='cut') ? '' : topTxt) : '';
   app.innerHTML = `
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
@@ -12296,14 +12313,8 @@ function renderRepLine(){
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
-      <p class="prompt rep-prompt">${(()=>{   // (what the new move or line gives; then, the same everywhere, your existing line)
-        const cmp = altMain && !ed ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';   // (Edit: in Before)
-        if(yours && line.length===gapN && myG && !REP_ALT_OK.includes(myG.label)) return `${escHtml(x.san)} is ${myG.label==='Ok' ? '' : /^I/.test(myG.label) ? 'an ' : 'a '}<span style="color:${labelColor(myG.label)}">${myG.label}</span>: ${fmtSigned(myG.info)}.` + cmp;
-        // (Edit: what you can do; changed, the line as it was (its part yours to change), as a reminder)
-        const was = ed && edMode ? `<br>Before: ${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}${altMain ? ` (${altInfo ? fmtSigned(altInfo) : '…'})` : ''}` : '';
-        if(ed && edMode==='cut') return 'Save to take the moves cut out of your study.' + was;
-        return hasNew ? (topTxt || '…') + (gameTxt ? '<br>' + gameTxt : '') + cmp + was : ed ? 'Extend, branch off or remove the last moves of this line.' : opn ? 'In your repertoire already: play on to extend it.' : 'Play your answer.'; })()}</p>
-      <p class="rep-note">${hasNew && !(ed && edMode==='cut') ? '' : topTxt + (gameTxt ? '<br>' + gameTxt : '')}${yourMv ? '<br>' + yourMv : ''}</p>
+      <p class="prompt rep-prompt">${promptHtml}</p>
+      <p class="rep-note">${noteHtml}</p>
       <div class="actions-row xp-nav">
         <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>${opn ? `<button class="icon-btn" id="repLineFlip" aria-label="Add it for the other side" title="Add it for the other side">${FLIP_ICON}</button>` : `<button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>`}<button class="icon-btn rep-pop${popOn ? ' on' : ''}" id="repPop" aria-pressed="${popOn}" aria-label="Most played moves" title="Most played moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <span class="xp-steps"><button class="icon-btn" id="repCut" aria-label="Remove the last move" title="Remove the last move" ${canCut ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12 9l6 6 M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="icon-btn" id="repPrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repNextMv" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
