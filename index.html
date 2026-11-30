@@ -63,7 +63,7 @@
      instead of shrinking the board further. */
   .wrap.ex{height:100vh; height:100dvh; display:flex; flex-direction:column;
     padding-block:max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));}
-  .wrap.rvw{padding-top:max(9px, env(safe-area-inset-top));}   /* (the repertoire's Review: a page that scrolls, its title at the drills' height) */
+  .wrap.rvw{padding-top:max(10px, env(safe-area-inset-top));}   /* (the repertoire's Review: a page that scrolls, its title at the drills' height) */
   .wrap.ex > #app{flex:1 1 auto; display:flex; flex-direction:column; min-height:0;}
   .stage{flex:1 0 200px; container-type:size; display:flex; align-items:center; justify-content:center;}
   .board-col{display:flex; flex-direction:column; align-items:stretch;}
@@ -75,7 +75,8 @@
   .fig.pc.fig-promo{margin-left:0.02em;}
   .pos-title .fig.pc, .fig.pc.fig-ol{filter:var(--pc-outline);} .pos-title .fig.pc{margin-right:0;}   /* (a thin white outline: the black pieces read on the dark background; it brings the piece closer to its square, so a little more room) */
   :root{--pc-outline:url(#pcOutline);}
-  .wrap.ex .posbar{margin:8px 0 10px;}
+  .wrap.ex .posbar, .wrap.rvw > #app > .posbar{margin:8px 0 10px;}
+  .wrap.rvw > #app > .title-row{height:28px;}   /* (Repertoire: its title and count where Opening trainer has them) */
   .wrap.ex .panel{flex:none; margin-top:10px; display:flex; flex-direction:column; padding:12px 14px;}
   /* Every exercise keeps one panel height from question to review (see .panel-stack). */
   /* Same-height panels: the visible content shares one grid cell with invisible copies of the
@@ -687,7 +688,7 @@
   .rep-item{background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;}
   .rep-item-top{display:flex; align-items:center; gap:8px;} .rep-n{margin-left:auto; color:var(--text-mute); font-size:0.82rem;}
   .rep-tag{font-size:0.74rem; font-weight:600; border:1px solid var(--border); border-radius:10px; padding:1px 8px;}
-  .rep-moves{margin:0; font-size:0.92rem;} .rep-sub{margin:0; font-size:0.84rem; color:var(--text-mute);} .rep-subrow{display:flex; align-items:center; justify-content:space-between; gap:8px 12px;}   /* (the colour on the right, under Import) */
+  .rep-moves{margin:0; font-size:0.92rem;} .rep-sub{margin:0; font-size:0.84rem; color:var(--text-mute);} .posbar.rep-pb{align-items:flex-start;}   /* (Opening trainer, Repertoire: the count and the colour at the same height on both) */
   .rep-lines{display:flex; flex-direction:column; gap:4px;} .rep-lines > .rep-moves{line-height:1.45;}
   .rep-branch{margin-left:calc(min(var(--d), 6) * 14px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
   .rep-im-tabs{display:flex; gap:8px; margin:6px 0 4px; flex-wrap:wrap;} .rep-im-tabs .title-chip{margin-left:0;} .rep-im-tabs .title-chip.on{background:var(--accent); border-color:var(--accent); color:#1b1b1b;}
@@ -882,14 +883,14 @@
     html.desk2 .wrap.ex > #app > *{grid-column:2;}
     html.desk2 .wrap.ex > #app > .title-row{grid-row:1;}
     html.desk2 .wrap.ex > #app > .stage{grid-column:1; grid-row:1 / span 3; min-height:0; align-items:center; justify-content:center;}
-    html.desk2 .wrap.ex > #app > .posbar{grid-row:2; margin:6px 0 14px;}
+    html.desk2 .wrap.ex > #app > .posbar{grid-row:2; margin:6px 0 14px;} html.desk2 .wrap.rvw > #app > .posbar{margin:6px 0 14px;}
     html.desk2 .wrap.ex > #app > .panel{grid-row:3; align-self:start; margin-top:0; max-width:none;}
     html.desk2 .wrap.ex > #app{width:100%; max-width:calc(100dvh - 76px + 54px + var(--panel-w)); margin-inline:auto;}   /* board and panel together, centred, on very wide screens */
     html.desk2 .wrap.ex .board-outer{max-width:none;}
     html.desk2 .coord-f{bottom:1cqw; left:.5cqw;} html.desk2 .coord-r{top:.5cqw; right:.5cqw;}
     html.desk2 .wrap.ex .stage .board-col > .board-outer{width:min(100cqw, 100cqh - 44px);}
     /* profile: three columns; settings: the controls beside a large preview board */
-    html.desk2 .wrap:not(.ex):not(.home){padding-block:24px;} html.desk2 .wrap.rvw:not(.ex):not(.home){padding-top:15px;}
+    html.desk2 .wrap:not(.ex):not(.home){padding-block:24px;} html.desk2 .wrap.rvw:not(.ex):not(.home){padding-top:16px;}
     html.desk2 .wrap[data-scr=account] > #app{max-width:900px;}   /* (home, profile and metrics: one width) */
     html.desk2 .wrap[data-scr=support] > #app, html.desk2 .wrap[data-scr=tests] > #app{max-width:560px;}
     /* metrics: a dashboard as wide as the home page */
@@ -1031,14 +1032,14 @@
   }
   @media (min-aspect-ratio:6/5) and (max-height:479.98px){   /* a phone held sideways: smaller title and game line, so the panel keeps its height */
     /* the board as big as it can be: thinner margins and name lines (16 px more board) */
-    html.desk2 .wrap.ex{padding-block:4px;}
+    html.desk2 .wrap.ex{padding-block:4px;} html.desk2 .wrap.rvw:not(.ex):not(.home){padding-top:4px;}
     html.desk2 .wrap.ex > #app{height:calc(100svh - 8px); max-width:calc(100svh - 44px + 44px + var(--panel-w));}
     html.desk2 .wrap.ex .board-col > .pl-line, html.desk2 .wrap.ex .board-col:has(> .pl-line > .xp-sides) > .pl-line:first-child, html.desk2 .wrap.ex .pl-line:has(> .xp-sides){height:18px; font-size:.78rem;}
     html.desk2 .wrap.ex .stage .board-col > .board-outer{width:min(100cqw, 100cqh - 36px);}
     html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar{top:18px; bottom:18px;}
     html.desk2 .wrap.ex > #app > .panel{margin-bottom:10px;}   /* (as far from the screen's bottom as the title is from its top) */
     html.desk2 .wrap.ex h1, html.desk2 .wrap[data-scr=settings] h1{font-size:1.2rem;}
-    html.desk2 .wrap.ex > #app > .posbar{margin:2px 0 8px; font-size:0.8rem;}
+    html.desk2 .wrap.ex > #app > .posbar, html.desk2 .wrap.rvw > #app > .posbar{margin:2px 0 8px; font-size:0.8rem;}
     html.desk2 .wrap.ex > #app > .xp-sides{margin:0 0 4px;}
     html.desk2{--panel-w:clamp(330px, 46vw, 380px);}   /* (the Plan finder's three answers on one line; the board a little smaller) */
     html.desk2 .wrap.ex .pq-side{font-size:0.78rem; padding-inline:5px;} html.desk2 .wrap.ex .pq-text{font-size:0.72rem;}
@@ -11625,7 +11626,7 @@ function renderRepertoire(){
       <h1>Opening trainer</h1>
       <button class="title-chip" id="repReview">Repertoire</button>
     </div>
-    <div class="posbar"><div class="pos-title">${cn.total} lines · ${cn.today} checked today · ${cn.due} due<br>${repSource(d)}</div>${colourSel}</div>
+    <div class="posbar rep-pb"><div class="pos-title">${cn.total} lines · ${cn.today} checked today · ${cn.due} due<br>${repSource(d)}</div>${colourSel}</div>
     <div class="stage"><div class="board-col">${repPlayer(p.fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(p.fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${d ? repMovesText(d) || 'Start position' : ''}</span></div>
     ${stackedPanel(`
@@ -12074,10 +12075,11 @@ function renderRepReview(){
       <button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>Repertoire</h1><button class="title-chip" id="repImport">Import</button>
     </div>
+    <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
+      ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft();
+        return `<div class="posbar rep-pb"><div class="pos-title">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : (t=>`${t} ${t===1 ? 'line' : 'lines'}.`)((rep.c==='both' ? ['w', 'b'] : [rep.c]).reduce((n, c)=>n + repChunks(c).length, 0))}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
     <div class="rep-review">
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account in your profile: your games are compared with your repertoire.</p>` : ''}
-      ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft();
-        return `<div class="rep-subrow"><p class="rep-sub">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : (t=>`${t} ${t===1 ? 'line' : 'lines'}.`)((rep.c==='both' ? ['w', 'b'] : [rep.c]).reduce((n, c)=>n + repChunks(c).length, 0))}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</p>${repColourSel()}</div>`; })()}
       ${groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
         const prev = groups[gi - 1], [study, chap] = sp(gr.ch), newC = !prev || prev.c!==gr.c, newS = newC || sp(prev.ch)[0]!==study;
         // (the colour, then the study, then each chapter: each said once)
