@@ -12545,16 +12545,20 @@ function renderRepImport(){
   const nodeOf = nm=>{ let n = cat.root; const i = nm.indexOf(': '), lv = [i < 0 ? nm : nm.slice(0, i)].concat(i < 0 ? [] : nm.slice(i + 2).split(', ')); for(const l of lv){ n = n.kids.get(l); if(!n) return null; } return n; };
   let rows = hits ? hits.map(nodeOf).filter(Boolean) : node.list;
   const games = k=>{ const d = k.pre && opPop.get(k.pre.split(' ').slice(0, 4).join(' ')); return d ? d[k.last] || 0 : null; };
+  // (of the games reaching the line it goes on from (the start: all), how many reach it: as in the lines' "· <1%", the
+  // list's order)
+  const all = (()=>{ const d = opPop.get(EXPLORER_START.split(' ').slice(0, 4).join(' ')); return d ? Object.values(d).reduce((a, b)=>a + b, 0) : 0; })();
+  const pct = k=>{ const t = k.up ? games(k.up) : all, n = games(k); if(!t || n==null) return ''; const v = 100 * n / t; return v < 1 ? '<1%' : Math.round(v) + '%'; };
   // (the numbers ship with the app: asked of Lichess only for a position they miss, when signed in)
   const miss = [...new Set(rows.filter(k=>k.pre && games(k)==null).map(k=>k.pre))], need = lichessAuth && lichessAuth.token ? miss : [];
   if(need.length) opPopAsk(need);
   if(!miss.length) rows = rows.map((k, i)=>[k, games(k), i]).sort((a, b)=>(b[1] || 0) - (a[1] || 0) || a[2] - b[2]).map(x=>x[0]);
   // (a row: tapped, its line opens (a name of no line of its own: a level down); its variations, a level down)
-  const row = (label, name, sans, kids, n, fresh)=>`<div class="rep-op-row">
-      <button class="rep-op-main" ${name ? `data-add="${escHtml(name)}"` : kids ? `data-go="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans, 0, -1, fresh)}</span>` : ''}</button>
+  const row = (label, name, sans, kids, n, fresh, pc)=>`<div class="rep-op-row">
+      <button class="rep-op-main" ${name ? `data-add="${escHtml(name)}"` : kids ? `data-go="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans, 0, -1, fresh)}${pc ? ' · ' + pc : ''}</span>` : ''}</button>
       ${kids ? `<button class="title-chip rep-op-go" data-go="${escHtml(name)}" aria-label="Its variations">${n} ›</button>` : ''}</div>`;
-  const list = (need.length ? `<p class="rep-sub">Ordering by popularity… ${need.length} to go</p>` : '') + (hits ? (rows.length ? rows.map(k=>row(k.full, k.name, k.sans, false, 0, k.up ? k.up.sans.length : 0)).join('') : '<p class="rep-sub">No opening by that name.</p>')
-    : rows.map(k=>row(k.label, k.name, k.sans, k.list.length > 0, k.count, k.up ? k.up.sans.length : 0)).join(''));
+  const list = (need.length ? `<p class="rep-sub">Ordering by popularity… ${need.length} to go</p>` : '') + (hits ? (rows.length ? rows.map(k=>row(k.full, k.name, k.sans, false, 0, k.up ? k.up.sans.length : 0, pct(k))).join('') : '<p class="rep-sub">No opening by that name.</p>')
+    : rows.map(k=>row(k.label, k.name, k.sans, k.list.length > 0, k.count, k.up ? k.up.sans.length : 0, pct(k))).join(''));
   const crumbs = im.path.length && !hits ? `<p class="rep-op-path"><button class="rep-op-crumb" data-up="0">Openings</button>${im.path.map((l, i)=>{ const t = escHtml((cat.byName.get(l) || { label:l }).label); return ` › ${i < im.path.length - 1 ? `<button class="rep-op-crumb" data-up="${i + 1}">${t}</button>` : t}`; }).join('')}</p>` : '';
   app.innerHTML = `
     <div class="title-row">
