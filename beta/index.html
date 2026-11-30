@@ -11625,7 +11625,7 @@ function renderRepertoire(){
     <div class="title-row">
       <button class="icon-btn back" id="homeBtn" aria-label="Back">${BACK_ARROW}</button>
       <h1>Repertoire</h1>
-      <button class="title-chip" id="repReview">Review</button>${colourSel}
+      <button class="title-chip" id="repReview">Repertoire</button>${colourSel}
     </div>
     <div class="posbar"><div class="pos-title">${cn.total} lines · ${cn.today} checked today · ${cn.due} due<br>${repSource(d)}</div></div>
     <div class="stage"><div class="board-col">${repPlayer(p.fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(p.fen, top==='w' ? 'b' : 'w')}</div></div>
@@ -12041,7 +12041,7 @@ async function repPushChapter(c, chIdx, opt = {}){
     const pgn = repChapterPgn(c, chIdx, opt.keep);
     const r = chId ? await fetch(LICHESS + `/api/study/${st.study}/${chId}/moves`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn }) })
       : await fetch(LICHESS + `/api/study/${st.study}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn, name:shown, orientation:c==='w' ? 'white' : 'black', variant:'standard' }) });
-    repStudyNote = r.ok ? `Updated in your Lichess study (${shown}).` : `Not updated in your Lichess study: ${r.status} ${(await r.text()).slice(0, 300)}`;
+    repStudyNote = r.ok ? '' : `Not updated in your Lichess study: ${r.status} ${(await r.text()).slice(0, 300)}`;
     ok = r.ok; st.studyAt = 0; repSave(); if(r.ok && !opt.quiet) repSyncStudy(true);
   }catch(e){ repStudyNote = `Not updated in your Lichess study: ${e.message}`; }
   if(screen==='repertoire') render();
@@ -12074,12 +12074,12 @@ function renderRepReview(){
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>Review</h1><button class="title-chip" id="repImport">Import</button>${repColourSel()}
+      <h1>Repertoire</h1><button class="title-chip" id="repImport">Import</button>${repColourSel()}
     </div>
     <div class="rep-review">
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account in your profile: your games are compared with your repertoire.</p>` : ''}
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft();
-        return `<p class="rep-sub">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : 'No lines to examine.'}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</p>`; })()}
+        return `<p class="rep-sub">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : (t=>`${t} ${t===1 ? 'line' : 'lines'}.`)(repChunks(rep.c).length)}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</p>`; })()}
       ${groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
         const prev = groups[gi - 1], [study, chap] = sp(gr.ch), newC = !prev || prev.c!==gr.c, newS = newC || sp(prev.ch)[0]!==study;
         // (the colour, then the study, then each chapter: each said once)
