@@ -301,8 +301,9 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     repLoad().prop[op.id] = { line: sans.concat('f6'), auto: false }; rep.c = 'w'; rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length + 1 }; render();
     const before = new Chess(); sans.forEach(m => before.move(m)); const f = before.fen(), mv = before.move('f6');
     explorerEvals[f] = { status: 'done', ms: REVIEW_CAP_MS, data: { lines: [{ uci: 'g8f6', cp: -20, depth: 20 }] } };   // (Black to move: -0.2 for White; after f6, +3.3)
-    document.querySelectorAll('.xpg-badge').forEach(x => x.remove()); repMoveBadge(sans, mv, { cp: 330 }); const b = document.querySelector('.board-outer .xpg-badge');
-    const out = b ? b.textContent + ' ' + b.style.left + ' ' + b.style.top : 'none'; delete repLoad().prop[op.id]; delete explorerEvals[f]; rep.view = 'review'; render(); return out; });
+    explorerEvals[before.fen()] = { status: 'done', ms: REVIEW_CAP_MS, data: { lines: [{ uci: 'g1f3', cp: 330, depth: 20 }] } };   // (after f6, White to move: +3.3)
+    document.querySelectorAll('.xpg-badge').forEach(x => x.remove()); repMoveBadge(f, mv); const b = document.querySelector('.board-outer .xpg-badge');
+    const out = b ? b.textContent + ' ' + b.style.left + ' ' + b.style.top : 'none'; delete repLoad().prop[op.id]; delete explorerEvals[f]; delete explorerEvals[before.fen()]; rep.view = 'review'; render(); return out; });
   check("a line screen's last move, an error: its badge on its square (f6, White's side)", /^\?\?? 75% 25%$/.test(bd), bd);
   // (a study's or PGN's chapters: All chapters unticks them all, then ticks them all)
   const all = await p.evaluate(() => { const was = rep.im, wa = lichessAuth, st = repLoad(), ws = st.study; lichessAuth = { username:'me', studyToken:'s' }; st.study = 'abcdefgh'; rep.im = { src:'pgn', path:[], q:'', sel:{ title:'2 chapters', ch:[{ name:'A', col:'w', lines:1 }, { name:'B', col:'b', lines:2 }], on:new Set([0, 1]) } }; rep.view = 'import'; render();

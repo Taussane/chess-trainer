@@ -10536,7 +10536,7 @@ function explorerEval(fen, ms = EXPLORER_MS, keep = false){
     }).then(d=>{
       if(d===EXPLORER_DROPPED){ delete explorerEvals[fen]; return; }
       e.status = 'done'; e.data = d;
-      if(screen==='explorer' || repLineShown()) render();
+      if(screen==='explorer' || repReadsShown()) render();
     });
   }
   return e.status==='done' ? e.data : null;
@@ -10866,14 +10866,15 @@ function gameMoveBadge(x){
   b.style.cssText = `left:${(col + 1) * 12.5}%; top:${row * 12.5}%; background:${labelColor(gr.label)}; font-size:${Math.max(10, outer.clientWidth * 0.034).toFixed(1)}px`;
   outer.appendChild(b);
 }
-// A line screen's last move, an error (Inaccuracy, Mistake, Blunder): its badge on its square, at once, from the readings
-// the bar shows (the position before it, then this one; still searching: their latest), as the explorer's
-function repMoveBadge(before, mv, after){
-  if(!after) return;
-  const g = new Chess(); before.forEach(m=>g.move(m)); const fen = g.fen(), e = explorerEvals[fen];
-  const l = e && e.status==='done' && e.data && e.data.lines && e.data.lines[0] || explorerLive[fen];
-  if(!l){ explorerEval(fen, REVIEW_CAP_MS, true); return; }   // (not read yet: read, the badge then)
-  const b = toWhitePerspective(l, fen), sg = mv.color==='w' ? 1 : -1, val = v=>v.mate!=null ? Math.sign(v.mate) * 1e4 : v.cp;
+// The repertoire's boards (Your line, Edit, Proposition, Import line; a drill's wrong move, at Try again): the last move,
+// an error (Inaccuracy, Mistake, Blunder), its badge on its square, at once, from the readings the bar shows (the
+// position before it, then after; still searching: their latest), as the explorer's
+function repReading(fen){ const e = explorerEvals[fen]; return e && e.status==='done' && e.data && e.data.lines && e.data.lines[0] || explorerLive[fen] || null; }
+function repMoveBadge(fen, mv){
+  const g = new Chess(fen); if(!g.move(mv.san)) return; const fa = g.fen(); if(g.game_over()) return;
+  const l = repReading(fen), la = repReading(fa);
+  if(!l || !la){ explorerEval(l ? fa : fen, REVIEW_CAP_MS, true); return; }   // (not read yet: read, the badge then)
+  const after = toWhitePerspective(la, fa), b = toWhitePerspective(l, fen), sg = mv.color==='w' ? 1 : -1, val = v=>v.mate!=null ? Math.sign(v.mate) * 1e4 : v.cp;
   const drop = Math.max(0, winPercent(sg * val(b)) - winPercent(sg * val(after)));
   const label = labelFromWinDrop(drop, l.uci===mv.from + mv.to + (mv.promotion || '')).label, i = BAD_GRADES.indexOf(label); if(i < 0) return;
   const outer = document.querySelector('.board-outer'); if(!outer || outer.querySelector('.xpg-badge')) return;
@@ -11039,6 +11040,7 @@ function explorerVals(fen, noMateCheck){   // noMateCheck: the reading alone, no
 // The engine's reading as it deepens (its best line so far, at every new depth): the bar and the arrow follow it
 // (in the explorer, and in the repertoire's New line, which searches the same way).
 const repLineShown = ()=>screen==='repertoire' && typeof rep!=='undefined' && rep && (rep.view==='line' || rep.view==='see');
+const repReadsShown = ()=>repLineShown() || screen==='repertoire' && typeof rep!=='undefined' && rep && rep.view==='train' && rep.drill && rep.drill.wrong;   // (a drill's wrong move: its badge waits on them too)
 const explorerLive = {};
 let explorerLiveT = null;
 function explorerLiveLine(fen, line, d){
@@ -11048,8 +11050,8 @@ function explorerLiveLine(fen, line, d){
   let alts = [];
   for(let dd = d; dd >= 8; dd--){ const L = sfLinesByDepth[dd]; if(L && L[1] && L[2] && L[3]){ alts = goodAlts([L[1], L[2], L[3]]).filter(u=>u!==line.uci); break; } }
   explorerLive[fen] = { cp: line.cp, mate: line.mate, uci: line.uci, d, alts };
-  if((screen!=='explorer' && !repLineShown()) || explorerLiveT) return;
-  explorerLiveT = setTimeout(()=>{ explorerLiveT = null; if(screen==='explorer' || repLineShown()) render(); }, 200);
+  if((screen!=='explorer' && !repReadsShown()) || explorerLiveT) return;
+  explorerLiveT = setTimeout(()=>{ explorerLiveT = null; if(screen==='explorer' || repReadsShown()) render(); }, 200);
 }
 // After a move the imbalances change all at once; those whose grade changed pulse once.
 const shownLevel = (vals, key)=>(vals.off || []).includes(key) ? 'off' : String(aspectLevel(vals[key], key, vals));   // (an aspect left out, greyed: no grade to change)
@@ -11672,6 +11674,7 @@ function renderRepertoire(){
     const pc = bs[sq]; d.sel = pc && colorOf(pc)===p.side && sq!==d.sel ? sq : null; render();
   } });
   if(promoPending && live) showPromotionPicker(g, mv=>{ promoPending = null; repTry(mv); });
+  if(d && d.wrong && !d.wrong.checking) repMoveBadge(d.fens[d.fens.length - 1], d.wrong.m);   // (a drill: only your wrong move, at Try again)
   // arrows: the study's marks (with the comment), the move to play (Show move, while you play)
   if(d){
     const svg = document.getElementById('arrows'), list = [], rings = [];
@@ -12385,7 +12388,7 @@ function renderRepLine(){
   const dest = canPlay && lv.sel ? g.moves({ square:lv.sel, verbose:true }).map(m=>m.to) : [];
   const playMv = mv=>{ pr.line = line[ply]===mv.san ? line : line.slice(0, ply).concat(mv.san); pr.auto = false; lv.ply = ply + 1; lv.sel = null; lv.rmWhy = false; repSave(); repSlide(mv); render(); };   // (the line's own move: the line goes on)
   // (the move that came here, an error: its badge on its square, as in your games)
-  if(last && ply > 0) queueMicrotask(()=>repMoveBadge(line.slice(0, ply - 1), last, info));
+  if(last && ply > 0) queueMicrotask(()=>repMoveBadge(last.before || (()=>{ const h = new Chess(); line.slice(0, ply - 1).forEach(m=>h.move(m)); return h.fen(); })(), last));
   renderBoard(document.getElementById('board'), bs, last ? { squares:[last.from, last.to] } : null, { selectedSq:lv.sel, destSquares:dest, onSquareClick: sq=>{
     if(!canPlay) return;
     if(lv.sel && dest.includes(sq)){
@@ -12740,6 +12743,7 @@ function renderRepSee(){
         <span class="xp-steps"><span class="icon-btn rep-gap" aria-hidden="true"></span><button class="icon-btn" id="repSeePrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repSeeNext" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
       </div>`, [])}`;
   renderBoard(document.getElementById('board'), boardObjFromGame(g), last ? { squares:[last.from, last.to] } : null, {});
+  if(last) repMoveBadge((()=>{ const h = new Chess(); line.slice(0, ply - 1).forEach(m=>h.move(m)); return h.fen(); })(), last);
   { const svg = document.getElementById('arrows'), list = [], rings = [];
     if(o.comment) for(const m of marks){ const col = REP_MARK[m[0]] || REP_MARK.G; m.length > 3 ? list.push({ from:m.slice(1, 3), to:m.slice(3, 5), color:col }) : rings.push({ sq:m.slice(1, 3), col }); }
     drawArrows(svg, list, 'rs_');
