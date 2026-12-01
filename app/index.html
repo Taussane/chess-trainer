@@ -12369,7 +12369,7 @@ function renderRepLine(){
   } });
   if(promoPending && canPlay) showPromotionPicker(g, mv=>{ promoPending = null; playMv(mv); });
   // arrows: the engine's top move and other good ones; or, Most played on, the three most played moves with how often
-  const nxMv = !ed && nx && ply < dil ? new Chess(fen).move(nx) : null;   // (before the decision, as on Your line: the line's next move)
+  const nxMv = !ed && nx && ply < dil && !(ply===0 && fen.split(' ')[1]===x.c) ? new Chess(fen).move(nx) : null;   // (before the decision, as on Your line: the line's next move)
   if(nxMv) drawArrows(document.getElementById('arrows'), [{ from:nxMv.from, to:nxMv.to, color:'var(--system)' }], 'rl_');
   else if(popOn){ const ms = popTop.map(m=>new Chess(fen).move(m)).filter(Boolean);
     drawArrows(document.getElementById('arrows'), ms.slice().reverse().map((m, i, a)=>({ from:m.from, to:m.to, color:'var(--system)', opacity:i===a.length - 1 ? .8 : .5, label:popPct(pop, m.san) })), 'rl_'); }
@@ -12717,7 +12717,7 @@ function renderRepSee(){
   if(last) repMoveBadge((()=>{ const h = new Chess(); line.slice(0, ply - 1).forEach(m=>h.move(m)); return h.fen(); })(), last);
   { const svg = document.getElementById('arrows'), list = [], rings = [];
     if(o.comment) for(const m of marks){ const col = REP_MARK[m[0]] || REP_MARK.G; m.length > 3 ? list.push({ from:m.slice(1, 3), to:m.slice(3, 5), color:col }) : rings.push({ sq:m.slice(1, 3), col }); }
-    { const mv = nx && new Chess(fen).move(nx); if(mv) list.push({ from:mv.from, to:mv.to, color:'var(--system)' }); }   // (the line's next move, yours or theirs: its arrow)
+    { const mv = nx && !(ply===0 && fen.split(' ')[1]===c) && new Chess(fen).move(nx); if(mv) list.push({ from:mv.from, to:mv.to, color:'var(--system)' }); }   // (the line's next move, yours or theirs: its arrow; not the line's first, when it's yours)
     drawArrows(svg, list, 'rs_');
     svg.insertAdjacentHTML('beforeend', rings.map(({ sq, col })=>{ const q = squareCenter(sq); return `<circle cx="${q.x}" cy="${q.y}" r="26" fill="none" stroke="${col}" stroke-width="5" opacity=".85" filter="url(#rs_sh)"/>`; }).join('')); }
   const li = app.querySelector('.layer:not(.ghost) .xp-li') || app.querySelector('.xp-li'); if(li && li.offsetHeight) app.style.setProperty('--xp-btn-h', li.offsetHeight + 'px');
