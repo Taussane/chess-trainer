@@ -10870,13 +10870,17 @@ function gameMoveBadge(x){
 // an error (Inaccuracy, Mistake, Blunder), its badge on its square, at once, from the readings the bar shows (the
 // position before it, then after; still searching: their latest), as the explorer's
 function repReading(fen){ const e = explorerEvals[fen]; return e && e.status==='done' && e.data && e.data.lines && e.data.lines[0] || explorerLive[fen] || null; }
-function repMoveBadge(fen, mv){
+function repMoveBadge(fen, mv, given){
+  if(given) return repBadgeAt(mv, given);   // (a grade already said (a drill's wrong move): that one)
   const g = new Chess(fen); if(!g.move(mv.san)) return; const fa = g.fen(); if(g.game_over()) return;
   const l = repReading(fen), la = repReading(fa);
   if(!l || !la){ explorerEval(l ? fa : fen, REVIEW_CAP_MS, true); return; }   // (not read yet: read, the badge then)
   const after = toWhitePerspective(la, fa), b = toWhitePerspective(l, fen), sg = mv.color==='w' ? 1 : -1, val = v=>v.mate!=null ? Math.sign(v.mate) * 1e4 : v.cp;
   const drop = Math.max(0, winPercent(sg * val(b)) - winPercent(sg * val(after)));
-  const label = labelFromWinDrop(drop, l.uci===mv.from + mv.to + (mv.promotion || '')).label, i = BAD_GRADES.indexOf(label); if(i < 0) return;
+  repBadgeAt(mv, labelFromWinDrop(drop, l.uci===mv.from + mv.to + (mv.promotion || '')).label);
+}
+function repBadgeAt(mv, label){
+  const i = BAD_GRADES.indexOf(label); if(i < 0) return;
   const outer = document.querySelector('.board-outer'); if(!outer || outer.querySelector('.xpg-badge')) return;
   const f = mv.to.charCodeAt(0) - 97, r = +mv.to[1], flip = boardFlipped(), col = flip ? 7 - f : f, row = flip ? r - 1 : 8 - r;
   const d = document.createElement('div'); d.className = 'xpg-badge'; d.textContent = ['?!', '?', '??'][i];
@@ -11563,7 +11567,7 @@ function repWhyNot(d, fen, m){
     if(!lw || !lm){ if(screen==='repertoire' && rep.view!=='review') render(); return; }
     // graded as the reviews grade a move (winning chances given up), against the study's move; never Best (that's the
     // engine's own top move, and only the two moves are searched here): Good at most
-    const { label } = labelFromWinDrop(Math.max(0, winPercent(cp(lm)) - winPercent(cp(lw))), false);
+    const { label } = labelFromWinDrop(Math.max(0, winPercent(cp(lm)) - winPercent(cp(lw))), false); wrong.label = label;   // (its badge says the same)
     const grade = `<span style="color:${labelColor(label)}">${label}</span>`;
     let after = '';
     if(lw.pv){ const g = new Chess(fen); g.move(m); const out = [];
@@ -11674,7 +11678,7 @@ function renderRepertoire(){
     const pc = bs[sq]; d.sel = pc && colorOf(pc)===p.side && sq!==d.sel ? sq : null; render();
   } });
   if(promoPending && live) showPromotionPicker(g, mv=>{ promoPending = null; repTry(mv); });
-  if(d && d.wrong && !d.wrong.checking) repMoveBadge(d.fens[d.fens.length - 1], d.wrong.m);   // (a drill: only your wrong move, at Try again)
+  if(d && d.wrong && d.wrong.label) repMoveBadge(d.fens[d.fens.length - 1], d.wrong.m, d.wrong.label);   // (a drill: only your wrong move, at Try again)
   // arrows: the study's marks (with the comment), the move to play (Show move, while you play)
   if(d){
     const svg = document.getElementById('arrows'), list = [], rings = [];
