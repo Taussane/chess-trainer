@@ -12340,13 +12340,13 @@ function renderRepLine(){
   if(gMine && x.kind==='dev' && st.chk[x.id] && st.chk[x.id].label!==gMine.label){ Object.assign(st.chk[x.id], { label:gMine.label, info:gMine.info }); repSave(); setTimeout(render, 0); }   // (the grade on screen decides: Add or not, and the tree's)
   const myG = gMine || (yours && x.label ? { label:x.label, info:x.info } : null);
   // (the top move here, or the most played)
-  const topTxt = popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}).` : 'No games recorded from this position.') : lichessAuth && lichessAuth.token ? 'Most played: …' : 'Most played: sign in with Lichess.')
-    : info && info.san ? `Top move: ${escHtml(info.san)} (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}).` : '';
+  const topTxt = popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}).` : 'No games recorded from this position.') : lichessAuth && lichessAuth.token ? 'Most played: …' : 'Most played: sign in with Lichess.')
+    : info && info.san ? `Top move: ${escHtml(info.san)} (${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}).` : '';
   // What the panel says, the same on every line screen: before the decision (and on Import line, before its end), the
   // next move as Your line says it; at the decision (a proposal opens there: after their move, or before yours), the
   // question in grey, the top move, your games' or study's move and your repertoire's; past it, the top move.
   const grade = (san, extra)=>{ const r = (done && ev.lines.length ? repMoveGrade(fen, san, ev.lines) : null) || (yours && ply===gapN - 1 && san===x.san ? myG : null);   // (your proposed move: its grade so far, until this reading's)
-    return `${escHtml(san)} (${r ? `<span style="color:${labelColor(r.label)}">${r.label}</span> ${fmtSigned(r.info)}` : '…'}${extra ? ' · ' + extra : ''})`; };
+    return `${escHtml(san)} (${r ? fmtSigned(r.info) : '…'}${extra ? ' · ' + extra : ''})`; };
   const games = n=>n + (n > 1 ? ' games' : ' game');
   const list = (what, ms)=>`${what} move${ms.length > 1 ? 's' : ''}: ${ms.join(', ')}.`;
   const dil = ed ? -1 : opn ? line.length : yours ? gapN - 1 : gapN, nx = line[ply];
@@ -12729,7 +12729,7 @@ function renderRepSee(){
   // the next move graded as the reviews grade, its evaluation and how often it's played at your level
   const ev = nx ? explorerEval(fen, REVIEW_CAP_MS) : null, gr = ev && !evalFailed(ev) && ev.lines.length ? repMoveGrade(fen, nx, ev.lines) : null;
   const pp = nx ? popPct(movePopularity(fen), nx) : '';
-  const about = [gr ? `<span style="color:${labelColor(gr.label)}">${gr.label}</span> ${fmtSigned(gr.info)}` : '…', pp].filter(Boolean).join(' · ');
+  const about = [gr ? fmtSigned(gr.info) : '…', pp].filter(Boolean).join(' · ');   // (its evaluation and how often it's played: no grade)
   const prompt = nx ? `${mine ? 'Your move' : 'Their move'}: ${escHtml(nx)} (${about}).` : 'End of the line.';
 
   const lichess = `https://lichess.org/analysis/pgn/${line.slice(0, ply).map(m=>encodeURIComponent(m.replace(/[+#]/g, ''))).join('_')}?color=${c==='b' ? 'black' : 'white'}#${ply}`;
