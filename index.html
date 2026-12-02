@@ -12377,15 +12377,12 @@ function renderRepLine(){
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : gapN - 1)}</span></div>
     ${stackedPanel(`
-      ${(()=>{   // (the first line on the panel's top line, the rest on its four rows; more: cut, a toggle to show it all, the board hidden)
-        const ls = String(promptHtml).split('<br>').concat(noteHtml ? [`<span class="rep-q">${noteHtml}</span>`] : []);
-        return `<div class="rep-txt"><div class="rep-txt-in${lv.open ? ' open' : ''}"><div class="rep-top"><p class="prompt rep-prompt1">${ls[0]}</p><button class="icon-btn rep-more" id="repMore" style="display:none" aria-label="${lv.open ? 'Show less' : 'Show all'}" title="${lv.open ? 'Show less' : 'Show all'}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${lv.open ? 'M4 6l4 4 4-4' : 'M4 10l4-4 4 4'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rep-rows">${ls.slice(1).map(t=>`<div class="rep-row"><span>${t}</span></div>`).join('')}</div></div></div>`; })()}
+      ${repTxtHtml(String(promptHtml).split('<br>').concat(noteHtml ? [`<span class="rep-q">${noteHtml}</span>`] : []), lv.open)}
       <div class="actions-row xp-nav">
         <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>${opn ? `<button class="icon-btn" id="repLineFlip" aria-label="Add it for the other side" title="Add it for the other side">${FLIP_ICON}</button>` : `<button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>`}<button class="icon-btn rep-pop${popOn ? ' on' : ''}" id="repPop" aria-pressed="${popOn}" aria-label="Most played moves" title="Most played moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <span class="xp-steps"><button class="icon-btn" id="repCut" aria-label="Remove the last move" title="Remove the last move" ${canCut ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12 9l6 6 M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="icon-btn" id="repPrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repNextMv" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
       </div>`, [])}`;
-  { const rows = app.querySelector('.rep-rows'), more = document.getElementById('repMore');
-    const box = app.querySelector('.rep-txt-in'); if(rows && more && box){ more.style.display = lv.open || box.scrollHeight > box.clientHeight + 2 ? '' : 'none'; more.onclick = ()=>{ lv.open = !lv.open; render(); }; } }
+  repTxtWire(lv);
   // the board: from their move on, play a move (either side) to change the line there or go on with it
   const bs = boardObjFromGame(g), canPlay = ply >= gapN && !g.game_over();
   const dest = canPlay && lv.sel ? g.moves({ square:lv.sel, verbose:true }).map(m=>m.to) : [];
@@ -12709,6 +12706,15 @@ function renderRepImportFrom(app, im){
   on('repImRead', ()=>{ const ch = repImChapters(im.pgn || '', false);
     if(!ch.length){ im.err = 'No game with moves in it.'; render(); return; } im.err = ''; im.sel = { title:`${ch.length} ${ch.length > 1 ? 'chapters' : 'chapter'}`, ch, on:new Set(ch.map((x, i)=>i)) }; render(); });
 }
+// The line screens' text (Your line, Edit, Proposition, Import line): its first line on the panel's top line, then an
+// item a row, four lines in all; more: cut, a toggle by the first line showing it all, grown up over the moves and board
+function repTxtHtml(ls, open){
+  return `<div class="rep-txt"><div class="rep-txt-in${open ? ' open' : ''}"><div class="rep-top"><p class="prompt rep-prompt1">${ls[0] || ''}</p><button class="icon-btn rep-more" id="repMore" style="display:none" aria-label="${open ? 'Show less' : 'Show all'}" title="${open ? 'Show less' : 'Show all'}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${open ? 'M4 6l4 4 4-4' : 'M4 10l4-4 4 4'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rep-rows">${ls.slice(1).map(t=>`<div class="rep-row"><span>${t}</span></div>`).join('')}</div></div></div>`;
+}
+function repTxtWire(state){
+  const more = document.getElementById('repMore'), box = document.querySelector('.rep-txt-in'); if(!more || !box) return;
+  more.style.display = state.open || box.scrollHeight > box.clientHeight + 2 ? '' : 'none'; more.onclick = ()=>{ state.open = !state.open; render(); };
+}
 function renderRepSee(){
   // one of your lines, as in the drills: the study's comment and marks (the Comment toggle, shared with the drills),
   // the next move of the line; Lichess, Explore, ◀ ▶
@@ -12741,8 +12747,7 @@ function renderRepSee(){
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || vw.lastInfo, pct, c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, vw.from || 0)}</span></div>
     ${stackedPanel(`
-      <p class="prompt rep-prompt">${prompt}</p>
-      <p class="rep-note">${o.comment && note ? escHtml(note) : ''}</p>
+      ${repTxtHtml([prompt].concat(o.comment && note ? [`<span class="rep-q">${escHtml(note)}</span>`] : []), vw.open)}
       <div class="actions-row xp-nav">
         <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a><button class="icon-btn" id="repSeeXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button><button class="icon-btn rep-pop rep-tg${o.comment ? ' on' : ''}${none ? ' rep-none' : ''}" id="repSeeCm" aria-pressed="${!!o.comment}" aria-label="Comment and marks" title="Comment and marks">${REP_ICONS.comment}</button>
         <span class="xp-steps"><span class="icon-btn rep-gap" aria-hidden="true"></span><button class="icon-btn" id="repSeePrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repSeeNext" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
@@ -12754,7 +12759,7 @@ function renderRepSee(){
     drawArrows(svg, list, 'rs_');
     svg.insertAdjacentHTML('beforeend', rings.map(({ sq, col })=>{ const q = squareCenter(sq); return `<circle cx="${q.x}" cy="${q.y}" r="26" fill="none" stroke="${col}" stroke-width="5" opacity=".85" filter="url(#rs_sh)"/>`; }).join('')); }
   const li = app.querySelector('.layer:not(.ghost) .xp-li') || app.querySelector('.xp-li'); if(li && li.offsetHeight) app.style.setProperty('--xp-btn-h', li.offsetHeight + 'px');
-  repNoteLines();
+  repTxtWire(vw); xpBarEase(pct);   // (the bar eased to its reading, as on the other line screens)
   const mvEl = document.getElementById('repMv');
   if(mvEl){ const cm = mvEl.querySelector('.rep-cur'); if(cm) mvEl.scrollLeft = Math.max(0, cm.offsetLeft - mvEl.clientWidth / 2); repMvFade(mvEl);
     mvEl.querySelectorAll('[data-ply]').forEach(b=>b.onclick = ()=>{ vw.ply = +b.dataset.ply; render(); }); }
