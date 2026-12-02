@@ -12340,7 +12340,7 @@ function renderRepLine(){
   if(gMine && x.kind==='dev' && st.chk[x.id] && st.chk[x.id].label!==gMine.label){ Object.assign(st.chk[x.id], { label:gMine.label, info:gMine.info }); repSave(); setTimeout(render, 0); }   // (the grade on screen decides: Add or not, and the tree's)
   const myG = gMine || (yours && x.label ? { label:x.label, info:x.info } : null);
   // (the top move here, or the most played)
-  const topTxt = popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}).` : 'Not played at your level.') : lichessAuth && lichessAuth.token ? 'Most played: …' : 'Most played: sign in with Lichess.')
+  const topTxt = popOn ? (pop ? (popTop.length ? `Most played: ${escHtml(popTop[0])} (${mostG ? `<span style="color:${labelColor(mostG.label)}">${mostG.label}</span> ${fmtSigned(mostG.info)} · ` : '… · '}${popPct(pop, popTop[0])}).` : 'No games recorded from this position.') : lichessAuth && lichessAuth.token ? 'Most played: …' : 'Most played: sign in with Lichess.')
     : info && info.san ? `Top move: ${escHtml(info.san)} (${done ? `<span style="color:${labelColor('Best')}">Best</span> ` : ''}${fmtSigned(info)}${popPct(pop, info.san) ? ' · ' + popPct(pop, info.san) : ''}).` : '';
   // What the panel says, the same on every line screen: before the decision (and on Import line, before its end), the
   // next move as Your line says it; at the decision (a proposal opens there: after their move, or before yours), the
