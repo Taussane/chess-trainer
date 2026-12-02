@@ -2074,7 +2074,8 @@ const shippedTop = p=>p && masterEvals && masterEvals[p.key] ? [].concat(masterE
 function preemptForOpen(){
   const j = sfCurrentJob, cur = typeof curPos!=='undefined' && curPos && ACTIVITIES.includes(screen) ? curPos.fen : null;
   if(!j || j.movetime || j.preempted || (cur && j.fen===cur)) return;
-  const forOpen = (cur && sfQueue.some(q=>q.fen===cur)) || (screen==='explorer' && !j.explorer && sfQueue.some(q=>q.explorer || q.fen===curFen()));   // (the explorer's position, and its mate check, too)
+  const forOpen = (cur && sfQueue.some(q=>q.fen===cur)) || (screen==='explorer' && !j.explorer && sfQueue.some(q=>q.explorer || q.fen===curFen()))   // (the explorer's position, and its mate check, too)
+    || (typeof repBoardShown==='function' && repBoardShown() && !j.explorer && sfQueue.some(q=>q.explorer));   // (a repertoire board's: as the explorer's)
   const overLow = j.low && sfQueue.some(q=>!q.low);
   const overNext = sfQueue.some(q=>q.next > (j.next || 0));   // a position about to be needed, asked for since
   if(!forOpen && !overLow && !overNext) return;
@@ -2279,9 +2280,10 @@ function pumpEngineQueue(){
   // quick search (0.4 s), the rest in turn, those prepared from the home page last, then background work.
   // Your games' analysis takes turns with everything but the open position's own searches (one short search,
   // 1.2 s at most, after each other one), so your exercises fill up while you play instead of only when the engine is idle.
-  const pick = [j=>!!cur && j.fen===cur && !!j.movetime, j=>!!cur && j.fen===cur, j=>!!j.movetime, j=>!j.low, ()=>true];
+  const board = screen==='explorer' || (typeof repBoardShown==='function' && repBoardShown());   // (the explorer's or a repertoire board's position: first, as the open position's)
+  const pick = [j=>board && !!j.explorer && !j.keep, j=>board && !!j.explorer, j=>!!cur && j.fen===cur && !!j.movetime, j=>!!cur && j.fen===cur, j=>!!j.movetime, j=>!j.low, ()=>true];
   let at = -1;
-  for(const [i, f] of pick.entries()){ if(i===2 && bgQueue.length && !sfLastWasBg) break; if(i===4 && bgQueue.length && !sfLastWasBg) break; at = sfQueue.findIndex(f); if(at >= 0) break; }   // (what the home page prepared takes turns with your games' analysis, like the rest)
+  for(const [i, f] of pick.entries()){ if(i===4 && bgQueue.length && !sfLastWasBg) break; if(i===6 && bgQueue.length && !sfLastWasBg) break; at = sfQueue.findIndex(f); if(at >= 0) break; }   // (what the home page prepared takes turns with your games' analysis, like the rest)
   const job = at >= 0 ? sfQueue.splice(at, 1)[0] : bgQueue.length ? bgQueue.shift() : null;
   if(job) sfLastWasBg = at < 0;
   if(!job) return;
@@ -10497,10 +10499,12 @@ function explorerEval(fen, ms = EXPLORER_MS, keep = false){
   if(e && e.status==='done' && ms > (e.ms || EXPLORER_MS) && e.data && e.data.lines && e.data.lines[0] && (e.data.lines[0].depth || 0) < LIVE_DEPTH){ delete explorerEvals[fen]; e = null; }   // (a quicker look than asked: searched again)
   if(!e){
     for(let i = sfQueue.length - 1; i >= 0; i--) if(sfQueue[i].explorer && !sfQueue[i].keep && sfQueue[i].fen!==fen){ const j = sfQueue.splice(i, 1)[0]; j.resolve(EXPLORER_DROPPED); }
+    { const j = sfCurrentJob; if(!keep && j && j.explorer && j.fen!==fen && !j.yielded){ j.yielded = true; stopForWait(j); } }   // (the position shown first: another's search (one left, or one kept for a badge) stopped at once, asked again later)
     e = explorerEvals[fen] = { status:'pending', data:null, ms };
     new Promise(resolve=>{
       if(sfState==='error'){ resolve(FAILED); return; }
-      queueJob({ fen, movetime: ms, depth: LIVE_DEPTH, multipv: 3, explorer: true, keep, resolve }); repYieldBg(); pumpEngineQueue();   // (depth 20 at most, as the reviews: an endgame stops there; a background check gives way)
+      const job = { fen, movetime: ms, depth: LIVE_DEPTH, multipv: 3, explorer: true, keep, resolve:d=>resolve(job.yielded ? EXPLORER_DROPPED : d) };
+      queueJob(job); repYieldBg(); pumpEngineQueue();   // (depth 20 at most, as the reviews: an endgame stops there; a background check gives way)
       if(sfBusy) preemptForOpen();   // a long search prepared in advance gives way (searched again later)
     }).then(d=>{
       if(d===EXPLORER_DROPPED){ delete explorerEvals[fen]; return; }
