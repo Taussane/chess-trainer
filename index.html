@@ -10531,7 +10531,7 @@ function explorerEval(fen, ms = EXPLORER_MS, keep = false){
     e = explorerEvals[fen] = { status:'pending', data:null, ms };
     new Promise(resolve=>{
       if(sfState==='error'){ resolve(FAILED); return; }
-      queueJob({ fen, movetime: ms, depth: LIVE_DEPTH, multipv: 3, explorer: true, keep, resolve }); pumpEngineQueue();   // (depth 20 at most, as the reviews: an endgame stops there)
+      queueJob({ fen, movetime: ms, depth: LIVE_DEPTH, multipv: 3, explorer: true, keep, resolve }); repYieldBg(); pumpEngineQueue();   // (depth 20 at most, as the reviews: an endgame stops there; a background check gives way)
       if(sfBusy) preemptForOpen();   // a long search prepared in advance gives way (searched again later)
     }).then(d=>{
       if(d===EXPLORER_DROPPED){ delete explorerEvals[fen]; return; }
@@ -11704,10 +11704,15 @@ function renderRepertoire(){
 function repEval(fen, opts){
   return new Promise(resolve=>{
     if(sfState==='error'){ resolve(FAILED); return; }
-    queueJob({ fen, searchmoves:opts.searchmoves, multipv:opts.multipv, movetime:opts.movetime, depth:opts.depth, resolve });
-    pumpEngineQueue();
+    const job = { fen, searchmoves:opts.searchmoves, multipv:opts.multipv, movetime:opts.movetime, depth:opts.depth, bg:!!opts.bg, resolve:d=>resolve(job.yielded ? FAILED : d) };
+    queueJob(job); pumpEngineQueue();
   });
 }
+// The repertoire's boards (Your line, the line screens, a drill) first: the background checks wait while one's shown,
+// and one going gives way at once (that candidate checked again later), so a board's bar moves as the explorer's
+const repBoardShown = ()=>screen==='repertoire' && typeof rep!=='undefined' && rep && ['line', 'see', 'train'].includes(rep.view);
+const repIdle = ()=>repWait(()=>repBoardShown() ? null : true, 864e5);
+function repYieldBg(){ const j = sfCurrentJob; if(j && j.bg && !j.yielded){ j.yielded = true; stopForWait(j); } }
 // The engine on a position, for the line builder: its evaluation (White's side) and its top move, searched once
 const repInfo = new Map();
 function repFenInfo(fen){
@@ -11786,11 +11791,11 @@ function repVars(){
 const repPropById = id=>{ const gs = repGameStats(); return gs.gaps[id] || gs.dm[id] || repVars().find(x=>x.id===id) || null; };
 // a move graded as the reviews grade it (the position searched to depth 20, at most 3 s as the reviews' searches, the
 // move on its own as deep if it isn't among the top lines): the same reading as the lines' screens give
-async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS){
+async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
   const m = new Chess(fen).move(san); if(!m) return null; const u = m.from + m.to + (m.promotion || '');
-  const r = await repEval(fen, { multipv:3, movetime:mt, depth:LIVE_DEPTH }); if(evalFailed(r) || !r.lines || !r.lines.length) return null;
+  const r = await repEval(fen, { multipv:3, movetime:mt, depth:LIVE_DEPTH, bg }); if(evalFailed(r) || !r.lines || !r.lines.length) return null;
   let l = r.lines.find(x=>x.uci===u);
-  if(!l){ const b = await repEval(fen, { searchmoves:u, multipv:1, movetime:mt, depth:r.lines[0].depth || LIVE_DEPTH }); if(evalFailed(b) || !b.lines || !b.lines.length) return null; l = b.lines[0]; }
+  if(!l){ const b = await repEval(fen, { searchmoves:u, multipv:1, movetime:mt, depth:r.lines[0].depth || LIVE_DEPTH, bg }); if(evalFailed(b) || !b.lines || !b.lines.length) return null; l = b.lines[0]; }
   const sgn = fen.split(' ')[1]==='w' ? 1 : -1, val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp;
   return { label:labelFromWinDrop(Math.max(0, winPercent(val(r.lines[0])) - winPercent(val(l))), l.uci===r.lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } };
 }
@@ -11806,7 +11811,7 @@ async function repCheckAll(){
     for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
       for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
         const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] && st.vg[id].v===2 || !at) continue;   // (graded before today's depth 20: graded again)
-        const g = await repGradeAsync(at.fen, m[0]); if(!g) continue;
+        await repIdle(); const g = await repGradeAsync(at.fen, m[0], REVIEW_CAP_MS, true); if(!g) continue;
         const was = st.vg[id]; st.vg[id] = { label:g.label, info:g.info, v:2 }; repSave();
         if(was && REP_ALT_OK.includes(was.label)!==REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }
         if(REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }   // (an alternative: its line in the tree and the drills)
@@ -11817,9 +11822,9 @@ async function repCheckAll(){
       const pre = new Chess(); x.sans.slice(0, -1).forEach(m=>pre.move(m));
       const pct = BETA && lichessAuth && lichessAuth.token ? popNum(await repWait(()=>movePopularity(pre.fen()), 30000), x.san) : null;
       let show = true, grade = null;
-      if(x.kind==='dev'){ const g = await repGradeAsync(pre.fen(), x.san); if(g) grade = { label:g.label, info:g.info }; }
+      if(x.kind==='dev'){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; }
       if(pct!=null && pct < 10 && Object.keys(x.replies).length){
-        const ans = await repWait(()=>repGapAnswers(x), 60000);
+        await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
         if(ans && ans.length && ans.every(a=>a.label==='Best' || a.label==='Good')) show = false;
       }
       st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}) }; repSave();
