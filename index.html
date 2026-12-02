@@ -12357,14 +12357,14 @@ function renderRepLine(){
     if(mine.length) out.push(list('Repertoire', mine.map(m=>grade(m[0], popPct(pop, m[0])))));
     return out.join('<br>'); };
   const promptHtml = !ed && !opn ? (ply===dil ? atDil() : '')   // (a proposition: words only at its decision)
-    : opn && nx && ply < dil ? `${fen.split(' ')[1]===x.c ? 'Your move' : 'Their move'}: ${grade(nx, popPct(pop, nx))}.`
+    : opn ? (ply===dil && firstNew < 0 ? 'In your repertoire already: play on to extend it.' : '')   // (Import line: words only when there's nothing to add)
     : (()=>{   // (Edit, Import line's end: what the new line gives; Edit, changed: the line as it was)
       const cmp = altMain && !ed ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
       // (Edit: its question, or, changed (cut too), the line as it was, in grey; then the top move)
       if(ed) return !edMode ? 'Extend, reduce or branch off this line.'
-        : `${altMain ? `The initial line ended at ${altInfo ? fmtSigned(altInfo) : '…'}.` : 'The initial line:'}<br>&nbsp;<br>${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}`;
+        : `The initial line ended at ${(()=>{ const h = new Chess(); ed.line.forEach(m=>h.move(m)); const f = h.fen(), r = (explorerEval(f, REVIEW_CAP_MS, true), repReading(f)); return r ? fmtSigned(toWhitePerspective(r, f)) : '…'; })()}.<br>&nbsp;<br>${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}`;   // (the position its last move leaves, searched too)
       return hasNew ? (topTxt || '…') + cmp : 'In your repertoire already: play on to extend it.'; })();
-  const noteHtml = opn && !hasNew ? topTxt : '';   // (Edit: its top move under its question)
+  const noteHtml = '';
   app.innerHTML = `
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
@@ -12403,9 +12403,7 @@ function renderRepLine(){
   } });
   if(promoPending && canPlay) showPromotionPicker(g, mv=>{ promoPending = null; playMv(mv); });
   // arrows: the engine's top move and other good ones; or, Most played on, the three most played moves with how often
-  const nxMv = opn && nx && ply < dil ? new Chess(fen).move(nx) : null;   // (Import line, before its end: the line's next move)
-  if(nxMv) drawArrows(document.getElementById('arrows'), [{ from:nxMv.from, to:nxMv.to, color:'var(--system)' }], 'rl_');
-  else if(popOn){ const ms = popTop.map(m=>new Chess(fen).move(m)).filter(Boolean);
+  if(popOn){ const ms = popTop.map(m=>new Chess(fen).move(m)).filter(Boolean);
     drawArrows(document.getElementById('arrows'), ms.slice().reverse().map((m, i, a)=>({ from:m.from, to:m.to, color:'var(--system)', opacity:i===a.length - 1 ? .8 : .5, label:popPct(pop, m.san) })), 'rl_'); }
   else if(info && info.uci) drawArrows(document.getElementById('arrows'), (info.alts || []).map(u=>({ from:u.slice(0, 2), to:u.slice(2, 4), color:'var(--system)', opacity:.5 }))
     .concat({ from:info.uci.slice(0, 2), to:info.uci.slice(2, 4), color:'var(--system)' }), 'rl_');   // (other good moves fainter, under the top one)
