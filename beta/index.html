@@ -1744,6 +1744,9 @@ const DEV_ON = true;   // (was beta only)
 // The beta site (beta/index.html), known from the start: some lists below depend on it (BETA, further
 // down, is the same)
 const BETA_SITE = document.documentElement.classList.contains('beta');
+// The Plan finder: gone in the beta (its menu, home card, routine and rush, profile, the explorer's Plans); its code and
+// players' results kept while the live site has it, both removed when this goes live
+const PLAN_ON = !BETA_SITE;
 const DEV_SQ = { w:['b1','g1','c1','f1','d1','a1','h1'], b:['b8','g8','c8','f8','d8','a8','h8'] };
 const DEV_MINOR = { w:['b1','g1','c1','f1'], b:['b8','g8','c8','f8'] };
 const DEV_PIECE = { b1:'N', g1:'N', c1:'B', f1:'B', d1:'Q', a1:'R', h1:'R', b8:'n', g8:'n', c8:'b', f8:'b', d8:'q', a8:'r', h8:'r' };
@@ -3167,7 +3170,7 @@ function prefetchHome(){
   if(routineNext!=='imbalances' && routineNext!=='planq') ts.push(ctx(routineNext, true));   // (the Plan finder has no track)
   ts.push(ctx('imbalances', false));
   withPrep('low', ()=>ts.forEach(t=>{ const [x, i] = upcomingFor(t); if(i>=0) prepareFor(exerciseOf(t), posAt(x, i)); }));
-  loadMasterEvals(); setTimeout(planqPrefetch, 1500);   // the Plan finder's first positions
+  loadMasterEvals(); if(PLAN_ON) setTimeout(planqPrefetch, 1500);   // the Plan finder's first positions
 }
 // Moves exercise `a`, on the open track, on to its next position, fresh.
 function advance(a){
@@ -3182,7 +3185,7 @@ function advance(a){
 // find the candidate moves, choose between them — then round again. Each step is on that
 // exercise's own next position (doing them on one position would let Candidate moves' review
 // give away the Move selection answer).
-const ROUTINE = ['imbalances', 'planq', 'candidates', 'final'];
+const ROUTINE = ['imbalances', 'planq', 'candidates', 'final'].filter(a=>PLAN_ON || a!=='planq');
 let routine = false;
 // "Next" button: in routine mode, on to the next exercise of the loop; otherwise this exercise's
 // next position.
@@ -3190,7 +3193,7 @@ function nextPosition(){
   if(replayMode){
     while(replayIdx + 1 < replayQueue.length && isPlayed(replayQueue[replayIdx+1].key)) replayIdx++;
     if(replayIdx + 1 < replayQueue.length){ replayIdx++; openReplayAt(replayIdx); }
-    else if(sharedOpen){ const a = sharedOpen; sharedOpen = null; replayMode = false; if(a==='planq'){ planq = null; screen = 'planq'; render(); } else openActivity(a); }   // (a shared position: on in its exercise)
+    else if(sharedOpen){ const a = sharedOpen; sharedOpen = null; replayMode = false; if(a==='planq'){ planq = null; screen = PLAN_ON ? 'planq' : 'home'; render(); } else openActivity(a); }   // (a shared position: on in its exercise)
     else { replayMode = false; screen = 'account'; render(); }
     return;
   }
@@ -3203,7 +3206,7 @@ function nextPosition(){
 // Opening an exercise: an unfinished question carries on where it was left; a position whose
 // review was already reached moves on to a new position.
 function openActivity(name){
-  if(!ACTIVITIES.includes(name) && name!=='planq'){ screen = 'home'; render(); return; }   // (Position evaluation is gone: an old link lands home)
+  if(!ACTIVITIES.includes(name) && !(name==='planq' && PLAN_ON)){ screen = 'home'; render(); return; }   // (Position evaluation is gone: an old link lands home)
   if(name==='planq'){ screen = 'planq'; helpVisible = false; if(planq && (planq.done || planq.test!=null)) planq = null; render(); return; }   // (its own positions: renderPlanq)
   screen = name; helpVisible = false; selSquare = null; promoPending = null;
   syncPos();
@@ -5043,7 +5046,7 @@ function miniRowHtml(m, highlight, fadeIn){
 // LEVEL_K (15%) of the way toward its accuracy. So one bad position costs a little, a run of
 // good ones lifts it steadily, and old results fade out. Not Elo: there's no win/lose, just how
 // close you were — and no opponent rating, since every position is scored on the same scale.
-const ACTS = ['imbalances', 'planq', 'candidates', 'final'];
+const ACTS = ['imbalances', 'planq', 'candidates', 'final'].filter(a=>PLAN_ON || a!=='planq');
 const ALL_ACTS = ['imbalances', 'analysis', 'candidates', 'final', 'planq'];   // every kind of result kept (both sites share them; 'analysis': Position evaluation's, from before it was dropped)
 const zeroCounts = ()=>Object.fromEntries(ALL_ACTS.map(a=>[a, 0]));
 // The exercises' icons (line drawings in the text colour): a balance, a gauge, a light bulb, sorting best first.
@@ -5641,7 +5644,7 @@ function renderAccount(){
       ${(()=>{ const id = `<section class="pf-card pf-id">
         <div class="pf-who"><span class="acct-dot big" aria-hidden="true"><span class="pc pc-wK"></span></span>
           <div><div class="pf-name">${esc(name) || 'Guest'}</div>
-          <div class="pf-facts"><span><b>${results.length}</b> position${results.length===1?'':'s'} played since ${since}</span></div></div></div>
+          <div class="pf-facts">${(()=>{ const n = PLAN_ON ? results.length : results.filter(r=>r.a!=='planq').length; return `<span><b>${n}</b> position${n===1?'':'s'} played since ${since}</span>`; })()}</div></div></div>
       </section>`, acct = DIRECT_LICHESS ? accountSection() : '';
         // desktop: two columns (you, your account, your games and positions; progress)
         const timing = isOwner() ? timingSection() : '';   // (the owner's)
@@ -5761,7 +5764,7 @@ function renderHome(){
   app.innerHTML = `
     <div class="home-head">
       <div class="home-top"><h1 data-no-i18n>${isLand() ? `ChessStrategy<span class="tld">.org</span><span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span>` : `Chess<span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span><br>Strategy<span class="tld">.org</span>`}</h1>${isLand() ? (landNew() ? (rushOn ? rushChip() : routineChip()) : '') + rushToggle() : ''}${isDesk() ? '' : isLand() ? acctChip : `<div class="home-chips">${acctChip}${rushToggle()}</div>`}</div>
-      ${(DIRECT_LICHESS ? !signedIn() : !results.length) || isWide() && !isLand() ? `<p>Train your strategy beyond tactics puzzles: read the imbalances, define your plan, find good candidates, choose the best.<br>Learn from master games and your own mistakes.</p>` : ''}
+      ${(DIRECT_LICHESS ? !signedIn() : !results.length) || isWide() && !isLand() ? `<p>${PLAN_ON ? 'Train your strategy beyond tactics puzzles: read the imbalances, define your plan, find good candidates, choose the best.' : 'Train your strategy beyond tactics puzzles: read the imbalances, find good candidates, choose the best.'}<br>Learn from master games and your own mistakes.</p>` : ''}
     </div>
     ${isLand() ? (landNew() ? '' : rushOn ? rushRow() : routineRow()) : rushOn ? rushCard() : routineCard()}
     <div class="source-row">${isDesk() ? acctChip + rushToggle() : ''}<span class="source-label">Positions from</span>
@@ -5780,7 +5783,7 @@ function renderHome(){
           <span class="card-level${dataCls()}">${lv}</span>
         </button>`; }).join('')}
       <button class="card xp-entry" id="xpOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.explorer}</span>
-          <span><span class="card-title">Strategy explorer</span><span class="card-desc">Imbalances, plans and game analysis.</span></span></button>
+          <span><span class="card-title">Strategy explorer</span><span class="card-desc">${PLAN_ON ? 'Imbalances, plans and game analysis.' : 'Imbalances and game analysis.'}</span></span></button>
       ${repOn() ? `<button class="card xp-entry" id="repOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.repertoire}</span>
           <span><span class="card-title">Opening trainer</span><span class="card-desc">Your openings, line by line.</span></span></button>` : ''}
       ${isLand() ? donateHtml : ''}
@@ -10679,7 +10682,7 @@ function explorerLichessUrl(x){
 }
 const explorerSidesHtml = x=>sidesHtml(x, !!x.aspView);
 const explorerModesHtml = x=>`<div class="seg seg-sm xp-modes" role="radiogroup" aria-label="Show">
-    ${['imbalances', 'plans', 'game', 'stats'].map((m, i)=>{ const l = ['Imbalances', 'Plans', 'Game', 'Statistics'][i];
+    ${['imbalances', 'plans', 'game', 'stats'].filter(m=>PLAN_ON || m!=='plans').map(m=>{ const l = { imbalances:'Imbalances', plans:'Plans', game:'Game', stats:'Statistics' }[m];
       return `<button class="seg-btn${x.mode===m ? ' active' : ''}" data-mode="${m}" role="radio" aria-checked="${x.mode===m}"><span>${l}</span><span class="seg-w" aria-hidden="true">${l}</span></button>`; }).join('')}
   </div>`;
 // ---- Game review (beta): a whole game in the explorer, a master's or one of yours. Each position gets an evaluation
@@ -11173,6 +11176,7 @@ function renderExplorer(){
     : depthBtnHtml(ev, fen).replace('<button class="depth-btn"', '<button class="depth-btn" aria-pressed="true"');
   if(x.engineOn && !g.game_over() && reviewDepth) x.lastDepth = reviewDepth;
   const planInfo = x.engineOn ? info || x.lastInfo : { cp:0 };
+  if(x.mode==='plans' && !PLAN_ON) x.mode = 'imbalances';
   const pq = x.mode==='plans' ? explorerPlan(p, p.side, planInfo) : null;   // (the side to play's plan)
   const body = x.mode==='imbalances'
     ? aspectsGridHtml(vals, null, ASPECTS.length, !vals, x.aspView, vals && fen)
