@@ -12412,7 +12412,7 @@ function renderRepLine(){
     if(mine.length) out.push(list('Repertoire', mine.map(m=>grade(m[0], popPct(pop, m[0])))));
     return out.map((t, i)=>i ? `<span class="rep-q">${t}</span>` : t).join('<br>'); };   // (the question in white, what we know in grey)
   const promptHtml = !ed && !opn ? (ply===dil ? atDil() : '')   // (a proposition: words only at its decision)
-    : opn ? (ply===dil && firstNew < 0 ? 'In your repertoire already: play on to extend it.' : '')   // (Import line: words only when there's nothing to add)
+    : opn ? [escHtml((openingOf(line.slice(0, ply)) || (ply ? '' : 'Starting position')).replace(': ', ' · ')), ply===dil && firstNew < 0 ? '<span class="rep-q">In your repertoire already: play on to extend it.</span>' : ''].filter(Boolean).join('<br>')   // (Import line, as Your line: the opening of the position shown)
     : (()=>{   // (Edit, Import line's end: what the new line gives; Edit, changed: the line as it was)
       const cmp = altMain && !ed ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
       // (Edit: its question, or, changed (cut too), the line as it was, in grey; then the top move)
