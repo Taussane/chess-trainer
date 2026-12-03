@@ -13,7 +13,7 @@ LOCALES = { 'en':'en_GB', 'fr':'fr_FR', 'de':'de_DE', 'es':'es_ES', 'it':'it_IT'
 HUB = { 'en': 'learn/', 'fr': 'fr/guides/', 'de': 'de/anleitungen/', 'es': 'es/guias/', 'it': 'it/guide/' }   # each language's guides (as the app's FAQ_PATH)
 
 # ---------------------------------------------------------------- the guides
-# Each: the exercise it opens (?play=), its picture, and per language its address (HUB + slug), name and text (HTML).
+# Each: the exercise it opens (?play=; tool: the explorer and the Opening trainer, under their own heading), its picture, and per language its address (HUB + slug), name and text (HTML).
 GUIDES = [
   dict(play='imbalances', img='imbalance-reading',
     en=dict(slug='chess-imbalances', name='Imbalance reading', sub='Learn to read a position',
@@ -134,6 +134,104 @@ GUIDES = [
 <p>Classez quatre coups, du meilleur au pire. L'un d'eux a été joué dans la partie. Dans vos parties, vos erreurs passent en premier : une deuxième chance sur une décision manquée.</p>
 <p>Trouver le meilleur coup, c'est la moitié du score : la 1re place compte pour 50 %, la 2e pour 30 %, la 3e pour 20 %, chacune comparée au meilleur coup restant.</p>
 """)),
+  dict(play='explorer', img='strategy-explorer', tool=True,
+    en=dict(slug='strategy-explorer', name='Strategy explorer', sub='Analyse any position or game',
+      title='Chess analysis: imbalances, evaluation and game review',
+      desc="A free chess analysis board that reads the imbalances as you play, with Stockfish's evaluation and best move, and a review of master games and your own Lichess and Chess.com games.",
+      lead='The exercises ask one question at a time. The explorer shows all the answers on any position: play moves and watch the imbalances, the evaluation and the best move follow.',
+      alt='Strategy explorer on a 1963 World Championship game, Botvinnik against Petrosian: King safety ++ for White, drawn on the board',
+      caption='Tap an imbalance: what it counts is drawn on the board.',
+      body="""
+<h2>What it shows</h2>
+<ul>
+  <li><strong>Imbalances</strong>: the six, sized from = to ++ for each side, updated after every move. Tap one to see it on the board.</li>
+  <li><strong>Evaluation</strong>: Stockfish's bar, and its best move as an arrow. Tap the depth to switch the engine off.</li>
+  <li><strong>Game</strong>: load a master game or one of yours. Each move gets its grade, and a chart shows where the game turned.</li>
+  <li><strong>Statistics</strong>: each player's accuracy, and how many moves got each grade.</li>
+</ul>
+
+<h2>Tips</h2>
+<ul>
+  <li>Play your own move instead of the game's: it gets its grade too.</li>
+  <li>Engine off first: read the imbalances, choose your move, then switch it back on to check.</li>
+</ul>
+"""),
+    fr=dict(slug='explorateur-strategique', name='Explorateur stratégique', sub='Analyser une position ou une partie',
+      title='Analyse aux échecs : déséquilibres, évaluation et revue de partie',
+      desc="Un échiquier d'analyse gratuit qui lit les déséquilibres au fil des coups, avec l'évaluation et le meilleur coup de Stockfish, et la revue de parties de maîtres et de vos parties Lichess et Chess.com.",
+      lead="Les exercices posent une question à la fois. L'explorateur montre toutes les réponses sur n'importe quelle position : jouez des coups et suivez les déséquilibres, l'évaluation et le meilleur coup.",
+      alt="Explorateur stratégique sur une partie du championnat du monde 1963, Botvinnik contre Petrosian : Sécurité du roi ++ pour les Blancs, dessinée sur l'échiquier",
+      caption="Touchez un déséquilibre : ce qu'il compte est dessiné sur l'échiquier.",
+      body="""
+<h2>Ce qu'il montre</h2>
+<ul>
+  <li><strong>Déséquilibres</strong> : les six, de = à ++ pour chaque camp, mis à jour à chaque coup. Touchez-en un pour le voir sur l'échiquier.</li>
+  <li><strong>Évaluation</strong> : la barre de Stockfish, et son meilleur coup en flèche. Touchez la profondeur pour arrêter le moteur.</li>
+  <li><strong>Partie</strong> : chargez une partie de maître ou l'une des vôtres. Chaque coup reçoit sa note, et un graphique montre où la partie a basculé.</li>
+  <li><strong>Statistiques</strong> : la précision de chaque joueur, et le nombre de coups par note.</li>
+</ul>
+
+<h2>Conseils</h2>
+<ul>
+  <li>Jouez votre propre coup à la place de celui de la partie : il reçoit aussi sa note.</li>
+  <li>D'abord sans moteur : lisez les déséquilibres, choisissez votre coup, puis rallumez-le pour vérifier.</li>
+</ul>
+""")),
+  dict(play='repertoire', img='opening-trainer', tool=True,
+    en=dict(slug='chess-opening-trainer', name='Opening trainer', sub='Learn your repertoire line by line',
+      title='Chess opening trainer: learn your repertoire line by line',
+      desc='A free chess opening trainer: build your repertoire from your Lichess studies, your games or the book, then drill each line, graded by Stockfish, until it sticks.',
+      lead='Knowing an opening means playing its moves without hesitating, and knowing why. The trainer brings each line of your repertoire back just before you would forget it.',
+      alt='Opening trainer on an Italian Game line: a move not in the line, graded a Blunder, with its refutation',
+      caption='Not the move: Stockfish grades it, then try again or see the move.',
+      body="""
+<h2>Build your repertoire</h2>
+<ul>
+  <li><strong>Your Lichess studies</strong>: import their chapters. Your repertoire is kept in a study of its own on your Lichess account, in sync both ways.</li>
+  <li><strong>Your games</strong>: the openings you play most, from your Lichess or Chess.com games, ready to add.</li>
+  <li><strong>The book</strong>: the named openings, the most played first.</li>
+</ul>
+
+<h2>The drill</h2>
+<p>A line runs from your first move to its end. You play your moves, and your opponent's are played for you. A wrong move is graded by Stockfish: try again, or see the move.</p>
+<p>A line played without a slip comes back later each time: after 1 day, then 3, 7, 14, 30 and more. A retry or a move shown brings it back sooner. Every line comes once before any comes back.</p>
+
+<h2>Your games</h2>
+<p>Your games are compared with your repertoire: the replies you have no line for, and where you left your line, each with a move to add.</p>
+
+<h2>Tips</h2>
+<ul>
+  <li>Read the comments: a move you understand stays longer than one you memorised.</li>
+  <li>Start small: a few lines per colour, extended where your games leave them.</li>
+</ul>
+"""),
+    fr=dict(slug='entrainement-aux-ouvertures', name='Ouvertures', sub='Apprendre son répertoire ligne par ligne',
+      title='Entraînement aux ouvertures : apprendre son répertoire ligne par ligne',
+      desc="Un entraînement gratuit aux ouvertures : construisez votre répertoire à partir de vos études Lichess, de vos parties ou de la théorie, puis révisez chaque ligne, notée par Stockfish, jusqu'à la retenir.",
+      lead="Connaître une ouverture, c'est jouer ses coups sans hésiter, et savoir pourquoi. L'entraînement ramène chaque ligne de votre répertoire juste avant que vous ne l'oubliiez.",
+      alt='Entraînement aux ouvertures sur une ligne de la partie italienne : un coup hors de la ligne, noté Gaffe, avec sa réfutation',
+      caption='Pas le coup : Stockfish le note, puis réessayez ou voyez le coup.',
+      body="""
+<h2>Construire votre répertoire</h2>
+<ul>
+  <li><strong>Vos études Lichess</strong> : importez leurs chapitres. Votre répertoire est gardé dans une étude à part sur votre compte Lichess, synchronisée dans les deux sens.</li>
+  <li><strong>Vos parties</strong> : les ouvertures que vous jouez le plus, tirées de vos parties Lichess ou Chess.com, prêtes à ajouter.</li>
+  <li><strong>La théorie</strong> : les ouvertures nommées, les plus jouées d'abord.</li>
+</ul>
+
+<h2>La révision</h2>
+<p>Une ligne va de votre premier coup à sa fin. Vous jouez vos coups, ceux de l'adversaire sont joués pour vous. Un mauvais coup est noté par Stockfish : réessayez, ou voyez le coup.</p>
+<p>Une ligne jouée sans faute revient de plus en plus tard : après 1 jour, puis 3, 7, 14, 30 et plus. Un nouvel essai ou un coup montré la fait revenir plus tôt. Chaque ligne passe une fois avant qu'une autre ne revienne.</p>
+
+<h2>Vos parties</h2>
+<p>Vos parties sont comparées à votre répertoire : les réponses pour lesquelles vous n'avez pas de ligne, et les endroits où vous avez quitté la vôtre, chacun avec un coup à ajouter.</p>
+
+<h2>Conseils</h2>
+<ul>
+  <li>Lisez les commentaires : un coup compris se retient mieux qu'un coup appris par cœur.</li>
+  <li>Commencez petit : quelques lignes par couleur, prolongées là où vos parties les quittent.</li>
+</ul>
+"""))
 ]
 
 # Guides removed: (language, slug)
@@ -149,6 +247,7 @@ FAQ = {
     ('Who is it for?', "Club players who already know their tactics and feel stuck when the position is quiet: no plan, or a plan that doesn't fit the position."),
     ('How does it teach?', "By practice on real positions, with a review after each answer. Every idea is made concrete: an imbalance is a count of things on the board, drawn when you tap it, and every answer is checked by an engine or by a counted rule. The exercises follow the order of questions strong players ask."),
     ('Where do the ideas come from?', "From the classic books on strategy (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) and from Stockfish's former evaluation, which counts the same things in its own way."),
+    ('Why is the repertoire a Lichess study?', 'Your repertoire stays yours: you can edit it on Lichess, and every change is synced both ways.'),
   ]),
   ('The thinking process', [
     ('Is there an order to thinking about a position?', "Yes. The books agree on one, and the exercises follow it:<ol><li><b>Is anything urgent?</b> Checks, captures and threats, for both sides.</li><li><b>What's different between the two sides?</b> The imbalances (Imbalance reading).</li><li><b>Who's better?</b> The imbalances weighed together decide your attitude: the side with the edge plays to use it, the other defends.</li><li><b>What's the plan?</b> Trade or keep pieces; open and attack, or keep it closed and improve.</li><li><b>Which moves?</b> Candidate moves that serve the plan, then the choice, checking each for a blunder (Candidate moves, Move selection).</li></ol>"),
@@ -177,6 +276,7 @@ FAQ = {
     ("À qui s'adresse-t-elle ?", "Aux joueurs de club qui connaissent déjà leur tactique et se sentent perdus quand la position est calme : pas de plan, ou un plan qui ne colle pas à la position."),
     ("Comment enseigne-t-elle ?", "Par la pratique sur de vraies positions, avec une correction après chaque réponse. Chaque idée est rendue concrète : un déséquilibre est un compte de choses sur l'échiquier, dessiné quand vous le touchez, et chaque réponse est vérifiée par un moteur ou par une règle de calcul. Les exercices suivent l'ordre des questions que se posent les joueurs forts."),
     ("D'où viennent les idées ?", "Des livres classiques de stratégie (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) et de l'ancienne évaluation de Stockfish, qui compte les mêmes choses à sa façon."),
+    ('Pourquoi le répertoire est-il une étude Lichess ?', 'Votre répertoire reste le vôtre : vous pouvez le modifier sur Lichess, et chaque changement est synchronisé dans les deux sens.'),
   ]),
   ("La démarche de réflexion", [
     ("Y a-t-il un ordre pour réfléchir à une position ?", "Oui. Les livres s'accordent sur un ordre, et les exercices le suivent :<ol><li><b>Une urgence ?</b> Échecs, prises et menaces, des deux côtés.</li><li><b>Qu'est-ce qui diffère entre les deux camps ?</b> Les déséquilibres (exercice Déséquilibres).</li><li><b>Qui est mieux ?</b> Les déséquilibres pesés ensemble décident de votre attitude : le camp qui a l'avantage joue pour s'en servir, l'autre se défend.</li><li><b>Quel plan ?</b> Échanger ou garder les pièces ; ouvrir et attaquer, ou garder fermé et améliorer.</li><li><b>Quels coups ?</b> Des coups candidats qui servent le plan, puis le choix, en vérifiant chacun contre la gaffe (Coups candidats, Choix du coup).</li></ol>"),
@@ -209,10 +309,10 @@ FAQ.update(FAQ_MORE)
 
 # ---------------------------------------------------------------- the words around the text
 W = {
-  'en': dict(other='Lire en français', guide='Guide', guide_title='Chess strategy guide and FAQ', faq='Frequently asked questions', exercises='Exercises',
+  'en': dict(other='Lire en français', guide='Guide', guide_title='Chess strategy guide and FAQ', faq='Frequently asked questions', exercises='Exercises', tools='Tools',
     intro="Tactics puzzles always have one right answer. Real games don't. ChessStrategy.org trains what comes before the move: reading the position, finding good moves, and picking the best one.",
     faq_desc='How ChessStrategy.org works: its three chess strategy exercises (imbalances, candidate moves, move selection), scores, positions and the engine.'),
-  'fr': dict(other='Read in English', guide='Guide', guide_title='Guide de stratégie aux échecs et questions fréquentes', faq='Questions fréquentes', exercises='Exercices',
+  'fr': dict(other='Read in English', guide='Guide', guide_title='Guide de stratégie aux échecs et questions fréquentes', faq='Questions fréquentes', exercises='Exercices', tools='Outils',
     intro="Les puzzles de tactique ont toujours une seule bonne réponse. Les vraies parties, non. ChessStrategy.org entraîne ce qui vient avant le coup : lire la position, trouver de bons coups, et choisir le meilleur.",
     faq_desc="Comment fonctionne ChessStrategy.org : ses trois exercices de stratégie aux échecs (déséquilibres, coups candidats, choix du coup), les scores, les positions et le moteur."),
 }
@@ -346,12 +446,14 @@ def build(extra=None):   # extra: pages built elsewhere, {path: text} (the app's
       urls.append(path.removesuffix('index.html'))
     # the index: the guides, then the FAQ
     path = HUB[lang] + 'index.html'
-    cards = ''.join(f'<a class="card" href="{g[lang]["slug"]}/"><strong>{g[lang]["name"]}</strong><span>{html.escape(g[lang].get("sub", g[lang]["title"]))}</span></a>' for g in GUIDES)
+    cards = lambda tool: ''.join(f'<a class="card" href="{g[lang]["slug"]}/"><strong>{g[lang]["name"]}</strong><span>{html.escape(g[lang].get("sub", g[lang]["title"]))}</span></a>' for g in GUIDES if bool(g.get('tool'))==tool)
     faq = ''.join(f'<h2 class="faq-h">{html.escape(sec)}</h2>' + ''.join(f'<details><summary>{html.escape(q)}</summary><div class="a">{a}</div></details>' for q, a in qs) for sec, qs in FAQ[lang])
     hub = fix(f"""<h1>{w['guide']}</h1>
 <p class="mute">{w['intro']}</p>
 <h2 class="faq-h">{w['exercises']}</h2>
-<div class="cards">{cards}</div>
+<div class="cards">{cards(False)}</div>
+<h2 class="faq-h">{w['tools']}</h2>
+<div class="cards">{cards(True)}</div>
 {faq}""")
     plain = lambda h: re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', fix(h)))).strip()
     ld = [{ '@context': 'https://schema.org', '@type': 'CollectionPage', 'name': w['guide_title'], 'url': SITE + HUB[lang], 'inLanguage': lang,

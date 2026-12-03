@@ -178,6 +178,152 @@ GUIDES_MORE = {
 <p>Ordina quattro mosse dalla migliore alla peggiore. Una è stata giocata nella partita. Nelle tue partite i tuoi errori vengono prima: una seconda possibilità su una decisione andata male.</p>
 <p>Trovare la mossa migliore vale metà del punteggio: il 1º posto conta il 50%, il 2º il 30%, il 3º il 20%, ciascuno confrontato con la migliore mossa rimasta.</p>
 """)),
+'explorer': dict(
+  de=dict(slug='strategie-explorer', name='Strategie-Explorer', sub='Jede Stellung oder Partie analysieren',
+    title='Schachanalyse: Ungleichgewichte, Bewertung und Partieanalyse',
+    desc='Ein kostenloses Analysebrett, das beim Spielen die Ungleichgewichte liest, mit Bewertung und bestem Zug von Stockfish, und die Analyse von Meisterpartien und deinen eigenen Lichess- und Chess.com-Partien.',
+    lead='Die Übungen stellen eine Frage nach der anderen. Der Explorer zeigt alle Antworten, in jeder Stellung: Spiel Züge und verfolge Ungleichgewichte, Bewertung und besten Zug.',
+    alt='Strategie-Explorer in einer WM-Partie von 1963, Botwinnik gegen Petrosjan: Königssicherheit ++ für Weiß, auf dem Brett eingezeichnet',
+    caption='Tippe auf ein Ungleichgewicht: Was es zählt, wird auf dem Brett eingezeichnet.',
+    body="""
+<h2>Was er zeigt</h2>
+<ul>
+  <li><strong>Ungleichgewichte</strong>: alle sechs, von = bis ++ für jede Seite, nach jedem Zug aktualisiert. Tippe auf eines, um es auf dem Brett zu sehen.</li>
+  <li><strong>Bewertung</strong>: der Balken von Stockfish und sein bester Zug als Pfeil. Tippe auf die Tiefe, um die Engine auszuschalten.</li>
+  <li><strong>Partie</strong>: Lade eine Meisterpartie oder eine deiner Partien. Jeder Zug bekommt seine Note, und ein Diagramm zeigt, wo die Partie kippte.</li>
+  <li><strong>Statistik</strong>: die Genauigkeit jedes Spielers und wie viele Züge welche Note bekamen.</li>
+</ul>
+
+<h2>Tipps</h2>
+<ul>
+  <li>Spiel deinen eigenen Zug statt dem der Partie: Er bekommt auch seine Note.</li>
+  <li>Zuerst ohne Engine: Lies die Ungleichgewichte, wähle deinen Zug und schalte sie dann zum Prüfen wieder ein.</li>
+</ul>
+"""),
+  es=dict(slug='explorador-estrategico', name='Explorador estratégico', sub='Analiza cualquier posición o partida',
+    title='Análisis de ajedrez: desequilibrios, evaluación y revisión de partidas',
+    desc='Un tablero de análisis gratuito que lee los desequilibrios mientras juegas, con la evaluación y la mejor jugada de Stockfish, y la revisión de partidas de maestros y de tus partidas de Lichess y Chess.com.',
+    lead='Los ejercicios hacen una pregunta cada vez. El explorador muestra todas las respuestas en cualquier posición: haz jugadas y sigue los desequilibrios, la evaluación y la mejor jugada.',
+    alt='Explorador estratégico en una partida del Campeonato del Mundo de 1963, Botvínnik contra Petrosián: seguridad del rey ++ para las blancas, dibujada en el tablero',
+    caption='Toca un desequilibrio: lo que cuenta se dibuja en el tablero.',
+    body="""
+<h2>Qué muestra</h2>
+<ul>
+  <li><strong>Desequilibrios</strong>: los seis, de = a ++ para cada bando, actualizados tras cada jugada. Toca uno para verlo en el tablero.</li>
+  <li><strong>Evaluación</strong>: la barra de Stockfish y su mejor jugada como flecha. Toca la profundidad para apagar el motor.</li>
+  <li><strong>Partida</strong>: carga una partida de maestros o una tuya. Cada jugada recibe su nota, y un gráfico muestra dónde cambió la partida.</li>
+  <li><strong>Estadísticas</strong>: la precisión de cada jugador y cuántas jugadas recibieron cada nota.</li>
+</ul>
+
+<h2>Consejos</h2>
+<ul>
+  <li>Haz tu propia jugada en lugar de la de la partida: también recibe su nota.</li>
+  <li>Primero sin motor: lee los desequilibrios, elige tu jugada y luego enciéndelo para comprobar.</li>
+</ul>
+"""),
+  it=dict(slug='esploratore-strategico', name='Esploratore strategico', sub='Analizza qualsiasi posizione o partita',
+    title='Analisi scacchistica: squilibri, valutazione e analisi della partita',
+    desc="Una scacchiera di analisi gratuita che legge gli squilibri mentre giochi, con la valutazione e la mossa migliore di Stockfish, e l'analisi di partite di maestri e delle tue partite Lichess e Chess.com.",
+    lead="Gli esercizi pongono una domanda alla volta. L'esploratore mostra tutte le risposte, su qualsiasi posizione: gioca delle mosse e segui gli squilibri, la valutazione e la mossa migliore.",
+    alt='Esploratore strategico su una partita del Campionato del mondo 1963, Botvinnik contro Petrosjan: sicurezza del re ++ per il Bianco, disegnata sulla scacchiera',
+    caption='Tocca uno squilibrio: ciò che conta viene disegnato sulla scacchiera.',
+    body="""
+<h2>Cosa mostra</h2>
+<ul>
+  <li><strong>Squilibri</strong>: tutti e sei, da = a ++ per ciascun lato, aggiornati a ogni mossa. Toccane uno per vederlo sulla scacchiera.</li>
+  <li><strong>Valutazione</strong>: la barra di Stockfish e la sua mossa migliore come freccia. Tocca la profondità per spegnere il motore.</li>
+  <li><strong>Partita</strong>: carica una partita di maestri o una delle tue. Ogni mossa riceve il suo giudizio, e un grafico mostra dove la partita è girata.</li>
+  <li><strong>Statistiche</strong>: la precisione di ciascun giocatore e quante mosse hanno ricevuto ciascun giudizio.</li>
+</ul>
+
+<h2>Consigli</h2>
+<ul>
+  <li>Gioca la tua mossa invece di quella della partita: riceve anch'essa il suo giudizio.</li>
+  <li>Prima senza motore: leggi gli squilibri, scegli la tua mossa, poi riaccendilo per verificare.</li>
+</ul>
+""")),
+'repertoire': dict(
+  de=dict(slug='eroeffnungstraining', name='Eröffnungen', sub='Lerne dein Repertoire Linie für Linie',
+    title='Eröffnungstraining im Schach: lerne dein Repertoire Linie für Linie',
+    desc='Ein kostenloses Eröffnungstraining: Bau dein Repertoire aus deinen Lichess-Studien, deinen Partien oder der Theorie auf, dann wiederhole jede Linie, bewertet von Stockfish, bis sie sitzt.',
+    lead='Eine Eröffnung zu kennen heißt, ihre Züge ohne Zögern zu spielen, und zu wissen, warum. Das Training bringt jede Linie deines Repertoires zurück, kurz bevor du sie vergessen würdest.',
+    alt='Eröffnungstraining auf einer Linie der Italienischen Partie: ein Zug außerhalb der Linie, als Patzer bewertet, mit seiner Widerlegung',
+    caption='Nicht der Zug: Stockfish bewertet ihn, dann versuch es erneut oder lass dir den Zug zeigen.',
+    body="""
+<h2>Dein Repertoire aufbauen</h2>
+<ul>
+  <li><strong>Deine Lichess-Studien</strong>: Importiere ihre Kapitel. Dein Repertoire liegt in einer eigenen Studie in deinem Lichess-Konto, in beide Richtungen synchron.</li>
+  <li><strong>Deine Partien</strong>: deine meistgespielten Eröffnungen aus deinen Lichess- oder Chess.com-Partien, bereit zum Hinzufügen.</li>
+  <li><strong>Die Theorie</strong>: die benannten Eröffnungen, die meistgespielten zuerst.</li>
+</ul>
+
+<h2>Das Training</h2>
+<p>Eine Linie geht von deinem ersten Zug bis zu ihrem Ende. Du spielst deine Züge, die des Gegners werden für dich gespielt. Ein falscher Zug wird von Stockfish bewertet: Versuch es erneut oder lass dir den Zug zeigen.</p>
+<p>Eine fehlerfrei gespielte Linie kommt jedes Mal später zurück: nach 1 Tag, dann nach 3, 7, 14, 30 und mehr. Ein neuer Versuch oder ein gezeigter Zug holt sie früher zurück. Jede Linie kommt einmal dran, bevor eine zurückkommt.</p>
+
+<h2>Deine Partien</h2>
+<p>Deine Partien werden mit deinem Repertoire verglichen: die Antworten, für die du keine Linie hast, und die Stellen, an denen du deine Linie verlassen hast, jeweils mit einem Zug zum Hinzufügen.</p>
+
+<h2>Tipps</h2>
+<ul>
+  <li>Lies die Kommentare: Ein verstandener Zug bleibt länger als ein auswendig gelernter.</li>
+  <li>Fang klein an: ein paar Linien pro Farbe, verlängert dort, wo deine Partien sie verlassen.</li>
+</ul>
+"""),
+  es=dict(slug='entrenamiento-de-aperturas', name='Aperturas', sub='Aprende tu repertorio línea a línea',
+    title='Entrenamiento de aperturas de ajedrez: aprende tu repertorio línea a línea',
+    desc='Un entrenamiento de aperturas gratuito: construye tu repertorio a partir de tus estudios de Lichess, tus partidas o la teoría, y repasa cada línea, evaluada por Stockfish, hasta dominarla.',
+    lead='Conocer una apertura es jugar sus jugadas sin dudar, y saber por qué. El entrenamiento te trae cada línea de tu repertorio justo antes de que la olvides.',
+    alt='Entrenamiento de aperturas en una línea de la Apertura italiana: una jugada fuera de la línea, evaluada como error grave, con su refutación',
+    caption='No es la jugada: Stockfish la evalúa; luego reintenta o mira la jugada.',
+    body="""
+<h2>Construye tu repertorio</h2>
+<ul>
+  <li><strong>Tus estudios de Lichess</strong>: importa sus capítulos. Tu repertorio se guarda en un estudio propio en tu cuenta de Lichess, sincronizado en ambos sentidos.</li>
+  <li><strong>Tus partidas</strong>: las aperturas que más juegas, de tus partidas de Lichess o Chess.com, listas para añadir.</li>
+  <li><strong>La teoría</strong>: las aperturas con nombre, las más jugadas primero.</li>
+</ul>
+
+<h2>El repaso</h2>
+<p>Una línea va de tu primera jugada hasta su final. Tú haces tus jugadas, y las del rival se juegan por ti. Una jugada equivocada la evalúa Stockfish: reintenta, o mira la jugada.</p>
+<p>Una línea jugada sin fallos vuelve cada vez más tarde: tras 1 día, luego 3, 7, 14, 30 y más. Un reintento o una jugada mostrada la hace volver antes. Cada línea sale una vez antes de que vuelva otra.</p>
+
+<h2>Tus partidas</h2>
+<p>Tus partidas se comparan con tu repertorio: las respuestas para las que no tienes línea, y dónde dejaste tu línea, cada una con una jugada para añadir.</p>
+
+<h2>Consejos</h2>
+<ul>
+  <li>Lee los comentarios: una jugada que entiendes se queda más que una memorizada.</li>
+  <li>Empieza poco a poco: unas pocas líneas por color, alargadas donde tus partidas las dejan.</li>
+</ul>
+"""),
+  it=dict(slug='allenamento-sulle-aperture', name='Aperture', sub='Impara il tuo repertorio linea per linea',
+    title='Allenamento sulle aperture: impara il tuo repertorio linea per linea',
+    desc='Un allenamento gratuito sulle aperture: costruisci il tuo repertorio dai tuoi studi Lichess, dalle tue partite o dalla teoria, poi ripassa ogni linea, valutata da Stockfish, finché non la sai.',
+    lead="Conoscere un'apertura significa giocarne le mosse senza esitare, e sapere perché. L'allenamento ti ripropone ogni linea del tuo repertorio poco prima che tu la dimentichi.",
+    alt='Allenamento sulle aperture su una linea della Partita italiana: una mossa fuori dalla linea, valutata errore grave, con la sua confutazione',
+    caption='Non è la mossa: Stockfish la valuta, poi riprova o guarda la mossa.',
+    body="""
+<h2>Costruisci il tuo repertorio</h2>
+<ul>
+  <li><strong>I tuoi studi Lichess</strong>: importane i capitoli. Il tuo repertorio è tenuto in uno studio a parte sul tuo account Lichess, sincronizzato nei due sensi.</li>
+  <li><strong>Le tue partite</strong>: le aperture che giochi di più, dalle tue partite Lichess o Chess.com, pronte da aggiungere.</li>
+  <li><strong>La teoria</strong>: le aperture con nome, le più giocate per prime.</li>
+</ul>
+
+<h2>Il ripasso</h2>
+<p>Una linea va dalla tua prima mossa alla sua fine. Tu giochi le tue mosse, quelle dell'avversario vengono giocate per te. Una mossa sbagliata viene valutata da Stockfish: riprova, o guarda la mossa.</p>
+<p>Una linea giocata senza errori torna ogni volta più tardi: dopo 1 giorno, poi 3, 7, 14, 30 e oltre. Un nuovo tentativo o una mossa mostrata la fa tornare prima. Ogni linea passa una volta prima che un'altra torni.</p>
+
+<h2>Le tue partite</h2>
+<p>Le tue partite vengono confrontate con il tuo repertorio: le risposte per cui non hai una linea, e i punti in cui hai lasciato la tua linea, ciascuno con una mossa da aggiungere.</p>
+
+<h2>Consigli</h2>
+<ul>
+  <li>Leggi i commenti: una mossa capita resta più a lungo di una imparata a memoria.</li>
+  <li>Parti in piccolo: poche linee per colore, allungate dove le tue partite le lasciano.</li>
+</ul>
+""")),
 }
 
 FAQ_MORE = {
@@ -187,6 +333,7 @@ FAQ_MORE = {
     ('Für wen ist sie?', 'Für Vereinsspieler, die ihre Taktik schon kennen und nicht weiterwissen, wenn die Stellung ruhig ist: kein Plan, oder ein Plan, der nicht zur Stellung passt.'),
     ('Wie lehrt sie?', 'Durch Übung an echten Stellungen, mit einer Auswertung nach jeder Antwort. Jede Idee wird konkret: Ein Ungleichgewicht ist eine Zählung von Dingen auf dem Brett, die beim Antippen eingezeichnet wird, und jede Antwort wird von einer Engine oder einer gezählten Regel geprüft. Die Übungen folgen der Reihenfolge der Fragen, die sich starke Spieler stellen.'),
     ('Woher kommen die Ideen?', 'Aus den klassischen Strategiebüchern (Steinitz, Nimzowitsch, Capablanca, Kotow, Silman, Dworezki, Aagaard, Schereschewski) und aus der früheren Bewertung von Stockfish, die dieselben Dinge auf ihre Weise zählt.'),
+    ('Warum ist das Repertoire eine Lichess-Studie?', 'Dein Repertoire bleibt deins: Du kannst es auf Lichess bearbeiten, und jede Änderung wird in beide Richtungen synchronisiert.'),
   ]),
   ('Der Denkprozess', [
     ('Gibt es eine Reihenfolge, über eine Stellung nachzudenken?', 'Ja. Die Bücher sind sich einig, und die Übungen folgen ihr:<ol><li><b>Etwas Dringendes?</b> Schachs, Schlagzüge und Drohungen, für beide Seiten.</li><li><b>Was unterscheidet die beiden Seiten?</b> Die Ungleichgewichte (Übung Ungleichgewichte).</li><li><b>Wer steht besser?</b> Die zusammen abgewogenen Ungleichgewichte bestimmen deine Haltung: Die Seite mit dem Vorteil spielt, um ihn zu nutzen, die andere verteidigt.</li><li><b>Welcher Plan?</b> Tauschen oder Figuren behalten; öffnen und angreifen, oder geschlossen halten und verbessern.</li><li><b>Welche Züge?</b> Kandidatenzüge, die dem Plan dienen, dann die Wahl, jeden auf einen Patzer geprüft (Kandidatenzüge, Zugwahl).</li></ol>'),
@@ -215,6 +362,7 @@ FAQ_MORE = {
     ('¿Para quién es?', 'Para jugadores de club que ya conocen su táctica y se sienten perdidos cuando la posición está tranquila: sin plan, o con un plan que no encaja con la posición.'),
     ('¿Cómo enseña?', 'Con práctica sobre posiciones reales, con una corrección tras cada respuesta. Cada idea se vuelve concreta: un desequilibrio es un recuento de cosas en el tablero, que se dibuja al tocarlo, y cada respuesta la comprueba un motor o una regla contada. Los ejercicios siguen el orden de las preguntas que se hacen los jugadores fuertes.'),
     ('¿De dónde salen las ideas?', 'De los libros clásicos de estrategia (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) y de la antigua evaluación de Stockfish, que cuenta lo mismo a su manera.'),
+    ('¿Por qué el repertorio es un estudio de Lichess?', 'Tu repertorio sigue siendo tuyo: puedes editarlo en Lichess, y cada cambio se sincroniza en ambos sentidos.'),
   ]),
   ('El proceso de pensamiento', [
     ('¿Hay un orden para pensar una posición?', 'Sí. Los libros coinciden en uno, y los ejercicios lo siguen:<ol><li><b>¿Algo urgente?</b> Jaques, capturas y amenazas, de ambos bandos.</li><li><b>¿Qué diferencia a los dos bandos?</b> Los desequilibrios (ejercicio Desequilibrios).</li><li><b>¿Quién está mejor?</b> Los desequilibrios sopesados juntos deciden tu actitud: el bando con ventaja juega para aprovecharla, el otro defiende.</li><li><b>¿Qué plan?</b> Cambiar o mantener las piezas; abrir y atacar, o mantener cerrado y mejorar.</li><li><b>¿Qué jugadas?</b> Jugadas candidatas que sirvan al plan, y luego la elección, comprobando que ninguna sea un error grave (Jugadas candidatas, Elección de jugada).</li></ol>'),
@@ -243,6 +391,7 @@ FAQ_MORE = {
     ('A chi è rivolta?', 'Ai giocatori di club che conoscono già la tattica e si sentono persi quando la posizione è tranquilla: nessun piano, o un piano che non si adatta alla posizione.'),
     ('Come insegna?', 'Con la pratica su posizioni reali, con una correzione dopo ogni risposta. Ogni idea diventa concreta: uno squilibrio è un conteggio di cose sulla scacchiera, disegnato quando lo tocchi, e ogni risposta è verificata da un motore o da una regola di calcolo. Gli esercizi seguono l\'ordine delle domande che si pongono i giocatori forti.'),
     ('Da dove vengono le idee?', 'Dai libri classici di strategia (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) e dalla vecchia valutazione di Stockfish, che conta le stesse cose a modo suo.'),
+    ('Perché il repertorio è uno studio Lichess?', 'Il tuo repertorio resta tuo: puoi modificarlo su Lichess, e ogni modifica viene sincronizzata nei due sensi.'),
   ]),
   ('Il processo di pensiero', [
     ("C'è un ordine per pensare a una posizione?", 'Sì. I libri concordano su uno, e gli esercizi lo seguono:<ol><li><b>Qualcosa di urgente?</b> Scacchi, catture e minacce, per entrambi i lati.</li><li><b>Cosa distingue i due lati?</b> Gli squilibri (esercizio Squilibri).</li><li><b>Chi sta meglio?</b> Gli squilibri valutati insieme decidono il tuo atteggiamento: il lato in vantaggio gioca per sfruttarlo, l\'altro si difende.</li><li><b>Quale piano?</b> Cambiare o tenere i pezzi; aprire e attaccare, o tenere chiuso e migliorare.</li><li><b>Quali mosse?</b> Mosse candidate che servono il piano, poi la scelta, verificando che nessuna sia un errore grave (Mosse candidate, Scelta della mossa).</li></ol>'),
@@ -268,13 +417,13 @@ FAQ_MORE = {
 }
 
 W_MORE = {
-  'de': dict(guide='Anleitung', guide_title='Schachstrategie: Anleitung und häufige Fragen', faq='Häufige Fragen', exercises='Übungen',
+  'de': dict(guide='Anleitung', guide_title='Schachstrategie: Anleitung und häufige Fragen', faq='Häufige Fragen', exercises='Übungen', tools='Werkzeuge',
     intro='Taktikaufgaben haben immer genau eine richtige Antwort. Echte Partien nicht. ChessStrategy.org trainiert, was vor dem Zug kommt: die Stellung lesen, gute Züge finden und den besten auswählen.',
     faq_desc='Wie ChessStrategy.org funktioniert: seine drei Schachstrategie-Übungen (Ungleichgewichte, Kandidatenzüge, Zugwahl), Wertungen, Stellungen und die Engine.'),
-  'es': dict(guide='Guía', guide_title='Guía de estrategia de ajedrez y preguntas frecuentes', faq='Preguntas frecuentes', exercises='Ejercicios',
+  'es': dict(guide='Guía', guide_title='Guía de estrategia de ajedrez y preguntas frecuentes', faq='Preguntas frecuentes', exercises='Ejercicios', tools='Herramientas',
     intro='Los problemas de táctica siempre tienen una única respuesta correcta. Las partidas reales, no. ChessStrategy.org entrena lo que viene antes de la jugada: leer la posición, encontrar buenas jugadas y escoger la mejor.',
     faq_desc='Cómo funciona ChessStrategy.org: sus tres ejercicios de estrategia de ajedrez (desequilibrios, jugadas candidatas, elección de jugada), puntuaciones, posiciones y el motor.'),
-  'it': dict(guide='Guida', guide_title='Guida alla strategia negli scacchi e domande frequenti', faq='Domande frequenti', exercises='Esercizi',
+  'it': dict(guide='Guida', guide_title='Guida alla strategia negli scacchi e domande frequenti', faq='Domande frequenti', exercises='Esercizi', tools='Strumenti',
     intro='I problemi di tattica hanno sempre una sola risposta giusta. Le partite vere no. ChessStrategy.org allena ciò che viene prima della mossa: leggere la posizione, trovare buone mosse e sceglierne la migliore.',
     faq_desc='Come funziona ChessStrategy.org: i suoi tre esercizi di strategia scacchistica (squilibri, mosse candidate, scelta della mossa), punteggi, posizioni e il motore.'),
 }
