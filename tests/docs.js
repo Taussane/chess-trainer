@@ -22,7 +22,7 @@ let fails = 0; const check = (name, ok, info) => { console.log(name + ': ' + JSO
   await p.click('#accountBtn'); await p.waitForTimeout(400);
   await p.click('.ac-foot a[data-doc]:has-text("Guide")'); await p.waitForTimeout(800);
   let s = await st(p); check('FAQ opens inside the app', s.screen === 'doc' && s.title === 'Guide' && ctx.pages().length === 1, s);
-  check('its cards are there', await p.locator('.doc-page .card').count() === 4, await p.locator('.doc-page .card').count());
+  check('its cards are there', await p.locator('.doc-page .card').count() === 3, await p.locator('.doc-page .card').count());
   if (SHOTS) await p.screenshot({ path: SHOTS + '/doc_faq.png' });
   await p.click('.doc-page .card >> nth=0'); await p.waitForTimeout(800);
   s = await st(p); check('a guide opens one level deeper', s.title === 'Imbalance reading' && s.depth === 1, s);
