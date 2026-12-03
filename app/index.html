@@ -5896,9 +5896,10 @@ async function finishLichessLogin(){
         body: new URLSearchParams({ grant_type:'authorization_code', code:q.get('code'), code_verifier:pending.verifier, redirect_uri:oauthRedirect(), client_id:LICHESS_CLIENT_ID }) });
       const tok = tr.ok ? await tr.json() : null; if(!tok || !tok.access_token) throw new Error('token');
       if(lichessAuth) setLichessAuth(Object.assign({}, lichessAuth, { studyToken:tok.access_token }));
-      else {   // (not signed in yet: this login signs you in too)
+      else {   // (not signed in yet: this login signs you in too; signed in with Google: Lichess joins that account, as from the profile)
         const ar = await fetch(LICHESS + '/api/account', { headers:{ Authorization:'Bearer ' + tok.access_token } }), acc = ar.ok ? await ar.json() : null;
         if(!acc || !acc.username) throw new Error('account');
+        if(pending.link && googleAuth) await serverCall(googleAuth, 'POST', '/api/link/lichess', { token:tok.access_token });
         setLichessAuth({ token:tok.access_token, username:acc.username, studyToken:tok.access_token });
       }
       repStudyNote = pending.ret==='welcome' ? '' : 'Lichess studies allowed: create the study now.';
@@ -11620,7 +11621,7 @@ function renderRepWelcome(){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('homeBtn', ()=>{ screen = 'home'; render(); });
   on('repWStudy', async ()=>{
-    if(!tok){ lichessLogin(false, 'study:read study:write', 'welcome'); return; }
+    if(!tok){ lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; }
     if(!st.study) await repCreateStudy();
     rep.view = 'import'; rep.im = { path:[], q:'', src:'study' }; render(); window.scrollTo(0, 0); });
   on('repWGames', ()=>{ if(!myGames.length){ screen = 'account'; render(); window.scrollTo(0, 0); return; } rep.view = 'import'; rep.im = { path:[], q:'', src:'games' }; render(); window.scrollTo(0, 0); });
@@ -12758,7 +12759,7 @@ function renderRepImportFrom(app, im){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ if(im.sel){ im.sel = null; render(); return; } rep.view = 'review'; render(); });
   on('repImBackSrc', ()=>{ im.sel = null; render(); });
-  on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ lichessLogin(false, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
+  on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
   on('repImOpen', ()=>{ const v = (document.getElementById('repImLink') || {}).value || ''; im.link = v; const m = v.match(/study\/([A-Za-z0-9]{8})/); if(!m){ im.err = "That isn't a Lichess study's link."; render(); return; } repImLoadStudy(m[1]); });
   app.querySelectorAll('[data-study]').forEach(b=>b.onclick = ()=>repImLoadStudy(b.dataset.study));
   on('repImAll', ()=>{ im.sel.on = im.sel.on.size===im.sel.ch.length ? new Set() : new Set(im.sel.ch.map((x, i)=>i)); render(); });   // (all ticked: none; else all)
