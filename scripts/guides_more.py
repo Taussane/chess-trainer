@@ -70,65 +70,6 @@ GUIDES_MORE = {
 <p>Cerca prima i ++. Un grande squilibrio può pesare più di diversi piccoli, e la tattica batte tutti.</p>
 """)),
 
-'planq': dict(
-  de=dict(slug='schachplan-finden', name='Planfindung', sub='Wie man im Schach einen allgemeinen Plan findet',
-    title='Wie man im Schach einen Plan findet',
-    desc='Wie man im Schach einen Plan macht: prüfen, was dringend ist, beurteilen, wer besser steht, dann entscheiden, ob getauscht und ob angegriffen oder verbessert wird. Eine kostenlose Übung an Meisterstellungen und deinen eigenen Partien.',
-    lead='„Ein schlechter Plan ist besser als gar keiner“, sagt die alte Weisheit (oft Tschigorin zugeschrieben). Ein Plan gibt dir eine Richtung für die Suche nach guten Zügen und hilft dir, bessere Entscheidungen zu treffen. Vier Fragen, der Reihe nach, können zu einem führen.',
-    alt='Auswertung der Planfindung in einer WM-Stellung von 1963: Figuren behalten richtig, Beides statt Öffnen / Angreifen',
-    caption='Der schwarze König steckt im Zentrum fest, und die weiße Dame steht schon auf g6. Dieser schwache König entscheidet den Plan.',
-    body="""
-<h2>Vier Fragen</h2>
-<ol>
-  <li><strong>Etwas Dringendes?</strong> Schachs, Schlagzüge und Drohungen, für beide Seiten: etwas zu gewinnen oder zu verteidigen, etwa ein Bauer oder die Qualität. (Stellungen, in denen eine Figur oder mehr auf dem Spiel steht, sind ausgenommen: Dort entscheidet die Drohung den Zug.)</li>
-  <li><strong>Wer steht besser?</strong> Die Ungleichgewichte abzuwägen ist ein guter Weg, das einzuschätzen, und die entscheidendsten sollten die Kernpunkte deines Plans bestimmen. Ausgeglichen heißt: die Engine innerhalb eines halben Bauern.</li>
-  <li><strong>Tauschen oder Figuren behalten?</strong> Abtausch hilft der Seite mit mehr Material, mit besseren Bauern oder mit weniger Raum. Behalte die Figuren mit besseren Figuren, mehr Raum oder gegen einen schwachen König.</li>
-  <li><strong>Angreifen oder verbessern?</strong> Ein Vorteil, der verblasst (aktive Figuren, Entwicklungsvorsprung, ein schwacher König), verlangt, die Stellung zu öffnen und anzugreifen. Einer, der bleibt (Material, Bauern, Raum), lässt Zeit zum Verbessern.</li>
-</ol>
-
-<h2>Die Übung</h2>
-<p>Beantworte die ersten beiden Fragen, prüfe, dann die letzten beiden. Jede Antwort ist ein Viertel der Wertung.</p>
-<p>Der Plan folgt den Ungleichgewichten. Wenn sie in beide Richtungen ziehen, zählen beide Antworten.</p>
-"""),
-  es=dict(slug='como-hacer-un-plan-en-ajedrez', name='Búsqueda del plan', sub='Cómo encontrar un plan general en ajedrez',
-    title='Cómo hacer un plan en ajedrez',
-    desc='Cómo hacer un plan en ajedrez: ver qué es urgente, juzgar quién está mejor, y decidir si cambiar piezas y si atacar o mejorar. Un ejercicio gratuito con posiciones de maestros y tus propias partidas.',
-    lead='«Un mal plan es mejor que ningún plan», dice el viejo refrán (a menudo atribuido a Chigorin). Un plan te da una dirección para buscar buenas jugadas y te ayuda a tomar mejores decisiones. Cuatro preguntas, en orden, pueden llevarte a uno.',
-    alt='Corrección de Búsqueda del plan en una posición del Campeonato del Mundo de 1963: Mantener piezas correcto, Cualquiera en vez de Abrir / Atacar',
-    caption='El rey negro sigue atrapado en el centro, con la dama blanca ya en g6. Ese rey débil decide el plan.',
-    body="""
-<h2>Cuatro preguntas</h2>
-<ol>
-  <li><strong>¿Algo urgente?</strong> Jaques, capturas y amenazas, de ambos bandos: algo que ganar o que defender, como un peón o la calidad. (Las posiciones donde está en juego una pieza o más quedan fuera: ahí, la amenaza decide la jugada.)</li>
-  <li><strong>¿Quién está mejor?</strong> Sopesar los desequilibrios es una buena forma de juzgarlo, y los más decisivos deberían dar forma a los aspectos clave de tu plan. Equilibrada significa el motor a menos de medio peón.</li>
-  <li><strong>¿Cambiar o mantener las piezas?</strong> Los cambios ayudan al bando con más material, con mejores peones o con menos espacio. Mantén las piezas con mejores piezas, más espacio o frente a un rey débil.</li>
-  <li><strong>¿Atacar o mejorar?</strong> Una ventaja que se desvanece (piezas activas, ventaja en desarrollo, un rey débil) pide abrir y atacar. Una que dura (material, peones, espacio) deja tiempo para mejorar.</li>
-</ol>
-
-<h2>El ejercicio</h2>
-<p>Responde las dos primeras preguntas, comprueba, y luego las dos últimas. Cada respuesta vale una cuarta parte de la puntuación.</p>
-<p>El plan sigue a los desequilibrios. Cuando tiran en ambos sentidos, las dos respuestas cuentan.</p>
-"""),
-  it=dict(slug='trovare-un-piano-negli-scacchi', name='Ricerca del piano', sub='Come trovare un piano generale negli scacchi',
-    title='Come trovare un piano negli scacchi',
-    desc='Come fare un piano negli scacchi: vedere cosa è urgente, giudicare chi sta meglio, poi decidere se cambiare i pezzi e se attaccare o migliorare. Un esercizio gratuito su posizioni di maestri e sulle tue partite.',
-    lead='«Un cattivo piano è meglio di nessun piano», dice il vecchio adagio (spesso attribuito a Čigorin). Un piano ti dà una direzione per cercare buone mosse e ti aiuta a prendere decisioni migliori. Quattro domande, in ordine, possono portarti a uno.',
-    alt='Correzione di Ricerca del piano su una posizione del Campionato del mondo 1963: Tieni i pezzi giusto, Indifferente invece di Apri / Attacca',
-    caption='Il re nero è bloccato al centro, con la donna bianca già in g6. Quel re debole decide il piano.',
-    body="""
-<h2>Quattro domande</h2>
-<ol>
-  <li><strong>Qualcosa di urgente?</strong> Scacchi, catture e minacce, per entrambi i lati: qualcosa da vincere o da difendere, come un pedone o la qualità. (Le posizioni in cui è in gioco un pezzo o più sono escluse: lì è la minaccia a decidere la mossa.)</li>
-  <li><strong>Chi sta meglio?</strong> Valutare gli squilibri è un buon modo per giudicarlo, e i più decisivi dovrebbero dare forma agli aspetti chiave del tuo piano. Equilibrata vuol dire il motore entro mezzo pedone.</li>
-  <li><strong>Cambiare o tenere i pezzi?</strong> I cambi aiutano il lato con più materiale, con pedoni migliori o con meno spazio. Tieni i pezzi con pezzi migliori, più spazio o contro un re debole.</li>
-  <li><strong>Attaccare o migliorare?</strong> Un vantaggio che svanisce (pezzi attivi, vantaggio di sviluppo, un re debole) chiede di aprire e attaccare. Uno che dura (materiale, pedoni, spazio) lascia il tempo di migliorare.</li>
-</ol>
-
-<h2>L'esercizio</h2>
-<p>Rispondi alle prime due domande, verifica, poi alle ultime due. Ogni risposta vale un quarto del punteggio.</p>
-<p>Il piano segue gli squilibri. Quando tirano in entrambe le direzioni, valgono tutte e due le risposte.</p>
-""")),
-
 'candidates': dict(
   de=dict(slug='kandidatenzuege', name='Kandidatenzüge', sub='Einen oder mehrere gute Züge finden',
     title='Kandidatenzüge im Schach: mehr als einen guten Zug finden',
@@ -140,7 +81,7 @@ GUIDES_MORE = {
 <h2>Wie man sie findet</h2>
 <ul>
   <li><strong>Zuerst forcierende Züge</strong>: Schachs, Schlagzüge und Drohungen, für beide Seiten.</li>
-  <li><strong>Dann Züge, die dem <a href="../schachplan-finden/">Plan</a> folgen</strong>: Sie holen das Beste aus deinen entscheidendsten Ungleichgewichten heraus oder verringern die des Gegners.</li>
+  <li><strong>Dann Züge, die dem Plan folgen</strong>: Sie holen das Beste aus deinen entscheidendsten <a href="../ungleichgewichte-im-schach/">Ungleichgewichten</a> heraus oder verringern die des Gegners.</li>
   <li><strong>Denk an die Partiephase</strong>, besonders wenn der Plan ist, zu verbessern: In der Eröffnung entwickeln und den König in Sicherheit bringen; im Mittelspiel bessere Felder für deine Figuren finden und deine Schwächen beheben; im Endspiel den König aktivieren und deine Freibauern vorschieben.</li>
 </ul>
 
@@ -157,7 +98,7 @@ GUIDES_MORE = {
 <h2>Cómo encontrarlas</h2>
 <ul>
   <li><strong>Primero las jugadas forzantes</strong>: jaques, capturas y amenazas, de ambos bandos.</li>
-  <li><strong>Luego las jugadas que siguen el <a href="../como-hacer-un-plan-en-ajedrez/">plan</a></strong>: sacan el máximo de tus desequilibrios más decisivos, o reducen los del rival.</li>
+  <li><strong>Luego las jugadas que siguen el plan</strong>: sacan el máximo de tus <a href="../desequilibrios-en-ajedrez/">desequilibrios</a> más decisivos, o reducen los del rival.</li>
   <li><strong>Ten en cuenta la fase de la partida</strong>, sobre todo cuando el plan es mejorar: en la apertura, desarrolla y pon a salvo tu rey; en el medio juego, busca mejores casillas para tus piezas y corrige tus debilidades; en el final, activa tu rey y avanza tus peones pasados.</li>
 </ul>
 
@@ -174,7 +115,7 @@ GUIDES_MORE = {
 <h2>Come trovarle</h2>
 <ul>
   <li><strong>Prima le mosse forzanti</strong>: scacchi, catture e minacce, per entrambi i lati.</li>
-  <li><strong>Poi le mosse che seguono il <a href="../trovare-un-piano-negli-scacchi/">piano</a></strong>: sfruttano al meglio i tuoi squilibri più decisivi, o riducono quelli dell'avversario.</li>
+  <li><strong>Poi le mosse che seguono il piano</strong>: sfruttano al meglio i tuoi <a href="../squilibri-negli-scacchi/">squilibri</a> più decisivi, o riducono quelli dell'avversario.</li>
   <li><strong>Tieni presente la fase della partita</strong>, soprattutto quando il piano è migliorare: in apertura sviluppa e metti al sicuro il re; nel mediogioco trova case migliori per i tuoi pezzi e correggi le tue debolezze; nel finale attiva il re e spingi i tuoi pedoni passati.</li>
 </ul>
 
@@ -248,7 +189,7 @@ FAQ_MORE = {
     ('Woher kommen die Ideen?', 'Aus den klassischen Strategiebüchern (Steinitz, Nimzowitsch, Capablanca, Kotow, Silman, Dworezki, Aagaard, Schereschewski) und aus der früheren Bewertung von Stockfish, die dieselben Dinge auf ihre Weise zählt.'),
   ]),
   ('Der Denkprozess', [
-    ('Gibt es eine Reihenfolge, über eine Stellung nachzudenken?', 'Ja. Die Bücher sind sich einig, und jede Übung trainiert einen Schritt davon:<ol><li><b>Etwas Dringendes?</b> Schachs, Schlagzüge und Drohungen, für beide Seiten (Planfindung, Phase 1).</li><li><b>Was unterscheidet die beiden Seiten?</b> Die Ungleichgewichte (Übung Ungleichgewichte).</li><li><b>Wer steht besser?</b> Die zusammen abgewogenen Ungleichgewichte bestimmen deine Haltung: Die Seite mit dem Vorteil spielt, um ihn zu nutzen, die andere verteidigt (Planfindung, Phase 1).</li><li><b>Welcher Plan?</b> Tauschen oder Figuren behalten; öffnen und angreifen, oder geschlossen halten und verbessern (Planfindung, Phase 2).</li><li><b>Welche Züge?</b> Kandidatenzüge, die dem Plan dienen, dann die Wahl, jeden auf einen Patzer geprüft (Kandidatenzüge, Zugwahl).</li></ol>'),
+    ('Gibt es eine Reihenfolge, über eine Stellung nachzudenken?', 'Ja. Die Bücher sind sich einig, und die Übungen folgen ihr:<ol><li><b>Etwas Dringendes?</b> Schachs, Schlagzüge und Drohungen, für beide Seiten.</li><li><b>Was unterscheidet die beiden Seiten?</b> Die Ungleichgewichte (Übung Ungleichgewichte).</li><li><b>Wer steht besser?</b> Die zusammen abgewogenen Ungleichgewichte bestimmen deine Haltung: Die Seite mit dem Vorteil spielt, um ihn zu nutzen, die andere verteidigt.</li><li><b>Welcher Plan?</b> Tauschen oder Figuren behalten; öffnen und angreifen, oder geschlossen halten und verbessern.</li><li><b>Welche Züge?</b> Kandidatenzüge, die dem Plan dienen, dann die Wahl, jeden auf einen Patzer geprüft (Kandidatenzüge, Zugwahl).</li></ol>'),
     ('Warum getrennte Übungen und nicht eine Stellung von Anfang bis Ende?', 'Jeder Schritt bekommt sofort seine eigene Auswertung. Bei einer einzigen Stellung würde die Auswertung eines Schritts den nächsten verraten, und eine lange Kette macht jede Runde langsam. Die tägliche Routine geht die Schritte der Reihe nach durch, jeden an seiner eigenen Stellung.'),
     ('Und der Plan des Gegners?', 'Die Schachs, Schlagzüge und Drohungen des Gegners zu prüfen (Schritt 1) ist der erste Teil der Prophylaxe. Die ganze Frage, „Was will mein Gegner?“, kann später eine eigene Übung werden.'),
   ]),
@@ -276,7 +217,7 @@ FAQ_MORE = {
     ('¿De dónde salen las ideas?', 'De los libros clásicos de estrategia (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) y de la antigua evaluación de Stockfish, que cuenta lo mismo a su manera.'),
   ]),
   ('El proceso de pensamiento', [
-    ('¿Hay un orden para pensar una posición?', 'Sí. Los libros coinciden en uno, y cada ejercicio entrena un paso:<ol><li><b>¿Algo urgente?</b> Jaques, capturas y amenazas, de ambos bandos (Búsqueda del plan, fase 1).</li><li><b>¿Qué diferencia a los dos bandos?</b> Los desequilibrios (ejercicio Desequilibrios).</li><li><b>¿Quién está mejor?</b> Los desequilibrios sopesados juntos deciden tu actitud: el bando con ventaja juega para aprovecharla, el otro defiende (Búsqueda del plan, fase 1).</li><li><b>¿Qué plan?</b> Cambiar o mantener las piezas; abrir y atacar, o mantener cerrado y mejorar (Búsqueda del plan, fase 2).</li><li><b>¿Qué jugadas?</b> Jugadas candidatas que sirvan al plan, y luego la elección, comprobando que ninguna sea un error grave (Jugadas candidatas, Elección de jugada).</li></ol>'),
+    ('¿Hay un orden para pensar una posición?', 'Sí. Los libros coinciden en uno, y los ejercicios lo siguen:<ol><li><b>¿Algo urgente?</b> Jaques, capturas y amenazas, de ambos bandos.</li><li><b>¿Qué diferencia a los dos bandos?</b> Los desequilibrios (ejercicio Desequilibrios).</li><li><b>¿Quién está mejor?</b> Los desequilibrios sopesados juntos deciden tu actitud: el bando con ventaja juega para aprovecharla, el otro defiende.</li><li><b>¿Qué plan?</b> Cambiar o mantener las piezas; abrir y atacar, o mantener cerrado y mejorar.</li><li><b>¿Qué jugadas?</b> Jugadas candidatas que sirvan al plan, y luego la elección, comprobando que ninguna sea un error grave (Jugadas candidatas, Elección de jugada).</li></ol>'),
     ('¿Por qué ejercicios separados y no una posición de principio a fin?', 'Cada paso tiene su corrección enseguida. En una sola posición, la corrección de un paso delataría el siguiente, y una cadena larga hace lenta cada ronda. La rutina diaria recorre los pasos en orden, cada uno en su propia posición.'),
     ('¿Y el plan del rival?', 'Comprobar los jaques, capturas y amenazas del rival (paso 1) es la primera parte de la profilaxis. La pregunta completa, «¿qué quiere mi rival?», podrá ser un ejercicio propio más adelante.'),
   ]),
@@ -304,7 +245,7 @@ FAQ_MORE = {
     ('Da dove vengono le idee?', 'Dai libri classici di strategia (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) e dalla vecchia valutazione di Stockfish, che conta le stesse cose a modo suo.'),
   ]),
   ('Il processo di pensiero', [
-    ("C'è un ordine per pensare a una posizione?", 'Sì. I libri concordano su uno, e ogni esercizio ne allena un passo:<ol><li><b>Qualcosa di urgente?</b> Scacchi, catture e minacce, per entrambi i lati (Ricerca del piano, fase 1).</li><li><b>Cosa distingue i due lati?</b> Gli squilibri (esercizio Squilibri).</li><li><b>Chi sta meglio?</b> Gli squilibri valutati insieme decidono il tuo atteggiamento: il lato in vantaggio gioca per sfruttarlo, l\'altro si difende (Ricerca del piano, fase 1).</li><li><b>Quale piano?</b> Cambiare o tenere i pezzi; aprire e attaccare, o tenere chiuso e migliorare (Ricerca del piano, fase 2).</li><li><b>Quali mosse?</b> Mosse candidate che servono il piano, poi la scelta, verificando che nessuna sia un errore grave (Mosse candidate, Scelta della mossa).</li></ol>'),
+    ("C'è un ordine per pensare a una posizione?", 'Sì. I libri concordano su uno, e gli esercizi lo seguono:<ol><li><b>Qualcosa di urgente?</b> Scacchi, catture e minacce, per entrambi i lati.</li><li><b>Cosa distingue i due lati?</b> Gli squilibri (esercizio Squilibri).</li><li><b>Chi sta meglio?</b> Gli squilibri valutati insieme decidono il tuo atteggiamento: il lato in vantaggio gioca per sfruttarlo, l\'altro si difende.</li><li><b>Quale piano?</b> Cambiare o tenere i pezzi; aprire e attaccare, o tenere chiuso e migliorare.</li><li><b>Quali mosse?</b> Mosse candidate che servono il piano, poi la scelta, verificando che nessuna sia un errore grave (Mosse candidate, Scelta della mossa).</li></ol>'),
     ('Perché esercizi separati e non una posizione dall\'inizio alla fine?', 'Ogni passo ha subito la sua correzione. Su una sola posizione, la correzione di un passo svelerebbe il successivo, e una catena lunga rende lento ogni giro. La routine quotidiana percorre i passi in ordine, ciascuno sulla sua posizione.'),
     ("E il piano dell'avversario?", 'Verificare scacchi, catture e minacce dell\'avversario (passo 1) è la prima parte della profilassi. La domanda completa, «cosa vuole il mio avversario?», potrà diventare un esercizio a sé più avanti.'),
   ]),
@@ -328,14 +269,14 @@ FAQ_MORE = {
 
 W_MORE = {
   'de': dict(guide='Anleitung', guide_title='Schachstrategie: Anleitung und häufige Fragen', faq='Häufige Fragen', exercises='Übungen',
-    intro='Taktikaufgaben haben immer genau eine richtige Antwort. Echte Partien nicht. ChessStrategy.org trainiert, was vor dem Zug kommt: die Stellung lesen, einen Plan wählen, gute Züge finden und den besten auswählen.',
-    faq_desc='Wie ChessStrategy.org funktioniert: seine vier Schachstrategie-Übungen (Ungleichgewichte, Pläne, Kandidatenzüge, Zugwahl), Wertungen, Stellungen und die Engine.'),
+    intro='Taktikaufgaben haben immer genau eine richtige Antwort. Echte Partien nicht. ChessStrategy.org trainiert, was vor dem Zug kommt: die Stellung lesen, gute Züge finden und den besten auswählen.',
+    faq_desc='Wie ChessStrategy.org funktioniert: seine drei Schachstrategie-Übungen (Ungleichgewichte, Kandidatenzüge, Zugwahl), Wertungen, Stellungen und die Engine.'),
   'es': dict(guide='Guía', guide_title='Guía de estrategia de ajedrez y preguntas frecuentes', faq='Preguntas frecuentes', exercises='Ejercicios',
-    intro='Los problemas de táctica siempre tienen una única respuesta correcta. Las partidas reales, no. ChessStrategy.org entrena lo que viene antes de la jugada: leer la posición, elegir un plan, encontrar buenas jugadas y escoger la mejor.',
-    faq_desc='Cómo funciona ChessStrategy.org: sus cuatro ejercicios de estrategia de ajedrez (desequilibrios, planes, jugadas candidatas, elección de jugada), puntuaciones, posiciones y el motor.'),
+    intro='Los problemas de táctica siempre tienen una única respuesta correcta. Las partidas reales, no. ChessStrategy.org entrena lo que viene antes de la jugada: leer la posición, encontrar buenas jugadas y escoger la mejor.',
+    faq_desc='Cómo funciona ChessStrategy.org: sus tres ejercicios de estrategia de ajedrez (desequilibrios, jugadas candidatas, elección de jugada), puntuaciones, posiciones y el motor.'),
   'it': dict(guide='Guida', guide_title='Guida alla strategia negli scacchi e domande frequenti', faq='Domande frequenti', exercises='Esercizi',
-    intro='I problemi di tattica hanno sempre una sola risposta giusta. Le partite vere no. ChessStrategy.org allena ciò che viene prima della mossa: leggere la posizione, scegliere un piano, trovare buone mosse e sceglierne la migliore.',
-    faq_desc='Come funziona ChessStrategy.org: i suoi quattro esercizi di strategia scacchistica (squilibri, piani, mosse candidate, scelta della mossa), punteggi, posizioni e il motore.'),
+    intro='I problemi di tattica hanno sempre una sola risposta giusta. Le partite vere no. ChessStrategy.org allena ciò che viene prima della mossa: leggere la posizione, trovare buone mosse e sceglierne la migliore.',
+    faq_desc='Come funziona ChessStrategy.org: i suoi tre esercizi di strategia scacchistica (squilibri, mosse candidate, scelta della mossa), punteggi, posizioni e il motore.'),
 }
 
 LEGAL_MORE = [

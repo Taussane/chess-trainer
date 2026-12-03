@@ -61,46 +61,6 @@ GUIDES = [
 <p>Cherchez d'abord les ++. Un gros déséquilibre peut l'emporter sur plusieurs petits, et la tactique prime sur tout.</p>
 """)),
 
-  dict(play='planq', img='plan-finder',
-    en=dict(slug='chess-plans', name='Plan finder', sub='How to find a general plan in chess',
-      title='How to find a plan in chess',
-      desc="How to make a plan in chess: check what's urgent, judge who is better, then decide whether to trade and whether to attack or improve. A free exercise on master positions and your own games.",
-      lead="\"A bad plan is better than no plan at all\", as the old saying goes (often credited to Chigorin). A plan gives you a direction to search for good moves, and helps you take better decisions. Four questions, in order, can lead to one.",
-      alt="Plan finder review on a 1963 World Championship position: Keep pieces right, Either instead of Open / Attack",
-      caption="Black's king is stuck in the centre, with White's queen already on g6. That weak king decides the plan.",
-      body="""
-<h2>Four questions</h2>
-<ol>
-  <li><strong>Anything urgent?</strong> Checks, captures and threats, for both sides: something to win, or to defend, like a pawn or the exchange. (Positions where a piece or more is at stake are left out: there, the threat decides the move.)</li>
-  <li><strong>Who's better?</strong> Weighing the imbalances is a good way to gauge it, and the most decisive ones should shape the core aspects of your plan. Balanced means the engine within half a pawn.</li>
-  <li><strong>Trade, or keep pieces?</strong> Trades help the side up material, with better pawns, or short of space. Keep pieces with better pieces, more space, or against a weak king.</li>
-  <li><strong>Attack, or improve?</strong> An edge that fades (active pieces, a development lead, a weak king) calls for opening up and attacking. One that lasts (material, pawns, space) leaves time to improve.</li>
-</ol>
-
-<h2>The exercise</h2>
-<p>Answer the first two questions, check, then the last two. Each answer is a quarter of the score.</p>
-<p>The plan follows the imbalances. When they pull both ways, either answer counts.</p>
-"""),
-    fr=dict(slug='trouver-un-plan-aux-echecs', name='Recherche du plan', sub='Comment trouver un plan général aux échecs',
-      title='Comment trouver un plan aux échecs',
-      desc="Comment faire un plan aux échecs : voir ce qui est urgent, juger qui est mieux, puis décider s'il faut échanger, attaquer ou améliorer. Un exercice gratuit sur des positions de maîtres et vos propres parties.",
-      lead="« Un mauvais plan vaut mieux que pas de plan du tout », dit le vieil adage (souvent attribué à Tchigorine). Un plan vous donne une direction pour chercher de bons coups, et vous aide à prendre de meilleures décisions. Quatre questions, dans l'ordre, peuvent y mener.",
-      alt="Correction de Recherche du plan sur une position du championnat du monde 1963 : Gardez les pièces juste, Au choix au lieu de Ouvrir / Attaquer",
-      caption="Le roi noir est resté au centre, et la dame blanche est déjà en g6. Ce roi faible décide du plan.",
-      body="""
-<h2>Quatre questions</h2>
-<ol>
-  <li><strong>Une urgence ?</strong> Échecs, prises et menaces, des deux côtés : quelque chose à gagner, ou à défendre, comme un pion ou la qualité. (Les positions où une pièce ou plus est en jeu sont écartées : là, c'est la menace qui décide du coup.)</li>
-  <li><strong>Qui est mieux ?</strong> Peser les déséquilibres est un bon moyen d'en juger, et les plus décisifs devraient façonner les grandes lignes de votre plan. Équilibré veut dire le moteur à moins d'un demi-pion.</li>
-  <li><strong>Échanger, ou garder les pièces ?</strong> Les échanges aident le camp qui a plus de matériel, de meilleurs pions, ou qui manque d'espace. Gardez les pièces avec de meilleures pièces, plus d'espace, ou face à un roi faible.</li>
-  <li><strong>Attaquer, ou améliorer ?</strong> Un avantage qui s'efface (pièces actives, avance de développement, roi faible) appelle à ouvrir et attaquer. Un avantage qui dure (matériel, pions, espace) laisse le temps d'améliorer.</li>
-</ol>
-
-<h2>L'exercice</h2>
-<p>Répondez aux deux premières questions, vérifiez, puis aux deux dernières. Chaque réponse compte pour un quart du score.</p>
-<p>Le plan suit les déséquilibres. Quand ils tirent dans les deux sens, les deux réponses comptent.</p>
-""")),
-
   dict(play='candidates', img='candidate-moves',
     en=dict(slug='candidate-moves', name='Candidate moves', sub='Find one or more good moves',
       title='Candidate moves in chess: find more than one good move',
@@ -112,7 +72,7 @@ GUIDES = [
 <h2>How to find them</h2>
 <ul>
   <li><strong>Forcing moves first</strong>: checks, captures and threats, for both sides.</li>
-  <li><strong>Then moves that follow the <a href="../chess-plans/">plan</a></strong>: they make the most of your most decisive imbalances, or reduce your opponent's.</li>
+  <li><strong>Then moves that follow the plan</strong>: they make the most of your most decisive <a href="../chess-imbalances/">imbalances</a>, or reduce your opponent's.</li>
   <li><strong>Keep the game phase in mind</strong>, especially when the plan is to improve: in the opening, develop and get your king safe; in the middlegame, find better squares for your pieces and fix your weaknesses; in the endgame, bring your king in and push your passed pawns.</li>
 </ul>
 
@@ -129,7 +89,7 @@ GUIDES = [
 <h2>Comment les trouver</h2>
 <ul>
   <li><strong>Les coups forcés d'abord</strong> : échecs, prises et menaces, des deux côtés.</li>
-  <li><strong>Puis les coups qui suivent le <a href="../trouver-un-plan-aux-echecs/">plan</a></strong> : ils tirent le meilleur de vos déséquilibres les plus décisifs, ou réduisent ceux de l'adversaire.</li>
+  <li><strong>Puis les coups qui suivent le plan</strong> : ils tirent le meilleur de vos <a href="../desequilibres-aux-echecs/">déséquilibres</a> les plus décisifs, ou réduisent ceux de l'adversaire.</li>
   <li><strong>Gardez en tête la phase de la partie</strong>, surtout quand le plan est d'améliorer : dans l'ouverture, développez et mettez votre roi à l'abri ; en milieu de partie, trouvez de meilleures cases pour vos pièces et corrigez vos faiblesses ; en finale, activez votre roi et poussez vos pions passés.</li>
 </ul>
 
@@ -176,6 +136,9 @@ GUIDES = [
 """)),
 ]
 
+# Guides removed: (language, slug)
+GONE = [('en', 'chess-plans'), ('fr', 'trouver-un-plan-aux-echecs'), ('de', 'schachplan-finden'), ('es', 'como-hacer-un-plan-en-ajedrez'), ('it', 'trovare-un-piano-negli-scacchi')]
+
 # ---------------------------------------------------------------- the FAQ
 # At the bottom of each language's guides index: what the guides don't already say. Answers are HTML; the
 # structured data (FAQPage) gets them as plain text.
@@ -188,7 +151,7 @@ FAQ = {
     ('Where do the ideas come from?', "From the classic books on strategy (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) and from Stockfish's former evaluation, which counts the same things in its own way."),
   ]),
   ('The thinking process', [
-    ('Is there an order to thinking about a position?', "Yes. The books agree on one, and each exercise trains one step of it:<ol><li><b>Is anything urgent?</b> Checks, captures and threats, for both sides (Plan finder, phase 1).</li><li><b>What's different between the two sides?</b> The imbalances (Imbalance reading).</li><li><b>Who's better?</b> The imbalances weighed together decide your attitude: the side with the edge plays to use it, the other defends (Plan finder, phase 1).</li><li><b>What's the plan?</b> Trade or keep pieces; open and attack, or keep it closed and improve (Plan finder, phase 2).</li><li><b>Which moves?</b> Candidate moves that serve the plan, then the choice, checking each for a blunder (Candidate moves, Move selection).</li></ol>"),
+    ('Is there an order to thinking about a position?', "Yes. The books agree on one, and the exercises follow it:<ol><li><b>Is anything urgent?</b> Checks, captures and threats, for both sides.</li><li><b>What's different between the two sides?</b> The imbalances (Imbalance reading).</li><li><b>Who's better?</b> The imbalances weighed together decide your attitude: the side with the edge plays to use it, the other defends.</li><li><b>What's the plan?</b> Trade or keep pieces; open and attack, or keep it closed and improve.</li><li><b>Which moves?</b> Candidate moves that serve the plan, then the choice, checking each for a blunder (Candidate moves, Move selection).</li></ol>"),
     ('Why separate exercises, not one position from start to finish?', "Each step gets its own review right away. On a single position, the review of one step would give away the next, and a long chain makes each round slow. The daily routine runs the steps in order, each on its own position."),
     ("What about the opponent's plan?", "Checking the opponent's checks, captures and threats (step 1) is the first part of prophylaxis. The full question, \"what does my opponent want?\", may become an exercise of its own later."),
   ]),
@@ -216,7 +179,7 @@ FAQ = {
     ("D'où viennent les idées ?", "Des livres classiques de stratégie (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) et de l'ancienne évaluation de Stockfish, qui compte les mêmes choses à sa façon."),
   ]),
   ("La démarche de réflexion", [
-    ("Y a-t-il un ordre pour réfléchir à une position ?", "Oui. Les livres s'accordent sur un ordre, et chaque exercice en entraîne une étape :<ol><li><b>Une urgence ?</b> Échecs, prises et menaces, des deux côtés (Recherche du plan, phase 1).</li><li><b>Qu'est-ce qui diffère entre les deux camps ?</b> Les déséquilibres (exercice Déséquilibres).</li><li><b>Qui est mieux ?</b> Les déséquilibres pesés ensemble décident de votre attitude : le camp qui a l'avantage joue pour s'en servir, l'autre se défend (Recherche du plan, phase 1).</li><li><b>Quel plan ?</b> Échanger ou garder les pièces ; ouvrir et attaquer, ou garder fermé et améliorer (Recherche du plan, phase 2).</li><li><b>Quels coups ?</b> Des coups candidats qui servent le plan, puis le choix, en vérifiant chacun contre la gaffe (Coups candidats, Choix du coup).</li></ol>"),
+    ("Y a-t-il un ordre pour réfléchir à une position ?", "Oui. Les livres s'accordent sur un ordre, et les exercices le suivent :<ol><li><b>Une urgence ?</b> Échecs, prises et menaces, des deux côtés.</li><li><b>Qu'est-ce qui diffère entre les deux camps ?</b> Les déséquilibres (exercice Déséquilibres).</li><li><b>Qui est mieux ?</b> Les déséquilibres pesés ensemble décident de votre attitude : le camp qui a l'avantage joue pour s'en servir, l'autre se défend.</li><li><b>Quel plan ?</b> Échanger ou garder les pièces ; ouvrir et attaquer, ou garder fermé et améliorer.</li><li><b>Quels coups ?</b> Des coups candidats qui servent le plan, puis le choix, en vérifiant chacun contre la gaffe (Coups candidats, Choix du coup).</li></ol>"),
     ("Pourquoi des exercices séparés, et pas une position du début à la fin ?", "Chaque étape a sa correction tout de suite. Sur une seule position, la correction d'une étape trahirait la suivante, et une longue chaîne rend chaque tour lent. La routine quotidienne enchaîne les étapes dans l'ordre, chacune sur sa propre position."),
     ("Et le plan de l'adversaire ?", "Vérifier les échecs, prises et menaces de l'adversaire (étape 1) est la première partie de la prophylaxie. La question complète, « que veut mon adversaire ? », pourra devenir un exercice à part plus tard."),
   ]),
@@ -247,11 +210,11 @@ FAQ.update(FAQ_MORE)
 # ---------------------------------------------------------------- the words around the text
 W = {
   'en': dict(other='Lire en français', guide='Guide', guide_title='Chess strategy guide and FAQ', faq='Frequently asked questions', exercises='Exercises',
-    intro="Tactics puzzles always have one right answer. Real games don't. ChessStrategy.org trains what comes before the move: reading the position, choosing a plan, finding good moves, and picking the best one.",
-    faq_desc='How ChessStrategy.org works: its four chess strategy exercises (imbalances, plans, candidate moves, move selection), scores, positions and the engine.'),
+    intro="Tactics puzzles always have one right answer. Real games don't. ChessStrategy.org trains what comes before the move: reading the position, finding good moves, and picking the best one.",
+    faq_desc='How ChessStrategy.org works: its three chess strategy exercises (imbalances, candidate moves, move selection), scores, positions and the engine.'),
   'fr': dict(other='Read in English', guide='Guide', guide_title='Guide de stratégie aux échecs et questions fréquentes', faq='Questions fréquentes', exercises='Exercices',
-    intro="Les puzzles de tactique ont toujours une seule bonne réponse. Les vraies parties, non. ChessStrategy.org entraîne ce qui vient avant le coup : lire la position, choisir un plan, trouver de bons coups, et choisir le meilleur.",
-    faq_desc="Comment fonctionne ChessStrategy.org : ses quatre exercices de stratégie aux échecs (déséquilibres, plans, coups candidats, choix du coup), les scores, les positions et le moteur."),
+    intro="Les puzzles de tactique ont toujours une seule bonne réponse. Les vraies parties, non. ChessStrategy.org entraîne ce qui vient avant le coup : lire la position, trouver de bons coups, et choisir le meilleur.",
+    faq_desc="Comment fonctionne ChessStrategy.org : ses trois exercices de stratégie aux échecs (déséquilibres, coups candidats, choix du coup), les scores, les positions et le moteur."),
 }
 W.update(W_MORE)
 LANG_LABEL = 'Language · Langue · Sprache · Idioma · Lingua'
@@ -357,6 +320,11 @@ def crumbs(*items):
 
 def build(extra=None):   # extra: pages built elsewhere, {path: text} (the app's index.html, from build-site.py), for their sitemap dates
   out, urls = {}, ['']
+  # Guides gone (the Plan finder's): their address sends to the guides of its language, not indexed, not in the sitemap
+  for lang, slug in GONE:
+    out[f'{HUB[lang]}{slug}/index.html'] = (f'<!doctype html>\n<html lang="{lang}">\n<head>\n<meta charset="utf-8">\n<title>ChessStrategy.org</title>\n'
+      f'<meta name="robots" content="noindex">\n<link rel="canonical" href="{SITE}{HUB[lang]}">\n<meta http-equiv="refresh" content="0; url=../">\n</head>\n'
+      f'<body><p><a href="../">ChessStrategy.org</a></p></body>\n</html>\n')
   for lang in LANGS:
     w, fix = W[lang], (nbsp if lang=='fr' else (lambda t: t))
     for g in GUIDES:
