@@ -11,6 +11,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
 (async () => {
   await new Promise(r => setTimeout(r, 800));
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 412, height: 915 } });
+  await p.addInitScript(() => { try { localStorage.setItem('cst.repBuiltin', '1'); } catch (e) {} });   // (the repertoire built into the app: the tests', as the owner's)
   p.on('pageerror', e => fail.push('page error: ' + e.message));
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   await p.goto('http://localhost:8796/beta/');
