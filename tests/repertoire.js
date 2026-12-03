@@ -305,6 +305,11 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     document.querySelectorAll('.xpg-badge').forEach(x => x.remove()); repMoveBadge(f, mv); const b = document.querySelector('.board-outer .xpg-badge');
     const out = b ? b.textContent + ' ' + b.style.left + ' ' + b.style.top : 'none'; delete repLoad().prop[op.id]; delete explorerEvals[f]; delete explorerEvals[before.fen()]; rep.view = 'review'; render(); return out; });
   check("a line screen's last move, an error: its badge on its square (f6, White's side)", /^\?\?? 75% 25%$/.test(bd), bd);
+  // (Import from your games: each game under the deepest opening two share, by colour, the most played first)
+  const go = await p.evaluate(() => { const was = myGames.slice(), G = (me, x) => ({ id: Math.random() + '', me, sans: x.split(' '), evals: null });
+    myGames.length = 0; myGames.push(G('w', 'd4 d5 c4 e6 Nc3 Nf6'), G('w', 'd4 d5 c4 e6 Nc3 Be7'), G('w', 'd4 Nf6 c4 g6'));
+    const out = repGameOpenings().map(o => o.c + ':' + o.name + '=' + o.n).join(' | '); myGames.length = 0; was.forEach(g => myGames.push(g)); return out; });
+  check('Import from your games: each game under the deepest opening shared, the most played first', /^w:Queen's Gambit Declined[^=]*=2 \| w:[^=]*=1$/.test(go), go);
   // (a study's or PGN's chapters: All chapters unticks them all, then ticks them all)
   const all = await p.evaluate(() => { const was = rep.im, wa = lichessAuth, st = repLoad(), ws = st.study; lichessAuth = { username:'me', studyToken:'s' }; st.study = 'abcdefgh'; rep.im = { src:'pgn', path:[], q:'', sel:{ title:'2 chapters', ch:[{ name:'A', col:'w', lines:1 }, { name:'B', col:'b', lines:2 }], on:new Set([0, 1]) } }; rep.view = 'import'; render();
     const out = [document.getElementById('repImAll').classList.contains('on')]; document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImGo').disabled);

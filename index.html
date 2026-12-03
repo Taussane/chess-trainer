@@ -5901,8 +5901,8 @@ async function lichessLogin(link, scope, ret){   // link: add Lichess to the acc
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32))), state = b64url(crypto.getRandomValues(new Uint8Array(16)));
   const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   try{ localStorage.setItem(OAUTH_LS, JSON.stringify({ verifier, state, link: !!link, scope: scope || '', ret: ret || '' })); }catch(e){}
-  location.href = LICHESS + '/oauth?' + new URLSearchParams(Object.assign({ response_type:'code', client_id:LICHESS_CLIENT_ID,
-    redirect_uri:oauthRedirect(), code_challenge_method:'S256', code_challenge:challenge, state }, scope ? { scope } : {}));
+  location.href = LICHESS + '/oauth?' + new URLSearchParams({ response_type:'code', client_id:LICHESS_CLIENT_ID,
+    redirect_uri:oauthRedirect(), code_challenge_method:'S256', code_challenge:challenge, state, scope:scope || 'study:read study:write' });   // (studies allowed with the login: your repertoire's study)
 }
 function setLichessAuth(a){
   lichessAuth = a;
@@ -5954,7 +5954,7 @@ async function finishLichessLogin(){
       try{ await serverCall(googleAuth, 'POST', '/api/link/lichess', { token:tok.access_token }); }
       catch(e){ myImportNote = `Lichess couldn't be added to your account: ${e.message}.`; render(); return; }
     }
-    setLichessAuth({ token:tok.access_token, username:acc.username });
+    setLichessAuth({ token:tok.access_token, username:acc.username, studyToken:tok.access_token });   // (asked with the login: studies allowed)
     myImportNote = pending.link ? `Lichess connected: your last ${CORE_GAMES} Lichess games will sync automatically.` : '';
   }catch(e){ myImportNote = "Lichess login didn't go through. Try again."; }
   render();
@@ -11642,9 +11642,9 @@ function renderRepWelcome(){
     <p class="rep-wintro">No repertoire yet. Start from your studies, your games or the book.</p>
     <div class="cards rep-wcards">
       ${card('repWStudy', 'Your Lichess studies', 'Import your studies. Your repertoire is kept in a study of its own, in sync both ways.',
-        !lichessAuth ? 'Sign in with Lichess' : !tok ? 'Allow studies' : st.study ? 'Import' : 'Create my study')}
-      ${card('repWGames', 'Your games', myGames.length ? 'Your games are in: once you have lines, they show what your repertoire is missing.' : 'Connect your Lichess or Chess.com account: once you have lines, your games show what your repertoire is missing.',
-        myGames.length ? 'See them' : 'Connect')}
+        !lichessAuth ? 'Sign in with Lichess' : st.study ? 'Import' : 'Create my study')}
+      ${card('repWGames', 'Your games', myGames.length ? 'The openings you play most, from your games, ready to add.' : 'Connect your Lichess or Chess.com account: the openings you play most, ready to add.',
+        myGames.length ? 'Build from them' : 'Connect')}
       ${card('repWBook', 'The book', 'Pick openings from the named lines, the most played first.', 'Choose openings')}
     </div>
     ${repStudyNote ? `<p class="rep-sub">${escHtml(repStudyNote)}</p>` : ''}`;
@@ -11654,7 +11654,7 @@ function renderRepWelcome(){
     if(!tok){ lichessLogin(false, 'study:read study:write', 'welcome'); return; }
     if(!st.study) await repCreateStudy();
     rep.view = 'import'; rep.im = { path:[], q:'', src:'study' }; render(); window.scrollTo(0, 0); });
-  on('repWGames', ()=>{ screen = myGames.length ? 'mygames' : 'account'; render(); window.scrollTo(0, 0); });
+  on('repWGames', ()=>{ if(!myGames.length){ screen = 'account'; render(); window.scrollTo(0, 0); return; } rep.view = 'import'; rep.im = { path:[], q:'', src:'games' }; render(); window.scrollTo(0, 0); });
   on('repWBook', ()=>{ rep.view = 'import'; rep.im = { path:[], q:'', src:'open' }; render(); window.scrollTo(0, 0); });
 }
 function renderRepertoire(){
@@ -12664,6 +12664,7 @@ function renderRepImport(){
   const app = document.getElementById('app'), im = rep.im = rep.im || { path:[], q:'' }, cat = openingCatalog();
   if(/poptool/.test(location.search + location.hash)) im.popTool = true;   // (?poptool: the owner's tool to make the shipped order)
   im.src = im.src || 'open';
+  if(im.src==='games') return renderRepImportGames(app, im);
   if(im.src!=='open') return renderRepImportFrom(app, im);
   let node = cat.root; for(const l of im.path){ const k = node.go.get(l); if(!k){ im.path = []; node = cat.root; break; } node = k; }
   const q = im.q.trim(), words = repFold(q).split(/\s+/).filter(Boolean);
@@ -12713,11 +12714,50 @@ function renderRepImport(){
     const op = { id:'o|' + c + '|' + name, kind:'open', c, name, sans:sans.slice(), k:repKey(g.fen()), san:sans[sans.length - 1], replies:{}, n:0 };
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
 }
-const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['study', 'Lichess study'], ['pgn', 'PGN']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
+const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['games', 'Games'], ['study', 'Study'], ['pgn', 'PGN']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
 function repImWire(app, im){
   app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>{ if(im.src!==b.dataset.src) im.sel = null; im.src = b.dataset.src; im.err = ''; render(); });   // (another tab: not the chapters picked in this one)
 }
 // (a study or a PGN: where it comes from, then its chapters to tick, then Import)
+// Import from your games: the openings you play most (each game's moves as far as a named opening goes), for the colour
+// you had, the most played first; the ones your repertoire has already, left out; one, opened as Import line
+function repGameOpenings(){
+  // (each game's named openings along its moves; a game, under the deepest of them two games or more share (one alone:
+  // its deepest), so a game gone a move further doesn't split them)
+  const root = openingRoot(), seen = new Map(), games = [];
+  for(const g of myGames){ if(!g.sans || !g.me) continue;
+    let n = root; const at = []; for(let i = 0; i < g.sans.length; i++){ n = n.k[g.sans[i]]; if(!n) break; if(n.name && i >= 1) at.push({ i, name:n.name }); }
+    if(!at.length) continue; games.push({ g, at });
+    for(const x of at){ const key = g.me + '|' + g.sans.slice(0, x.i + 1).join(' '); seen.set(key, (seen.get(key) || 0) + 1); } }
+  const by = new Map();
+  for(const { g, at } of games){ const k = (x=>g.me + '|' + g.sans.slice(0, x.i + 1).join(' '));
+    const x = [...at].reverse().find(x=>seen.get(k(x)) >= 2) || at[at.length - 1], key = k(x);
+    const o = by.get(key) || { c:g.me, sans:g.sans.slice(0, x.i + 1), name:x.name, n:0 }; o.n++; by.set(key, o); }
+  const known = o=>{ const h = new Chess(); for(const m of o.sans){ if(h.turn()===o.c && !repMoves(o.c, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
+  return [...by.values()].filter(o=>!known(o)).sort((a, b)=>b.n - a.n || a.name.localeCompare(b.name));
+}
+function renderRepImportGames(app, im){
+  const list = myGames.length ? repGameOpenings() : [];
+  const rows = c=>list.filter(o=>o.c===c).slice(0, 30).map((o, i)=>`<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans)}</span></button></div>`).join('');
+  app.innerHTML = `
+    <div class="title-row">
+      <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
+      <h1>Import</h1>
+    </div>
+    <div class="rep-review rep-import">
+      ${repImTabs(im)}
+      ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account in your profile: the openings you play most show here.</p>`
+        : !list.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
+        : ['w', 'b'].map(c=>{ const r = rows(c); return r ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3><div class="rep-op-list">${r}</div>` : ''; }).join('')}
+    </div>`;
+  repImWire(app, im);
+  const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
+  on('repImBack', ()=>{ rep.view = 'review'; render(); });
+  app.querySelectorAll('[data-gop]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.gop[0], o = list.filter(x=>x.c===c)[+b.dataset.gop.slice(1)]; if(!o) return;
+    const g = new Chess(); o.sans.slice(0, -1).forEach(m=>g.move(m));
+    const op = { id:'o|' + c + '|' + o.name, kind:'open', c, name:o.name, sans:o.sans.slice(), k:repKey(g.fen()), san:o.sans[o.sans.length - 1], replies:{}, n:0 };
+    rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:o.sans.length }; render(); });
+}
 function renderRepImportFrom(app, im){
   const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);
   if(im.src==='study' && lichessAuth && !im.studies) repImStudies();
