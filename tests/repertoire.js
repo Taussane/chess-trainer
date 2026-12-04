@@ -395,15 +395,17 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   const sk0 = await p.evaluate(() => ({ view: rep.view, chips: [...document.querySelectorAll('.title-row .title-chip')].map(x => x.textContent).join('|') }));
   check('Skip a proposal: you stay on it, Unskip, no Add', sk0.view === 'line' && sk0.chips === 'Unskip', sk0);
   await p.evaluate(() => { rep.view = 'review'; render(); });
-  const sk = await p.evaluate(() => { const b = document.querySelector('[data-rline]'); return { view: rep.view, skipped: !!b && b.classList.contains('rep-skipped') && !/Skipped|game/.test(b.textContent) && getComputedStyle(b).borderTopWidth === '0px', sub: document.querySelector('.rep-review .rep-sub:nth-of-type(1)') && [...document.querySelectorAll('.posbar .pos-title')].map(x => x.textContent).join(' | ') }; });
-  check('Skip: still in the tree, greyed out, not counted', sk.view === 'review' && sk.skipped && /^(\d+ lines?\.|2 lines to examine)/.test(sk.sub), sk);
-  await p.click('[data-rline]');
-  const us = await p.evaluate(() => { const ch = document.getElementById('repSkipLine').textContent; document.getElementById('repSkipLine').click(); rep.view = 'review'; render(); const b = document.querySelector('[data-rline]'); return { ch, back: !b.classList.contains('rep-skipped') && /2 games/.test(b.textContent) }; });
-  check('Unskip: proposed again, with its games', us.ch === 'Unskip' && us.back, us);
+  const sk = await p.evaluate(() => { const x = Object.values(repGameStats().gaps).find(g => g.san === 'Bf4'), gone = !document.querySelector(`[data-rline="${CSS.escape(x.id)}"]`); rep.view = 'import'; rep.im = { path: [], q: '', src: 'games' }; render();
+    const t = document.querySelector('.rep-import').innerText; return { gone, inImport: /Skipped as Black/.test(t) && !!document.querySelector('[data-gskip]') }; });
+  check('Skip: out of Repertoire, in Import › Games under Skipped', sk.gone && sk.inImport, sk);
+  await p.click('[data-gskip]');
+  const us = await p.evaluate(() => { const ch = document.getElementById('repSkipLine').textContent; document.getElementById('repSkipLine').click(); document.getElementById('repLineBack').click();
+    const back = rep.view === 'import' && !document.querySelector('[data-gskip]'); rep.view = 'review'; render(); const b = document.querySelector('[data-rline]'); return { ch, back, there: !!b && /2 games/.test(b.textContent) }; });
+  check('Unskip from Import: back there, and proposed again in Repertoire with its games', us.ch === 'Unskip' && us.back && us.there, us);
   await p.click('[data-rline]'); await p.click('#repSkipLine'); await p.evaluate(() => { rep.view = 'review'; render(); });
   await p.evaluate(() => { myGames.push({ id: 't4', me: 'b', sans: ['d4', 'c6', 'Bf4', 'Qb6'], evals: [] }); repGames = null; render(); });
   await stub();
-  const r2 = await p.evaluate(() => { const b = document.querySelector('[data-rline]'); return b ? b.textContent + (b.classList.contains('rep-skipped') ? ' [skipped]' : '') : ''; });
+  const r2 = await p.evaluate(() => { const b = document.querySelector('[data-rline]'); return b ? b.textContent + (b.classList.contains('rep-skipped') ? ' [skipped]' : '') : ''; });   // (back in Repertoire)
   check('more games against it: proposed again, with the new count', /3 games/.test(r2) && !/skipped/i.test(r2), r2);
   await p.click('[data-rline]'); await p.click('#repAddLine');
   const r1 = await p.evaluate(() => { const g = new Chess(); ['d4', 'c6', 'Bf4'].forEach(s => g.move(s)); const k = repKey(g.fen()); g.move('d5'); g.move('e3'); return { main: (repMain('b', k) || [])[0], main2: (repMain('b', repKey(g.fen())) || [])[0], line: repChunks('b').some(ch => ch.sans.join(' ') === 'd4 c6 Bf4 d5 e3 Bf5'), added: (() => { const row = [...document.querySelectorAll('.rep-lines .rep-view')].reverse().find(t => /^d4 c6 Bf4 d5 e3 Bf5/.test(repViewLines[+t.dataset.vline].p)); if(!row || row.querySelector('.rep-plus')) return false; row.click(); const src = /From your games/.test(document.querySelector('.pos-title').textContent); rep.view = 'review'; render(); return src; })(), tags: document.querySelectorAll('.rep-lines .rep-tag').length, copy: repStore.lines.some(l => l.line.join(' ') === 'd4 c6 Bf4 d5 e3 Bf5') }; });

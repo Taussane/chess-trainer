@@ -700,7 +700,7 @@
   .rep-im-ch{width:100%; background:none; border:0; border-bottom:1px solid var(--border); font:inherit; color:var(--text); text-align:left; cursor:pointer;} .rep-im-box{flex:none; width:18px; height:18px; border:2px solid var(--text-mute); border-radius:4px; box-sizing:border-box;} .rep-im-ch.on .rep-im-box{background:var(--accent); border-color:var(--accent);}
   .rep-op-q{display:block; width:100%; box-sizing:border-box; margin:10px 0;}   /* (where the study's link and the PGN's field sit) */ .rep-op-path{margin:0 0 8px; color:var(--text-mute); font-size:0.9rem;} .rep-op-crumb{background:none; border:0; padding:0; font:inherit; color:var(--accent); cursor:pointer;}
   .rep-op-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);} .rep-op-main{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:none; border:0; padding:0; font:inherit; color:var(--text); text-align:left; cursor:pointer;}
-  .rep-op-name{font-weight:600;} .rep-op-mv{color:var(--text-mute); font-size:0.85rem;} .rep-op-mv .rep-new{color:var(--text);} .rep-op-pct{font-weight:400; color:var(--text-mute);}   /* (its own moves, past the line it goes on from) */ .rep-op-row .title-chip{margin-left:0; flex:none;}   /* (Import's openings: a name and its moves, opening its line; its variations, a level down) */
+  .rep-op-name{font-weight:600;} .rep-op-mv{color:var(--text-mute); font-size:0.85rem;} .rep-op-mv .rep-new{color:var(--text);} .rep-op-pct{font-weight:400; color:var(--text-mute);} .rep-op-note{color:var(--text-mute); font-size:0.8rem;}   /* (its own moves, past the line it goes on from) */ .rep-op-row .title-chip{margin-left:0; flex:none;}   /* (Import's openings: a name and its moves, opening its line; its variations, a level down) */
   .rep-prop-row{display:flex; align-items:center; gap:8px; width:fit-content; min-width:min(100%, 300px); max-width:100%; text-align:left; font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--accent); border-radius:8px; padding:8px 10px; cursor:pointer;}
   .rep-prop-row .rep-pm{font-size:0.92rem;} .rep-view{cursor:pointer;} .rep-view:hover, .rep-view:hover b{color:var(--accent);} .rep-plus{color:var(--accent); font-weight:700;} .rep-checking{color:var(--text-mute);} .rep-added{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px;} .rep-meta{margin-left:auto; color:var(--text-mute); font-size:0.82rem; white-space:nowrap;} .title-row h1 + .rep-sel{margin-left:auto;}
   .rep-prop-row.rep-skipped{border:0; background:none; padding:0; min-width:0; gap:.28em;} .rep-skipped, .rep-skipped b, .rep-prop-row.rep-skipped .rep-plus{color:var(--text-mute);}   /* (skipped: still there, greyed out as a line of the tree) */ .rep-cur{color:var(--accent);} #repMv .rep-new{color:var(--text);}   /* (New line: the moves you would add, in white) */ #repMv [data-ply]{cursor:pointer;}
@@ -7729,6 +7729,12 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"As White": "Avec les Blancs",
+"As Black": "Avec les Noirs",
+"In your Black repertoire": "Dans votre répertoire Noirs",
+"In your White repertoire": "Dans votre répertoire Blancs",
+"Skipped as White": "Ignorées avec les Blancs",
+"Skipped as Black": "Ignorées avec les Noirs",
 "that study isn't public, or isn't yours": "cette étude n'est pas publique, ou pas à vous",
 "Opening trainer": "Ouvertures",
 "Your openings, line by line.": "Vos ouvertures, ligne par ligne.",
@@ -8429,6 +8435,12 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"As White": "Mit Weiß",
+"As Black": "Mit Schwarz",
+"In your Black repertoire": "In deinem Schwarz-Repertoire",
+"In your White repertoire": "In deinem Weiß-Repertoire",
+"Skipped as White": "Übersprungen mit Weiß",
+"Skipped as Black": "Übersprungen mit Schwarz",
 "that study isn't public, or isn't yours": "diese Studie ist nicht öffentlich oder nicht deine",
 "Opening trainer": "Eröffnungen",
 "Your openings, line by line.": "Deine Eröffnungen, Linie für Linie.",
@@ -9025,6 +9037,12 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"As White": "Con blancas",
+"As Black": "Con negras",
+"In your Black repertoire": "En tu repertorio con negras",
+"In your White repertoire": "En tu repertorio con blancas",
+"Skipped as White": "Omitidas con blancas",
+"Skipped as Black": "Omitidas con negras",
 "that study isn't public, or isn't yours": "ese estudio no es público o no es tuyo",
 "Opening trainer": "Aperturas",
 "Your openings, line by line.": "Tus aperturas, línea a línea.",
@@ -9621,6 +9639,12 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"As White": "Col Bianco",
+"As Black": "Col Nero",
+"In your Black repertoire": "Nel tuo repertorio col Nero",
+"In your White repertoire": "Nel tuo repertorio col Bianco",
+"Skipped as White": "Saltate col Bianco",
+"Skipped as Black": "Saltate col Nero",
 "that study isn't public, or isn't yours": "quello studio non è pubblico o non è tuo",
 "Opening trainer": "Aperture",
 "Your openings, line by line.": "Le tue aperture, linea per linea.",
@@ -12678,7 +12702,8 @@ async function repPushChapter(c, chIdx, opt = {}){
 // Review: your lines chapter by chapter, each proposal under the line it branches from (open it to look at it, add it
 // or skip it); then where your games left your line; then what you added (to copy into your Lichess study)
 function renderRepReview(){
-  const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repOffers(); repViewLines = [];
+  // (a game proposal skipped: in Import › Games only; a study's example skipped: here, greyed)
+  const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repOffers().filter(x=>!x.skipped || x.kind==='var'); repViewLines = [];
   const groups = [];   // { c, ch, rows:[{ chunk, props:[] }] }
   const where = {};    // gap id -> row
   for(const c of repColours()){
@@ -13018,7 +13043,7 @@ function renderRepLine(){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   const step = dl=>{ const n = Math.max(0, Math.min(line.length, ply + dl)); if(n===ply) return; lv.ply = n; lv.sel = null; lv.rmWhy = false;
     if(dl > 0){ const mv = new Chess(fen).move(line[ply]); if(mv) repSlide(mv); } render(); };
-  on('repLineBack', ()=>{ rep.view = ed ? 'see' : opn ? 'import' : 'review'; render(); });
+  on('repLineBack', ()=>{ rep.view = ed ? 'see' : opn || lv.from==='import' ? 'import' : 'review'; render(); });
   on('repPrev', ()=>step(-1)); on('repNextMv', ()=>step(1));
   // a step back, the line cut there (their move stays)
   on('repCut', ()=>{ if(!canCut) return; pr.line = line.slice(0, ply - 1); pr.auto = false; lv.ply = ply - 1; lv.sel = null; repSave(); render(); });
@@ -13289,9 +13314,17 @@ function repGameOpenings(){
   const known = o=>{ const h = new Chess(); for(const m of o.sans){ if(h.turn()===o.c && !repMoves(o.c, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
   return [...by.values()].filter(o=>!known(o)).sort((a, b)=>b.n - a.n || a.name.localeCompare(b.name));
 }
+// Game proposals you skipped (a reply you have no line for, a place you left your line), both colours: listed in
+// Import › Games, not in Repertoire, until more games against them
+function repSkippedGames(){
+  const st = repLoad(); repOffers();   // (its skips in today's form)
+  return repCandidates().filter(x=>x.kind!=='var' && st.chk[x.id] && !repChkDue(st, x) && st.chk[x.id].show && st.skip.some(k=>k.id===x.id && k.n >= x.n)).sort((a, b)=>b.n - a.n);
+}
+// An opening from your games, new for its colour, that your repertoire has for the other: all its moves there
+const repOtherHas = o=>{ const oc = o.c==='w' ? 'b' : 'w', h = new Chess(); for(const m of o.sans){ if(!repMoves(oc, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
 function renderRepImportGames(app, im){
-  const list = myGames.length ? repGameOpenings() : [];
-  const rows = c=>list.filter(o=>o.c===c).slice(0, 30).map((o, i)=>`<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans)}</span></button></div>`).join('');
+  const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
+  const rows = c=>list.filter(o=>o.c===c).slice(0, 30).map((o, i)=>`<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans)}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
@@ -13300,8 +13333,9 @@ function renderRepImportGames(app, im){
     <div class="rep-review rep-import">
       ${repImTabs(im)}
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account in your profile: the openings you play most show here.</p>`
-        : !list.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
-        : ['w', 'b'].map(c=>{ const r = rows(c); return r ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3><div class="rep-op-list">${r}</div>` : ''; }).join('')}
+        : (!list.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
+          : ['w', 'b'].map(c=>{ const r = rows(c); return r ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3><div class="rep-op-list">${r}</div>` : ''; }).join(''))
+          + ['w', 'b'].map(c=>{ const r = skipped.filter(x=>x.c===c); return r.length ? `<h3 class="rep-hs">${c==='w' ? 'Skipped as White' : 'Skipped as Black'}</h3><div class="rep-op-list">${r.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${x.n ? `<span class="rep-op-pct"> · ${x.n} ${x.n > 1 ? 'games' : 'game'}</span>` : ''}</span><span class="rep-op-mv">${repMoveHtml(x.sans)}</span></button></div>`).join('')}</div>` : ''; }).join('')}
     </div>`;
   repImWire(app, im);
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
@@ -13310,6 +13344,9 @@ function renderRepImportGames(app, im){
     const g = new Chess(); o.sans.slice(0, -1).forEach(m=>g.move(m));
     const op = { id:'o|' + c + '|' + o.name, kind:'open', c, name:o.name, sans:o.sans.slice(), k:repKey(g.fen()), san:o.sans[o.sans.length - 1], replies:{}, n:0 };
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:o.sans.length }; render(); });
+  // (a skipped one: its line, as from Repertoire; back here)
+  app.querySelectorAll('[data-gskip]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.gskip); if(!x) return;
+    rep.view = 'line'; xpBar.shown = null; rep.lv = { id:x.id, ply:x.sans.length - (x.kind==='dev' ? 1 : 0), from:'import' }; render(); window.scrollTo(0, 0); });
 }
 function renderRepImportFrom(app, im){
   const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);
