@@ -7722,7 +7722,8 @@ const LANG_NAMES = { en:'English', fr:'Français', de:'Deutsch', es:'Español', 
 // a text written here in each language (where a dictionary won't do: a word that differs by place)
 function L(o){ return o[LANG]!=null ? o[LANG] : o.en; }
 // the website's pages in each language: the FAQ (with the guides), privacy, terms
-const FAQ_PATH = { en:'learn/', fr:'fr/guides/', de:'de/anleitungen/', es:'es/guias/', it:'it/guide/' };
+// (the beta: the guides as they go live with it, copied under beta/ by scripts/beta-guides.py)
+const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/', de:'de/anleitungen/', es:'es/guias/', it:'it/guide/' }).map(([l, p])=>[l, (BETA_SITE ? 'beta/' : '') + p]));
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
@@ -10580,7 +10581,7 @@ const docCache = new Map(), docFailed = new Set();   // url -> {title, html}; ur
 function docUrl(href){
   try{
     const u = new URL(href, document.baseURI);
-    return u.origin===location.origin && /^\/(learn\/|fr\/guides\/|de\/anleitungen\/|es\/guias\/|it\/guide\/|(privacy|terms)(-(fr|de|es|it))?\.html$)/.test(u.pathname) ? u : null;
+    return u.origin===location.origin && /^\/(beta\/)?(learn\/|fr\/guides\/|de\/anleitungen\/|es\/guias\/|it\/guide\/)|^\/(privacy|terms)(-(fr|de|es|it))?\.html$/.test(u.pathname) ? u : null;
   }catch(e){ return null; }
 }
 function docScroll(){ const pg = document.querySelector('#app .doc-page'); return { y: pg ? pg.scrollTop : 0, w: window.scrollY }; }
