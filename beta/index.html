@@ -5126,7 +5126,7 @@ function renderSide(){
     <div class="side-sec">Rush</div>
     ${item('rush:routine', RUSH_ICON, 'Mixed rush', progressLoaded && rushBest('mixed')!=null ? rushBest('mixed') : '', !rushCan('mixed'))}
     ${ROUTINE.map(a=>item('rush:' + a, `<span class="side-ic">${ACT_GLYPHS[a]}<span class="side-chrono">${RUSH_ICON}</span></span>`, ACT_NAMES[a], progressLoaded && rushBest(a)!=null ? rushBest(a) : '', !rushCan(a))).join('')}
-    <div class="side-sec">More</div>${item('explorer', SIDE_ICONS.explorer, 'Strategy explorer')}${repOn() ? item('repertoire', SIDE_ICONS.repertoire, 'Opening trainer') : ''}
+    <div class="side-sec">More</div>${repOn() ? item('repertoire', SIDE_ICONS.repertoire, 'Opening trainer') : ''}${item('explorer', SIDE_ICONS.explorer, 'Strategy explorer')}
     <div class="side-sec">You</div>
     ${item('account', '<img class="side-app-icon" src="icons/icon.svg" alt="" aria-hidden="true">', displayName() || 'Profile')}
     ${item('settings', SIDE_ICONS.settings, 'Settings')}
@@ -5782,10 +5782,10 @@ function renderHome(){
           <span><span class="card-title">${ACT_NAMES[a]}</span><span class="card-desc">${desc}</span></span>
           <span class="card-level${dataCls()}">${lv}</span>
         </button>`; }).join('')}
-      <button class="card xp-entry" id="xpOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.explorer}</span>
-          <span><span class="card-title">Strategy explorer</span><span class="card-desc">${PLAN_ON ? 'Imbalances, plans and game analysis.' : 'Imbalances and game analysis.'}</span></span></button>
       ${repOn() ? `<button class="card xp-entry" id="repOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.repertoire}</span>
           <span><span class="card-title">Opening trainer</span><span class="card-desc">Your openings, line by line.</span></span></button>` : ''}
+      <button class="card xp-entry" id="xpOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.explorer}</span>
+          <span><span class="card-title">Strategy explorer</span><span class="card-desc">${PLAN_ON ? 'Imbalances, plans and game analysis.' : 'Imbalances and game analysis.'}</span></span></button>
       ${isLand() ? donateHtml : ''}
     </div>
     ${isLand() ? '' : donateHtml}
