@@ -955,7 +955,7 @@
     html.desk2 .wrap.ex .title-row .back{display:none;}
     html.desk2 .wrap[data-scr=account] .ac-foot{display:none;}   /* (the links are in the menu) */
     html.desk2 .wrap:not(.ex) .title-row .back, html.desk2 #settingsBtn, html.desk2 #metricsBtn, html.desk2 #testsBtn{display:none;}   /* (in the sidebar) */
-    html.desk2 .wrap[data-scr=doc] .title-row .back.keep{display:inline-flex;}   /* (a guide opened from the FAQ: back to it) */
+    html.desk2 .wrap[data-scr=doc] .title-row .back.keep, html.desk2 .wrap.rvw .title-row .back.keep{display:inline-flex;}   /* (and Repertoire, Import: back to the drill, to Repertoire) */   /* (a guide opened from the FAQ: back to it) */
     html.desk2 #setLang{display:none;}
     html.desk2 .wrap.ex .title-row .back.keep{display:inline-flex;}   /* (the explorer opened from an exercise: its back arrow, as on a phone) */   /* (in the menu) */
     html.desk2 .wrap.home .home-top{display:none;}   /* (the logo is in the menu; the profile button beside "Positions from") */
@@ -12975,7 +12975,7 @@ function renderRepLine(){
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} ${x.kind==='var' ? `is just an example for study${gapPct ? ` · ${gapPct}` : ''}` : "isn't in your repertoire"}${x.n ? ` · Played in ${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
-    <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : opn ? (firstNew < 0 ? 1e9 : firstNew) : gapN - 1)}</span></div>
+    <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1))}</span></div>
     ${stackedPanel(`
       ${repTxtHtml(String(promptHtml).split('<br>').concat(noteHtml ? [`<span class="rep-q">${noteHtml}</span>`] : []), lv.open)}
       <div class="actions-row xp-nav">
@@ -13291,11 +13291,14 @@ function repSkippedGames(){
 }
 // An opening from your games, new for its colour, that your repertoire has for the other: all its moves there
 // The first of these moves your repertoire of that colour doesn't have (from there, what Add puts in), or none
+// (repFresh: where the moves shown in white start: there, or the first move when the line makes a chapter of its own)
+const repFresh = (x, line, firstNew)=>firstNew < 0 || firstNew >= 1e9 ? 1e9 : (x.kind==='open' ? repOpenPlace(x, line, firstNew) : repPropPlace(x)).i < 0 && x.kind!=='var' ? 0 : firstNew;
+const repOpOf = (c, o)=>{ const g = new Chess(); o.sans.slice(0, -1).forEach(m=>g.move(m)); return { id:'o|' + c + '|' + o.name, kind:'open', c, name:o.name, sans:o.sans.slice(), k:repKey(g.fen()), san:o.sans[o.sans.length - 1], replies:{}, n:0 }; };
 const repFirstNew = (c, sans)=>{ const h = new Chess(); for(let i = 0; i < sans.length; i++){ if(!repMoves(c, repKey(h.fen())).some(x=>x[0]===sans[i] && x[1]!==2)) return i; h.move(sans[i]); } return 1e9; };
 const repOtherHas = o=>{ const oc = o.c==='w' ? 'b' : 'w', h = new Chess(); for(const m of o.sans){ if(!repMoves(oc, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
 function renderRepImportGames(app, im){
   const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
-  const rows = c=>list.filter(o=>o.c===c).slice(0, 30).map((o, i)=>`<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFirstNew(c, o.sans))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
+  const rows = c=>list.filter(o=>o.c===c).slice(0, 30).map((o, i)=>`<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFresh(repOpOf(c, o), o.sans, repFirstNew(c, o.sans)))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
@@ -13306,14 +13309,13 @@ function renderRepImportGames(app, im){
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account in your profile: the openings you play most show here.</p>`
         : (!list.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
           : ['w', 'b'].map(c=>{ const r = rows(c); return r ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3><div class="rep-op-list">${r}</div>` : ''; }).join(''))
-          + ['w', 'b'].map(c=>{ const r = skipped.filter(x=>x.c===c); return r.length ? `<h3 class="rep-hs">${c==='w' ? 'Skipped as White' : 'Skipped as Black'}</h3><div class="rep-op-list">${r.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${x.n ? `<span class="rep-op-pct"> · ${x.n} ${x.n > 1 ? 'games' : 'game'}</span>` : ''}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFirstNew(c, x.sans))}</span></button></div>`).join('')}</div>` : ''; }).join('')}
+          + ['w', 'b'].map(c=>{ const r = skipped.filter(x=>x.c===c); return r.length ? `<h3 class="rep-hs">${c==='w' ? 'Skipped as White' : 'Skipped as Black'}</h3><div class="rep-op-list">${r.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${x.n ? `<span class="rep-op-pct"> · ${x.n} ${x.n > 1 ? 'games' : 'game'}</span>` : ''}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`).join('')}</div>` : ''; }).join('')}
     </div>`;
   repImWire(app, im);
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ rep.view = 'review'; render(); });
   app.querySelectorAll('[data-gop]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.gop[0], o = list.filter(x=>x.c===c)[+b.dataset.gop.slice(1)]; if(!o) return;
-    const g = new Chess(); o.sans.slice(0, -1).forEach(m=>g.move(m));
-    const op = { id:'o|' + c + '|' + o.name, kind:'open', c, name:o.name, sans:o.sans.slice(), k:repKey(g.fen()), san:o.sans[o.sans.length - 1], replies:{}, n:0 };
+    const op = repOpOf(c, o);
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:o.sans.length }; render(); });
   // (a skipped one: its line, as from Repertoire; back here)
   app.querySelectorAll('[data-gskip]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.gskip); if(!x) return;
