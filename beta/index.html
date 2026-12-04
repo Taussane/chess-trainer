@@ -13061,7 +13061,7 @@ function renderRepLine(){
   app.innerHTML = `
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>${ed ? 'Edit line' : opn ? 'Import line' : x.kind==='var' ? 'Proposition from study' : 'Proposition from games'}</h1>
+      <h1>${ed ? 'Edit line' : opn || lv.from==='import' ? 'Import line' : x.kind==='var' ? 'Proposition from study' : 'Proposition from games'}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
        : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}${opn ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
