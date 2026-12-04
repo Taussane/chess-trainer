@@ -178,70 +178,6 @@ GUIDES_MORE = {
 <p>Ordina quattro mosse dalla migliore alla peggiore. Una è stata giocata nella partita. Nelle tue partite i tuoi errori vengono prima: una seconda possibilità su una decisione andata male.</p>
 <p>Trovare la mossa migliore vale metà del punteggio: il 1º posto conta il 50%, il 2º il 30%, il 3º il 20%, ciascuno confrontato con la migliore mossa rimasta.</p>
 """)),
-'explorer': dict(
-  de=dict(slug='strategie-explorer', name='Strategie-Explorer', sub='Jede Stellung oder Partie analysieren',
-    title='Schachanalyse: Ungleichgewichte, Bewertung und Partieanalyse',
-    desc='Ein kostenloses Analysebrett, das beim Spielen die Ungleichgewichte liest, mit Bewertung und bestem Zug von Stockfish, und die Analyse von Meisterpartien und deinen eigenen Lichess- und Chess.com-Partien.',
-    lead='Die Übungen stellen eine Frage nach der anderen. Der Explorer zeigt alle Antworten, in jeder Stellung: Spiel Züge und verfolge Ungleichgewichte, Bewertung und besten Zug.',
-    alt='Strategie-Explorer in einer WM-Partie von 1963, Botwinnik gegen Petrosjan: Königssicherheit ++ für Weiß, auf dem Brett eingezeichnet',
-    caption='Tippe auf ein Ungleichgewicht: Was es zählt, wird auf dem Brett eingezeichnet.',
-    body="""
-<h2>Was er zeigt</h2>
-<ul>
-  <li><strong>Ungleichgewichte</strong>: alle sechs, von = bis ++ für jede Seite, nach jedem Zug aktualisiert. Tippe auf eines, um es auf dem Brett zu sehen.</li>
-  <li><strong>Bewertung</strong>: der Balken von Stockfish und sein bester Zug als Pfeil. Tippe auf die Tiefe, um die Engine auszuschalten.</li>
-  <li><strong>Partie</strong>: Lade eine Meisterpartie oder eine deiner Partien. Jeder Zug bekommt seine Note, und ein Diagramm zeigt, wo die Partie kippte.</li>
-  <li><strong>Statistik</strong>: die Genauigkeit jedes Spielers und wie viele Züge welche Note bekamen.</li>
-</ul>
-
-<h2>Tipps</h2>
-<ul>
-  <li>Spiel deinen eigenen Zug statt dem der Partie: Er bekommt auch seine Note.</li>
-  <li>Zuerst ohne Engine: Lies die Ungleichgewichte, wähle deinen Zug und schalte sie dann zum Prüfen wieder ein.</li>
-</ul>
-"""),
-  es=dict(slug='explorador-estrategico', name='Explorador estratégico', sub='Analiza cualquier posición o partida',
-    title='Análisis de ajedrez: desequilibrios, evaluación y revisión de partidas',
-    desc='Un tablero de análisis gratuito que lee los desequilibrios mientras juegas, con la evaluación y la mejor jugada de Stockfish, y la revisión de partidas de maestros y de tus partidas de Lichess y Chess.com.',
-    lead='Los ejercicios hacen una pregunta cada vez. El explorador muestra todas las respuestas en cualquier posición: haz jugadas y sigue los desequilibrios, la evaluación y la mejor jugada.',
-    alt='Explorador estratégico en una partida del Campeonato del Mundo de 1963, Botvínnik contra Petrosián: seguridad del rey ++ para las blancas, dibujada en el tablero',
-    caption='Toca un desequilibrio: lo que cuenta se dibuja en el tablero.',
-    body="""
-<h2>Qué muestra</h2>
-<ul>
-  <li><strong>Desequilibrios</strong>: los seis, de = a ++ para cada bando, actualizados tras cada jugada. Toca uno para verlo en el tablero.</li>
-  <li><strong>Evaluación</strong>: la barra de Stockfish y su mejor jugada como flecha. Toca la profundidad para apagar el motor.</li>
-  <li><strong>Partida</strong>: carga una partida de maestros o una tuya. Cada jugada recibe su nota, y un gráfico muestra dónde cambió la partida.</li>
-  <li><strong>Estadísticas</strong>: la precisión de cada jugador y cuántas jugadas recibieron cada nota.</li>
-</ul>
-
-<h2>Consejos</h2>
-<ul>
-  <li>Haz tu propia jugada en lugar de la de la partida: también recibe su nota.</li>
-  <li>Primero sin motor: lee los desequilibrios, elige tu jugada y luego enciéndelo para comprobar.</li>
-</ul>
-"""),
-  it=dict(slug='esploratore-strategico', name='Esploratore strategico', sub='Analizza qualsiasi posizione o partita',
-    title='Analisi scacchistica: squilibri, valutazione e analisi della partita',
-    desc="Una scacchiera di analisi gratuita che legge gli squilibri mentre giochi, con la valutazione e la mossa migliore di Stockfish, e l'analisi di partite di maestri e delle tue partite Lichess e Chess.com.",
-    lead="Gli esercizi pongono una domanda alla volta. L'esploratore mostra tutte le risposte, su qualsiasi posizione: gioca delle mosse e segui gli squilibri, la valutazione e la mossa migliore.",
-    alt='Esploratore strategico su una partita del Campionato del mondo 1963, Botvinnik contro Petrosjan: sicurezza del re ++ per il Bianco, disegnata sulla scacchiera',
-    caption='Tocca uno squilibrio: ciò che conta viene disegnato sulla scacchiera.',
-    body="""
-<h2>Cosa mostra</h2>
-<ul>
-  <li><strong>Squilibri</strong>: tutti e sei, da = a ++ per ciascun lato, aggiornati a ogni mossa. Toccane uno per vederlo sulla scacchiera.</li>
-  <li><strong>Valutazione</strong>: la barra di Stockfish e la sua mossa migliore come freccia. Tocca la profondità per spegnere il motore.</li>
-  <li><strong>Partita</strong>: carica una partita di maestri o una delle tue. Ogni mossa riceve il suo giudizio, e un grafico mostra dove la partita è girata.</li>
-  <li><strong>Statistiche</strong>: la precisione di ciascun giocatore e quante mosse hanno ricevuto ciascun giudizio.</li>
-</ul>
-
-<h2>Consigli</h2>
-<ul>
-  <li>Gioca la tua mossa invece di quella della partita: riceve anch'essa il suo giudizio.</li>
-  <li>Prima senza motore: leggi gli squilibri, scegli la tua mossa, poi riaccendilo per verificare.</li>
-</ul>
-""")),
 'repertoire': dict(
   de=dict(slug='eroeffnungstraining', name='Eröffnungen', sub='Lerne dein Repertoire Linie für Linie',
     title='Eröffnungstraining im Schach: lerne dein Repertoire Linie für Linie',
@@ -322,6 +258,70 @@ GUIDES_MORE = {
 <ul>
   <li>Leggi i commenti: una mossa capita resta più a lungo di una imparata a memoria.</li>
   <li>Parti in piccolo: poche linee per colore, allungate dove le tue partite le lasciano.</li>
+</ul>
+""")),
+'explorer': dict(
+  de=dict(slug='strategie-explorer', name='Strategie-Explorer', sub='Jede Stellung oder Partie analysieren',
+    title='Schachanalyse: Ungleichgewichte, Bewertung und Partieanalyse',
+    desc='Ein kostenloses Analysebrett, das beim Spielen die Ungleichgewichte liest, mit Bewertung und bestem Zug von Stockfish, und die Analyse von Meisterpartien und deinen eigenen Lichess- und Chess.com-Partien.',
+    lead='Die Übungen stellen eine Frage nach der anderen. Der Explorer zeigt alle Antworten, in jeder Stellung: Spiel Züge und verfolge Ungleichgewichte, Bewertung und besten Zug.',
+    alt='Strategie-Explorer in einer WM-Partie von 1963, Botwinnik gegen Petrosjan: Königssicherheit ++ für Weiß, auf dem Brett eingezeichnet',
+    caption='Tippe auf ein Ungleichgewicht: Was es zählt, wird auf dem Brett eingezeichnet.',
+    body="""
+<h2>Was er zeigt</h2>
+<ul>
+  <li><strong>Ungleichgewichte</strong>: alle sechs, von = bis ++ für jede Seite, nach jedem Zug aktualisiert. Tippe auf eines, um es auf dem Brett zu sehen.</li>
+  <li><strong>Bewertung</strong>: der Balken von Stockfish und sein bester Zug als Pfeil. Tippe auf die Tiefe, um die Engine auszuschalten.</li>
+  <li><strong>Partie</strong>: Lade eine Meisterpartie oder eine deiner Partien. Jeder Zug bekommt seine Note, und ein Diagramm zeigt, wo die Partie kippte.</li>
+  <li><strong>Statistik</strong>: die Genauigkeit jedes Spielers und wie viele Züge welche Note bekamen.</li>
+</ul>
+
+<h2>Tipps</h2>
+<ul>
+  <li>Spiel deinen eigenen Zug statt dem der Partie: Er bekommt auch seine Note.</li>
+  <li>Zuerst ohne Engine: Lies die Ungleichgewichte, wähle deinen Zug und schalte sie dann zum Prüfen wieder ein.</li>
+</ul>
+"""),
+  es=dict(slug='explorador-estrategico', name='Explorador estratégico', sub='Analiza cualquier posición o partida',
+    title='Análisis de ajedrez: desequilibrios, evaluación y revisión de partidas',
+    desc='Un tablero de análisis gratuito que lee los desequilibrios mientras juegas, con la evaluación y la mejor jugada de Stockfish, y la revisión de partidas de maestros y de tus partidas de Lichess y Chess.com.',
+    lead='Los ejercicios hacen una pregunta cada vez. El explorador muestra todas las respuestas en cualquier posición: haz jugadas y sigue los desequilibrios, la evaluación y la mejor jugada.',
+    alt='Explorador estratégico en una partida del Campeonato del Mundo de 1963, Botvínnik contra Petrosián: seguridad del rey ++ para las blancas, dibujada en el tablero',
+    caption='Toca un desequilibrio: lo que cuenta se dibuja en el tablero.',
+    body="""
+<h2>Qué muestra</h2>
+<ul>
+  <li><strong>Desequilibrios</strong>: los seis, de = a ++ para cada bando, actualizados tras cada jugada. Toca uno para verlo en el tablero.</li>
+  <li><strong>Evaluación</strong>: la barra de Stockfish y su mejor jugada como flecha. Toca la profundidad para apagar el motor.</li>
+  <li><strong>Partida</strong>: carga una partida de maestros o una tuya. Cada jugada recibe su nota, y un gráfico muestra dónde cambió la partida.</li>
+  <li><strong>Estadísticas</strong>: la precisión de cada jugador y cuántas jugadas recibieron cada nota.</li>
+</ul>
+
+<h2>Consejos</h2>
+<ul>
+  <li>Haz tu propia jugada en lugar de la de la partida: también recibe su nota.</li>
+  <li>Primero sin motor: lee los desequilibrios, elige tu jugada y luego enciéndelo para comprobar.</li>
+</ul>
+"""),
+  it=dict(slug='esploratore-strategico', name='Esploratore strategico', sub='Analizza qualsiasi posizione o partita',
+    title='Analisi scacchistica: squilibri, valutazione e analisi della partita',
+    desc="Una scacchiera di analisi gratuita che legge gli squilibri mentre giochi, con la valutazione e la mossa migliore di Stockfish, e l'analisi di partite di maestri e delle tue partite Lichess e Chess.com.",
+    lead="Gli esercizi pongono una domanda alla volta. L'esploratore mostra tutte le risposte, su qualsiasi posizione: gioca delle mosse e segui gli squilibri, la valutazione e la mossa migliore.",
+    alt='Esploratore strategico su una partita del Campionato del mondo 1963, Botvinnik contro Petrosjan: sicurezza del re ++ per il Bianco, disegnata sulla scacchiera',
+    caption='Tocca uno squilibrio: ciò che conta viene disegnato sulla scacchiera.',
+    body="""
+<h2>Cosa mostra</h2>
+<ul>
+  <li><strong>Squilibri</strong>: tutti e sei, da = a ++ per ciascun lato, aggiornati a ogni mossa. Toccane uno per vederlo sulla scacchiera.</li>
+  <li><strong>Valutazione</strong>: la barra di Stockfish e la sua mossa migliore come freccia. Tocca la profondità per spegnere il motore.</li>
+  <li><strong>Partita</strong>: carica una partita di maestri o una delle tue. Ogni mossa riceve il suo giudizio, e un grafico mostra dove la partita è girata.</li>
+  <li><strong>Statistiche</strong>: la precisione di ciascun giocatore e quante mosse hanno ricevuto ciascun giudizio.</li>
+</ul>
+
+<h2>Consigli</h2>
+<ul>
+  <li>Gioca la tua mossa invece di quella della partita: riceve anch'essa il suo giudizio.</li>
+  <li>Prima senza motore: leggi gli squilibri, scegli la tua mossa, poi riaccendilo per verificare.</li>
 </ul>
 """)),
 }

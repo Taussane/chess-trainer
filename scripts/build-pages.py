@@ -134,49 +134,6 @@ GUIDES = [
 <p>Classez quatre coups, du meilleur au pire. L'un d'eux a été joué dans la partie. Dans vos parties, vos erreurs passent en premier : une deuxième chance sur une décision manquée.</p>
 <p>Trouver le meilleur coup, c'est la moitié du score : la 1re place compte pour 50 %, la 2e pour 30 %, la 3e pour 20 %, chacune comparée au meilleur coup restant.</p>
 """)),
-  dict(play='explorer', img='strategy-explorer', tool=True,
-    en=dict(slug='strategy-explorer', name='Strategy explorer', sub='Analyse any position or game',
-      title='Chess analysis: imbalances, evaluation and game review',
-      desc="A free chess analysis board that reads the imbalances as you play, with Stockfish's evaluation and best move, and a review of master games and your own Lichess and Chess.com games.",
-      lead='The exercises ask one question at a time. The explorer shows all the answers on any position: play moves and watch the imbalances, the evaluation and the best move follow.',
-      alt='Strategy explorer on a 1963 World Championship game, Botvinnik against Petrosian: King safety ++ for White, drawn on the board',
-      caption='Tap an imbalance: what it counts is drawn on the board.',
-      body="""
-<h2>What it shows</h2>
-<ul>
-  <li><strong>Imbalances</strong>: the six, sized from = to ++ for each side, updated after every move. Tap one to see it on the board.</li>
-  <li><strong>Evaluation</strong>: Stockfish's bar, and its best move as an arrow. Tap the depth to switch the engine off.</li>
-  <li><strong>Game</strong>: load a master game or one of yours. Each move gets its grade, and a chart shows where the game turned.</li>
-  <li><strong>Statistics</strong>: each player's accuracy, and how many moves got each grade.</li>
-</ul>
-
-<h2>Tips</h2>
-<ul>
-  <li>Play your own move instead of the game's: it gets its grade too.</li>
-  <li>Engine off first: read the imbalances, choose your move, then switch it back on to check.</li>
-</ul>
-"""),
-    fr=dict(slug='explorateur-strategique', name='Explorateur stratégique', sub='Analyser une position ou une partie',
-      title='Analyse aux échecs : déséquilibres, évaluation et revue de partie',
-      desc="Un échiquier d'analyse gratuit qui lit les déséquilibres au fil des coups, avec l'évaluation et le meilleur coup de Stockfish, et la revue de parties de maîtres et de vos parties Lichess et Chess.com.",
-      lead="Les exercices posent une question à la fois. L'explorateur montre toutes les réponses sur n'importe quelle position : jouez des coups et suivez les déséquilibres, l'évaluation et le meilleur coup.",
-      alt="Explorateur stratégique sur une partie du championnat du monde 1963, Botvinnik contre Petrosian : Sécurité du roi ++ pour les Blancs, dessinée sur l'échiquier",
-      caption="Touchez un déséquilibre : ce qu'il compte est dessiné sur l'échiquier.",
-      body="""
-<h2>Ce qu'il montre</h2>
-<ul>
-  <li><strong>Déséquilibres</strong> : les six, de = à ++ pour chaque camp, mis à jour à chaque coup. Touchez-en un pour le voir sur l'échiquier.</li>
-  <li><strong>Évaluation</strong> : la barre de Stockfish, et son meilleur coup en flèche. Touchez la profondeur pour arrêter le moteur.</li>
-  <li><strong>Partie</strong> : chargez une partie de maître ou l'une des vôtres. Chaque coup reçoit sa note, et un graphique montre où la partie a basculé.</li>
-  <li><strong>Statistiques</strong> : la précision de chaque joueur, et le nombre de coups par note.</li>
-</ul>
-
-<h2>Conseils</h2>
-<ul>
-  <li>Jouez votre propre coup à la place de celui de la partie : il reçoit aussi sa note.</li>
-  <li>D'abord sans moteur : lisez les déséquilibres, choisissez votre coup, puis rallumez-le pour vérifier.</li>
-</ul>
-""")),
   dict(play='repertoire', img='opening-trainer', tool=True,
     en=dict(slug='chess-opening-trainer', name='Opening trainer', sub='Learn your repertoire line by line',
       title='Chess opening trainer: learn your repertoire line by line',
@@ -230,6 +187,49 @@ GUIDES = [
 <ul>
   <li>Lisez les commentaires : un coup compris se retient mieux qu'un coup appris par cœur.</li>
   <li>Commencez petit : quelques lignes par couleur, prolongées là où vos parties les quittent.</li>
+</ul>
+""")),
+  dict(play='explorer', img='strategy-explorer', tool=True,
+    en=dict(slug='strategy-explorer', name='Strategy explorer', sub='Analyse any position or game',
+      title='Chess analysis: imbalances, evaluation and game review',
+      desc="A free chess analysis board that reads the imbalances as you play, with Stockfish's evaluation and best move, and a review of master games and your own Lichess and Chess.com games.",
+      lead='The exercises ask one question at a time. The explorer shows all the answers on any position: play moves and watch the imbalances, the evaluation and the best move follow.',
+      alt='Strategy explorer on a 1963 World Championship game, Botvinnik against Petrosian: King safety ++ for White, drawn on the board',
+      caption='Tap an imbalance: what it counts is drawn on the board.',
+      body="""
+<h2>What it shows</h2>
+<ul>
+  <li><strong>Imbalances</strong>: the six, sized from = to ++ for each side, updated after every move. Tap one to see it on the board.</li>
+  <li><strong>Evaluation</strong>: Stockfish's bar, and its best move as an arrow. Tap the depth to switch the engine off.</li>
+  <li><strong>Game</strong>: load a master game or one of yours. Each move gets its grade, and a chart shows where the game turned.</li>
+  <li><strong>Statistics</strong>: each player's accuracy, and how many moves got each grade.</li>
+</ul>
+
+<h2>Tips</h2>
+<ul>
+  <li>Play your own move instead of the game's: it gets its grade too.</li>
+  <li>Engine off first: read the imbalances, choose your move, then switch it back on to check.</li>
+</ul>
+"""),
+    fr=dict(slug='explorateur-strategique', name='Explorateur stratégique', sub='Analyser une position ou une partie',
+      title='Analyse aux échecs : déséquilibres, évaluation et revue de partie',
+      desc="Un échiquier d'analyse gratuit qui lit les déséquilibres au fil des coups, avec l'évaluation et le meilleur coup de Stockfish, et la revue de parties de maîtres et de vos parties Lichess et Chess.com.",
+      lead="Les exercices posent une question à la fois. L'explorateur montre toutes les réponses sur n'importe quelle position : jouez des coups et suivez les déséquilibres, l'évaluation et le meilleur coup.",
+      alt="Explorateur stratégique sur une partie du championnat du monde 1963, Botvinnik contre Petrosian : Sécurité du roi ++ pour les Blancs, dessinée sur l'échiquier",
+      caption="Touchez un déséquilibre : ce qu'il compte est dessiné sur l'échiquier.",
+      body="""
+<h2>Ce qu'il montre</h2>
+<ul>
+  <li><strong>Déséquilibres</strong> : les six, de = à ++ pour chaque camp, mis à jour à chaque coup. Touchez-en un pour le voir sur l'échiquier.</li>
+  <li><strong>Évaluation</strong> : la barre de Stockfish, et son meilleur coup en flèche. Touchez la profondeur pour arrêter le moteur.</li>
+  <li><strong>Partie</strong> : chargez une partie de maître ou l'une des vôtres. Chaque coup reçoit sa note, et un graphique montre où la partie a basculé.</li>
+  <li><strong>Statistiques</strong> : la précision de chaque joueur, et le nombre de coups par note.</li>
+</ul>
+
+<h2>Conseils</h2>
+<ul>
+  <li>Jouez votre propre coup à la place de celui de la partie : il reçoit aussi sa note.</li>
+  <li>D'abord sans moteur : lisez les déséquilibres, choisissez votre coup, puis rallumez-le pour vérifier.</li>
 </ul>
 """))
 ]
