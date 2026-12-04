@@ -7733,8 +7733,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "As Black": "Avec les Noirs",
 "In your Black repertoire": "Dans votre répertoire Noirs",
 "In your White repertoire": "Dans votre répertoire Blancs",
-"Skipped as White": "Ignorées avec les Blancs",
-"Skipped as Black": "Ignorées avec les Noirs",
 "that study isn't public, or isn't yours": "cette étude n'est pas publique, ou pas à vous",
 "Opening trainer": "Ouvertures",
 "Your openings, line by line.": "Vos ouvertures, ligne par ligne.",
@@ -8439,8 +8437,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "As Black": "Mit Schwarz",
 "In your Black repertoire": "In deinem Schwarz-Repertoire",
 "In your White repertoire": "In deinem Weiß-Repertoire",
-"Skipped as White": "Übersprungen mit Weiß",
-"Skipped as Black": "Übersprungen mit Schwarz",
 "that study isn't public, or isn't yours": "diese Studie ist nicht öffentlich oder nicht deine",
 "Opening trainer": "Eröffnungen",
 "Your openings, line by line.": "Deine Eröffnungen, Linie für Linie.",
@@ -9041,8 +9037,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "As Black": "Con negras",
 "In your Black repertoire": "En tu repertorio con negras",
 "In your White repertoire": "En tu repertorio con blancas",
-"Skipped as White": "Omitidas con blancas",
-"Skipped as Black": "Omitidas con negras",
 "that study isn't public, or isn't yours": "ese estudio no es público o no es tuyo",
 "Opening trainer": "Aperturas",
 "Your openings, line by line.": "Tus aperturas, línea a línea.",
@@ -9643,8 +9637,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "As Black": "Col Nero",
 "In your Black repertoire": "Nel tuo repertorio col Nero",
 "In your White repertoire": "Nel tuo repertorio col Bianco",
-"Skipped as White": "Saltate col Bianco",
-"Skipped as Black": "Saltate col Nero",
 "that study isn't public, or isn't yours": "quello studio non è pubblico o non è tuo",
 "Opening trainer": "Aperture",
 "Your openings, line by line.": "Le tue aperture, linea per linea.",
@@ -13001,7 +12993,7 @@ function renderRepLine(){
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>${ed ? 'Edit line' : opn ? 'Import line' : x.kind==='var' ? 'Proposition from study' : 'Proposition from games'}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
-       : `${skipped ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}${opn ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
+       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}${opn ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} ${x.kind==='var' ? `is just an example for study${gapPct ? ` · ${gapPct}` : ''}` : "isn't in your repertoire"}${x.n ? ` · Played in ${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''}`}</div></div>
@@ -13329,7 +13321,10 @@ const repFirstNew = (c, sans)=>{ const h = new Chess(); for(let i = 0; i < sans.
 const repOtherHas = o=>{ const oc = o.c==='w' ? 'b' : 'w', h = new Chess(); for(const m of o.sans){ if(!repMoves(oc, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
 function renderRepImportGames(app, im){
   const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
-  const rows = c=>list.filter(o=>o.c===c).slice(0, 30).map((o, i)=>`<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFresh(repOpOf(c, o), o.sans, repFirstNew(c, o.sans)))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
+  // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
+  const rows = c=>[...list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n })), ...skipped.filter(x=>x.c===c).map(x=>({ x, n:x.n }))].sort((a, b)=>b.n - a.n).slice(0, 30)
+    .map(({ o, i, x })=>x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${x.n ? `<span class="rep-op-pct"> · ${x.n} ${x.n > 1 ? 'games' : 'game'}</span>` : ''}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
+      : `<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFresh(repOpOf(c, o), o.sans, repFirstNew(c, o.sans)))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
@@ -13338,9 +13333,8 @@ function renderRepImportGames(app, im){
     <div class="rep-review rep-import">
       ${repImTabs(im)}
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account in your profile: the openings you play most show here.</p>`
-        : (!list.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
-          : ['w', 'b'].map(c=>{ const r = rows(c); return r ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3><div class="rep-op-list">${r}</div>` : ''; }).join(''))
-          + ['w', 'b'].map(c=>{ const r = skipped.filter(x=>x.c===c); return r.length ? `<h3 class="rep-hs">${c==='w' ? 'Skipped as White' : 'Skipped as Black'}</h3><div class="rep-op-list">${r.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${x.n ? `<span class="rep-op-pct"> · ${x.n} ${x.n > 1 ? 'games' : 'game'}</span>` : ''}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`).join('')}</div>` : ''; }).join('')}
+        : (!list.length && !skipped.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
+          : ['w', 'b'].map(c=>{ const r = rows(c); return r ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3><div class="rep-op-list">${r}</div>` : ''; }).join(''))}
     </div>`;
   repImWire(app, im);
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
