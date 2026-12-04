@@ -60,7 +60,7 @@ const DAY = 864e5, APP_SESSION_DAYS = 180, MAX_ROWS = 500, MAX_GAME_BYTES = 2000
 // What one account can keep. Games: the app keeps per site your newest 100 plus up to 100 older ones with
 // positions still to replay; a sync adds the new ones before the oldest go, hence 300. Results: years of play.
 const GAME_SITES = ['lichess', 'chesscom'], MAX_GAMES_PER_SITE = 300, MAX_RESULTS = 200000;
-const META_NAMES = ['profile', 'replay', 'settings', 'chesscom', 'games-cleared', 'repertoire'];   // (repertoire: its Lichess study's id)
+const META_NAMES = ['profile', 'replay', 'settings', 'chesscom', 'games-cleared', 'repertoire'];   // (repertoire: the Opening trainer's state, its Lichess study's id with it)
 const gameSite = g => typeof g.site === 'string' ? g.site : String(g.id).startsWith('cc-') ? 'chesscom' : 'lichess';   // as the app's siteOf
 
 // Requests per address and minute (Cloudflare's rate limiting, bindings in wrangler.toml; absent when run
@@ -211,7 +211,7 @@ async function route(req, env) {
     }
     if (m === 'PUT') {
       const data = JSON.stringify((await body(req)).data ?? null);
-      if (data.length > 20000) throw fail(400, 'too large');
+      if (data.length > (mm[1] === 'repertoire' ? 1000000 : 20000)) throw fail(400, 'too large');   // (repertoire: the Opening trainer's state, drill progress of every line)
       await DB.prepare('INSERT INTO meta (account_id, name, data) VALUES (?, ?, ?) ON CONFLICT (account_id, name) DO UPDATE SET data = excluded.data').bind(account, mm[1], data).run();
       return json({ ok: true });
     }

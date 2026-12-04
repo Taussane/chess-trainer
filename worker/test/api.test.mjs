@@ -69,6 +69,11 @@ test('meta documents; log out forgets the sign-in; delete account removes everyt
   assert.deepEqual((await j(await call(env, 'GET', '/api/meta/profile'))).body, { exists: false, data: null });
   await call(env, 'PUT', '/api/meta/profile', { body: { data: { joinedAt: 5 } } });
   assert.deepEqual((await j(await call(env, 'GET', '/api/meta/profile'))).body, { exists: true, data: { joinedAt: 5 } });
+  // the Opening trainer's state: larger than the other documents (up to 1 MB), the others still capped
+  const big = { v: 1, study: 'abc', s: Object.fromEntries(Array.from({ length: 2000 }, (_, i) => ['w|pos' + i, [3, 1e12, 4, 1e12, 0]])) };
+  assert.equal((await call(env, 'PUT', '/api/meta/repertoire', { body: { data: big } })).status, 200);
+  assert.equal(Object.keys((await j(await call(env, 'GET', '/api/meta/repertoire'))).body.data.s).length, 2000);
+  assert.equal((await call(env, 'PUT', '/api/meta/profile', { body: { data: { x: 'y'.repeat(30000) } } })).status, 400);
   await call(env, 'DELETE', '/api/session');
   await call(env, 'GET', '/api/me');
   assert.equal(lichessCalls.n, 2, 'after logging out, the next request is checked with Lichess again');

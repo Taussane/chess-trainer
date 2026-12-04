@@ -11847,9 +11847,77 @@ function repLoad(){
   try{ const gaps = repGaps(), lim = repMidnight(Date.now()) + gaps[gaps.length - 1] * REP_DAY;
     for(const x of Object.values(repStore.s)){ if(x[1] > lim) x[1] = lim; if(x[0] > gaps.length) x[0] = gaps.length; } }catch(e){}
   repStore.o = Object.assign({ comment:false }, repStore.o);   // (the panel's toggle: the study's comment and marks)
+  repSnap = repItems(repStore);   // (changes from here on are stamped)
   return repStore;
 }
-function repSave(){ try{ localStorage.setItem('cst.rep', JSON.stringify(repStore)); }catch(e){} }
+function repSave(){ repStamp(); try{ localStorage.setItem('cst.rep', JSON.stringify(repStore)); }catch(e){} repPushLater(); }
+// ---- The trainer's state with your account, on every device (logged in; otherwise this browser only): your drill
+// progress (s, l: each position's and line's, with the time it was last played), skips, decisions and lines added,
+// colour and options. Merged item by item, the latest change winning: each item's last change is stamped (tm, a
+// removal too), found by comparing with what was last saved. Not synced: the engine's checks (chk, vg: each device
+// makes its own) and the study as last read (Lichess has it).
+const REP_SYNC_LISTS = { skip:x=>x.id, skipL:x=>x.c + '|' + x.p, rm:x=>x.c + '|' + x.k + '|' + x.san, add:x=>x.c + '|' + x.k + '|' + x.san, lines:x=>x.c + '|' + x.line.join(' '), newCh:x=>x.c + '|' + x.name };
+const REP_SYNC_MAPS = ['alt', 'prop'], REP_SYNC_ONE = ['c', 'o', 'r'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
+let repSnap = null, repPushTimer = null, repPullAt = 0, repPulling = null;
+function repItems(st){   // every stamped item: key -> its value as text
+  const m = new Map();
+  for(const [f, key] of Object.entries(REP_SYNC_LISTS)) for(const x of st[f] || []) m.set(f + '|' + key(x), JSON.stringify(x));
+  for(const f of REP_SYNC_MAPS) for(const [k, v] of Object.entries(st[f] || {})) m.set(f + '|' + k, JSON.stringify(v));
+  for(const f of REP_SYNC_ONE) if(st[f]!==undefined) m.set(f, JSON.stringify(st[f]));
+  return m;
+}
+function repStamp(){
+  const st = repStore; if(!st) return; st.tm = st.tm || {};
+  const now = Date.now(), cur = repItems(st);
+  if(repSnap){ for(const [k, v] of cur) if(repSnap.get(k)!==v) st.tm[k] = now; for(const k of repSnap.keys()) if(!cur.has(k)) st.tm[k] = now; }
+  repSnap = cur;
+}
+function repMerge(st, o){   // o (from your account) into st
+  if(!o || o.v!==1) return false;
+  const before = JSON.stringify([REP_SYNC_TIMED.map(f=>st[f]), [...repItems(st)]]);
+  for(const f of REP_SYNC_TIMED){ st[f] = st[f] || {}; for(const [k, v] of Object.entries(o[f] || {})){ const mine = st[f][k]; if(!mine || ((v && v[3]) || 0) > ((mine && mine[3]) || 0)) st[f][k] = v; } }
+  st.tm = st.tm || {}; const tm = o.tm || {};
+  const pick = k=>(tm[k] || 0) > (st.tm[k] || 0);   // (theirs newer)
+  for(const [f, key] of Object.entries(REP_SYNC_LISTS)){
+    const mine = st[f] || [], theirs = o[f] || [], keys = new Set([...mine, ...theirs].map(x=>f + '|' + key(x)).concat(Object.keys(tm).filter(k=>k.startsWith(f + '|'))));
+    const out = [];
+    for(const k of keys){ const a = mine.find(x=>f + '|' + key(x)===k), b = theirs.find(x=>f + '|' + key(x)===k), x = pick(k) ? b : a || (!(k in st.tm) && !(k in tm) ? b : a); if(x) out.push(x); }
+    st[f] = out;
+  }
+  for(const f of REP_SYNC_MAPS){ const mine = st[f] || {}, theirs = o[f] || {}, out = {};
+    for(const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])){ const kk = f + '|' + k, v = pick(kk) ? theirs[k] : k in mine ? mine[k] : !(kk in st.tm) ? theirs[k] : undefined; if(v!==undefined) out[k] = v; }
+    for(const kk of Object.keys(tm)) if(kk.startsWith(f + '|') && pick(kk)){ const k = kk.slice(f.length + 1); if(!(k in theirs)) delete out[k]; }
+    st[f] = out; }
+  for(const f of REP_SYNC_ONE) if(pick(f) && o[f]!==undefined) st[f] = o[f];
+  for(const [k, t] of Object.entries(tm)) if(t > (st.tm[k] || 0)) st.tm[k] = t;
+  repSnap = repItems(st);   // (what came from your account isn't a change made here)
+  return JSON.stringify([REP_SYNC_TIMED.map(f=>st[f]), [...repItems(st)]])!==before;
+}
+const repSyncDoc = st=>{ const d = { v:1, study:st.study || null, tm:st.tm || {} }; for(const f of [...REP_SYNC_TIMED, ...Object.keys(REP_SYNC_LISTS), ...REP_SYNC_MAPS, ...REP_SYNC_ONE]) if(st[f]!==undefined) d[f] = st[f]; return d; };
+// From your account (the trainer opened, the app back on screen; at most every 30 s), merged, and sent back if this
+// device had newer; your study's id too when this browser has none
+async function repPull(force){
+  if(!metaCol || (!force && Date.now() - repPullAt < 30000)) return repPulling;
+  repPullAt = Date.now();
+  return repPulling = (async()=>{ try{
+    const st = repLoad(), d = await metaCol.doc('repertoire').get(), v = d.exists && d.data();
+    if(v && v.study && !st.study){ st.study = v.study; st.studyAt = 0; }
+    const changed = repMerge(st, v);
+    try{ localStorage.setItem('cst.rep', JSON.stringify(st)); }catch(e){}
+    if(JSON.stringify(repSyncDoc(st))!==JSON.stringify(v ? { ...v } : null)) repPushLater(0);
+    if(changed || (v && v.study && st.study===v.study && !st.studyPgn)){ repGames = null; if(v && v.study && !st.studyPgn) repSyncStudy(true); if(screen==='repertoire'){ if(rep && (!rep.drill || rep.drill.done)) repStart(); render(); } }   // (a line you're playing: left as it is)
+  }catch(e){} finally{ repPulling = null; } })();
+}
+// To your account, a few seconds after a change (read first: what another device saved meanwhile is kept)
+function repPushLater(ms = 4000){
+  if(!metaCol) return; clearTimeout(repPushTimer);
+  repPushTimer = setTimeout(async()=>{ try{
+    const st = repLoad(), d = await metaCol.doc('repertoire').get(), v = d.exists && d.data();
+    if(v && repMerge(st, v)){ try{ localStorage.setItem('cst.rep', JSON.stringify(st)); }catch(e){} if(screen==='repertoire') render(); }
+    await metaCol.doc('repertoire').set(repSyncDoc(st));
+  }catch(e){} }, ms);
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && repStore) repPull(); });
 // the moves at a position: [san, flag (0 opponent, 1 your move, 2 your sideline), comment, chapter]; your additions too
 // (your study's other moves where it's your move: moves to avoid, unless Stockfish grades them Best or Good, or you
 // added them: then alternatives, yours too; Ok or worse: yours to decide, as a proposal)
@@ -12634,13 +12702,13 @@ function repNewChapters(){ if(!repStore) return; for(const x of repStore.newCh |
 let repSyncing = false, repStudyAsked = false;
 // The study's id is kept with your account too (every device finds the same study): read once if this browser doesn't
 // have it, written when it's made or found gone
-const repStudySave = id=>{ if(metaCol) metaCol.doc('repertoire').set({ study:id || null }).catch(()=>{}); };
+const repStudySave = id=>{ if(repStore) repStore.study = id || null; repPushLater(0); };   // (with the rest of the trainer's state)
 async function repStudyFromAccount(){
   const st = repLoad(); if(st.study || repStudyAsked || !metaCol) return; repStudyAsked = true;
-  try{ const d = await metaCol.doc('repertoire').get(); const v = d.exists && d.data(); if(v && v.study && !st.study){ st.study = v.study; st.studyAt = 0; repSave(); repSyncStudy(true); if(screen==='repertoire') render(); } }catch(e){}
+  await repPull(true);   // (its id comes with the trainer's state)
 }
 async function repSyncStudy(force){
-  repStudyFromAccount();
+  repStudyFromAccount(); repPull();   // (the trainer's state from your account too)
   const st = repLoad(), tok = lichessAuth && lichessAuth.studyToken;
   if(!st.study || !tok || repSyncing || (!force && Date.now() - (st.studyAt || 0) < 120000)) return;
   repSyncing = true;
