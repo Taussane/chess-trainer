@@ -7733,6 +7733,7 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Off your line": "Hors de votre ligne",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Connectez votre compte Lichess ou Chess.com : vos parties sont comparées à votre répertoire.",
 "Connect your Lichess or Chess.com account: the openings you play most show here.": "Connectez votre compte Lichess ou Chess.com : les ouvertures que vous jouez le plus s'affichent ici.",
 "New line": "Nouvelle ligne",
@@ -8333,6 +8334,8 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 }/*END I18N_FR*/));
 const I18N_FR_RE = [
   // the line screens' question
+  [/^(.+) instead of (.+): your line is better\.$/, '$1 au lieu de $2 : votre ligne est meilleure.'],
+  [/^In ([A-Z].+)$/, 'Dans $1'],
   [/^(.+): what's your answer\?$/, '$1 : quelle est votre réponse ?'],
   [/^(.+) instead of (.+): keep both\?$/, '$1 au lieu de $2 : garder les deux ?'],
   [/^Keep (.+)\?$/, 'Garder $1 ?'],
@@ -8441,6 +8444,7 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Off your line": "Abseits deiner Linie",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Verbinde dein Lichess- oder Chess.com-Konto: deine Partien werden mit deinem Repertoire verglichen.",
 "Connect your Lichess or Chess.com account: the openings you play most show here.": "Verbinde dein Lichess- oder Chess.com-Konto: deine meistgespielten Eröffnungen erscheinen hier.",
 "New line": "Neue Linie",
@@ -9041,6 +9045,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Off your line": "Fuera de tu línea",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Conecta tu cuenta de Lichess o Chess.com: tus partidas se comparan con tu repertorio.",
 "Connect your Lichess or Chess.com account: the openings you play most show here.": "Conecta tu cuenta de Lichess o Chess.com: aquí aparecen las aperturas que más juegas.",
 "New line": "Línea nueva",
@@ -9641,6 +9646,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Off your line": "Fuori dalla tua linea",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Collega il tuo account Lichess o Chess.com: le tue partite vengono confrontate con il tuo repertorio.",
 "Connect your Lichess or Chess.com account: the openings you play most show here.": "Collega il tuo account Lichess o Chess.com: qui compaiono le aperture che giochi di più.",
 "New line": "Nuova linea",
@@ -10245,6 +10251,8 @@ const capFirst = t=>t.charAt(0).toUpperCase() + t.slice(1);
 const decComma = v=>String(v).replace(/(\d)\.(\d)/g, '$1,$2');
 const I18N_DE_RE = [
   // the line screens' question
+  [/^(.+) instead of (.+): your line is better\.$/, '$1 statt $2: deine Linie ist besser.'],
+  [/^In ([A-Z].+)$/, 'In $1'],
   [/^(.+): what's your answer\?$/, '$1: Was ist deine Antwort?'],
   [/^(.+) instead of (.+): keep both\?$/, '$1 statt $2: beide behalten?'],
   [/^Keep (.+)\?$/, '$1 behalten?'],
@@ -10352,6 +10360,8 @@ const I18N_DE_RE = [
 ];
 const I18N_ES_RE = [
   // the line screens' question
+  [/^(.+) instead of (.+): your line is better\.$/, '$1 en lugar de $2: tu línea es mejor.'],
+  [/^In ([A-Z].+)$/, 'En $1'],
   [/^(.+): what's your answer\?$/, '$1: ¿cuál es tu respuesta?'],
   [/^(.+) instead of (.+): keep both\?$/, '$1 en lugar de $2: ¿mantener ambas?'],
   [/^Keep (.+)\?$/, '¿Mantener $1?'],
@@ -10458,6 +10468,8 @@ const I18N_ES_RE = [
 ];
 const I18N_IT_RE = [
   // the line screens' question
+  [/^(.+) instead of (.+): your line is better\.$/, '$1 invece di $2: la tua linea è migliore.'],
+  [/^In ([A-Z].+)$/, 'In $1'],
   [/^(.+): what's your answer\?$/, '$1: qual è la tua risposta?'],
   [/^(.+) instead of (.+): keep both\?$/, '$1 invece di $2: tenerle entrambe?'],
   [/^Keep (.+)\?$/, 'Tenere $1?'],
@@ -12992,7 +13004,7 @@ function renderRepLine(){
   const opn = !!x && x.kind==='open';   // (an opening from Import's list: its moves, yours to take on)
   const yours = !ed && !!x && (x.kind==='dev' || x.kind==='var');   // (a move of yours: from your games, or your study's move to avoid)
   if(x && x.kind==='dev'){ const ck = st.chk[x.id]; if(ck && ck.label){ x.label = ck.label; x.info = ck.info; } }   // (its latest grade: the one on screen)
-  const bad = yours && BAD_GRADES.includes(x.label);
+  const bad = yours && BAD_GRADES.includes(x.label);   // (Off your line: a weaker move of yours, not to add; Skip only)
   if(!x){ rep.view = 'review'; return renderRepReview(); }
   let pr = ed ? lv.pr : st.prop[x.id];
   if(!ed && (!pr || !Array.isArray(pr.line) || 'done' in pr || pr.line.slice(0, x.sans.length).join(' ')!==x.sans.join(' '))) pr = st.prop[x.id] = { line:x.sans.slice(), auto:false };   // (an opening from the list: its moves as they are, your answer yours to play)   // (their move: your answer proposed; yours: their answer is yours to play)
@@ -13063,7 +13075,7 @@ function renderRepLine(){
   const dil = ed ? -1 : opn ? line.length : yours ? gapN - 1 : gapN, nx = line[ply];
   const atDil = ()=>{
     const mv = no(gapN - 1) + x.san, alt = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
-    const out = [escHtml(yours ? (alt.length ? `${mv} instead of ${no(gapN - 1)}${alt[0][0]}: keep both?` : `Keep ${mv}?`) : `${mv}: what's your answer?`)];   // (then your games' or study's move, your repertoire's, the top move)
+    const out = [escHtml(bad && x.kind==='dev' && alt.length ? `${mv} instead of ${no(gapN - 1)}${alt[0][0]}: your line is better.` : yours ? (alt.length ? `${mv} instead of ${no(gapN - 1)}${alt[0][0]}: keep both?` : `Keep ${mv}?`) : `${mv}: what's your answer?`)];   // (then your games' or study's move, your repertoire's, the top move)
     if(x.kind==='var') out.push(list('Study', [grade(x.san, popPct(pop, x.san), true)]));
     else if(yours) out.push(list('Game', [grade(x.san, x.n ? games(x.n) : '', true)]));
     else { const rs = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]); out.push(rs.length ? list('Game', rs.map(([m, n])=>grade(m, games(n), true))) : 'Not answered in your games.'); }
@@ -13083,12 +13095,12 @@ function renderRepLine(){
   app.innerHTML = `
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>${ed ? 'Edit line' : opn ? 'New line' : yours ? 'Alternative' : 'New answer'}</h1>
+      <h1>${ed ? 'Edit line' : opn ? 'New line' : bad && x.kind==='dev' ? 'Off your line' : yours ? 'Alternative' : 'New answer'}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
        : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}${opn || lv.from==='import' ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
-    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${escHtml((openingOf(x.sans) || '').replace(': ', ' · ')) || repGapChapter(x)}<br>${(()=>{ const pl = repPropPlace(x), nm = repChName(x.c, pl); return pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(x.sans) || '').replace(': ', ' · ') || !nm ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}`}</div></div>
+    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${escHtml((openingOf(x.sans) || '').replace(': ', ' · ')) || repGapChapter(x)}<br>${(()=>{ const pl = repPropPlace(x), nm = repChName(x.c, pl); return bad && x.kind==='dev' ? 'In ' + escHtml(nm) : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(x.sans) || '').replace(': ', ' · ') || !nm ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1))}</span></div>
     ${stackedPanel(`
