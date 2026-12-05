@@ -12892,14 +12892,15 @@ function repOpenPlace(x, line, firstNew){
   if(firstNew < 0) return { i:-1, name:x.name };
   const g = new Chess(); line.slice(0, firstNew).forEach(m=>g.move(m));
   const pl = repPropPlace({ c:x.c, k:repKey(g.fen()), sans:line.slice(0, firstNew + 1) });
-  if(pl.i >= 0 || pl.name) return pl;
+  if(pl.i >= 0) return pl;
+  if(pl.name) return { i:-1, name:openingFam(openingOf(line)) || pl.name };   // (a new chapter: named after the opening family the whole line reaches, not where it starts (1. e4: King's Pawn Game))
   // (nowhere by position: the opening its moves reach by then; a chapter of yours of that name, or one it's a variation of
   // (the closest), or of its family; otherwise a chapter of that name)
   const nm = openingOf(line.slice(0, firstNew + 1)) || x.name, names = REPERTOIRE[x.c].ch, chunks = repChunks(x.c);
   let best = -1; names.forEach((n, i)=>{ if((nm===n || nm.startsWith(n + ': ') || nm.startsWith(n + ', ')) && chunks.some(ch=>ch.ch===n) && (best < 0 || n.length > names[best].length)) best = i; });
   if(best >= 0) return { i:best };
   const o = names.findIndex(n=>repChFam(x.c, n)===openingFam(nm)); if(o >= 0) return { i:o };
-  return { i:-1, name:nm };
+  return { i:-1, name:openingFam(openingOf(line)) || nm };
 }
 const repChName = (c, pl)=>(pl.i >= 0 ? REPERTOIRE[c].ch[pl.i] : pl.name || '').split(': ').join(' · ');   // (as the headers show a chapter)
 // A chapter the app made (a new opening's) past 10 lines: its lines grouped by the variation they reach (by move order),
