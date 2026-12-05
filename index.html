@@ -3682,6 +3682,7 @@ function rushEnd(){
   if(r.items.length){
     const run = { t: Date.now(), p: r.score, n: r.items.length };
     if(r.k==='mixed'){ run.s = {}; ROUTINE.forEach(a=>{ run.s[a] = r.items.filter(x=>x.a===a).reduce((t, x)=>t + x.pts, 0); }); }
+    stat('rush', { a:r.k, n1:r.score, n2:r.items.length });   // (usage: a run, its score)
     if(r.best0==null || r.score > r.best0){ profile.rushPts = { ...(profile.rushPts || {}), [r.k]: r.score }; profile.rushTop = { ...(profile.rushTop || {}), [r.k]: run }; r.newBest = true; }
     profile.rushRuns = { ...(profile.rushRuns || {}), [r.k]: rushRuns(r.k).concat(run).slice(-RUSH_RUNS) };
     saveProfile();
@@ -10964,7 +10965,20 @@ function renderMetrics(){
       <section class="pf-card"><table class="mx-table"><thead><tr><th></th><th>Played</th><th>Share</th><th>Avg</th><th>&lt;50</th><th>≥80</th></tr></thead><tbody>
         ${d.exercises.map(x=>`<tr><td>${ACT_SHORT[x.a] || x.a}</td><td>${x.n}</td><td>${pc(x.n, totPos)}</td><td>${x.avg ?? '—'}%</td><td>${pc(x.low, x.n)}</td><td>${pc(x.high, x.n)}</td></tr>`).join('') || '<tr><td colspan="6">No positions yet</td></tr>'}
       </tbody></table><p class="mx-note">Avg: average accuracy. &lt;50 / ≥80: share of positions scored below 50% (hard) or 80% and more (easy).</p></section>
-      </div><div class="mx-grp" data-cat="players"><h2 class="pf-h">Visits</h2>
+      </div><div class="mx-grp mx-2" data-cat="exercises"><h2 class="pf-h">Rush</h2>
+      <section class="pf-card"><table class="mx-table"><thead><tr><th></th><th>Runs</th><th>Devices</th><th>Avg</th><th>Best</th><th>Answered</th></tr></thead><tbody>
+        ${(d.rush || []).map(x=>`<tr><td>${x.a==='mixed' ? 'Mixed' : ACT_SHORT[x.a] || x.a || '?'}</td><td>${x.runs}</td><td>${x.devices}</td><td>${x.avg ?? '—'}</td><td>${x.best ?? '—'}</td><td>${x.answered ?? '—'}</td></tr>`).join('') || '<tr><td colspan="6">No runs yet</td></tr>'}
+      </tbody></table><p class="mx-note">Runs finished in the period, by rush. Avg / Best: points per run. Answered: positions per run.</p></section>
+      </div>${d.trainer ? `<div class="mx-grp" data-cat="exercises"><h2 class="pf-h">Opening trainer</h2>
+      <section class="pf-card mx-lines">
+        <div><span>Devices using it</span><b>${d.trainer.devices}</b></div>
+        <div><span>Devices drilling</span><b>${d.trainer.drilling}</b></div>
+        <div><span>Lines drilled · clean</span><b>${d.trainer.lines} · ${pc(d.trainer.clean, d.trainer.lines)}</b></div>
+        <div><span>Lines added</span><b>${d.trainer.added}${d.trainer.added ? ` <small>(${[['answer', 'answers'], ['alt', 'alternatives'], ['new', 'new lines'], ['edit', 'edits']].filter(([k])=>d.trainer.adds[k]).map(([k, w])=>`${d.trainer.adds[k]} ${w}`).join(', ')})</small>` : ''}</b></div>
+        <div><span>Chapters imported</span><b>${d.trainer.chapters}</b></div>
+        <div><span>Studies created</span><b>${d.trainer.studies}</b></div>
+      </section><p class="mx-note">Clean: lines played to the end without a mistake. Counted from today's version on.</p>
+      </div>` : ''}<div class="mx-grp" data-cat="players"><h2 class="pf-h">Visits</h2>
       <section class="pf-card mx-lines">
         <div><span>Positions per visit</span><b>${d.visits.positionsPerVisit}</b></div>
         <div><span>Exercises per visit</span><b>${d.visits.exercisesPerVisit}</b></div>
@@ -12095,6 +12109,7 @@ function repLineScore(ch, now){
 // back to the first step, one more miss)
 function repLineGrade(d){
   const ch = d.chunk; if(!ch || d.graded) return; d.graded = true;
+  stat('rep', { a:'line', src:d.c, n1:repSummary(d) ? 0 : 1 });   // (usage: a line drilled to its end, clean or not)
   const st = repLineSt(ch) || [0, 0, 0, 0, 0], now = Date.now(), checked = st[2] && st[1] > now, gaps = repGaps(), day = repMidnight(now);
   const clean = d.marks.length && d.marks.every(x=>x===2);
   repStore.l[ch.c + '|' + ch.key] = clean
@@ -12673,7 +12688,7 @@ async function repCreateStudy(){
     try{ const ex = await (await fetch(LICHESS + `/api/study/${id}.pgn`, { headers:H })).text();
       for(const g of ex.split(/\n\n(?=\[Event )/)){ const u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1];
         if(u && !/\b1\.\s*\S/.test(g.replace(/^\[.*\]$/gm, ''))){ await fetch(LICHESS + `/api/study/${id}/${u}`, { method:'DELETE', headers:H }); break; } } }catch(e){}
-    st.study = id; st.studyAt = 0; repSave(); repStudySave(id);
+    st.study = id; st.studyAt = 0; repSave(); repStudySave(id); stat('rep', { a:'study' });
     say(`Study created on Lichess, ${chs.length} chapters: kept in sync from now on.`);
   }catch(e){ say(`The study couldn't be made: ${e.message}`); }
 }
@@ -13237,6 +13252,7 @@ function renderRepLine(){
     rep.vw = Object.assign({}, ed, { line:line.slice(), p:line.join(' '), ply:Math.min(ply, line.length) }); rep.view = 'see'; render(); });
   on('repAddLine', ()=>{
     if(!hasNew) return;
+    stat('rep', { a:'add', src:ed ? 'edit' : opn ? 'new' : yours ? 'alt' : 'answer' });   // (usage: a line added, by its case)
     if(x.kind==='var') st.alt[x.c + '|' + x.k + '|' + x.san] = true;   // (your study's move to avoid: one of yours now)
     // (its chapter: as a proposal's; Edit, a branch naming another opening (3. Bc4 off a Ruy Lopez: the Italian) goes to that
     // opening's chapter, otherwise the line's own)
@@ -13372,6 +13388,7 @@ async function repImImport(){
     try{ const r = await fetch(LICHESS + `/api/study/${st.study}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn:x.pgn, name, orientation:x.col==='b' ? 'black' : 'white', variant:'standard' }) });
       if(r.ok) done++; else err = `${r.status} ${(await r.text()).slice(0, 200)}`; }catch(e){ err = e.message; }
   }
+  if(done) stat('rep', { a:'import', n1:done });
   repStudyNote = done ? `${done} ${done > 1 ? 'chapters' : 'chapter'} imported to your Lichess study.${err ? ' Not all: ' + err : ''}` : `Not imported: ${err}`;
   im.busy = ''; im.sel = null; st.studyAt = 0; repSave();
   for(let i = 0; i < 100 && repSyncing; i++) await new Promise(r=>setTimeout(r, 100));   // (a sync under way: after it, read again)

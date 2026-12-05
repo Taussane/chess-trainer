@@ -299,3 +299,19 @@ test('short links: a shared position kept under an id from its hash, read back b
   const longer = (await j(await mk(other))).body.id;
   assert.equal(longer.length, 9); assert.equal((await j(await call(env, 'GET', '/api/share/' + longer, { token: null }))).body.code, other);
 });
+
+test('usage counts: Rush runs and the Opening trainer', async () => {
+  const env = makeEnv();
+  const ev = body => call(env, 'POST', '/api/ev', { token: null, body, origin: ORIGIN });
+  assert.equal((await ev({ did: 'dev00001', sid: 'vis00001', ctx: { lang: 'de' }, ev: [
+    { k: 'rush', a: 'mixed', n1: 12, n2: 9 }, { k: 'rush', a: 'mixed', n1: 20, n2: 14 }, { k: 'rush', a: 'candidates', n1: 7, n2: 5 }, { k: 'rush', a: 'nonsense', n1: 3 },
+    { k: 'rep', a: 'line', src: 'w', n1: 1 }, { k: 'rep', a: 'line', src: 'b', n1: 0 }, { k: 'rep', a: 'add', src: 'alt' }, { k: 'rep', a: 'add', src: 'answer' },
+    { k: 'rep', a: 'import', n1: 6 }, { k: 'rep', a: 'study' }, { k: 'rep', a: 'add', src: '<script>' }] })).status, 200);
+  assert.equal((await ev({ did: 'dev00002', sid: 'vis00002', ev: [{ k: 'rep', a: 'add', src: 'new' }] })).status, 200);
+  const m = (await j(await call(env, 'GET', '/api/metrics?days=30'))).body;
+  assert.deepEqual(m.rush.map(r => [r.a, r.runs, r.best]), [['mixed', 2, 20], ['candidates', 1, 7], [null, 1, 3]]);
+  assert.equal(m.rush[0].avg, 16);
+  assert.deepEqual({ ...m.trainer, adds: undefined }, { devices: 2, drilling: 1, lines: 2, clean: 1, added: 4, chapters: 6, studies: 1, adds: undefined });
+  assert.deepEqual(m.trainer.adds, { alt: 1, answer: 1, new: 1, '?': 1 });
+  assert.equal(env.DB.raw.prepare("SELECT lang FROM events WHERE did = 'dev00001' LIMIT 1").get().lang, 'de', 'every language kept');
+});

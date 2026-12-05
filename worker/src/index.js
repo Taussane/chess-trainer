@@ -419,11 +419,17 @@ async function ccGames(user, since, max) {
 // masters or own game, in the routine or not), the own games found, the engine failing (n1: 1 couldn't
 // load, 2 stopped). Each carries a random device id
 // and visit id, never an account or a name. Kept 13 months.
-const EV_KINDS = ['open', 'pos', 'games', 'err'], EV_ACTS = ['imbalances', 'analysis', 'candidates', 'final', 'planq'], KEEP_DAYS = 400;
+const EV_KINDS = ['open', 'pos', 'games', 'err', 'rush', 'rep'], EV_ACTS = ['imbalances', 'analysis', 'candidates', 'final', 'planq'], KEEP_DAYS = 400;
+// rush: a run ended (a: which rush, mixed or an exercise; n1: its score; n2: positions answered). rep: the Opening
+// trainer (a: line, a line drilled to its end, src its colour, n1 1 if clean; add, a line added, src its case: answer,
+// alt, new, edit; import, n1 chapters; study, your repertoire study made)
+const EV_A = { rush: [...EV_ACTS, 'mixed'], rep: ['line', 'add', 'import', 'study'] };
+const evA = e => (EV_A[e.k] || EV_ACTS).includes(e.a) ? e.a : null;
 // src: a position's source (masters, mine); a visit's referring domain; the own games' rating bracket (lichess:1600)
 const evSrc = e => e.k === 'pos' ? (['masters', 'mine'].includes(e.src) ? e.src : null)
   : e.k === 'open' ? (typeof e.src === 'string' && /^[a-z0-9.-]{1,60}$/.test(e.src) ? e.src : null)
-  : e.k === 'games' ? (typeof e.src === 'string' && /^(lichess|chesscom):\d{1,4}$/.test(e.src) ? e.src : null) : null;
+  : e.k === 'games' ? (typeof e.src === 'string' && /^(lichess|chesscom):\d{1,4}$/.test(e.src) ? e.src : null)
+  : e.k === 'rep' ? (['w', 'b', 'answer', 'alt', 'new', 'edit'].includes(e.src) ? e.src : null) : null;
 let eventsReady = false;
 async function ensureEvents(env) {
   if (eventsReady) return;
@@ -444,7 +450,7 @@ async function usageEvents(req, env) {
   if (!allowed.includes(req.headers.get('Origin') || '')) throw fail(403, 'not from this site');
   const b = await body(req), id = x => typeof x === 'string' && /^[a-z0-9]{8,40}$/i.test(x);
   if (!id(b.did) || !id(b.sid) || !Array.isArray(b.ev) || b.ev.length > 30) throw fail(400, 'bad events');
-  const c = b.ctx || {}, auth = ['guest', 'lichess', 'google'].includes(c.auth) ? c.auth : 'guest', lang = ['en', 'fr'].includes(c.lang) ? c.lang : null;
+  const c = b.ctx || {}, auth = ['guest', 'lichess', 'google'].includes(c.auth) ? c.auth : 'guest', lang = ['en', 'fr', 'de', 'es', 'it'].includes(c.lang) ? c.lang : null;
   const int = (x, lo, hi) => Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : null, now = Date.now();
   await ensureEvents(env);
   const stmts = [];
@@ -452,7 +458,7 @@ async function usageEvents(req, env) {
     if (!e || !EV_KINDS.includes(e.k)) continue;
     const ts = int(e.ts, now - DAY, now) ?? now;
     stmts.push(env.DB.prepare('INSERT INTO events (ts, day, did, sid, k, a, acc, src, auth, cc, lang, app, n1, n2) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(
-      ts, new Date(ts).toISOString().slice(0, 10), b.did, b.sid, e.k, EV_ACTS.includes(e.a) ? e.a : null, int(e.acc, 0, 100),
+      ts, new Date(ts).toISOString().slice(0, 10), b.did, b.sid, e.k, evA(e), int(e.acc, 0, 100),
       evSrc(e), auth, c.cc ? 1 : 0, lang, c.app ? 1 : 0, int(e.n1, 0, 1e6), int(e.n2, 0, 1e6)));
   }
   if (stmts.length) stmts.push(env.DB.prepare('INSERT OR IGNORE INTO devices (did, first) VALUES (?, ?)').bind(b.did, new Date(now).toISOString().slice(0, 10)));
@@ -673,6 +679,11 @@ async function metricsNow(env, days) {
   // Visits with play: their length (first to last event), typical (median) in minutes; positions per player over 7 days
   const lens = (await all(`SELECT MAX(ts) - MIN(ts) ms FROM events WHERE day >= ? GROUP BY sid HAVING SUM(k = 'pos') > 0`, since)).map(r => r.ms).sort((x, y) => x - y);
   const week = await one(`SELECT COUNT(*) n, COUNT(DISTINCT did) players FROM events WHERE k = 'pos' AND day >= ?`, day(6));
+  // Rush runs by kind; the Opening trainer's use
+  const rush = await all(`SELECT a, COUNT(*) runs, COUNT(DISTINCT did) devices, ROUND(AVG(n1)) avg, MAX(n1) best, ROUND(AVG(n2), 1) answered FROM events WHERE k = 'rush' AND day >= ? GROUP BY a ORDER BY runs DESC`, since);
+  const rep = await one(`SELECT COUNT(DISTINCT did) devices, COUNT(DISTINCT CASE WHEN a = 'line' THEN did END) drilling, SUM(a = 'line') lines, SUM(a = 'line' AND n1 = 1) clean,
+    SUM(a = 'add') added, SUM(CASE WHEN a = 'import' THEN n1 ELSE 0 END) chapters, SUM(a = 'study') studies FROM events WHERE k = 'rep' AND day >= ?`, since);
+  const repAdds = await all(`SELECT src, COUNT(*) n FROM events WHERE k = 'rep' AND a = 'add' AND day >= ? GROUP BY src`, since);
   // Ko-fi: over the period and since the start, by currency; the newest payment
   await ensureKofi(env);
   const kofi = { period: await all('SELECT currency, COUNT(*) n, ROUND(SUM(amount), 2) amount FROM kofi WHERE ts >= ? GROUP BY currency', Date.now() - days * DAY),
@@ -692,6 +703,8 @@ async function metricsNow(env, days) {
     errors: { visits: errors.visits || 0, load: errors.load || 0, stopped: errors.stopped || 0 },
     ownGames: { ...g, positionsPerGame: g.games ? Math.round(g.positions / g.games * 100) / 100 : 0 },
     accounts: { total: accounts.n || 0, recent: accounts.recent || 0, bySite, chesscom: cc.n || 0 },
+    rush, trainer: { devices: rep.devices || 0, drilling: rep.drilling || 0, lines: rep.lines || 0, clean: rep.clean || 0, added: rep.added || 0, chapters: rep.chapters || 0, studies: rep.studies || 0,
+      adds: Object.fromEntries(repAdds.map(r => [r.src || '?', r.n])) },
     reports, hidden, feedback, kofi, gsc: await gscData(env, days),
     funnel: { opened: funnel.opened || 0, played: funnel.played || 0, ten: funnel.ten || 0, account: funnel.account || 0, games: funnel.games || 0 },
     comeBack: Object.values(weeks).sort((x, y) => x.week < y.week ? 1 : -1),
