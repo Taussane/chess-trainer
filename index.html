@@ -437,7 +437,7 @@
   .btn.danger{background:var(--bad); color:#fff;}
   .rep-tr{position:relative;} .depth-note.rep-why{left:auto; width:min(260px, 100%);}
   .title-chip.rep-rm{background:var(--bad); border-color:var(--bad); color:#fff;}   /* (Remove: red, as a delete) */
-  .title-row .icon-btn.rep-skipc svg{width:20px; height:20px;}   /* (Skip: the line's state, an eye, crossed out once skipped; Skip, Unskip its label) */
+  .title-chip.rep-skipc{display:inline-grid; justify-items:center;} .rep-skipc > span, .rep-skipc::after{grid-area:1/1;} .rep-skipc::after{content:'Unskip'; visibility:hidden;}   /* (Skip as wide as Unskip: the button stays put) */
   .mg-note, .mg-status{margin:0; font-size:0.84rem; color:var(--text-mute);}
   .mg-status.mg-run{color:var(--text);}   /* the analysis running: the game under it stays grey */
   .mg-table-wrap{overflow-x:auto;}
@@ -7730,6 +7730,9 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"New line": "Nouvelle ligne",
+"New answer": "Nouvelle réponse",
+"Alternative": "Alternative",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Les imports vont dans votre étude de répertoire sur Lichess : autorisez d'abord les études.",
 "Allow studies to keep your repertoire study in sync": "Autorisez les études pour garder votre étude de répertoire synchronisée",
 "As White": "Avec les Blancs",
@@ -7765,9 +7768,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Show all": "Tout afficher",
 "Show less": "Afficher moins",
 "Edit line": "Modifier la ligne",
-"Import line": "Importer la ligne",
-"From studies": "Des études",
-"From games": "Des parties",
 "Skip": "Ignorer",
 "Unskip": "Ne plus ignorer",
 "Save": "Enregistrer",
@@ -7779,8 +7779,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Extend, reduce or branch off this line.": "Prolongez, raccourcissez ou faites bifurquer cette ligne.",
 "Most played moves": "Coups les plus joués",
 "Other lines go on from this one: remove or skip them first.": "D'autres lignes partent de celle-ci : retirez-les ou ignorez-les d'abord.",
-"Should we keep that alternative?": "Garde-t-on cette alternative ?",
-"Should we plan an answer?": "Prévoit-on une réponse ?",
 "Openings": "Ouvertures",
 "Study": "Étude",
 "Studies": "Études",
@@ -8331,6 +8329,10 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analyse plus en profondeur sur ses serveurs : ses chiffres peuvent donc un peu différer."
 }/*END I18N_FR*/));
 const I18N_FR_RE = [
+  // the line screens' question
+  [/^(.+): what's your answer\?$/, '$1 : quelle est votre réponse ?'],
+  [/^(.+) instead of (.+): keep both\?$/, '$1 au lieu de $2 : garder les deux ?'],
+  [/^Keep (.+)\?$/, 'Garder $1 ?'],
   // the Opening trainer (counts, moves and names inside)
   [/^(\d+) lines? · (\d+) checked today · (\d+) due$/, (m, a, b, c)=>{ const n = n=>(n=>n + ' ' + (n==='1' ? 'ligne' : 'lignes'))(n); return `${n(a)} · ${b} aujourd'hui · ${c} à revoir`; }],
   [/^(\d+) lines? to examine$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'ligne' : 'lignes'))(a) + ' à examiner'],
@@ -8436,6 +8438,9 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"New line": "Neue Linie",
+"New answer": "Neue Antwort",
+"Alternative": "Alternative",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Importe landen in deiner Repertoire-Studie auf Lichess: erlaube zuerst Studien.",
 "Allow studies to keep your repertoire study in sync": "Erlaube Studien, um deine Repertoire-Studie synchron zu halten",
 "As White": "Mit Weiß",
@@ -8471,9 +8476,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Show all": "Alles zeigen",
 "Show less": "Weniger zeigen",
 "Edit line": "Linie bearbeiten",
-"Import line": "Linie importieren",
-"From studies": "Aus Studien",
-"From games": "Aus Partien",
 "Skip": "Überspringen",
 "Unskip": "Nicht mehr überspringen",
 "Save": "Speichern",
@@ -8485,8 +8487,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Extend, reduce or branch off this line.": "Verlängere, kürze oder verzweige diese Linie.",
 "Most played moves": "Meistgespielte Züge",
 "Other lines go on from this one: remove or skip them first.": "Andere Linien gehen von dieser aus: entferne oder überspringe sie zuerst.",
-"Should we keep that alternative?": "Behalten wir diese Alternative?",
-"Should we plan an answer?": "Planen wir eine Antwort?",
 "Openings": "Eröffnungen",
 "Study": "Studie",
 "Studies": "Studien",
@@ -9038,6 +9038,9 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"New line": "Línea nueva",
+"New answer": "Respuesta nueva",
+"Alternative": "Alternativa",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Lo importado va a tu estudio de repertorio en Lichess: primero permite los estudios.",
 "Allow studies to keep your repertoire study in sync": "Permite los estudios para mantener tu estudio de repertorio sincronizado",
 "As White": "Con blancas",
@@ -9073,9 +9076,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Show all": "Mostrar todo",
 "Show less": "Mostrar menos",
 "Edit line": "Editar línea",
-"Import line": "Importar línea",
-"From studies": "De estudios",
-"From games": "De partidas",
 "Skip": "Omitir",
 "Unskip": "Dejar de omitir",
 "Save": "Guardar",
@@ -9087,8 +9087,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Extend, reduce or branch off this line.": "Alarga, acorta o ramifica esta línea.",
 "Most played moves": "Jugadas más jugadas",
 "Other lines go on from this one: remove or skip them first.": "Otras líneas parten de esta: quítalas u omítelas primero.",
-"Should we keep that alternative?": "¿Mantenemos esta alternativa?",
-"Should we plan an answer?": "¿Preparamos una respuesta?",
 "Openings": "Aperturas",
 "Study": "Estudio",
 "Studies": "Estudios",
@@ -9640,6 +9638,9 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"New line": "Nuova linea",
+"New answer": "Nuova risposta",
+"Alternative": "Alternativa",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Le importazioni vanno nel tuo studio di repertorio su Lichess: prima consenti gli studi.",
 "Allow studies to keep your repertoire study in sync": "Consenti gli studi per tenere sincronizzato il tuo studio di repertorio",
 "As White": "Col Bianco",
@@ -9675,9 +9676,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Show all": "Mostra tutto",
 "Show less": "Mostra meno",
 "Edit line": "Modifica la linea",
-"Import line": "Importa la linea",
-"From studies": "Dagli studi",
-"From games": "Dalle partite",
 "Skip": "Salta",
 "Unskip": "Non saltare più",
 "Save": "Salva",
@@ -9689,8 +9687,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Extend, reduce or branch off this line.": "Allunga, accorcia o dirama questa linea.",
 "Most played moves": "Mosse più giocate",
 "Other lines go on from this one: remove or skip them first.": "Altre linee partono da questa: rimuovile o saltale prima.",
-"Should we keep that alternative?": "Teniamo questa alternativa?",
-"Should we plan an answer?": "Prepariamo una risposta?",
 "Openings": "Aperture",
 "Study": "Studio",
 "Studies": "Studi",
@@ -10245,6 +10241,10 @@ const i18nSide = { de:{ White:'Weiß', Black:'Schwarz' }, es:{ White:'las blanca
 const capFirst = t=>t.charAt(0).toUpperCase() + t.slice(1);
 const decComma = v=>String(v).replace(/(\d)\.(\d)/g, '$1,$2');
 const I18N_DE_RE = [
+  // the line screens' question
+  [/^(.+): what's your answer\?$/, '$1: Was ist deine Antwort?'],
+  [/^(.+) instead of (.+): keep both\?$/, '$1 statt $2: beide behalten?'],
+  [/^Keep (.+)\?$/, '$1 behalten?'],
   // the Opening trainer (counts, moves and names inside)
   [/^(\d+) lines? · (\d+) checked today · (\d+) due$/, (m, a, b, c)=>{ const n = n=>(n=>n + ' ' + (n==='1' ? 'Linie' : 'Linien'))(n); return `${n(a)} · ${b} heute · ${c} fällig`; }],
   [/^(\d+) lines? to examine$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'Linie' : 'Linien'))(a) + ' zu prüfen'],
@@ -10348,6 +10348,10 @@ const I18N_DE_RE = [
     .replace(/Finished (\d+) games? that (?:was|were) cut short last time\./g, (m, n)=>`${n} beim letzten Mal unterbrochene ${n==='1' ? 'Partie' : 'Partien'} abgeschlossen.`)],
 ];
 const I18N_ES_RE = [
+  // the line screens' question
+  [/^(.+): what's your answer\?$/, '$1: ¿cuál es tu respuesta?'],
+  [/^(.+) instead of (.+): keep both\?$/, '$1 en lugar de $2: ¿mantener ambas?'],
+  [/^Keep (.+)\?$/, '¿Mantener $1?'],
   // the Opening trainer (counts, moves and names inside)
   [/^(\d+) lines? · (\d+) checked today · (\d+) due$/, (m, a, b, c)=>{ const n = n=>(n=>n + ' ' + (n==='1' ? 'línea' : 'líneas'))(n); return `${n(a)} · ${b} hoy · ${c} pendiente${c==='1'?'':'s'}`; }],
   [/^(\d+) lines? to examine$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'línea' : 'líneas'))(a) + ' por examinar'],
@@ -10450,6 +10454,10 @@ const I18N_ES_RE = [
     .replace(/Finished (\d+) games? that (?:was|were) cut short last time\./g, (m, n)=>`${n} ${n==='1' ? 'partida interrumpida' : 'partidas interrumpidas'} la última vez, ${n==='1' ? 'terminada' : 'terminadas'}.`)],
 ];
 const I18N_IT_RE = [
+  // the line screens' question
+  [/^(.+): what's your answer\?$/, '$1: qual è la tua risposta?'],
+  [/^(.+) instead of (.+): keep both\?$/, '$1 invece di $2: tenerle entrambe?'],
+  [/^Keep (.+)\?$/, 'Tenere $1?'],
   // the Opening trainer (counts, moves and names inside)
   [/^(\d+) lines? · (\d+) checked today · (\d+) due$/, (m, a, b, c)=>{ const n = n=>(n=>n + ' ' + (n==='1' ? 'linea' : 'linee'))(n); return `${n(a)} · ${b} oggi · ${c} da rivedere`; }],
   [/^(\d+) lines? to examine$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'linea' : 'linee'))(a) + ' da esaminare'],
@@ -13049,7 +13057,8 @@ function renderRepLine(){
   const list = (what, ms)=>`${what} move${ms.length > 1 ? 's' : ''}: ${ms.join(', ')}.`;
   const dil = ed ? -1 : opn ? line.length : yours ? gapN - 1 : gapN, nx = line[ply];
   const atDil = ()=>{
-    const out = [yours ? 'Should we keep that alternative?' : 'Should we plan an answer?'];   // (then your games' or study's move, your repertoire's, the top move)
+    const mv = no(gapN - 1) + x.san, alt = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
+    const out = [escHtml(yours ? (alt.length ? `${mv} instead of ${no(gapN - 1)}${alt[0][0]}: keep both?` : `Keep ${mv}?`) : `${mv}: what's your answer?`)];   // (then your games' or study's move, your repertoire's, the top move)
     if(x.kind==='var') out.push(list('Study', [grade(x.san, popPct(pop, x.san), true)]));
     else if(yours) out.push(list('Game', [grade(x.san, x.n ? games(x.n) : '', true)]));
     else { const rs = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]); out.push(rs.length ? list('Game', rs.map(([m, n])=>grade(m, games(n), true))) : 'Not answered in your games.'); }
@@ -13068,12 +13077,12 @@ function renderRepLine(){
   app.innerHTML = `
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>${ed ? 'Edit line' : opn || lv.from==='import' ? 'Import line' : x.kind==='var' ? 'From studies' : 'From games'}</h1>
+      <h1>${ed ? 'Edit line' : opn ? 'New line' : yours ? 'Alternative' : 'New answer'}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
-       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}${opn || lv.from==='import' ? '' : `<button class="icon-btn rep-skipc" id="repSkipLine" aria-pressed="${skipped}" aria-label="${skipped ? 'Unskip' : 'Skip'}" title="${skipped ? 'Unskip' : 'Skip'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6.5 9-6.5S21 12 21 12s-3.5 6.5-9 6.5S3 12 3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="2"/>${skipped ? '<path d="M4 20L20 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' : ''}</svg></button>`}`}
+       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew ? '' : 'disabled'}>Add</button>`}${opn || lv.from==='import' ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
-    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${repGapChapter(x)}<br>${no(gapN - 1)}${escHtml(x.san)} ${x.kind==='var' ? `is just an example for study${gapPct ? ` · ${gapPct}` : ''}` : "isn't in your repertoire"}${x.n ? ` · Played in ${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''}`}</div></div>
+    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${escHtml((openingOf(x.sans) || '').replace(': ', ' · ')) || repGapChapter(x)}<br>${(()=>{ const pl = repPropPlace(x), nm = repChName(x.c, pl); return pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(x.sans) || '').replace(': ', ' · ') || !nm ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1))}</span></div>
     ${stackedPanel(`

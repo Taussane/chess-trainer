@@ -155,7 +155,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     rep.lv.pr.line = v.line.slice(0, v.from).concat(other(v.line, v.from)); render(); r.theirs = st();
     rep.lv.pr.line = v.line.slice(0, v.from + 1).concat(other(v.line, v.from + 1)); render(); r.mine = st();
     document.getElementById('repEdCancel').click(); document.getElementById('repSkipLine').click(); r.stay = rep.view; r.chips = [...document.querySelectorAll('.title-row .title-chip, .title-row #repSkipLine')].map(x => x.getAttribute('aria-label') || x.textContent).join('|'); rep.view = 'review'; render(); r.n0 = n0; r.n1 = repCounts().total; r.tag = document.querySelectorAll('.rep-view.rep-skipped').length;
-    const row2 = [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].p === v.p); row2.click(); document.getElementById('repSeeEdit').click(); r.unskip = document.getElementById('repSkipLine').getAttribute('aria-label');
+    const row2 = [...document.querySelectorAll('.rep-view')].find(x => repViewLines[+x.dataset.vline].p === v.p); row2.click(); document.getElementById('repSeeEdit').click(); r.unskip = document.getElementById('repSkipLine').textContent;
     document.getElementById('repSkipLine').click(); r.n2 = repCounts().total; return r; });
   check('Edit: their other move to add, another of yours to add as an alternative, Skip that line alone out of the drills (not its branches) and back', edt.open.title === 'Edit line' && edt.open.add && edt.open.prompt === 'Extend, reduce or branch off this line.' && edt.open.chips === 'Skip' && !edt.theirs.add && /^The initial line ended at ([+−-][0-9.]+|…)\.\d/.test(edt.theirs.prompt) && !edt.mine.add && /^The initial line ended at ([+−-][0-9.]+|…)\.\d/.test(edt.mine.prompt) && edt.n1 < edt.n0 && edt.tag === 1 && edt.stay === 'line' && /^(Remove\|)?Unskip$/.test(edt.chips) && edt.unskip === 'Unskip' && edt.n2 === edt.n0, edt);
   // Edit: a move of the line's own cut, Save (out of your study); Cancel puts the line back as it was
@@ -206,7 +206,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     st.vg[id] = { label: 'Ok', info: { cp: -60 }, v: 2 }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
     r.ok = repMoves('b', k).find(m => m[0] === san)[1] === 2 && repVars().some(x => x.id === 'v|' + id); render(); const rw = document.querySelector(`[data-rline="v|${id}"]`); r.okRow = !!rw && !/Ok|Mistake/.test(rw.textContent);
     st.vg[id] = { label: 'Mistake', info: { cp: -90 }, v: 2 }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; return r; });
-  check("a move to avoid graded an error: a proposal to add as yours (Ok too); graded Best or Good: yours already", alt.row && /is just an example for study/.test(alt.top) && /^Should we keep that alternative\?Study move: \S+ \(Mistake [^)]*\)\.Repertoire move: [^T]*$/.test(alt.prompt) && alt.add && alt.alt && alt.chunk && alt.good && alt.ok && alt.okRow, alt);
+  check("a move to avoid graded an error: a proposal to add as yours (Ok too); graded Best or Good: yours already", alt.row && /Into /.test(alt.top) && /^(.+ instead of .+: keep both|Keep .+)\?Study move: \S+ \(Mistake [^)]*\)\.Repertoire move: [^T]*$/.test(alt.prompt) && alt.add && alt.alt && alt.chunk && alt.good && alt.ok && alt.okRow, alt);
   // a proposal off your openings: named (Lichess's list), under its own heading; added: a chapter of its own
   const op = await p.evaluate(() => { const r = {}, pre = ['e4', 'e5', 'Nf3', 'Nc6'], g = new Chess(); pre.forEach(m => g.move(m)); const k = repKey(g.fen());
     r.name = openingOf(pre.concat('Nc3'), true); r.trans = repPropPlace({ c: 'w', k: (() => { const g = new Chess(); ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'd6'].forEach(m => g.move(m)); return repKey(g.fen()); })(), sans: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'd6', 'Bb5'] }).i >= 0; r.scotch = repPropPlace({ c: 'w', k, sans: pre.concat('d4') }).i === REPERTOIRE.w.ch.findIndex(c => /^Scotch/.test(c));
@@ -219,7 +219,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     { const g4 = new Chess(); ['e4', 'e5', 'Nf3'].forEach(m => g4.move(m)); const row = repMoves('w', repKey(g4.fen())).find(m => m[0] === 'Nc6'); r.own = !!row && !repSameStudy('w', row, 'Three Knights Opening') && repSameStudy('w', row, REPERTOIRE.w.ch[row[3]]); }
     r.ch = REPERTOIRE.w.ch.includes('Three Knights Opening') && repChunks('w').some(ch => ch.ch === 'Three Knights Opening' && ch.sans.join(' ') === 'e4 e5 Nf3 Nc6 Nc3');
     st.add = st.add.filter(a => a.san !== 'Nc3'); st.newCh = []; st.lines = st.lines.filter(l => !l.line.includes('Nc3')); delete gs.dm[x.id]; REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Three Knights Opening'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; return r; });
-  check('off your openings: named by its move order (a transposition stays), under its own heading, added in a chapter of its own', op.name === 'Three Knights Opening' && op.trans && op.scotch && /"i":-1,"name":"Three Knights Opening"/.test(op.place) && op.head && /1\. e4 e5 2\. Nf3 Nc6 3\. Nc3/.test(op.row) && /^Three Knights Opening/.test(op.top) && /^Should we keep that alternative\?Game move: Nc3 \(Good [^)]*· 2 games\)\.Repertoire move: d4 [^T]*$/.test(op.cmp) && op.ch && op.own, op);
+  check('off your openings: named by its move order (a transposition stays), under its own heading, added in a chapter of its own', op.name === 'Three Knights Opening' && op.trans && op.scotch && /"i":-1,"name":"Three Knights Opening"/.test(op.place) && op.head && /1\. e4 e5 2\. Nf3 Nc6 3\. Nc3/.test(op.row) && /^Three Knights Opening/.test(op.top) && /^3\. Nc3 instead of 3\. d4: keep both\?Game move: Nc3 \(Good [^)]*· 2 games\)\.Repertoire move: d4 [^T]*$/.test(op.cmp) && op.ch && op.own, op);
   // a proposal reached by another move order: under your line's own node of that position
   const tp = await p.evaluate(() => { const line = ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Bf5', 'Ng3'], alt = ['e4', 'c6', 'Nc3', 'd5', 'd4', 'dxe4', 'Nxe4', 'Bf5', 'Ng3'];
     const g = new Chess(); alt.forEach(m => g.move(m)); const k = repKey(g.fen()); if(!(REPERTOIRE.b.n[k] || []).length) return { skip: true };
@@ -267,7 +267,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     r.added = rep.view === 'review' && l && l.src === 'open' && l.line.join(' ') === 'e4 e5 Nf3 Nc6 Bc4 Bc5 d3 Nf6 Nc3 d6 Bg5' && repChunks('w').some(c => c.sans.join(' ') === l.line.join(' ') && c.ch === 'Italian Game');
     st.add = st.add.filter(a => !['Bc4', 'Bc5', 'd3', 'Nf6', 'Nc3', 'd6', 'Bg5'].includes(a.san) || a.c !== 'w'); st.lines.pop(); st.newCh = st.newCh.filter(c => c.name !== 'Italian Game'); REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(c => c !== 'Italian Game'); repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w; repGames = null; rep.im = null; return r; });
   check('Import, openings: families (no colour to pick; alphabetical; the most played first once known), variations in move order, search, Add as a new line in its chapter', im.fam && im.colours && im.pop && im.path === "Openings › King's Pawn Game › King's Knight Opening › Normal Variation › Italian Game" && im.order && im.hits.length === 1 && /Canal Variation/.test(im.hits[0]) && im.view === 'line' && /^Italian Game · Giuoco Pianissimo, Canal Variation.*Into (Italian Game|a new chapter: Italian Game)$/.test(im.top) && im.goChip && im.chips === 'Add' && im.added, im);
-  check("Import line: titled so, the flip button (not Explore) taking it to the other side and back", im.h1 === 'Import line' && im.xp && im.flipB && im.flipW, [im.h1, im.xp, im.flipB, im.flipW]);
+  check("A line from Import: titled New line, the flip button (not Explore) taking it to the other side and back", im.h1 === 'New line' && im.xp && im.flipB && im.flipW, [im.h1, im.xp, im.flipB, im.flipW]);
   check('Import, openings: by the popularity shipped with the app, signed in or not', im.shipped === "King's Pawn Game", im.shipped);
   await p.evaluate(() => { for(const [k, d] of Object.entries(OPENINGS_POP)) opPop.set(k, d); });
   // the phone's back button from an opening's line: Import, then Review
@@ -377,8 +377,8 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   check('the back button: from a line to Review, then to the drills', bk[0] === 'repertoire:review' && bk[1] === 'repertoire:train', bk);
   await p.evaluate(() => { rep.view = 'review'; render(); });
   await p.click('[data-rline]');
-  const l0 = await p.evaluate(() => ({ view: rep.view, top: document.querySelector('.pos-title').textContent, ply: rep.lv.ply, cur: (document.querySelector('#repMv .rep-cur') || {}).textContent }));
-  check('the line on the board: its chapter, their move not in your repertoire, the games it was played in, at their move', l0.view === 'line' && /· Setup\n?.*2\. Bf4 isn't in your repertoire · Played in 2 games$/s.test(l0.top) && l0.ply === 3 && l0.cur === 'Bf4', l0);
+  const l0 = await p.evaluate(() => ({ view: rep.view, h1: document.querySelector('.title-row h1').textContent, top: document.querySelector('.pos-title').textContent, ply: rep.lv.ply, cur: (document.querySelector('#repMv .rep-cur') || {}).textContent }));
+  check('the line on the board: New answer, its opening, then the chapter it goes into, at their move', l0.view === 'line' && /Into [^\n]*· Setup$/.test(l0.top) && l0.h1 === 'New answer' && l0.ply === 3 && l0.cur === 'Bf4', l0);
   await p.click('#repNextMv'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowLeft');
   check('back and forth through it (buttons, arrow keys)', await p.evaluate(() => rep.lv.ply === 4), null);
   if (process.env.SHOTS) await p.screenshot({ path: '/tmp/rep-desk-line.png' });
@@ -403,7 +403,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const back = rep.view === 'import' && !!document.querySelector('[data-gskip]');
     const st = repLoad(), x = Object.values(repGameStats().gaps).find(g => g.san === 'Bf4'); st.skip = st.skip.filter(k => k.id !== x.id); repSave();   // (unskipped, for what follows: from Repertoire only)
     rep.view = 'review'; render(); const b = document.querySelector('[data-rline]'); return { add, noSkip, title, back, there: !!b && /2 games/.test(b.textContent) }; });
-  check('Its line from Import: Import line, Add, no Skip; back there', us.add && us.noSkip && us.title === 'Import line' && us.back && us.there, us);
+  check('Its line from Import: titled by its case (New answer), Add, no Skip; back there', us.add && us.noSkip && us.title === 'New answer' && us.back && us.there, us);
   await p.click('[data-rline]'); await p.click('#repSkipLine'); await p.evaluate(() => { rep.view = 'review'; render(); });
   await p.evaluate(() => { myGames.push({ id: 't4', me: 'b', sans: ['d4', 'c6', 'Bf4', 'Qb6'], evals: [] }); repGames = null; render(); });
   await stub();
