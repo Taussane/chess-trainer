@@ -24,18 +24,19 @@ CSP = '; '.join([
 ])
 import json
 LD = json.dumps({ '@context': 'https://schema.org', '@type': 'WebApplication', 'name': 'ChessStrategy.org', 'url': 'https://chessstrategy.org/',
-  'description': 'Free chess strategy training: read imbalances, find plans, choose candidate moves and the best move, on master games and your own Lichess and Chess.com games.',
+  'description': 'Free chess strategy training: read imbalances, choose candidate moves and the best move, on master games and your own Lichess and Chess.com games; an opening trainer for your repertoire.',
   'applicationCategory': 'GameApplication', 'operatingSystem': 'Any (web browser)', 'isAccessibleForFree': True,
   'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'EUR' } })
 # What the page says before the app starts (and to search engines that don't run it): replaced by the app's first screen.
 INTRO = ('<div id="app"><main class="intro-static" style="max-width:640px;margin:0 auto;padding:32px 16px;color:#EDE7DC;font:16px/1.6 system-ui,sans-serif">'
   '<h1 style="font-family:Georgia,serif">Chess strategy training</h1>'
-  '<p>Free exercises that train what comes before the move: reading the position, choosing a plan, finding good moves and picking the best one. '
+  '<p>Free exercises that train what comes before the move: reading the position, finding good moves and picking the best one. '
   'On positions from master games, such as World Championship matches, and from your own Lichess and Chess.com games. Open source, no ads.</p>'
   '<ul><li><a style="color:#C9A227" href="learn/chess-imbalances/">Imbalance reading</a>: the 3 imbalances that decide the position, and who has the edge.</li>'
-  '<li><a style="color:#C9A227" href="learn/chess-plans/">Plan finder</a>: what\'s urgent, who\'s better, whether to trade, whether to attack.</li>'
   '<li><a style="color:#C9A227" href="learn/candidate-moves/">Candidate moves</a>: find up to 3 strong moves, graded by Stockfish.</li>'
-  '<li><a style="color:#C9A227" href="learn/move-selection/">Move selection</a>: rank four moves, best first.</li></ul>'
+  '<li><a style="color:#C9A227" href="learn/move-selection/">Move selection</a>: rank four moves, best first.</li>'
+  '<li><a style="color:#C9A227" href="learn/chess-opening-trainer/">Opening trainer</a>: learn your repertoire line by line, from your Lichess studies or your games.</li>'
+  '<li><a style="color:#C9A227" href="learn/strategy-explorer/">Strategy explorer</a>: play moves and see how the imbalances change.</li></ul>'
   '<p><a style="color:#C9A227" href="learn/">All the guides</a></p></main></div>')
 assert app.count('<div id="app"></div>') == 1
 app = app.replace('<div id="app"></div>', INTRO)
