@@ -136,20 +136,12 @@ async def main():
         if n != ['X']: fails.append(f'a position played well stayed missed: {n}')
         await b.close()
 
-        # 7. Routine: Candidate moves has nothing left today -> the routine goes from the Plan
-        # finder straight to Move selection.
+        # 7. Routine: Candidate moves has nothing left today -> after Imbalance reading, the routine
+        # goes straight to Move selection (the Plan finder retired: never in it).
         b, pg, errs = await open_app(p); allerrs += errs
-        await pg.evaluate("(()=>{ POOLS.candidates.forEach(p=>markPlayed(p.key)); loadMasterEvals(); setRoutineNext('planq'); render(); })()")
-        await pg.wait_for_timeout(1500)
-        await pg.click('#routineBtn'); await pg.wait_for_function("!!document.getElementById('pqCheck')", timeout=15000)
-        for _ in range(4):   # both phases: the first choice of every row, Check, then on
-            if await pg.query_selector('#pqNext'): break
-            await pg.evaluate("(()=>{ document.querySelectorAll('#app .layer:not(.ghost) .pq-sides').forEach(r=>{ const x = r.querySelector('button:not([disabled])'); if(x) x.click(); }); const c = document.getElementById('pqCheck'); if(c) c.click(); })()")
-            await pg.wait_for_timeout(300)
-            await pg.evaluate("(()=>{ const g = document.getElementById('pqGo'); if(g) g.click(); })()"); await pg.wait_for_timeout(2500)
-        await pg.wait_for_function("!!document.getElementById('pqNext')", timeout=10000)
-        lbl = await pg.inner_text('#pqNext'); print('7. routine next:', lbl)
-        if lbl != 'Move selection ›': fails.append(f'routine did not skip Candidate moves: {lbl}')
+        r = await pg.evaluate("(()=>{ POOLS.candidates.forEach(p=>markPlayed(p.key)); loadMasterEvals(); render(); routine = true; screen = 'imbalances'; return [ROUTINE.join(), nextLabel()]; })()")
+        print('7. routine:', r)
+        if r[0] != 'imbalances,candidates,final' or r[1] != 'Move selection ›': fails.append(f'routine did not skip Candidate moves: {r}')
         await b.close()
 
         # 8. The engine never answers: after the watchdog, the error shows.
