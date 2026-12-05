@@ -5945,7 +5945,8 @@ async function finishLichessLogin(){
     if(pending.ret==='welcome' && lichessAuth && lichessAuth.studyToken){   // (from the trainer's welcome: your study made, then your studies to import)
       rep = rep || { c:'both', drill:null, view:'train' }; repLoad();
       if(!repStore.study) await repCreateStudy();
-      rep.view = 'import'; rep.im = { path:[], q:'', src:'study' }; render(); return;
+      let back = null; try{ back = JSON.parse(sessionStorage.getItem('cst.repIm') || 'null'); sessionStorage.removeItem('cst.repIm'); }catch(e){}   // (Import's tab and what you pasted, from before)
+      rep.view = 'import'; rep.im = Object.assign({ path:[], q:'', src:'study' }, back || {}); render(); return;
     }
     rep = rep || { c:'both', drill:null, view:'review' }; rep.view = 'review'; render(); return;
   }
@@ -13440,11 +13441,13 @@ function renderRepImportFrom(app, im){
   if(im.src==='study' && lichessAuth && !im.studies) repImStudies();
   const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv">${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}</span></span></button>`).join('') : '';
   const n = im.sel ? im.sel.on.size : 0;
-  const body = !canWrite ? `<p class="rep-sub">${!lichessAuth ? 'Imports go into a repertoire study of your own on Lichess: sign in with Lichess first.' : !lichessAuth.studyToken ? 'Imports go into your repertoire study on Lichess: allow studies first.' : 'Imports go into your repertoire study on Lichess: create it first.'}</p><div class="actions-row rep-im-go"><button class="btn" id="repImStudy">${!lichessAuth ? 'Sign in with Lichess' : !lichessAuth.studyToken ? 'Allow studies' : 'Create my study'}</button></div>`   /* (signed in before studies were asked for: asked now) */
-    : im.busy ? `<p class="rep-sub">${escHtml(im.busy)}</p>`
+  // (what Import needs: your repertoire study, signed in with Lichess and studies allowed; asked at Import, the forms
+  // open to all; what you pasted kept through the sign-in)
+  const gate = `<p class="rep-sub">${!lichessAuth ? 'Imports go into a repertoire study of your own on Lichess: sign in with Lichess first.' : !lichessAuth.studyToken ? 'Imports go into your repertoire study on Lichess: allow studies first.' : 'Imports go into your repertoire study on Lichess: create it first.'}</p><div class="actions-row rep-im-go"><button class="btn" id="repImStudy">${!lichessAuth ? 'Sign in with Lichess' : !lichessAuth.studyToken ? 'Allow studies' : 'Create my study'}</button></div>`   /* (signed in before studies were asked for: asked now) */;
+  const body = im.busy ? `<p class="rep-sub">${escHtml(im.busy)}</p>`
     : im.sel ? `<p class="rep-op-path"><button class="rep-op-crumb" id="repImBackSrc">${im.src==='pgn' ? 'PGN' : 'Studies'}</button> › ${escHtml(im.sel.title)}</p>
         <div class="rep-op-list">${im.sel.ch.length > 1 ? `<button class="rep-op-row rep-im-ch rep-im-all${im.sel.on.size===im.sel.ch.length ? ' on' : ''}" id="repImAll"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">All chapters</span></span></button>` : ''}${chRows}</div>
-        <div class="actions-row rep-im-go"><button class="btn" id="repImGo" ${n ? '' : 'disabled'}>${n ? `Import ${n} ${n > 1 ? 'chapters' : 'chapter'}` : 'Tick the chapters to import'}</button></div>`
+        ${canWrite ? `<div class="actions-row rep-im-go"><button class="btn" id="repImGo" ${n ? '' : 'disabled'}>${n ? `Import ${n} ${n > 1 ? 'chapters' : 'chapter'}` : 'Tick the chapters to import'}</button></div>` : gate}`
     : im.src==='study' ? `<div class="rep-im-link"><input class="cc-field" id="repImLink" type="url" autocomplete="off" spellcheck="false" placeholder="A study's link" aria-label="A study's link" value="${escHtml(im.link || '')}"><button class="title-chip" id="repImOpen" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</button></div>
         ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}
         <h3 class="rep-hs">Your studies</h3>
@@ -13466,7 +13469,7 @@ function renderRepImportFrom(app, im){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ if(im.sel){ im.sel = null; render(); return; } rep.view = 'review'; render(); });
   on('repImBackSrc', ()=>{ im.sel = null; render(); });
-  on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
+  on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ try{ sessionStorage.setItem('cst.repIm', JSON.stringify({ src:im.src, pgn:im.pgn || '', link:im.link || '' })); }catch(e){} lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
   on('repImOpen', ()=>{ const v = (document.getElementById('repImLink') || {}).value || ''; im.link = v; const m = v.match(/study\/([A-Za-z0-9]{8})/); if(!m){ im.err = "That isn't a Lichess study's link."; render(); return; } repImLoadStudy(m[1]); });
   app.querySelectorAll('[data-study]').forEach(b=>b.onclick = ()=>repImLoadStudy(b.dataset.study));
   on('repImAll', ()=>{ im.sel.on = im.sel.on.size===im.sel.ch.length ? new Set() : new Set(im.sel.ch.map((x, i)=>i)); render(); });   // (all ticked: none; else all)
