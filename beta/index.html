@@ -13056,7 +13056,7 @@ function renderRepLine(){
     else if(yours) out.push(list('Game', [grade(x.san, x.n ? games(x.n) : '', true)]));
     else { const rs = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]); out.push(rs.length ? list('Game', rs.map(([m, n])=>grade(m, games(n), true))) : 'Not answered in your games.'); }
     const mine = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
-    if(mine.length) out.push(list('Repertoire', mine.map(m=>grade(m[0], popPct(pop, m[0])))));
+    if(mine.length) out.push(list('Repertoire', mine.map(m=>grade(m[0]))));   // (its evaluation; not how often it's played)
     return out.map((t, i)=>i ? `<span class="rep-q">${t}</span>` : t).join('<br>'); };   // (the question in white, what we know in grey)
   const promptHtml = !ed && !opn ? (ply===dil ? atDil() : '')   // (a proposition: words only at its decision)
     : opn ? [escHtml((openingOf(line.slice(0, ply)) || (ply ? '' : 'Starting position')).replace(': ', ' · ')), ply===dil && firstNew < 0 ? '<span class="rep-q">In your repertoire already: play on to extend it.</span>' : ''].filter(Boolean).join('<br>')   // (Import line, as Your line: the opening of the position shown)
