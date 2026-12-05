@@ -11872,7 +11872,8 @@ function repSave(){ repStamp(); try{ localStorage.setItem('cst.rep', JSON.string
 // colour and options. Merged item by item, the latest change winning: each item's last change is stamped (tm, a
 // removal too), found by comparing with what was last saved. Not synced: the engine's checks (chk, vg: each device
 // makes its own) and the study as last read (Lichess has it).
-const REP_SYNC_LISTS = { skip:x=>x.id, skipL:x=>x.c + '|' + x.p, rm:x=>x.c + '|' + x.k + '|' + x.san, add:x=>x.c + '|' + x.k + '|' + x.san, lines:x=>x.c + '|' + x.line.join(' '), newCh:x=>x.c + '|' + x.name };
+const REP_SYNC_LISTS = { skip:x=>typeof x==='string' ? x : x.id,   // (a skip from before November: its id alone)
+  skipL:x=>x.c + '|' + x.p, rm:x=>x.c + '|' + x.k + '|' + x.san, add:x=>x.c + '|' + x.k + '|' + x.san, lines:x=>x.c + '|' + x.line.join(' '), newCh:x=>x.c + '|' + x.name };
 const REP_SYNC_MAPS = ['alt', 'prop'], REP_SYNC_ONE = ['c', 'o', 'r'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
 let repSnap = null, repPushTimer = null, repPullAt = 0, repPulling = null;
 function repItems(st){   // every stamped item: key -> its value as text

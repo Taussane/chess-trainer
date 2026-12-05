@@ -16,7 +16,7 @@ let remote = null; let fails = 0; const ok = (n, c, d)=>{ if(!c) fails++; consol
    return p; };
  const A = await dev('A'), B = await dev('B');
  const flush = p=>p.evaluate(async()=>{ clearTimeout(repPushTimer); const st = repLoad(), d = await metaCol.doc('repertoire').get(), v = d.exists && d.data(); if(v) repMerge(st, v); await metaCol.doc('repertoire').set(repSyncDoc(st)); });
- const pull = p=>p.evaluate(async()=>{ await repPull(true); return { skip: repLoad().skip.map(x=>x.id).sort(), s: repLoad().s, c: repLoad().c }; });
+ const pull = p=>p.evaluate(async()=>{ await repPull(true); return { skip: repLoad().skip.map(x=>typeof x==='string' ? x : x.id).sort(), s: repLoad().s, c: repLoad().c }; });
  // A skips x and drills position P; B drills Q
  await A.evaluate(()=>{ const st = repLoad(); st.skip.push({ id:'x', n:2 }); st.s['w|P'] = [1, 5e12, 1, Date.now(), 0]; repSave(); });
  await flush(A);
@@ -37,5 +37,11 @@ let remote = null; let fails = 0; const ok = (n, c, d)=>{ if(!c) fails++; consol
  // a pull doesn't stamp what came from the account as a change here
  const tA = await A.evaluate(()=>JSON.stringify(repLoad().tm)); await A.evaluate(()=>repSave()); const tA2 = await A.evaluate(()=>JSON.stringify(repLoad().tm));
  ok('saving after a pull changes no stamps', tA===tA2);
+ // skips in their old form (an id alone) on one device, today's on the other: all kept
+ remote = null;
+ await A.evaluate(()=>{ const st = repLoad(); st.skip = ['old1', 'old2', 'old3']; st.tm = {}; repSnap = repItems(st); try{ localStorage.setItem('cst.rep', JSON.stringify(st)); }catch(e){} });
+ await B.evaluate(()=>{ const st = repLoad(); st.skip = [{ id:'new1', n:2 }, { id:'old2', n:1 }]; st.tm = {}; repSnap = repItems(st); });
+ await flush(B); const ro = await pull(A);
+ ok('old-form skips: none lost in the merge (old1, old2, old3, new1)', ['new1', 'old1', 'old2', 'old3'].every(k=>ro.skip.includes(k)) && ro.skip.length === 4, ro.skip);
  ok('no page errors', !A.errs.length && !B.errs.length, [A.errs, B.errs]);
  await b.close(); server.kill(); console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0); })();
