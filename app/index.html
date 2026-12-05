@@ -7700,6 +7700,7 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Your study has reached Lichess's limit of 64 chapters: merge or delete chapters on Lichess to make room.": "Votre étude a atteint la limite Lichess de 64 chapitres : fusionnez ou supprimez des chapitres sur Lichess pour faire de la place.",
 "Off your line": "Hors de votre ligne",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Connectez votre compte Lichess ou Chess.com : vos parties sont comparées à votre répertoire.",
 "Connect your Lichess or Chess.com account: the openings you play most show here.": "Connectez votre compte Lichess ou Chess.com : les ouvertures que vous jouez le plus s'affichent ici.",
@@ -8411,6 +8412,7 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Your study has reached Lichess's limit of 64 chapters: merge or delete chapters on Lichess to make room.": "Deine Studie hat das Lichess-Limit von 64 Kapiteln erreicht: Führe auf Lichess Kapitel zusammen oder lösche welche, um Platz zu schaffen.",
 "Off your line": "Abseits deiner Linie",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Verbinde dein Lichess- oder Chess.com-Konto: deine Partien werden mit deinem Repertoire verglichen.",
 "Connect your Lichess or Chess.com account: the openings you play most show here.": "Verbinde dein Lichess- oder Chess.com-Konto: deine meistgespielten Eröffnungen erscheinen hier.",
@@ -9012,6 +9014,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Your study has reached Lichess's limit of 64 chapters: merge or delete chapters on Lichess to make room.": "Tu estudio ha alcanzado el límite de Lichess de 64 capítulos: fusiona o borra capítulos en Lichess para hacer sitio.",
 "Off your line": "Fuera de tu línea",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Conecta tu cuenta de Lichess o Chess.com: tus partidas se comparan con tu repertorio.",
 "Connect your Lichess or Chess.com account: the openings you play most show here.": "Conecta tu cuenta de Lichess o Chess.com: aquí aparecen las aperturas que más juegas.",
@@ -9613,6 +9616,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Your study has reached Lichess's limit of 64 chapters: merge or delete chapters on Lichess to make room.": "Il tuo studio ha raggiunto il limite Lichess di 64 capitoli: unisci o elimina dei capitoli su Lichess per fare spazio.",
 "Off your line": "Fuori dalla tua linea",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Collega il tuo account Lichess o Chess.com: le tue partite vengono confrontate con il tuo repertorio.",
 "Connect your Lichess or Chess.com account: the openings you play most show here.": "Collega il tuo account Lichess o Chess.com: qui compaiono le aperture che giochi di più.",
@@ -12744,6 +12748,13 @@ async function repRenameChapters(){
 // A line added here, into its chapter of the study: the chapter rebuilt (the repertoire as just read from Lichess, and
 // your added moves) and its moves replaced there
 // (opt.keep: only those of its lines; opt.newName: into a chapter of that name, made for them)
+// Lichess's limit: 64 chapters in a study. Before a chapter is made (a line of a new opening, an import, a split), the
+// chapters counted (the study as last read, else your chapters); full: said, with what to do
+const REP_MAX_CH = 64, REP_FULL = "Your study has reached Lichess's limit of 64 chapters: merge or delete chapters on Lichess to make room.";
+function repStudyChCount(){
+  const p = repLoad().studyPgn; if(p) return p.split(/\n\s*\n(?=\[Event )/).filter(g=>/\[Event /.test(g)).length;
+  return ['w', 'b'].reduce((t, c)=>t + (REPERTOIRE[c] ? REPERTOIRE[c].ch.length : 0), 0);
+}
 async function repPushChapter(c, chIdx, opt = {}){
   const st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!st.study || !tok) return false;
   const H = { Authorization:'Bearer ' + tok }, name = opt.newName || REPERTOIRE[c].ch[chIdx], shown = name.split(': ').join(' · '); let ok = false;
@@ -12751,6 +12762,7 @@ async function repPushChapter(c, chIdx, opt = {}){
     await repSyncStudy(true);
     const ex = st.studyPgn || await (await fetch(LICHESS + `/api/study/${st.study}.pgn`, { headers:H })).text();
     let chId = null; if(!opt.newName) for(const g of ex.split(/\n\s*\n(?=\[Event )/)){ const nm = (g.match(/\[ChapterName "([^"]*)"\]/) || [])[1], u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1]; if(u && (nm===shown || nm===name)){ chId = u; break; } }
+    if(!chId && repStudyChCount() >= REP_MAX_CH){ repStudyNote = REP_FULL; if(screen==='repertoire') render(); return false; }   // (a new chapter, the study full)
     const pgn = repChapterPgn(c, chIdx, opt.keep);
     const r = chId ? await fetch(LICHESS + `/api/study/${st.study}/${chId}/moves`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn }) })
       : await fetch(LICHESS + `/api/study/${st.study}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn, name:shown, orientation:c==='w' ? 'white' : 'black', variant:'standard' }) });
@@ -12886,6 +12898,7 @@ async function repSplitCheck(c, chI){
     const g = join(l.slice(0, own.length + 1)); if(!groups.has(g)) groups.set(g, new Set()); groups.get(g).add(e.key); }
   const made = [];
   for(const [g, keys] of groups){ if(keys.size < 2 || REPERTOIRE[c].ch.includes(g)) continue;
+    if(repStudyChCount() >= REP_MAX_CH - 4) break;   // (the study nearly full: kept in one chapter, room left for new openings)
     if(!await repPushChapter(c, chI, { keep:x=>keys.has(x.key), newName:g, quiet:true })) break;   // (the new chapter first: nothing lost if what follows fails)
     if(!await repPushChapter(c, chI, { keep:x=>!keys.has(x.key), quiet:true })) break;
     st.newCh.push({ c, name:g }); repSave(); made.push(g.split(': ').join(' · '));
@@ -13293,7 +13306,9 @@ async function repImImport(){
   im.busy = `Importing ${pick.length} ${pick.length > 1 ? 'chapters' : 'chapter'}…`; render();
   const H = { Authorization:'Bearer ' + tok }, taken = new Set(['w', 'b'].flatMap(c=>(REPERTOIRE[c] ? REPERTOIRE[c].ch : []).map(n=>n.split(': ').join(' · '))));
   let done = 0, err = '';
+  const room = REP_MAX_CH - repStudyChCount();   // (Lichess's limit: as many as fit)
   for(const x of pick){
+    if(done >= room){ err = REP_FULL; break; }
     let name = x.name, k = 2; while(taken.has(name)) name = `${x.name} (${k++})`; taken.add(name);   // (a name already there: numbered)
     try{ const r = await fetch(LICHESS + `/api/study/${st.study}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn:x.pgn, name, orientation:x.col==='b' ? 'black' : 'white', variant:'standard' }) });
       if(r.ok) done++; else err = `${r.status} ${(await r.text()).slice(0, 200)}`; }catch(e){ err = e.message; }
