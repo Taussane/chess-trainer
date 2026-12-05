@@ -5629,6 +5629,18 @@ function wireTiming(){
   on('pfReset_time', ()=>{ profile.timeResetAt = Date.now(); pfConfirmReset = null; saveProfile(); render(); });
 }
 // The profile: who you are, your progress, your account and games, the positions found; then links.
+// The Opening trainer and Rush in your profile: their key numbers, once there are some (the tables as Games and positions')
+function profileMoreSection(){
+  let out = '';
+  if(repOn()){ repLoad(); const cn = repCounts(['w', 'b']);
+    if(cn.total) out += `<h2 class="pf-h">Opening trainer</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table"><tbody>
+      <tr><th scope="row">Lines</th><td>${cn.total}</td></tr><tr><th scope="row">Checked today</th><td>${cn.today}</td></tr><tr><th scope="row">Due</th><td>${cn.due}</td></tr></tbody></table></div></section>`; }
+  const kinds = ['mixed', ...ACTS], last = k=>{ const rs = rushRuns(k); return rs.length ? rs[rs.length - 1].p : null; };
+  if(kinds.some(k=>rushBest(k)!=null)) out += `<h2 class="pf-h">Rush</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table">
+      <thead><tr><th></th><th scope="col">Best run</th><th scope="col">Last run</th></tr></thead>
+      <tbody>${kinds.map(k=>`<tr><th scope="row">${k==='mixed' ? 'Mixed rush' : `<span class="mg-glyph" aria-hidden="true">${ACT_GLYPHS[k]}</span>${ACT_SHORT[k]}`}</th><td>${rushBest(k)!=null ? rushBest(k) : '—'}</td><td>${last(k)!=null ? last(k) : '—'}</td></tr>`).join('')}</tbody></table></div></section>`;
+  return out;
+}
 function renderAccount(){
   const app = document.getElementById('app'), esc = x=>String(x).replace(/</g,'&lt;');
   const since = new Date(joinedAt()).toLocaleDateString(dateLoc(), { day:'numeric', month:'short', year:'numeric' });
@@ -5649,8 +5661,8 @@ function renderAccount(){
         // desktop: two columns (you, your account, your games and positions; progress)
         const timing = isOwner() ? timingSection() : '';   // (the owner's)
         const diag = isOwner() ? `<h2 class="pf-h">Timing log <span class="title-badge">Owner</span></h2><section class="mg-card"><div id="diagBox">${diagHtml()}</div><div class="pf-resets"><button class="link-btn quiet" id="diagCopy">Copy the report</button><button class="link-btn quiet" id="diagGames">Download my games</button></div></section>` : '';
-        return isWide() ? `<div class="pf-cols"><div class="pf-col">${head}${id}${acct}${positionsSection()}</div><div class="pf-col pf-wide">${prog.html}${timing}${diag}</div></div>`
-                        : `${id}${prog.html}${timing}${positionsSection()}${acct}${diag}`; })()}
+        return isWide() ? `<div class="pf-cols"><div class="pf-col">${head}${id}${acct}${positionsSection()}</div><div class="pf-col pf-wide">${prog.html}${profileMoreSection()}${timing}${diag}</div></div>`
+                        : `${id}${prog.html}${profileMoreSection()}${timing}${positionsSection()}${acct}${diag}`; })()}
       <p class="ac-foot">${siteLinks()}${installLink()}</p>
       ${installHelp && installOffered() ? `<p class="install-help">In Safari, tap Share, then Add to Home Screen.</p>` : ''}
     </div>`;
@@ -7731,6 +7743,10 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Lines": "Lignes",
+"Checked today": "Vérifiées aujourd'hui",
+"Due": "À revoir",
+"Last run": "Dernière série",
 "Your study has reached Lichess's limit of 64 chapters: merge or delete chapters on Lichess to make room.": "Votre étude a atteint la limite Lichess de 64 chapitres : fusionnez ou supprimez des chapitres sur Lichess pour faire de la place.",
 "Off your line": "Hors de votre ligne",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Connectez votre compte Lichess ou Chess.com : vos parties sont comparées à votre répertoire.",
@@ -8443,6 +8459,10 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Lines": "Linien",
+"Checked today": "Heute geprüft",
+"Due": "Fällig",
+"Last run": "Letzte Runde",
 "Your study has reached Lichess's limit of 64 chapters: merge or delete chapters on Lichess to make room.": "Deine Studie hat das Lichess-Limit von 64 Kapiteln erreicht: Führe auf Lichess Kapitel zusammen oder lösche welche, um Platz zu schaffen.",
 "Off your line": "Abseits deiner Linie",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Verbinde dein Lichess- oder Chess.com-Konto: deine Partien werden mit deinem Repertoire verglichen.",
@@ -9045,6 +9065,10 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Lines": "Líneas",
+"Checked today": "Revisadas hoy",
+"Due": "Pendientes",
+"Last run": "Última serie",
 "Your study has reached Lichess's limit of 64 chapters: merge or delete chapters on Lichess to make room.": "Tu estudio ha alcanzado el límite de Lichess de 64 capítulos: fusiona o borra capítulos en Lichess para hacer sitio.",
 "Off your line": "Fuera de tu línea",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Conecta tu cuenta de Lichess o Chess.com: tus partidas se comparan con tu repertorio.",
@@ -9647,6 +9671,10 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Lines": "Linee",
+"Checked today": "Verificate oggi",
+"Due": "Da rivedere",
+"Last run": "Ultima serie",
 "Your study has reached Lichess's limit of 64 chapters: merge or delete chapters on Lichess to make room.": "Il tuo studio ha raggiunto il limite Lichess di 64 capitoli: unisci o elimina dei capitoli su Lichess per fare spazio.",
 "Off your line": "Fuori dalla tua linea",
 "Connect your Lichess or Chess.com account: your games are compared with your repertoire.": "Collega il tuo account Lichess o Chess.com: le tue partite vengono confrontate con il tuo repertorio.",
@@ -12115,11 +12143,11 @@ function repChunks(c){
   repChunkIdx[c] = { idx, list };
   return list;
 }
-function repCounts(){
-  repRoundCheck();
+function repCounts(cs){   // (cs: the colours counted; the profile's, both, without the trainer opened)
+  if(!cs) repRoundCheck();
   // lines, checked today (played to its end since midnight), due (never played, missed, or its time out)
   const now = Date.now(), day = repMidnight(now); let today = 0, due = 0, total = 0;
-  for(const c of repColours()) for(const ch of repDrillChunks(c)){ total++;
+  for(const c of cs || repColours()) for(const ch of repDrillChunks(c)){ total++;
     const st = repLineSt(ch);
     if(!st || st[1] <= now) due++;
     if(st && st[3] >= day) today++; }
