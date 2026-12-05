@@ -399,9 +399,11 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const t = document.querySelector('.rep-import').innerText; return { gone, inImport: /As Black/.test(t) && !/Skipped/.test(t) && !!document.querySelector('.rep-op-list [data-gskip]') }; });
   check('Skip: out of Repertoire, in Import › Games among the openings of its colour', sk.gone && sk.inImport, sk);
   await p.click('[data-gskip]');
-  const us = await p.evaluate(() => { const add = !!document.getElementById('repAddLine'), ch = document.getElementById('repSkipLine').getAttribute('aria-label'); document.getElementById('repSkipLine').click(); document.getElementById('repLineBack').click();
-    const back = rep.view === 'import' && !document.querySelector('[data-gskip]'); rep.view = 'review'; render(); const b = document.querySelector('[data-rline]'); return { add, ch, back, there: !!b && /2 games/.test(b.textContent) }; });
-  check('Its line from Import: Add, Unskip; Unskip: back there, and proposed again in Repertoire with its games', us.add && us.ch === 'Unskip' && us.back && us.there, us);
+  const us = await p.evaluate(() => { const add = !!document.getElementById('repAddLine'), noSkip = !document.getElementById('repSkipLine'), title = document.querySelector('.title-row h1').textContent; document.getElementById('repLineBack').click();
+    const back = rep.view === 'import' && !!document.querySelector('[data-gskip]');
+    const st = repLoad(), x = Object.values(repGameStats().gaps).find(g => g.san === 'Bf4'); st.skip = st.skip.filter(k => k.id !== x.id); repSave();   // (unskipped, for what follows: from Repertoire only)
+    rep.view = 'review'; render(); const b = document.querySelector('[data-rline]'); return { add, noSkip, title, back, there: !!b && /2 games/.test(b.textContent) }; });
+  check('Its line from Import: Import line, Add, no Skip; back there', us.add && us.noSkip && us.title === 'Import line' && us.back && us.there, us);
   await p.click('[data-rline]'); await p.click('#repSkipLine'); await p.evaluate(() => { rep.view = 'review'; render(); });
   await p.evaluate(() => { myGames.push({ id: 't4', me: 'b', sans: ['d4', 'c6', 'Bf4', 'Qb6'], evals: [] }); repGames = null; render(); });
   await stub();
