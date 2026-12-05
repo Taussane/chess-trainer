@@ -444,6 +444,7 @@
   .mg-table{border-collapse:collapse; width:100%; font-size:0.84rem; font-variant-numeric:tabular-nums;}
   .mg-table th, .mg-table td{padding:6px 4px; text-align:right; border-bottom:1px solid var(--border);}
   .mg-table thead th{font-weight:500; color:var(--text-mute); font-size:0.74rem; vertical-align:bottom;}
+  .pf-rep th, .pf-rep td{text-align:center; width:33.3%;} .pf-rep tbody td{border-bottom:0;}
   .mg-table tbody th{text-align:left; font-weight:600; white-space:nowrap;}
   .mg-glyph{display:inline-block; width:1.3em; color:var(--text-mute); font-weight:400;}
   .mg-table tr:last-child th, .mg-table tr:last-child td{border-bottom:none;}
@@ -5633,13 +5634,13 @@ function wireTiming(){
 // The Opening trainer and Rush in your profile: their key numbers, once there are some (the tables as Games and positions')
 function profileMoreSection(){
   let out = '';
-  if(repOn()){ repLoad(); const cn = repCounts(['w', 'b']);
-    if(cn.total) out += `<h2 class="pf-h">Opening trainer</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table"><tbody>
-      <tr><th scope="row">Lines</th><td>${cn.total}</td></tr><tr><th scope="row">Checked today</th><td>${cn.today}</td></tr><tr><th scope="row">Due</th><td>${cn.due}</td></tr></tbody></table></div></section>`; }
   const kinds = ['mixed', ...ACTS], last = k=>{ const rs = rushRuns(k); return rs.length ? rs[rs.length - 1].p : null; };
   if(kinds.some(k=>rushBest(k)!=null)) out += `<h2 class="pf-h">Rush</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table">
       <thead><tr><th></th><th scope="col">Best run</th><th scope="col">Last run</th></tr></thead>
       <tbody>${kinds.map(k=>`<tr><th scope="row">${k==='mixed' ? 'Mixed rush' : `<span class="mg-glyph" aria-hidden="true">${ACT_GLYPHS[k]}</span>${ACT_SHORT[k]}`}</th><td>${rushBest(k)!=null ? rushBest(k) : '—'}</td><td>${last(k)!=null ? last(k) : '—'}</td></tr>`).join('')}</tbody></table></div></section>`;
+  if(repOn()){ repLoad(); const cn = repCounts(['w', 'b']);
+    if(cn.total) out += `<h2 class="pf-h">Opening trainer</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table pf-rep">
+      <thead><tr><th scope="col">Lines</th><th scope="col">Checked today</th><th scope="col">Due</th></tr></thead><tbody><tr><td>${cn.total}</td><td>${cn.today}</td><td>${cn.due}</td></tr></tbody></table></div></section>`; }
   return out;
 }
 function renderAccount(){
