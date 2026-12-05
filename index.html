@@ -13055,7 +13055,9 @@ function renderRepLine(){
     if(g5.turn()===x.c){ altMain = ed.line[edDiv]; altFen = g5.fen(); altIdx = edDiv; } }
   // (one search of the position where you choose, the explorer's, shown as its top move there: your move, your line's
   // move and a new line ending on your move all read from it, so the numbers agree)
-  const altEv = altFen ? explorerEval(altFen, EXPLORER_MS, altFen!==fen) : null, altLines = altEv && !evalFailed(altEv) && altEv.lines.length ? altEv.lines : null;
+  // (a move of yours from your games: searched as long as its check was (depth 20), so its grade doesn't change with a
+  // quicker look and the case stays put: Alternative or Off your line)
+  const altEv = altFen ? explorerEval(altFen, yours && x.kind==='dev' ? REVIEW_CAP_MS : EXPLORER_MS, altFen!==fen) : null, altLines = altEv && !evalFailed(altEv) && altEv.lines.length ? altEv.lines : null;
   const gMine = altLines ? repMoveGrade(altFen, line[altIdx], altLines) : null, gMain = altLines && altMain ? repMoveGrade(altFen, altMain, altLines) : null;
   const altInfo = gMain && gMain.info;
   if(gMine && x.kind==='dev' && st.chk[x.id] && st.chk[x.id].label!==gMine.label){ Object.assign(st.chk[x.id], { label:gMine.label, info:gMine.info }); repSave(); setTimeout(render, 0); }   // (the grade on screen decides: Add or not, and the tree's)
