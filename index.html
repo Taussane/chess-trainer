@@ -13065,8 +13065,9 @@ function renderRepLine(){
     const mine = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
     if(mine.length) out.push(list('Repertoire', mine.map(m=>grade(m[0]))));   // (its evaluation; not how often it's played)
     return out.map((t, i)=>i ? `<span class="rep-q">${t}</span>` : t).join('<br>'); };   // (the question in white, what we know in grey)
-  const promptHtml = !ed && !opn ? (ply===dil ? atDil() : '')   // (a proposition: words only at its decision)
-    : opn ? [escHtml((openingOf(line.slice(0, ply)) || (ply ? '' : 'Starting position')).replace(': ', ' · ')), ply===dil && firstNew < 0 ? '<span class="rep-q">In your repertoire already: play on to extend it.</span>' : ''].filter(Boolean).join('<br>')   // (Import line, as Your line: the opening of the position shown)
+  const opNow = ()=>escHtml((openingOf(line.slice(0, ply)) || (ply ? '' : 'Starting position')).replace(': ', ' · '));   // (the opening of the position shown)
+  const promptHtml = !ed && !opn ? (ply===dil ? atDil() : opNow())   // (New answer, Alternative: the question at the decision; before and after it, the opening, as New line)
+    : opn ? [opNow(), ply===dil && firstNew < 0 ? '<span class="rep-q">In your repertoire already: play on to extend it.</span>' : ''].filter(Boolean).join('<br>')   // (Import line, as Your line: the opening of the position shown)
     : (()=>{   // (Edit, Import line's end: what the new line gives; Edit, changed: the line as it was)
       const cmp = altMain && !ed ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
       // (Edit: its question, or, changed (cut too), the line as it was, in grey; then the top move)
