@@ -154,7 +154,14 @@ GUIDES = [
 <p>A line played without a slip comes back later each time: after 1 day, then 3, 7, 14, 30 and more. A retry or a move shown brings it back sooner. Every line comes once before any comes back.</p>
 
 <h2>Your games</h2>
-<p>Your games are compared with your repertoire: the replies you have no line for, and where you left your line, each with a move to add.</p>
+<p>Your games are compared with your repertoire, and what they find is proposed under Repertoire, each case with its move to add:</p>
+<ul>
+  <li><strong>New answer</strong>: your opponent played a move you have no line for. Add plans your reply.</li>
+  <li><strong>Alternative</strong>: you played a good move of your own instead of your line's. Add keeps it as a second choice; your line stays the main one.</li>
+  <li><strong>Off your line</strong>: you left your line with a weaker move. Your line's move is the one to remember: nothing to add.</li>
+  <li><strong>New line</strong>: an opening you play but have no line for yet. Add starts it, in a chapter of its own.</li>
+</ul>
+<p>Not for you? Skip a proposal: it leaves Repertoire, and stays under Import with your other games, to add any time.</p>
 
 <h2>Tips</h2>
 <ul>
@@ -181,7 +188,14 @@ GUIDES = [
 <p>Une ligne jouée sans faute revient de plus en plus tard : après 1 jour, puis 3, 7, 14, 30 et plus. Un nouvel essai ou un coup montré la fait revenir plus tôt. Chaque ligne passe une fois avant qu'une autre ne revienne.</p>
 
 <h2>Vos parties</h2>
-<p>Vos parties sont comparées à votre répertoire : les réponses pour lesquelles vous n'avez pas de ligne, et les endroits où vous avez quitté la vôtre, chacun avec un coup à ajouter.</p>
+<p>Vos parties sont comparées à votre répertoire, et ce qu'elles révèlent est proposé dans Répertoire, chaque cas avec son coup à ajouter :</p>
+<ul>
+  <li><strong>Nouvelle réponse</strong> : votre adversaire a joué un coup pour lequel vous n'avez pas de ligne. Ajouter prévoit votre réponse.</li>
+  <li><strong>Alternative</strong> : vous avez joué un bon coup à vous au lieu de celui de votre ligne. Ajouter le garde comme second choix ; votre ligne reste la principale.</li>
+  <li><strong>Hors de votre ligne</strong> : vous avez quitté votre ligne avec un coup plus faible. C'est le coup de votre ligne à retenir : rien à ajouter.</li>
+  <li><strong>Nouvelle ligne</strong> : une ouverture que vous jouez sans ligne pour l'instant. Ajouter la commence, dans un chapitre à part.</li>
+</ul>
+<p>Pas pour vous ? Ignorez une proposition : elle quitte Répertoire, et reste dans Importer avec vos autres parties, à ajouter quand vous voulez.</p>
 
 <h2>Conseils</h2>
 <ul>

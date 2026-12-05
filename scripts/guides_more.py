@@ -198,7 +198,14 @@ GUIDES_MORE = {
 <p>Eine fehlerfrei gespielte Linie kommt jedes Mal später zurück: nach 1 Tag, dann nach 3, 7, 14, 30 und mehr. Ein neuer Versuch oder ein gezeigter Zug holt sie früher zurück. Jede Linie kommt einmal dran, bevor eine zurückkommt.</p>
 
 <h2>Deine Partien</h2>
-<p>Deine Partien werden mit deinem Repertoire verglichen: die Antworten, für die du keine Linie hast, und die Stellen, an denen du deine Linie verlassen hast, jeweils mit einem Zug zum Hinzufügen.</p>
+<p>Deine Partien werden mit deinem Repertoire verglichen, und was sie zeigen, wird unter Repertoire vorgeschlagen, jeder Fall mit seinem Zug zum Hinzufügen:</p>
+<ul>
+  <li><strong>Neue Antwort</strong>: Dein Gegner hat einen Zug gespielt, für den du keine Linie hast. Hinzufügen plant deine Antwort.</li>
+  <li><strong>Alternative</strong>: Du hast statt des Zugs deiner Linie einen eigenen guten Zug gespielt. Hinzufügen behält ihn als zweite Wahl; deine Linie bleibt die Hauptlinie.</li>
+  <li><strong>Abseits deiner Linie</strong>: Du hast deine Linie mit einem schwächeren Zug verlassen. Der Zug deiner Linie ist der, den du dir merken solltest: nichts hinzuzufügen.</li>
+  <li><strong>Neue Linie</strong>: eine Eröffnung, die du spielst, aber für die du noch keine Linie hast. Hinzufügen beginnt sie, in einem eigenen Kapitel.</li>
+</ul>
+<p>Nichts für dich? Überspringe einen Vorschlag: Er verschwindet aus Repertoire und bleibt unter Importieren bei deinen anderen Partien, jederzeit hinzuzufügen.</p>
 
 <h2>Tipps</h2>
 <ul>
@@ -225,7 +232,14 @@ GUIDES_MORE = {
 <p>Una línea jugada sin fallos vuelve cada vez más tarde: tras 1 día, luego 3, 7, 14, 30 y más. Un reintento o una jugada mostrada la hace volver antes. Cada línea sale una vez antes de que vuelva otra.</p>
 
 <h2>Tus partidas</h2>
-<p>Tus partidas se comparan con tu repertorio: las respuestas para las que no tienes línea, y dónde dejaste tu línea, cada una con una jugada para añadir.</p>
+<p>Tus partidas se comparan con tu repertorio, y lo que revelan se propone en Repertorio, cada caso con su jugada para añadir:</p>
+<ul>
+  <li><strong>Respuesta nueva</strong>: tu rival jugó una jugada para la que no tienes línea. Añadir planea tu respuesta.</li>
+  <li><strong>Alternativa</strong>: jugaste una buena jugada propia en lugar de la de tu línea. Añadir la guarda como segunda opción; tu línea sigue siendo la principal.</li>
+  <li><strong>Fuera de tu línea</strong>: dejaste tu línea con una jugada más débil. La jugada de tu línea es la que debes recordar: nada que añadir.</li>
+  <li><strong>Línea nueva</strong>: una apertura que juegas pero para la que aún no tienes línea. Añadir la empieza, en un capítulo propio.</li>
+</ul>
+<p>¿No es para ti? Omite una propuesta: sale de Repertorio y queda en Importar con tus otras partidas, para añadirla cuando quieras.</p>
 
 <h2>Consejos</h2>
 <ul>
@@ -252,7 +266,14 @@ GUIDES_MORE = {
 <p>Una linea giocata senza errori torna ogni volta più tardi: dopo 1 giorno, poi 3, 7, 14, 30 e oltre. Un nuovo tentativo o una mossa mostrata la fa tornare prima. Ogni linea passa una volta prima che un'altra torni.</p>
 
 <h2>Le tue partite</h2>
-<p>Le tue partite vengono confrontate con il tuo repertorio: le risposte per cui non hai una linea, e i punti in cui hai lasciato la tua linea, ciascuno con una mossa da aggiungere.</p>
+<p>Le tue partite vengono confrontate con il tuo repertorio, e ciò che rivelano viene proposto in Repertorio, ogni caso con la sua mossa da aggiungere:</p>
+<ul>
+  <li><strong>Nuova risposta</strong>: il tuo avversario ha giocato una mossa per cui non hai una linea. Aggiungi pianifica la tua risposta.</li>
+  <li><strong>Alternativa</strong>: hai giocato una tua buona mossa invece di quella della tua linea. Aggiungi la tiene come seconda scelta; la tua linea resta la principale.</li>
+  <li><strong>Fuori dalla tua linea</strong>: hai lasciato la tua linea con una mossa più debole. È la mossa della tua linea da ricordare: niente da aggiungere.</li>
+  <li><strong>Nuova linea</strong>: un'apertura che giochi ma per cui non hai ancora una linea. Aggiungi la inizia, in un capitolo a sé.</li>
+</ul>
+<p>Non fa per te? Salta una proposta: esce da Repertorio e resta in Importa con le tue altre partite, da aggiungere quando vuoi.</p>
 
 <h2>Consigli</h2>
 <ul>
