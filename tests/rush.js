@@ -60,12 +60,8 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   await p.evaluate(() => { const c = document.getElementById('check'); c.disabled = false; c.click(); });
   await p.waitForFunction(() => rush.items.length === 1 && !!document.getElementById('nextPos'), null, { timeout: 60000 });
   await p.evaluate(() => document.getElementById('nextPos').click());
-  await p.waitForFunction(() => rushMode && screen === 'planq' && rushTicking() && planq && !planq.done, null, { timeout: 60000 });
-  check('mixed: Imbalance reading, then the Plan finder', true, null);
-  await p.evaluate(() => { document.querySelectorAll('.layer:not(.ghost) .pq-side[data-first]').forEach((b, i) => { if (i % 3 === 0) b.click(); }); document.querySelectorAll('.layer:not(.ghost) .pq-side[data-row]').forEach((b, i) => { if (i % 2 === 0) b.click(); }); });
-  await p.evaluate(() => { const c = document.getElementById('pqCheck'); c.disabled = false; c.click(); }); await p.waitForTimeout(300);
-  const pq = await p.evaluate(() => ({ done: planq.done, phase: rush.phase }));
-  check("the Plan finder's first Check: the clock goes on (unless it ends the position)", pq.done ? pq.phase === 'review' : pq.phase === 'run', pq);
+  await p.waitForFunction(() => rushMode && screen === 'candidates' && rushTicking(), null, { timeout: 60000 });
+  check('mixed: Imbalance reading, then Candidate moves (the Plan finder retired)', await p.evaluate(() => ROUTINE.join() === 'imbalances,candidates,final'), null);
   await p.click('#homeBtn'); await p.waitForTimeout(300);
   check('left early: the home page, no mixed score', await p.evaluate(() => screen === 'home' && !rush && !(profile.rushPts || {}).mixed), null);
   // switched off

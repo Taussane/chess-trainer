@@ -5,19 +5,18 @@
 //                                                  finder/.cache/pass/, one file per game)
 //     STEP=review node scripts/masters-pass.js     the game review's search of the positions the pass leaves out (after move 40,
 //                                                  the start; 0.4 s each, depth 20 at most; SHARD as above; finder/.cache/rv/)
-//  2. STEP=select node scripts/masters-pass.js     the selection, once every game has its pass (only the Plan finder's
-//                                                  check of the other side searches again: 1 s per candidate)
+//  2. STEP=select node scripts/masters-pass.js     the selection, once every game has its pass (no search)
 // The selection, per exercise (the general rules first: moves 5 to 40, 4+ legal moves, not right after a capture that
 // can simply be taken back, not in a mate already under way; a position found in several games is kept once):
 //  - Candidate moves and Move selection: the game's mistakes first (a move that lost 10+ points, either side), when
 //    they pass the exercise's rule, then the other positions by the same rule: Candidate moves a trap among the top 5
 //    and at most 3 decent moves, 12 half-moves apart; Move selection its four moves spread enough (the game move judged
 //    from the next position), 2 apart.
-//  - Imbalance reading and the Plan finder: as scripts/strategy-pass.js (from the middlegame's start, or after move 10 if
-//    sooner (OWN.masterOpeningFrom), to just past the endgame's start, Imbalance reading 5 apart, the Plan finder 7, the same rules), with the pass's evaluation and best line.
+//  - Imbalance reading: as scripts/strategy-pass.js (from the middlegame's start, or after move 10 if sooner
+//    (OWN.masterOpeningFrom), to just past the endgame's start, 5 apart, the same rules), with the pass's evaluation.
 // Writes app/index.html (/*POOLS*/), data/pools.json (Candidate moves and Move selection with their measurements, for
 // starters.py) and master-evals.json (each kept position's top 3 moves). Then: python3 scripts/master-pass-file.py (the
-// game review's evaluations), python3 scripts/build-site.py, python3 scripts/starters.py, python3 scripts/planq-starters.py.
+// game review's evaluations), python3 scripts/build-site.py, python3 scripts/starters.py.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..'), PASS_DIR = path.join(ROOT, 'finder/.cache/pass'), PORT = +(process.env.PORT || 8821);
@@ -74,13 +73,12 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
   // STEP=select
   const missing = games.filter(g => !fs.existsSync(file(g)));
   if (missing.length) { console.log('pass missing for', missing.length, 'games, e.g.', missing.slice(0, 5)); await b.close(); server.kill(); return; }
-  const out = { imbalances: [], planq: [], candidates: [], final: [] }, evals = {}, seen = { imbalances: new Set(), planq: new Set(), candidates: new Set(), final: new Set() };
-  // spacings (half-moves): Imbalance reading, Plan finder, Candidate moves positions that aren't mistakes
-  const KNOBS = { imbSp: +(process.env.IMB_SP || 5), planSp: +(process.env.PLAN_SP || 7), cSp: +(process.env.C_SP || 12), noPlan: !!process.env.NO_PLAN };
+  const out = { imbalances: [], candidates: [], final: [] }, evals = {}, seen = { imbalances: new Set(), candidates: new Set(), final: new Set() };
+  // spacings (half-moves): Imbalance reading, Candidate moves positions that aren't mistakes
+  const KNOBS = { imbSp: +(process.env.IMB_SP || 5), cSp: +(process.env.C_SP || 12) };
   let n = 0;
   for (const gid of games) {
     const r = await p.evaluate(async ([gid, pass, K]) => {
-      const run = (fen, multipv, ms) => new Promise(res => { bgQueue.push({ fen, multipv, movetime: ms, resolve: res }); pumpEngineQueue(); });
       const g = { id: gid, site: 'master', evalBy: 'none', status: 'queued', me: 'w', sans: GAME_MOVES[gid].split(' ').filter(Boolean), pass };
       const c = new Chess(), fens = [c.fen()], hist = [];
       for (const s of g.sans) { const m = c.move(s); if (!m) break; hist.push(m); fens.push(c.fen()); }
@@ -90,7 +88,7 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
       const nextLine = ply => { const nx = passLines(g, ply + 1); if (nx && nx.length) return { cp: nx[0].cp == null ? null : -nx[0].cp, mate: nx[0].mate == null ? null : -nx[0].mate };
         if (nx) { const e = new Chess(fens[ply + 1]); return e.in_checkmate() ? { cp: null, mate: 1 } : { cp: 0, mate: null }; } return null; };
       const decentOf = top => { const best = winPercent(top[0].cp, top[0].mate); return top.filter(l => best - winPercent(l.cp, l.mate) < OWN.trapMinDrop).length; };
-      const res = { imbalances: [], planq: [], candidates: [], final: [], evals: {}, meta: {} };
+      const res = { imbalances: [], candidates: [], final: [], evals: {}, meta: {} };
       const sc = l => l.mate != null ? 'm' + l.mate : String(Math.round(l.cp));
       // master-evals.json: the top 3 and best evaluation (as before), then the top 5 with their values and the game move's
       // value when it isn't among them (from the next position): Move selection picks its four moves from those at once
@@ -118,35 +116,25 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
       for (const x of plies) { if (!keptF.includes(x) && F[x] && !near(keptF, x, OWN.finalSpacing)) keptF.push(x); }
       keptC.sort((a, b) => a - b).forEach(x => keep('candidates', x, { metrics: { decentMoves: C[x].dec, ...(mistDrop[x] ? { mistake: mistDrop[x] } : {}) } }));
       keptF.sort((a, b) => a - b).forEach(x => keep('final', x, { metrics: mistDrop[x] ? { mistake: mistDrop[x] } : {} }));
-      // Imbalance reading and the Plan finder (as strategy-pass.js, from the pass)
+      // Imbalance reading (as strategy-pass.js, from the pass)
       const div = divideGame(fens), from0 = div.mid >= 0 ? div.mid : div.end, from = Math.min(from0 >= 0 ? from0 : Infinity, OWN.masterOpeningFrom);   // (or after move 10, the opening's end, if sooner: as your games)
       {
         const to = div.end >= 0 ? div.end + 3 : hist.length - 1, wp = cp => Math.max(1, Math.min(99, 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1)));
-        let lastImb = -99, lastPlan = -99;
+        let lastImb = -99;
         for (let ply = Math.max(1, from); ply <= Math.min(to, hist.length - 1); ply++) {
-          const imbOk = ply - lastImb >= K.imbSp, planOk = !K.noPlan && ply - lastPlan >= K.planSp; if (!imbOk && !planOk) continue;
+          if (ply - lastImb < K.imbSp) continue;
           const fen = fens[ply], moveNo = +fen.split(' ')[5]; if (moveNo < 5 || moveNo > 40) continue;
           const q0 = new Chess(fen); if (q0.in_check() || q0.moves().length < 4) continue;
           const prev = hist[ply - 1]; if (prev && prev.captured) continue;
           if (Math.abs(materialDiff(q0)) > 3) continue;
           let vals; try { vals = explorerVals(fen, true); } catch (e) { continue; }
           if (!vals || vals.special || hiddenCastlingLoss(fen) || staticEval(fen) == null) continue;
-          const imbCand = imbOk && ASPECTS.filter(x => !isOff(vals, x) && aspectLevel(vals[x.key], x.key, vals)).length >= 3 && !gradesDisagree(fen, vals);
-          if (!imbCand && !planOk) continue;
+          if (!(ASPECTS.filter(x => !isOff(vals, x) && aspectLevel(vals[x.key], x.key, vals)).length >= 3 && !gradesDisagree(fen, vals))) continue;
           const top = passLines(g, ply); if (!top || !top.length) continue;
           const info = toWhitePerspective({ cp: top[0].mate != null ? null : top[0].cp, mate: top[0].mate }, fen), cpW = info.mate != null ? null : info.cp;
-          if (imbCand && info.mate == null && Math.abs(cpW) < 500 && Math.abs(wp(staticEval(fen) * 100) - wp(cpW)) < 25) {
+          if (info.mate == null && Math.abs(cpW) < 500 && Math.abs(wp(staticEval(fen) * 100) - wp(cpW)) < 25) {
             const lean = ASPECTS.reduce((t, x) => t + (isOff(vals, x) ? 0 : aspectLevel(vals[x.key], x.key)), 0);
             if (!imbalanceLeanWrong(vals, cpW) && !(lean === 0 && Math.abs(cpW) >= 100) && !decisiveDisagree(fen, vals)) { keep('imbalances', ply, {}); lastImb = ply; }
-          }
-          if (planOk) {
-            const pos = { key: keyOf(fen), fen, side: fen.split(' ')[1], moveNo };
-            const q = planqMake(pos, info, vals, new Set());
-            if (!q.urgent.pending && !q.urgent.ambiguous && q.rows.some(r => r.answer) && planqFits(pos, q)) {
-              const pv = g.pass.pv && g.pass.pv[ply], usLine = { ...top[0], pv: pv ? pv.split(' ') : [top[0].uci] };
-              const f = flipSide(fen), them = f ? await run(f, 1, 1000) : null;
-              if (planqEngineAgrees(q.urgent, usLine, them && !them.failed && them.lines && them.lines[0], fen)) { keep('planq', ply, {}); lastPlan = ply; }
-            }
           }
         }
       }
@@ -168,7 +156,7 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
   const pj = path.join(ROOT, 'data/pools.json'), old = JSON.parse(fs.readFileSync(pj, 'utf8'));
   const strip = e => { const { num, ...rest } = e; return rest; };
   fs.writeFileSync(pj, JSON.stringify({ ...old, version: 'masters-pass ' + new Date().toISOString().slice(0, 10), generated: new Date().toISOString(),
-    pools: { candidates: out.candidates.map(strip), final: out.final.map(strip), imbalances: out.imbalances.map(strip), planq: out.planq.map(strip) } }, null, 1) + '\n');
+    pools: { candidates: out.candidates.map(strip), final: out.final.map(strip), imbalances: out.imbalances.map(strip) } }, null, 1) + '\n');
   fs.writeFileSync(path.join(ROOT, 'master-evals.json'), JSON.stringify(evals));
   console.log('done:', Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length])), '| mistakes first: candidates', out.candidates.filter(e => e.metrics && e.metrics.mistake).length,
     'final', out.final.filter(e => e.metrics && e.metrics.mistake).length, '| evaluations', Object.keys(evals).length, '| errors', errs.filter(e => !/importScripts/.test(e)).slice(0, 3));

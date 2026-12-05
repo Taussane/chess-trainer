@@ -57,7 +57,7 @@ async def main():
         for _ in range(60):
             seen.append(await pg.evaluate("(document.querySelector('.mg-status')||{}).innerText || ''"))
             counts_seen.append(await pg.evaluate("countsOf(myPositions)"))
-            ba_keys.append(set(await pg.evaluate("myPositions.filter(p=>(posIn(p, 'imbalances') && ownStored(p, 'quietChk')===true) || (posIn(p, 'planq') && ownStored(p, 'planqChk')===true)).map(p=>p.key)")))   # (the quiet positions counted: an open one may still be turned down)
+            ba_keys.append(set(await pg.evaluate("myPositions.filter(p=>posIn(p, 'imbalances') && ownStored(p, 'quietChk')===true).map(p=>p.key)")))   # (the quiet positions counted: an open one may still be turned down)
             st = await pg.evaluate("({queued:myGames.filter(g=>g.status==='queued').length, pending:0, running:myBgRunning})")
             if not st['queued'] and not st['pending'] and not st['running']: break
             await pg.wait_for_timeout(500)

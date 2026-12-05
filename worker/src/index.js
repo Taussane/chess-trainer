@@ -234,7 +234,7 @@ async function route(req, env) {
       await ensureReports(env); await ensureEvents(env);
       if (m === 'POST') {
         const b = await body(req), a = String(b.a || ''), key = String(b.key || '').slice(0, 120);
-        if (!/^(imbalances|planq|candidates|final)$/.test(a) || !key) throw fail(400, 'bad position');
+        if (!/^(imbalances|candidates|final)$/.test(a) || !key) throw fail(400, 'bad position');
         await DB.batch([DB.prepare('INSERT OR REPLACE INTO hidden (a, key, fen, label, ts) VALUES (?, ?, ?, ?, ?)').bind(a, key, String(b.fen || '').slice(0, 100), String(b.label || '').slice(0, 160), Date.now()),
           DB.prepare('DELETE FROM reports WHERE a = ? AND key = ?').bind(a, key), DB.prepare('DELETE FROM metrics_cache')]);
       } else await DB.batch([DB.prepare('DELETE FROM hidden WHERE a = ? AND key = ?').bind(String(url.searchParams.get('a') || ''), String(url.searchParams.get('key') || '')), DB.prepare('DELETE FROM metrics_cache')]);
@@ -419,7 +419,7 @@ async function ccGames(user, since, max) {
 // masters or own game, in the routine or not), the own games found, the engine failing (n1: 1 couldn't
 // load, 2 stopped). Each carries a random device id
 // and visit id, never an account or a name. Kept 13 months.
-const EV_KINDS = ['open', 'pos', 'games', 'err', 'rush', 'rep'], EV_ACTS = ['imbalances', 'analysis', 'candidates', 'final', 'planq'], KEEP_DAYS = 400;
+const EV_KINDS = ['open', 'pos', 'games', 'err', 'rush', 'rep'], EV_ACTS = ['imbalances', 'analysis', 'candidates', 'final'], KEEP_DAYS = 400;
 // rush: a run ended (a: which rush, mixed or an exercise; n1: its score; n2: positions answered). rep: the Opening
 // trainer (a: line, a line drilled to its end, src its colour, n1 1 if clean; add, a line added, src its case: answer,
 // alt, new, edit; import, n1 chapters; study, your repertoire study made)
@@ -515,7 +515,7 @@ async function ensureShares(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS shares (id TEXT PRIMARY KEY, code TEXT NOT NULL, ts INTEGER NOT NULL) WITHOUT ROWID').run();
   sharesReady = true;
 }
-const SHARE_CODE = /^(imbalances|planq|candidates|final)\.[A-Za-z0-9_.-]{4,1500}$/, SHARE_ID = /^[A-Za-z0-9]{7,12}$/;
+const SHARE_CODE = /^(imbalances|candidates|final)\.[A-Za-z0-9_.-]{4,1500}$/, SHARE_ID = /^[A-Za-z0-9]{7,12}$/;
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 async function shareId(code, n) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)));
@@ -641,7 +641,7 @@ async function metricsNow(env, days) {
   const ratings = await all(`SELECT src, COUNT(*) n FROM (SELECT did, src, MAX(ts) FROM events WHERE k = 'games' AND src IS NOT NULL AND day >= ? GROUP BY did) GROUP BY src`, since);
   const fresh = await all(`SELECT first AS day, COUNT(*) n FROM devices WHERE first >= ? GROUP BY first`, since);
   const newBy = Object.fromEntries(fresh.map(r => [r.day, r.n]));
-  const acts = await all(`SELECT a, COUNT(*) n, ROUND(AVG(acc), 1) avg, SUM(acc < 50) low, SUM(acc >= 80) high, COUNT(DISTINCT did) devices FROM events WHERE k = 'pos' AND a IN ('imbalances', 'planq', 'candidates', 'final') AND day >= ? GROUP BY a ORDER BY n DESC`, since);
+  const acts = await all(`SELECT a, COUNT(*) n, ROUND(AVG(acc), 1) avg, SUM(acc < 50) low, SUM(acc >= 80) high, COUNT(DISTINCT did) devices FROM events WHERE k = 'pos' AND a IN ('imbalances', 'candidates', 'final') AND day >= ? GROUP BY a ORDER BY n DESC`, since);
   const src = await all(`SELECT src, COUNT(*) n, SUM(n1 = 1) r FROM events WHERE k = 'pos' AND day >= ? GROUP BY src`, since);
   const routine = src.reduce((o, x) => ({ r: o.r + (x.r || 0), n: o.n + x.n }), { r: 0, n: 0 });
   const visits = await one(`SELECT COUNT(*) visits, ROUND(AVG(p), 2) positions, ROUND(AVG(x), 2) exercises, SUM(p > 0) playing FROM (SELECT sid, SUM(k = 'pos') p, COUNT(DISTINCT a) x FROM events WHERE day >= ? GROUP BY sid)`, since);

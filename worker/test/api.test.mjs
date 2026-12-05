@@ -268,7 +268,8 @@ test('reported positions: anonymous, from this site only, once per device; the o
   assert.equal((await rep(r)).status, 200);
   assert.equal((await rep(r)).status, 200, 'again: no second row');
   assert.equal((await rep({ ...r, did: 'dev00002' })).status, 200);
-  assert.equal((await rep({ ...r, a: 'planq', key: 'k2' })).status, 200);
+  assert.equal((await rep({ ...r, a: 'candidates', key: 'k2' })).status, 200);
+  assert.equal((await rep({ ...r, a: 'planq', key: 'k3' })).status, 400, 'the retired Plan finder: refused');
   assert.equal(env.DB.raw.prepare('SELECT COUNT(*) n FROM reports').get().n, 3);
   const m = await j(await call(env, 'GET', '/api/metrics?days=7'));
   const k1 = m.body.reports.find(x => x.key === 'k1');

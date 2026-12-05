@@ -33,25 +33,15 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
      const name = { explorer:'strategy-explorer', repertoire:'opening-trainer' }[ex] + (mode==='port' ? '' : '-' + mode) + (lang==='en' ? '' : '-' + lang);
      await p.screenshot({path:`${S}/${name}.png`}); console.log(lang, ex, errs.join(' | ').slice(0,200)); await p.close(); break;
    }
-   const code = { imbalances:'imbalances.g509.41', planq:'planq.g601.34', candidates:'candidates.g354.51', final:'final.g601.60' }[ex];
-   // the position as a normal one (the exercise's own title, not "Shared"): the Plan finder's own object, the others in their track
+   const code = { imbalances:'imbalances.g509.41', candidates:'candidates.g354.51', final:'final.g601.60' }[ex];
+   // the position as a normal one (the exercise's own title, not "Shared"): in its track
    await p.evaluate(([a, c])=>{ const [, g, ply] = c.split('.'), q = masterPosAt(g, +ply);
-     if(a==='planq'){ openShared(c); return; }
      openActivity(a); const t = ctx(a); orders[t][seqBy[t]] = q; store[t][q.key] = undefined; syncPos(); prefetchCurrent(); render(); }, [ex, code]);
    await p.waitForTimeout(4000);
    let info = '';
    if (ex==='imbalances') {
      await p.evaluate(()=>{ const s=st('imbalances'); s.asp={ activity:1, pawns:1, material:-1 }; render(); });
      await p.waitForTimeout(300); await p.evaluate(()=>{ const c=document.getElementById('check'); c.disabled=false; c.click(); });
-   } else if (ex==='planq') {
-     const click = async txt=>p.evaluate(t=>{ const b=[...document.querySelectorAll('.layer:not(.ghost) .pq-side')].find(x=>x.dataset.v===t.v && (t.f ? x.dataset.first===t.f : x.dataset.row===t.r)); if(b) b.click(); return !!b; }, txt);
-     await click({f:'urgent', v:'no'}); await click({f:'winning', v:'w'}); await p.waitForTimeout(300);
-     await p.evaluate(()=>document.getElementById('pqCheck').click()); await p.waitForTimeout(1500);
-     await p.evaluate(()=>{ const g=document.getElementById('pqGo'); if(g) g.click(); }); await p.waitForTimeout(1500);
-     info = await p.evaluate(()=>[...document.querySelectorAll('.layer:not(.ghost) .pq-side')].map(b=>b.textContent+'|'+JSON.stringify(b.dataset)).join(' ; '));
-     // row 0 (trades): the right one; row 1: "Either" (0)
-     await p.evaluate(()=>{ const r=planq.rows; const btn=(row,v)=>[...document.querySelectorAll('.layer:not(.ghost) .pq-side')].find(x=>x.dataset.row===row && x.dataset.d===String(v)); const a=btn('pieces', r[0].answer); if(a) a.click(); const e=btn('approach', 0); if(e) e.click(); });
-     await p.waitForTimeout(300); await p.evaluate(()=>document.getElementById('pqCheck').click());
    } else if (ex==='candidates') {
      await p.evaluate(()=>{ const s=st('candidates'), c=new Chess(pos().fen); ['bxa3','Qa5','h5'].forEach((san,k)=>{ const mv=c.moves({verbose:true}).find(m=>m.san===san); s.picks.push({ id:'c_'+mv.from+mv.to, san:mv.san, from:mv.from, to:mv.to, uci:mv.from+mv.to, slot:k }); }); render(); });
      await p.waitForTimeout(300); await p.evaluate(()=>{ const c=document.getElementById('check'); c.disabled=false; c.click(); });
@@ -61,9 +51,8 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
      await p.waitForTimeout(300); await p.evaluate(()=>{ const c=document.getElementById('check'); c.disabled=false; c.click(); });
    }
    await p.waitForTimeout(9000);
-   if (ex==='planq') await p.evaluate(()=>{ const h = document.querySelector('.layer:not(.ghost) h1, #app h1'); if(h) h.textContent = 'Plan finder'; });   // (as opened normally: its own title, not "Shared")
    await p.waitForTimeout(300);
-   const name = { imbalances:'imbalance-reading', planq:'plan-finder', candidates:'candidate-moves', final:'move-selection' }[ex] + (mode==='port' ? '' : '-' + mode) + (lang==='en' ? '' : '-' + lang);
+   const name = { imbalances:'imbalance-reading', candidates:'candidate-moves', final:'move-selection' }[ex] + (mode==='port' ? '' : '-' + mode) + (lang==='en' ? '' : '-' + lang);
    // the guide's caption holds only if the engine's grades are the ones it describes (the search can vary a little)
    const ok = await p.evaluate(ex=>{ const t = document.querySelector('.layer:not(.ghost)') ? document.querySelector('.layer:not(.ghost)').innerText : document.body.innerText;
      if(ex==='candidates'){ const s = st('candidates'), r = (s.review || s.rows || null); return /h5[\s\S]{0,40}(Inaccuracy|Imprécision|Ungenauigkeit|Imprecisión|Imprecisione)/.test(t); }

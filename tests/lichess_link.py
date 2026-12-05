@@ -19,7 +19,7 @@ async def main():
     fails = []
     async with async_playwright() as p:
         b, pg, errs = await T.page_with_app(p)
-        r = await pg.evaluate(f"(()=>{{ const f = {CHECK}; const out = {{}}; ['imbalances','planq','candidates','final'].forEach(a=>POOLS[a].forEach(x=>{{ const v = f(x); out[v] = (out[v]||0)+1; }})); return out; }})()")
+        r = await pg.evaluate(f"(()=>{{ const f = {CHECK}; const out = {{}}; ['imbalances','candidates','final'].forEach(a=>POOLS[a].forEach(x=>{{ const v = f(x); out[v] = (out[v]||0)+1; }})); return out; }})()")
         print('masters:', r)
         if list(r) != ['ok']: fails.append(f'masters: {r}')
         await pg.click('#accountBtn'); await pg.evaluate("(t=>{ importPgnText(t, false, 'TestPlayer'); render(); })", pathlib.Path(T.SAMPLE).read_text()); await pg.wait_for_timeout(500)
