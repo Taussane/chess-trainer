@@ -64,7 +64,7 @@ GUIDES = [
   dict(play='candidates', img='candidate-moves',
     en=dict(slug='candidate-moves', name='Candidate moves', sub='Find one or more good moves',
       title='Candidate moves in chess: find more than one good move',
-      desc='What candidate moves are, how to find them (checks, captures, threats, then the plan), and a free exercise grading your picks with Stockfish on master games and your own games.',
+      desc='What candidate moves are, how to find them (checks, captures and threats, then your imbalances), and a free exercise grading your picks with Stockfish on master games and your own games.',
       lead="Most mistakes come from playing the first move that looks good. Alexander Kotov's advice: list a few serious options first, then choose.",
       alt="Candidate moves review on a 2024 World Championship position: bxa3 and Qa5, the engine's top two, then h5, an inaccuracy; the engine's own 3rd move is an inaccuracy too",
       caption="Only two moves hold here, bxa3 and Qa5, and both were found. The third pick should have been skipped though.",
@@ -72,8 +72,8 @@ GUIDES = [
 <h2>How to find them</h2>
 <ul>
   <li><strong>Forcing moves first</strong>: checks, captures and threats, for both sides.</li>
-  <li><strong>Then moves that follow the plan</strong>: they make the most of your most decisive <a href="../chess-imbalances/">imbalances</a>, or reduce your opponent's.</li>
-  <li><strong>Keep the game phase in mind</strong>, especially when the plan is to improve: in the opening, develop and get your king safe; in the middlegame, find better squares for your pieces and fix your weaknesses; in the endgame, bring your king in and push your passed pawns.</li>
+  <li><strong>Then moves that use the imbalances</strong>: they make the most of your most decisive <a href="../chess-imbalances/">imbalances</a>, or reduce your opponent's.</li>
+  <li><strong>Keep the game phase in mind</strong>, especially in a quiet position: in the opening, develop and get your king safe; in the middlegame, find better squares for your pieces and fix your weaknesses; in the endgame, bring your king in and push your passed pawns.</li>
 </ul>
 
 <h2>The exercise</h2>
@@ -81,7 +81,7 @@ GUIDES = [
 """),
     fr=dict(slug='coups-candidats', name='Coups candidats', sub='Trouver un ou plusieurs bons coups',
       title="Les coups candidats aux échecs : trouver plus d'un bon coup",
-      desc="Ce que sont les coups candidats, comment les trouver (échecs, prises, menaces, puis le plan), et un exercice gratuit qui note vos choix avec Stockfish sur des parties de maîtres et vos propres parties.",
+      desc="Ce que sont les coups candidats, comment les trouver (échecs, prises et menaces, puis vos déséquilibres), et un exercice gratuit qui note vos choix avec Stockfish sur des parties de maîtres et vos propres parties.",
       lead="La plupart des erreurs viennent du premier coup qui a l'air bon. Le conseil d'Alexandre Kotov : dresser d'abord la liste de quelques options sérieuses, puis choisir.",
       alt="Correction de Coups candidats sur une position du championnat du monde 2024 : bxa3 et Qa5, les deux meilleurs coups du moteur, puis h5, une imprécision ; le 3e coup du moteur lui-même est une imprécision",
       caption="Seuls deux coups tiennent ici, bxa3 et Qa5, et les deux ont été trouvés. Le troisième choix aurait pourtant dû être évité.",
@@ -89,8 +89,8 @@ GUIDES = [
 <h2>Comment les trouver</h2>
 <ul>
   <li><strong>Les coups forcés d'abord</strong> : échecs, prises et menaces, des deux côtés.</li>
-  <li><strong>Puis les coups qui suivent le plan</strong> : ils tirent le meilleur de vos <a href="../desequilibres-aux-echecs/">déséquilibres</a> les plus décisifs, ou réduisent ceux de l'adversaire.</li>
-  <li><strong>Gardez en tête la phase de la partie</strong>, surtout quand le plan est d'améliorer : dans l'ouverture, développez et mettez votre roi à l'abri ; en milieu de partie, trouvez de meilleures cases pour vos pièces et corrigez vos faiblesses ; en finale, activez votre roi et poussez vos pions passés.</li>
+  <li><strong>Puis les coups qui exploitent les déséquilibres</strong> : ils tirent le meilleur de vos <a href="../desequilibres-aux-echecs/">déséquilibres</a> les plus décisifs, ou réduisent ceux de l'adversaire.</li>
+  <li><strong>Gardez en tête la phase de la partie</strong>, surtout dans une position calme : dans l'ouverture, développez et mettez votre roi à l'abri ; en milieu de partie, trouvez de meilleures cases pour vos pièces et corrigez vos faiblesses ; en finale, activez votre roi et poussez vos pions passés.</li>
 </ul>
 
 <h2>L'exercice</h2>

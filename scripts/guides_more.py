@@ -73,7 +73,7 @@ GUIDES_MORE = {
 'candidates': dict(
   de=dict(slug='kandidatenzuege', name='Kandidatenzüge', sub='Einen oder mehrere gute Züge finden',
     title='Kandidatenzüge im Schach: mehr als einen guten Zug finden',
-    desc='Was Kandidatenzüge sind, wie man sie findet (Schachs, Schlagzüge, Drohungen, dann der Plan), und eine kostenlose Übung, die deine Wahl mit Stockfish bewertet, an Meisterpartien und deinen eigenen Partien.',
+    desc='Was Kandidatenzüge sind, wie man sie findet (Schachs, Schlagzüge und Drohungen, dann deine Ungleichgewichte), und eine kostenlose Übung, die deine Wahl mit Stockfish bewertet, an Meisterpartien und deinen eigenen Partien.',
     lead='Die meisten Fehler entstehen, wenn man den ersten Zug spielt, der gut aussieht. Alexander Kotows Rat: zuerst einige ernsthafte Optionen auflisten, dann wählen.',
     alt='Auswertung der Kandidatenzüge in einer WM-Stellung von 2024: bxa3 und Qa5, die beiden besten Züge der Engine, dann h5, eine Ungenauigkeit; auch der dritte Zug der Engine ist eine Ungenauigkeit',
     caption='Hier halten nur zwei Züge, bxa3 und Qa5, und beide wurden gefunden. Die dritte Wahl hätte man aber weglassen sollen.',
@@ -81,8 +81,8 @@ GUIDES_MORE = {
 <h2>Wie man sie findet</h2>
 <ul>
   <li><strong>Zuerst forcierende Züge</strong>: Schachs, Schlagzüge und Drohungen, für beide Seiten.</li>
-  <li><strong>Dann Züge, die dem Plan folgen</strong>: Sie holen das Beste aus deinen entscheidendsten <a href="../ungleichgewichte-im-schach/">Ungleichgewichten</a> heraus oder verringern die des Gegners.</li>
-  <li><strong>Denk an die Partiephase</strong>, besonders wenn der Plan ist, zu verbessern: In der Eröffnung entwickeln und den König in Sicherheit bringen; im Mittelspiel bessere Felder für deine Figuren finden und deine Schwächen beheben; im Endspiel den König aktivieren und deine Freibauern vorschieben.</li>
+  <li><strong>Dann Züge, die die Ungleichgewichte nutzen</strong>: Sie holen das Beste aus deinen entscheidendsten <a href="../ungleichgewichte-im-schach/">Ungleichgewichten</a> heraus oder verringern die des Gegners.</li>
+  <li><strong>Denk an die Partiephase</strong>, besonders in einer ruhigen Stellung: In der Eröffnung entwickeln und den König in Sicherheit bringen; im Mittelspiel bessere Felder für deine Figuren finden und deine Schwächen beheben; im Endspiel den König aktivieren und deine Freibauern vorschieben.</li>
 </ul>
 
 <h2>Die Übung</h2>
@@ -90,7 +90,7 @@ GUIDES_MORE = {
 """),
   es=dict(slug='jugadas-candidatas', name='Jugadas candidatas', sub='Encuentra una o más buenas jugadas',
     title='Jugadas candidatas en ajedrez: encuentra más de una buena jugada',
-    desc='Qué son las jugadas candidatas, cómo encontrarlas (jaques, capturas, amenazas, luego el plan), y un ejercicio gratuito que califica tus elecciones con Stockfish en partidas de maestros y en tus propias partidas.',
+    desc='Qué son las jugadas candidatas, cómo encontrarlas (jaques, capturas y amenazas, luego tus desequilibrios), y un ejercicio gratuito que califica tus elecciones con Stockfish en partidas de maestros y en tus propias partidas.',
     lead='La mayoría de los errores vienen de jugar la primera jugada que parece buena. El consejo de Alexander Kotov: haz primero una lista de algunas opciones serias, luego elige.',
     alt='Corrección de Jugadas candidatas en una posición del Campeonato del Mundo de 2024: bxa3 y Qa5, las dos mejores del motor, luego h5, una imprecisión; la propia 3.ª jugada del motor también es una imprecisión',
     caption='Aquí solo aguantan dos jugadas, bxa3 y Qa5, y se encontraron las dos. Pero la tercera elección debía haberse evitado.',
@@ -98,8 +98,8 @@ GUIDES_MORE = {
 <h2>Cómo encontrarlas</h2>
 <ul>
   <li><strong>Primero las jugadas forzantes</strong>: jaques, capturas y amenazas, de ambos bandos.</li>
-  <li><strong>Luego las jugadas que siguen el plan</strong>: sacan el máximo de tus <a href="../desequilibrios-en-ajedrez/">desequilibrios</a> más decisivos, o reducen los del rival.</li>
-  <li><strong>Ten en cuenta la fase de la partida</strong>, sobre todo cuando el plan es mejorar: en la apertura, desarrolla y pon a salvo tu rey; en el medio juego, busca mejores casillas para tus piezas y corrige tus debilidades; en el final, activa tu rey y avanza tus peones pasados.</li>
+  <li><strong>Luego las jugadas que aprovechan los desequilibrios</strong>: sacan el máximo de tus <a href="../desequilibrios-en-ajedrez/">desequilibrios</a> más decisivos, o reducen los del rival.</li>
+  <li><strong>Ten en cuenta la fase de la partida</strong>, sobre todo en una posición tranquila: en la apertura, desarrolla y pon a salvo tu rey; en el medio juego, busca mejores casillas para tus piezas y corrige tus debilidades; en el final, activa tu rey y avanza tus peones pasados.</li>
 </ul>
 
 <h2>El ejercicio</h2>
@@ -107,7 +107,7 @@ GUIDES_MORE = {
 """),
   it=dict(slug='mosse-candidate', name='Mosse candidate', sub='Trova una o più buone mosse',
     title='Le mosse candidate negli scacchi: trova più di una buona mossa',
-    desc='Cosa sono le mosse candidate, come trovarle (scacchi, catture, minacce, poi il piano), e un esercizio gratuito che valuta le tue scelte con Stockfish su partite di maestri e sulle tue partite.',
+    desc='Cosa sono le mosse candidate, come trovarle (scacchi, catture e minacce, poi i tuoi squilibri), e un esercizio gratuito che valuta le tue scelte con Stockfish su partite di maestri e sulle tue partite.',
     lead='La maggior parte degli errori nasce dal giocare la prima mossa che sembra buona. Il consiglio di Aleksandr Kotov: elenca prima alcune opzioni serie, poi scegli.',
     alt='Correzione di Mosse candidate su una posizione del Campionato del mondo 2024: bxa3 e Qa5, le due migliori del motore, poi h5, un\'imprecisione; anche la 3ª mossa del motore è un\'imprecisione',
     caption='Qui reggono solo due mosse, bxa3 e Qa5, e sono state trovate entrambe. La terza scelta però andava evitata.',
@@ -115,8 +115,8 @@ GUIDES_MORE = {
 <h2>Come trovarle</h2>
 <ul>
   <li><strong>Prima le mosse forzanti</strong>: scacchi, catture e minacce, per entrambi i lati.</li>
-  <li><strong>Poi le mosse che seguono il piano</strong>: sfruttano al meglio i tuoi <a href="../squilibri-negli-scacchi/">squilibri</a> più decisivi, o riducono quelli dell'avversario.</li>
-  <li><strong>Tieni presente la fase della partita</strong>, soprattutto quando il piano è migliorare: in apertura sviluppa e metti al sicuro il re; nel mediogioco trova case migliori per i tuoi pezzi e correggi le tue debolezze; nel finale attiva il re e spingi i tuoi pedoni passati.</li>
+  <li><strong>Poi le mosse che usano gli squilibri</strong>: sfruttano al meglio i tuoi <a href="../squilibri-negli-scacchi/">squilibri</a> più decisivi, o riducono quelli dell'avversario.</li>
+  <li><strong>Tieni presente la fase della partita</strong>, soprattutto in una posizione tranquilla: in apertura sviluppa e metti al sicuro il re; nel mediogioco trova case migliori per i tuoi pezzi e correggi le tue debolezze; nel finale attiva il re e spingi i tuoi pedoni passati.</li>
 </ul>
 
 <h2>L'esercizio</h2>
