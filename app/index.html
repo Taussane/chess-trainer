@@ -11005,7 +11005,8 @@ async function popPump(){
     else{ const d = await r.json(), total = (d.white || 0) + (d.draws || 0) + (d.black || 0), pct = {};
       for(const m of d.moves || []){ const n = (m.white || 0) + (m.draws || 0) + (m.black || 0); if(total && m.san) pct[m.san] = n / total * 100; }   // (by its SAN: Lichess writes castling as the king taking its rook)
       popCache.set(k, { total, pct, top:Object.keys(pct).sort((a, b)=>pct[b] - pct[a]) });
-      if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review' || rep.view==='see' || rep.view==='import' && rep.im && rep.im.src==='games') || screen==='explorer' && explorer && explorer.popOn) render(); }
+      if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review' || rep.view==='see' || rep.view==='import' && rep.im && rep.im.src==='games') || screen==='explorer' && explorer && explorer.popOn) render();
+      if(BETA && screen==='repertoire') repCheckAll(); }   // (a popular reply found: checked, then proposed)
   }catch(e){ popCache.set(k, { total:0, pct:{}, top:[] }); }
   popBusy = false; popPump();
 }
@@ -12372,7 +12373,7 @@ function repCandidates(){
   const gs = repGameStats(), st = repLoad(), vars = repVars();
   return Object.values(gs.gaps).filter(x=>x.n >= 2 && !repMoves(x.c, x.k).some(m=>m[0]===x.san))
     .concat(Object.values(gs.dm).filter(x=>!repMoves(x.c, x.k).some(m=>m[0]===x.san)))   // (a move to avoid you played: with that move below)
-    .concat(vars);
+    .concat(vars).concat(repPopGaps().list);
 }
 // Your study's moves to avoid graded Ok or worse: proposals of their own (add one: an alternative of yours), with the games
 // you played them in
@@ -12386,7 +12387,7 @@ function repVars(){
     } }
   return out;
 }
-const repPropById = id=>{ const gs = repGameStats(); return gs.gaps[id] || gs.dm[id] || repVars().find(x=>x.id===id) || null; };
+const repPropById = id=>{ const gs = repGameStats(); return repPopGaps().list.find(x=>x.id===id) || gs.gaps[id] || gs.dm[id] || repVars().find(x=>x.id===id) || null; };
 // a move graded as the reviews grade it (the position searched to depth 20, at most 3 s as the reviews' searches, the
 // move on its own as deep if it isn't among the top lines): the same reading as the lines' screens give
 async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
@@ -12438,7 +12439,7 @@ function repOffers(){
   repCheckAll();
   return repCandidates().filter(x=>repColours().includes(x.c) && !repChkDue(st, x) && st.chk[x.id].show)
     .map(x=>Object.assign(x, { skipped:st.skip.some(k=>k.id===x.id && k.n >= x.n), pct:st.chk[x.id].pct }, x.kind==='dev' && st.chk[x.id].label ? { label:st.chk[x.id].label, info:st.chk[x.id].info } : {}))
-    .sort((a, b)=>(a.skipped ? 1 : 0) - (b.skipped ? 1 : 0) || b.n - a.n).slice(0, 30);
+    .sort((a, b)=>(a.skipped ? 1 : 0) - (b.skipped ? 1 : 0) || (b.exp ?? b.n) - (a.exp ?? a.n)).slice(0, 30);   // (popular replies: by how often you'd meet them)
 }
 const repChkLeft = ()=>{ const st = repLoad(); return repCandidates().filter(x=>repColours().includes(x.c) && repChkDue(st, x)).length; };
 // The line above the panel, too long for its width: its edges fade where there's more (scrolled with the wheel too)
@@ -13472,23 +13473,26 @@ function repGameOpenings(){
 }
 // Game proposals you skipped (a reply you have no line for, a place you left your line), both colours: listed in
 // Import › Games, not in Repertoire, until more games against them
-// Popular replies you'll face: at their turn in your line, reached by 2 of your games or more (up to move 12), the replies
-// everyone on Lichess plays 10% of the time or more that you have no line for and haven't met there; how likely you are
-// to meet one: your games reaching it times its share. Listed in Import › Games with your games' rows (`need`: positions
-// still being asked).
+// Popular replies you'll face (beta): at their turn in your line, reached by one of your games or more (up to move 12),
+// the most played reply you have no line for, when everyone on Lichess plays it 10% of the time or more, and your games
+// don't already propose it (met twice). Proposed in Repertoire like your games' replies (the same id: met later, they
+// merge), ranked by how likely you are to meet it (your games reaching it times its share); skipped, it waits in Import ›
+// Games, until your games meet it. `need`: positions still being asked.
+let repPopMemo = null;
 function repPopGaps(){
   const gs = repGameStats(), list = []; let need = 0;
-  if(!BETA || !lichessAuth || !lichessAuth.token) return { list, need };   // (in the beta, for now)
-  for(const o of Object.values(gs.oreach || {})){ if(o.n < 2 || o.sans.length > 23) continue;
+  if(!BETA || !lichessAuth || !lichessAuth.token) return { list, need };
+  const key = [gs.n, repDataVer, popCache.size].join('|'); if(repPopMemo && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
+  for(const o of Object.values(gs.oreach || {})){ if(o.sans.length > 23) continue;
     const pop = movePopularity(o.fen); if(!pop){ need++; continue; }
-    for(const san of pop.top){ const sh = pop.pct[san]; if(!(sh >= 10)) break;
-      if(repMoves(o.c, o.k).some(m=>m[0]===san) || gs.gaps[o.c + '|' + o.k + '|' + san]) continue;
-      list.push({ id:'p|' + o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh, exp:o.n * sh / 100 }); } }
-  return { list:list.sort((a, b)=>b.exp - a.exp), need };
+    const san = pop.top.find(m=>!repMoves(o.c, o.k).some(x=>x[0]===m)), sh = san && pop.pct[san]; if(!(sh >= 10)) continue;
+    const id = o.c + '|' + o.k + '|' + san, met = gs.gaps[id]; if(met && met.n >= 2) continue;
+    list.push(Object.assign({ id, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0 }, met ? { replies:met.replies, n:met.n } : {}, { pop:sh, exp:o.n * sh / 100 })); }
+  return repPopMemo = { key, list:list.sort((a, b)=>b.exp - a.exp), need };
 }
 function repSkippedGames(){
   const st = repLoad(); repOffers();   // (its skips in today's form)
-  return repCandidates().filter(x=>x.kind!=='var' && st.chk[x.id] && !repChkDue(st, x) && st.chk[x.id].show && st.skip.some(k=>k.id===x.id && k.n >= x.n)).sort((a, b)=>b.n - a.n);
+  return repCandidates().filter(x=>x.kind!=='var' && st.chk[x.id] && !repChkDue(st, x) && st.chk[x.id].show && st.skip.some(k=>k.id===x.id && k.n >= x.n)).sort((a, b)=>(b.exp ?? b.n) - (a.exp ?? a.n));
 }
 // An opening from your games, new for its colour, that your repertoire has for the other: all its moves there
 // The first of these moves your repertoire of that colour doesn't have (from there, what Add puts in), or none
@@ -13499,12 +13503,10 @@ const repFirstNew = (c, sans)=>{ const h = new Chess(); for(let i = 0; i < sans.
 const repOtherHas = o=>{ const oc = o.c==='w' ? 'b' : 'w', h = new Chess(); for(const m of o.sans){ if(!repMoves(oc, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-rep-connect]')) openConnect(); });   // (the trainer's Connect: the popup)
 function renderRepImportGames(app, im){
-  const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [], popg = myGames.length ? repPopGaps() : { list:[], need:0 };
-  // (popular replies you'll face: up to 10 a colour, among the rows by how likely you are to meet them)
+  const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
   // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
-  const rows = c=>[...list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n })), ...skipped.filter(x=>x.c===c).map(x=>({ x, n:x.n })), ...popg.list.filter(x=>x.c===c).slice(0, 10).map(x=>({ x, n:x.exp }))].sort((a, b)=>b.n - a.n).slice(0, 40)
-    .map(({ o, i, x })=>x && x.pop ? `<div class="rep-op-row"><button class="rep-op-main" data-gpop="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}<span class="rep-op-pct"> · played ${Math.round(x.pop)}%</span></span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
-      : x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${x.n ? `<span class="rep-op-pct"> · ${x.n} ${x.n > 1 ? 'games' : 'game'}</span>` : ''}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
+  const rows = c=>[...list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n })), ...skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n }))].sort((a, b)=>b.n - a.n).slice(0, 30)
+    .map(({ o, i, x })=>x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${x.pop && !x.n ? `<span class="rep-op-pct"> · played ${Math.round(x.pop)}%</span>` : x.n ? `<span class="rep-op-pct"> · ${x.n} ${x.n > 1 ? 'games' : 'game'}</span>` : ''}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
       : `<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFresh(repOpOf(c, o), o.sans, repFirstNew(c, o.sans)))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
   app.innerHTML = `
     <div class="title-row">
@@ -13514,7 +13516,7 @@ function renderRepImportGames(app, im){
     <div class="rep-review rep-import">
       ${repImTabs(im)}
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: the openings you play most show here.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
-        : (popg.need ? `<p class="rep-sub">Checking popular replies… ${popg.need} to go</p>` : '') + (!list.length && !skipped.length && !popg.list.length ? (popg.need ? '' : `<p class="rep-sub">The openings you play are all in your repertoire.</p>`)
+        : (!list.length && !skipped.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
           : ['w', 'b'].map(c=>{ const r = rows(c); return r ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3><div class="rep-op-list">${r}</div>` : ''; }).join(''))}
     </div>`;
   repImWire(app, im);
@@ -13523,9 +13525,6 @@ function renderRepImportGames(app, im){
   app.querySelectorAll('[data-gop]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.gop[0], o = list.filter(x=>x.c===c)[+b.dataset.gop.slice(1)]; if(!o) return;
     const op = repOpOf(c, o);
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:o.sans.length }; render(); });
-  // (a popular reply: its line, their move to answer; back here)
-  app.querySelectorAll('[data-gpop]').forEach(b=>b.onclick = ()=>{ const x = popg.list.find(y=>y.id===b.dataset.gpop); if(!x) return;
-    rep.view = 'line'; xpBar.shown = null; rep.lv = { id:x.id, op:x, ply:x.sans.length, from:'import' }; render(); window.scrollTo(0, 0); });
   // (a skipped one: its line, as from Repertoire; back here)
   app.querySelectorAll('[data-gskip]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.gskip); if(!x) return;
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:x.id, ply:x.sans.length - (x.kind==='dev' ? 1 : 0), from:'import' }; render(); window.scrollTo(0, 0); });
