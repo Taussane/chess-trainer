@@ -12411,7 +12411,7 @@ function repGapAnswers(x){
 // Replies your study has no answer to, met in your games, all colours
 function repCandidates(){
   const gs = repGameStats(), st = repLoad(), vars = repVars();
-  return Object.values(gs.gaps).filter(x=>x.n >= 1 && !repMoves(x.c, x.k).some(m=>m[0]===x.san))
+  return Object.values(gs.gaps).filter(x=>x.n >= (BETA ? 1 : 2) && !repMoves(x.c, x.k).some(m=>m[0]===x.san))
     .concat(Object.values(gs.dm).filter(x=>!repMoves(x.c, x.k).some(m=>m[0]===x.san)))   // (a move to avoid you played: with that move below)
     .concat(vars).concat(repPopGaps().list);
 }
@@ -12476,7 +12476,11 @@ async function repCheckAll(){
       let show = true, grade = null;
       if(x.kind==='dev'){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; }
       else if(x.pop && !x.popTop){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; show = REP_ALT_OK.includes(g.label); }   // (a reply worth preparing outside the engine's 3, less played than your answers: Best or Good only)
-      else if(!x.pop && Object.keys(x.replies).length){
+      else if(!BETA && pct!=null && pct < 10 && Object.keys(x.replies).length){   // (the live site, for now: a rare reply you answered well left out)
+        await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
+        if(ans && ans.length && ans.every(a=>a.label==='Best' || a.label==='Good')) show = false;
+      }
+      else if(BETA && !x.pop && Object.keys(x.replies).length){
         // (a reply your games met: proposed, unless it's neither good nor played more than your answers there, and you
         // found how to punish it each time)
         const pop = lichessAuth && lichessAuth.token ? movePopularity(pre.fen()) : null, most = Math.max(0, ...repMoves(x.c, x.k).map(m=>popNum(pop, m[0]) || 0));
