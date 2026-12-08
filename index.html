@@ -11904,7 +11904,7 @@ function repGameStats(){
     for(let i = 0; i < g.sans.length; i++){
       const fen = ch.fen(), k = repKey(fen), moves = repMoves(c, k), san = g.sans[i];
       if(!moves.length) break;   // (the end of your line: what follows is the middlegame)
-      if(fen.split(' ')[1]!==c){ const o = oreach[c + '|' + k] = oreach[c + '|' + k] || { c, k, fen, sans:g.sans.slice(0, i), n:0 }; o.n++; }   // (their turn, in your line: popular replies)
+      if(fen.split(' ')[1]!==c){ const o = oreach[c + '|' + k] = oreach[c + '|' + k] || { c, k, fen, sans:g.sans.slice(0, i), n:0, faced:{} }; o.n++; o.faced[san] = (o.faced[san] || 0) + 1; }   // (their turn, in your line: what you faced, for popular replies)
       if(fen.split(' ')[1]===c){
         reach[c + '|' + k] = (reach[c + '|' + k] || 0) + 1;
         const mains = moves.filter(m=>m[1]===1), main = mains[0];
@@ -13505,8 +13505,8 @@ function repGameOpenings(){
 // Game proposals you skipped (a reply you have no line for, a place you left your line), both colours: listed in
 // Import › Games, not in Repertoire, until more games against them
 // Popular replies you'll face (beta): at their turn in your line, reached by one of your games or more (up to move 12),
-// the most played reply you have no line for, when everyone on Lichess plays it 10% of the time or more, and your games
-// don't already propose it (met twice). Proposed in Repertoire like your games' replies (the same id: met later, they
+// the most played reply there (everyone on Lichess), when your repertoire has no line for it and your games haven't
+// met it yet: worth preparing, just in case. Proposed in Repertoire like your games' replies (the same id: met later, they
 // merge), ranked by how likely you are to meet it (your games reaching it times its share); skipped, it waits in Import ›
 // Games, until your games meet it. `need`: positions still being asked.
 let repPopMemo = null;
@@ -13516,9 +13516,9 @@ function repPopGaps(){
   const key = [gs.n, repDataVer, popCache.size].join('|'); if(repPopMemo && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
   for(const o of Object.values(gs.oreach || {})){ if(o.sans.length > 23) continue;
     const pop = movePopularity(o.fen); if(!pop){ need++; continue; }
-    const san = pop.top.find(m=>!repMoves(o.c, o.k).some(x=>x[0]===m)), sh = san && pop.pct[san]; if(!(sh >= 10)) continue;
-    const id = o.c + '|' + o.k + '|' + san, met = gs.gaps[id]; if(met && met.n >= 2) continue;
-    list.push(Object.assign({ id, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0 }, met ? { replies:met.replies, n:met.n } : {}, { pop:sh, exp:o.n * sh / 100 })); }
+    const san = pop.top[0]; if(!san || o.faced[san] || repMoves(o.c, o.k).some(x=>x[0]===san)) continue;
+    const sh = pop.pct[san];
+    list.push({ id:o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh, exp:o.n * sh / 100 }); }
   return repPopMemo = { key, list:list.sort((a, b)=>b.exp - a.exp), need };
 }
 function repSkippedGames(){
