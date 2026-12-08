@@ -13475,7 +13475,7 @@ function repGameOpenings(){
 // Game proposals you skipped (a reply you have no line for, a place you left your line), both colours: listed in
 // Import › Games, not in Repertoire, until more games against them
 // Popular replies you'll face (beta): at their turn in your line, reached by one of your games or more (up to move 12),
-// the most played reply there (everyone on Lichess), and any other reply played 5% of the time or more that the engine
+// the most played reply there (everyone on Lichess), and of the next two most played, any played 5% of the time or more that the engine
 // grades Best, Good or Ok (no inaccuracy: checked in the background, repCheckAll), when your repertoire has no line for it and your games
 // haven't met it yet: worth preparing, just in case. Proposed in Repertoire like your games' replies (the same id: met later, they
 // merge), ranked by how likely you are to meet it (your games reaching it times its share); skipped, it waits in Import ›
@@ -13487,7 +13487,7 @@ function repPopGaps(){
   const key = [gs.n, repDataVer, popCache.size].join('|'); if(repPopMemo && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
   for(const o of Object.values(gs.oreach || {})){ if(o.sans.length > 23) continue;
     const pop = movePopularity(o.fen); if(!pop){ need++; continue; }
-    pop.top.forEach((san, i)=>{ const sh = pop.pct[san]; if(i && !(sh >= 5) || o.faced[san] || repMoves(o.c, o.k).some(x=>x[0]===san)) return;
+    pop.top.slice(0, 3).forEach((san, i)=>{ const sh = pop.pct[san]; if(i && !(sh >= 5) || o.faced[san] || repMoves(o.c, o.k).some(x=>x[0]===san)) return;
       list.push({ id:o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh, popTop:!i, exp:o.n * sh / 100 }); }); }
   return repPopMemo = { key, list:list.sort((a, b)=>b.exp - a.exp), need };
 }
