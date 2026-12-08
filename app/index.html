@@ -12440,10 +12440,10 @@ async function repCheckAll(){
     for(;;){
       const st = repLoad(), x = repCandidates().find(x=>repChkDue(st, x));
       if(!x){   // (then the engine's 3 best replies where your games reach their turn in your line, one position at a time: the replies worth preparing)
-        st.eng = st.eng || {};
+        if(st.engV!==2){ st.eng = {}; st.engV = 2; }   // (2: searched as the board's arrows; the shorter searches before redone)
         const o = BETA && lichessAuth && lichessAuth.token ? Object.values(repGameStats().oreach || {}).find(o=>!st.eng[o.c + '|' + o.k] && o.sans.length <= 23) : null; if(!o || repBoardShown()) break;   // (a board on screen: later, without holding up the rest)
         // (never waited on: a board shown meanwhile, or the search held up, the rest goes on; this position another time)
-        const r = await Promise.race([repEval(o.fen, { multipv:3, movetime:REVIEW_CAP_MS, depth:LIVE_DEPTH, bg:true }), repWait(()=>repBoardShown() ? false : null, REVIEW_CAP_MS + 20000).then(()=>null)]);
+        const r = await Promise.race([repEval(o.fen, { multipv:3, movetime:LIVE_CAP_MS, depth:LIVE_DEPTH, bg:true }), repWait(()=>repBoardShown() ? false : null, LIVE_CAP_MS + 20000).then(()=>null)]);   // (as deep as the board's own arrows: the same 3 moves)
         if(!r) break;
         if(evalFailed(r) || !r.lines || !r.lines.length){ if(sfState==='error') break; st.eng[o.c + '|' + o.k] = []; continue; }
         const val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp, top = winPercent(val(r.lines[0]));
@@ -13534,7 +13534,7 @@ function repPopGaps(){
   const key = [gs.n, repDataVer, popCache.size, Object.keys(repLoad().eng || {}).length].join('|'); if(repPopMemo && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
   for(const o of Object.values(gs.oreach || {})){ if(o.sans.length > 23) continue;
     const pop = movePopularity(o.fen); if(!pop){ need++; continue; }
-    const eng = (repLoad().eng || {})[o.c + '|' + o.k]; if(!eng){ need++; continue; }
+    const st0 = repLoad(), eng = st0.engV===2 && (st0.eng || {})[o.c + '|' + o.k]; if(!eng){ need++; continue; }
     const mine = repMoves(o.c, o.k).map(x=>x[0]), most = Math.max(0, ...mine.map(m=>pop.pct[m] || 0));
     for(const san of new Set([...eng.map(x=>x[0]), ...pop.top.slice(0, 3)])){
       if(o.faced[san] || mine.includes(san)) continue;
