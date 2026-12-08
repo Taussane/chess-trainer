@@ -12440,6 +12440,17 @@ const repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n;
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
+    // (the engine's 3 best replies where your games reach their turn in your line: for the replies worth preparing)
+    if(BETA && lichessAuth && lichessAuth.token) for(const o of Object.values(repGameStats().oreach || {})){
+      const st = repLoad(); st.eng = st.eng || {}; const id = o.c + '|' + o.k; if(st.eng[id] || o.sans.length > 23) continue;
+      await repIdle(); const r = await repEval(o.fen, { multipv:3, movetime:REVIEW_CAP_MS, depth:LIVE_DEPTH, bg:true });
+      if(evalFailed(r) || !r.lines || !r.lines.length){ if(sfState==='error') break; continue; }
+      const val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp, top = winPercent(val(r.lines[0]));
+      st.eng[id] = r.lines.slice(0, 3).map((l, i)=>{ const m = new Chess(o.fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined });
+        return m && [m.san, labelFromWinDrop(Math.max(0, top - winPercent(val(l))), i===0).label]; }).filter(Boolean);
+      repSave(); repPopMemo = null;
+      if(screen==='repertoire' && rep && rep.view==='review') render();
+    }
     for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
       for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
         const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] && st.vg[id].v===2 || !at) continue;   // (graded before today's depth 20: graded again)
@@ -12455,7 +12466,7 @@ async function repCheckAll(){
       const pct = lichessAuth && lichessAuth.token ? popNum(await repWait(()=>movePopularity(pre.fen()), 30000), x.san) : null;
       let show = true, grade = null;
       if(x.kind==='dev'){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; }
-      else if(x.pop && !x.popTop){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; show = REP_ALT_OK.includes(g.label); }   // (the 2nd or 3rd most played, less played than your answers: Best or Good only)
+      else if(x.pop && !x.popTop){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; show = REP_ALT_OK.includes(g.label); }   // (a reply worth preparing outside the engine's 3, less played than your answers: Best or Good only)
       if(pct!=null && pct < 10 && Object.keys(x.replies).length){
         await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
         if(ans && ans.length && ans.every(a=>a.label==='Best' || a.label==='Good')) show = false;
@@ -13507,24 +13518,28 @@ function repGameOpenings(){
 }
 // Game proposals you skipped (a reply you have no line for, a place you left your line), both colours: listed in
 // Import › Games, not in Repertoire, until more games against them
-// Popular replies you'll face (beta): at their turn in your line, reached by one of your games or more (up to move 12),
-// the replies you have no line for and your games haven't met yet, worth preparing just in case: the most played one
-// there (everyone on Lichess), any played more than the most played of those your repertoire answers there, and of the
-// 2nd and 3rd most played, any played 5% of the time or more that the engine grades Best or Good (checked in the
-// background: repCheckAll). Proposed in Repertoire like your games' replies (the same id: met later, they
+// Replies worth preparing (beta): at their turn in your line, reached by one of your games or more (up to move 12), the
+// engine's 3 best replies and the 3 most played (everyone on Lichess), less those your repertoire answers and those
+// your games met; of the rest, those played more than the most played of your answers there, and those the engine
+// grades Best or Good. The engine's 3 come from the background check (repCheckAll: st.eng, on this device); a popular
+// one outside them is graded there too. Proposed in Repertoire like your games' replies (the same id: met later, they
 // merge), ranked by how likely you are to meet it (your games reaching it times its share); skipped, it waits in Import ›
-// Games, until your games meet it. `need`: positions still being asked.
+// Games, until your games meet it. `need`: positions still being looked at.
 let repPopMemo = null;
 function repPopGaps(){
   const gs = repGameStats(), list = []; let need = 0;
   if(!BETA || !lichessAuth || !lichessAuth.token) return { list, need };
-  const key = [gs.n, repDataVer, popCache.size].join('|'); if(repPopMemo && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
+  const key = [gs.n, repDataVer, popCache.size, Object.keys(repLoad().eng || {}).length].join('|'); if(repPopMemo && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
   for(const o of Object.values(gs.oreach || {})){ if(o.sans.length > 23) continue;
     const pop = movePopularity(o.fen); if(!pop){ need++; continue; }
+    const eng = (repLoad().eng || {})[o.c + '|' + o.k]; if(!eng){ need++; continue; }
     const mine = repMoves(o.c, o.k).map(x=>x[0]), most = Math.max(0, ...mine.map(m=>pop.pct[m] || 0));
-    pop.top.forEach((san, i)=>{ const sh = pop.pct[san], sure = i===0 || sh > most;   // (sure: no grade needed)
-      if(!sure && !(i < 3 && sh >= 5) || o.faced[san] || mine.includes(san)) return;
-      list.push({ id:o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh, popTop:sure, exp:o.n * sh / 100 }); }); }
+    for(const san of new Set([...eng.map(x=>x[0]), ...pop.top.slice(0, 3)])){
+      if(o.faced[san] || mine.includes(san)) continue;
+      const sh = pop.pct[san] || 0, e = eng.find(x=>x[0]===san);
+      if(!(sh > most) && e && !REP_ALT_OK.includes(e[1])) continue;   // (the engine's, not good enough)
+      list.push({ id:o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh,
+        popTop:sh > most || !!e, exp:o.n * sh / 100 }); } }   // (popTop: proposed as it is; otherwise graded first)
   return repPopMemo = { key, list:list.sort((a, b)=>b.exp - a.exp), need };
 }
 function repSkippedGames(){
