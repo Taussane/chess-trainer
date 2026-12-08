@@ -10992,6 +10992,15 @@ function explorerPos(){
 // as Import's openings; it needs your Lichess login, so only when you're signed in with Lichess). One request at a time, the position
 // shown first; kept for the session; a "too many requests" pauses it a minute.
 const popCache = new Map(); let popBusy = false, popQ = [], popPauseUntil = 0;   // (popQ: positions to ask for, the latest asked first)
+// (kept on this device for 30 days, the last 3,000 positions asked: a reload has them at once, its proposals with them)
+const POP_LS = 'cst.pop', POP_DAYS = 30, POP_MAX = 3000;
+try{ const v = JSON.parse(localStorage.getItem(POP_LS) || '{}'), old = Date.now() - POP_DAYS * 864e5;
+  for(const [k, [t, total, pct]] of Object.entries(v)) if(t > old) popCache.set(k, { t, total, pct, top:Object.keys(pct).sort((a, b)=>pct[b] - pct[a]) }); }catch(e){}
+let popSaveT = null;
+function popSave(){ clearTimeout(popSaveT); popSaveT = setTimeout(()=>{
+  const all = [...popCache].filter(([k, x])=>x.t).sort((a, b)=>b[1].t - a[1].t).slice(0, POP_MAX);
+  try{ localStorage.setItem(POP_LS, JSON.stringify(Object.fromEntries(all.map(([k, x])=>[k, [x.t, x.total, Object.fromEntries(Object.entries(x.pct).map(([m, v])=>[m, Math.round(v * 10) / 10]))]])))); }catch(e){}
+}, 2000); }
 // Import's openings, the most played first: every level and speed on Lichess (not yours: the same order for everyone),
 // asked once per position and kept for good
 const opPop = new Map(); let opPopQ = [], opPopBusy = false;
@@ -11037,7 +11046,7 @@ async function popPump(){
     else if(!r.ok) popCache.set(k, { total:0, pct:{}, top:[] });
     else{ const d = await r.json(), total = (d.white || 0) + (d.draws || 0) + (d.black || 0), pct = {};
       for(const m of d.moves || []){ const n = (m.white || 0) + (m.draws || 0) + (m.black || 0); if(total && m.san) pct[m.san] = n / total * 100; }   // (by its SAN: Lichess writes castling as the king taking its rook)
-      popCache.set(k, { total, pct, top:Object.keys(pct).sort((a, b)=>pct[b] - pct[a]) });
+      popCache.set(k, { t:Date.now(), total, pct, top:Object.keys(pct).sort((a, b)=>pct[b] - pct[a]) }); popSave();
       if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review' || rep.view==='see' || rep.view==='import' && rep.im && rep.im.src==='games') || screen==='explorer' && explorer && explorer.popOn) render();
       if(BETA && screen==='repertoire') repCheckAll(); }   // (a popular reply found: checked, then proposed)
   }catch(e){ popCache.set(k, { total:0, pct:{}, top:[] }); }
@@ -12488,7 +12497,7 @@ function repOffers(){
     .map(x=>Object.assign(x, { skipped:st.skip.some(k=>k.id===x.id && k.n >= x.n), pct:st.chk[x.id].pct }, x.kind==='dev' && st.chk[x.id].label ? { label:st.chk[x.id].label, info:st.chk[x.id].info } : {}))
     .sort((a, b)=>(a.skipped ? 1 : 0) - (b.skipped ? 1 : 0) || (b.exp ?? b.n) - (a.exp ?? a.n)).slice(0, 30);   // (popular replies: by how often you'd meet them)
 }
-const repChkLeft = ()=>{ const st = repLoad(); return repCandidates().filter(x=>repColours().includes(x.c) && repChkDue(st, x)).length; };
+const repChkLeft = ()=>{ const st = repLoad(); return repCandidates().filter(x=>repColours().includes(x.c) && repChkDue(st, x)).length + repPopGaps().need; };   // (with the positions whose popular replies aren't known yet)
 // The line above the panel, too long for its width: its edges fade where there's more (scrolled with the wheel too)
 function repMvFade(el){
   const f = ()=>{ const end = el.scrollLeft >= el.scrollWidth - el.clientWidth - 2; el.classList.toggle('fade-l', el.scrollLeft > 2); el.classList.toggle('fade-r', !end); return end; };
