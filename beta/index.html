@@ -12455,6 +12455,7 @@ async function repCheckAll(){
       const pct = lichessAuth && lichessAuth.token ? popNum(await repWait(()=>movePopularity(pre.fen()), 30000), x.san) : null;
       let show = true, grade = null;
       if(x.kind==='dev'){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; }
+      else if(x.pop && !x.popTop){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; show = !BAD_GRADES.includes(g.label); }   // (a popular reply but the top one: only a sound one, Ok included: 1… d5 against 1. e4 is one)
       if(pct!=null && pct < 10 && Object.keys(x.replies).length){
         await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
         if(ans && ans.length && ans.every(a=>a.label==='Best' || a.label==='Good')) show = false;
@@ -13507,8 +13508,9 @@ function repGameOpenings(){
 // Game proposals you skipped (a reply you have no line for, a place you left your line), both colours: listed in
 // Import › Games, not in Repertoire, until more games against them
 // Popular replies you'll face (beta): at their turn in your line, reached by one of your games or more (up to move 12),
-// the most played reply there (everyone on Lichess), when your repertoire has no line for it and your games haven't
-// met it yet: worth preparing, just in case. Proposed in Repertoire like your games' replies (the same id: met later, they
+// the most played reply there (everyone on Lichess), and any other reply played 5% of the time or more that the engine
+// grades Best, Good or Ok (no inaccuracy: checked in the background, repCheckAll), when your repertoire has no line for it and your games
+// haven't met it yet: worth preparing, just in case. Proposed in Repertoire like your games' replies (the same id: met later, they
 // merge), ranked by how likely you are to meet it (your games reaching it times its share); skipped, it waits in Import ›
 // Games, until your games meet it. `need`: positions still being asked.
 let repPopMemo = null;
@@ -13518,9 +13520,8 @@ function repPopGaps(){
   const key = [gs.n, repDataVer, popCache.size].join('|'); if(repPopMemo && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
   for(const o of Object.values(gs.oreach || {})){ if(o.sans.length > 23) continue;
     const pop = movePopularity(o.fen); if(!pop){ need++; continue; }
-    const san = pop.top[0]; if(!san || o.faced[san] || repMoves(o.c, o.k).some(x=>x[0]===san)) continue;
-    const sh = pop.pct[san];
-    list.push({ id:o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh, exp:o.n * sh / 100 }); }
+    pop.top.forEach((san, i)=>{ const sh = pop.pct[san]; if(i && !(sh >= 5) || o.faced[san] || repMoves(o.c, o.k).some(x=>x[0]===san)) return;
+      list.push({ id:o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh, popTop:!i, exp:o.n * sh / 100 }); }); }
   return repPopMemo = { key, list:list.sort((a, b)=>b.exp - a.exp), need };
 }
 function repSkippedGames(){
