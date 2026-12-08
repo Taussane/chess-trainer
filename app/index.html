@@ -12407,17 +12407,6 @@ const repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n;
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
-    // (the engine's 3 best replies where your games reach their turn in your line: for the replies worth preparing)
-    if(BETA && lichessAuth && lichessAuth.token) for(const o of Object.values(repGameStats().oreach || {})){
-      const st = repLoad(); st.eng = st.eng || {}; const id = o.c + '|' + o.k; if(st.eng[id] || o.sans.length > 23) continue;
-      await repIdle(); const r = await repEval(o.fen, { multipv:3, movetime:REVIEW_CAP_MS, depth:LIVE_DEPTH, bg:true });
-      if(evalFailed(r) || !r.lines || !r.lines.length){ if(sfState==='error') break; continue; }
-      const val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp, top = winPercent(val(r.lines[0]));
-      st.eng[id] = r.lines.slice(0, 3).map((l, i)=>{ const m = new Chess(o.fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined });
-        return m && [m.san, labelFromWinDrop(Math.max(0, top - winPercent(val(l))), i===0).label]; }).filter(Boolean);
-      repSave(); repPopMemo = null;
-      if(screen==='repertoire' && rep && rep.view==='review') render();
-    }
     for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
       for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
         const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] && st.vg[id].v===2 || !at) continue;   // (graded before today's depth 20: graded again)
@@ -12428,7 +12417,20 @@ async function repCheckAll(){
         if(screen==='repertoire' && rep && rep.view==='review') render();
       } }
     for(;;){
-      const st = repLoad(), x = repCandidates().find(x=>repChkDue(st, x)); if(!x) break;
+      const st = repLoad(), x = repCandidates().find(x=>repChkDue(st, x));
+      if(!x){   // (then the engine's 3 best replies where your games reach their turn in your line, one position at a time: the replies worth preparing)
+        st.eng = st.eng || {};
+        const o = BETA && lichessAuth && lichessAuth.token ? Object.values(repGameStats().oreach || {}).find(o=>!st.eng[o.c + '|' + o.k] && o.sans.length <= 23) : null; if(!o || repBoardShown()) break;   // (a board on screen: later, without holding up the rest)
+        // (never waited on: a board shown meanwhile, or the search held up, the rest goes on; this position another time)
+        const r = await Promise.race([repEval(o.fen, { multipv:3, movetime:REVIEW_CAP_MS, depth:LIVE_DEPTH, bg:true }), repWait(()=>repBoardShown() ? false : null, REVIEW_CAP_MS + 20000).then(()=>null)]);
+        if(!r) break;
+        if(evalFailed(r) || !r.lines || !r.lines.length){ if(sfState==='error') break; st.eng[o.c + '|' + o.k] = []; continue; }
+        const val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp, top = winPercent(val(r.lines[0]));
+        st.eng[o.c + '|' + o.k] = r.lines.slice(0, 3).map((l, i)=>{ const m = new Chess(o.fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined });
+          return m && [m.san, labelFromWinDrop(Math.max(0, top - winPercent(val(l))), i===0).label]; }).filter(Boolean);
+        repSave(); repPopMemo = null;
+        if(screen==='repertoire' && rep && rep.view==='review') render();
+        continue; }
       const pre = new Chess(); x.sans.slice(0, -1).forEach(m=>pre.move(m));
       const pct = lichessAuth && lichessAuth.token ? popNum(await repWait(()=>movePopularity(pre.fen()), 30000), x.san) : null;
       let show = true, grade = null;
