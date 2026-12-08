@@ -13509,7 +13509,7 @@ function repGameOpenings(){
 // still being asked).
 function repPopGaps(){
   const gs = repGameStats(), list = []; let need = 0;
-  if(!lichessAuth || !lichessAuth.token) return { list, need };
+  if(!BETA || !lichessAuth || !lichessAuth.token) return { list, need };   // (in the beta, for now)
   for(const o of Object.values(gs.oreach || {})){ if(o.n < 2 || o.sans.length > 23) continue;
     const pop = movePopularity(o.fen); if(!pop){ need++; continue; }
     for(const san of pop.top){ const sh = pop.pct[san]; if(!(sh >= 10)) break;
