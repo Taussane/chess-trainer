@@ -8220,6 +8220,9 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 }/*END I18N_FR*/));
 const I18N_FR_RE = [
   // the line screens' question
+  [/^Played (<?\d+)% of the time: more than your answers here \((\d+)%\)\.$/, 'Joué $1 % du temps : plus que vos réponses ici ($2 %).'],
+  [/^One of the engine's 3 best moves here(?: \((\w+)\))?, played (<?\d+)%\.$/, (m, l, p)=>`L'un des 3 meilleurs coups du moteur ici${l ? ` (${tr(l)})` : ''}, joué ${p} %.`],
+  [/^The( 2nd| 3rd)? most played here \((<?\d+)%\)(?:, graded (\w+))?\.$/, (m, r, p, l)=>`${r ? (r===' 2nd' ? 'Le 2e coup' : 'Le 3e coup') : 'Le coup'} le plus joué ici (${p} %)${l ? `, jugé ${tr(l)}` : ''}.`],
   [/^· played (\d+)%$/, '· jouée $1 %'],
   [/^Checking popular replies… (\d+) to go$/, 'Recherche des réponses populaires… encore $1'],
   [/^(White|Black)'s study has (\d+) of the 64 chapters Lichess allows\.$/, (m, c, n)=>`L'étude des ${c==='White' ? 'Blancs' : 'Noirs'} a ${n} des 64 chapitres autorisés par Lichess.`],
@@ -10150,6 +10153,9 @@ const capFirst = t=>t.charAt(0).toUpperCase() + t.slice(1);
 const decComma = v=>String(v).replace(/(\d)\.(\d)/g, '$1,$2');
 const I18N_DE_RE = [
   // the line screens' question
+  [/^Played (<?\d+)% of the time: more than your answers here \((\d+)%\)\.$/, 'In $1 % der Partien gespielt: öfter als deine Antworten hier ($2 %).'],
+  [/^One of the engine's 3 best moves here(?: \((\w+)\))?, played (<?\d+)%\.$/, (m, l, p)=>`Einer der 3 besten Züge der Engine hier${l ? ` (${tr(l)})` : ''}, gespielt ${p} %.`],
+  [/^The( 2nd| 3rd)? most played here \((<?\d+)%\)(?:, graded (\w+))?\.$/, (m, r, p, l)=>`${r ? (r===' 2nd' ? 'Der am zweithäufigsten' : 'Der am dritthäufigsten') : 'Der am häufigsten'} gespielte Zug hier (${p} %)${l ? `, bewertet: ${tr(l)}` : ''}.`],
   [/^· played (\d+)%$/, '· gespielt $1 %'],
   [/^Checking popular replies… (\d+) to go$/, 'Beliebte Antworten werden geprüft… noch $1'],
   [/^(White|Black)'s study has (\d+) of the 64 chapters Lichess allows\.$/, (m, c, n)=>`Die Studie von ${c==='White' ? 'Weiß' : 'Schwarz'} hat ${n} der 64 Kapitel, die Lichess erlaubt.`],
@@ -10256,6 +10262,9 @@ const I18N_DE_RE = [
 ];
 const I18N_ES_RE = [
   // the line screens' question
+  [/^Played (<?\d+)% of the time: more than your answers here \((\d+)%\)\.$/, 'Jugada el $1 % de las veces: más que tus respuestas aquí ($2 %).'],
+  [/^One of the engine's 3 best moves here(?: \((\w+)\))?, played (<?\d+)%\.$/, (m, l, p)=>`Una de las 3 mejores jugadas del motor aquí${l ? ` (${tr(l)})` : ''}, jugada ${p} %.`],
+  [/^The( 2nd| 3rd)? most played here \((<?\d+)%\)(?:, graded (\w+))?\.$/, (m, r, p, l)=>`${r ? (r===' 2nd' ? 'La 2.ª' : 'La 3.ª') : 'La'} más jugada aquí (${p} %)${l ? `, valorada ${tr(l)}` : ''}.`],
   [/^· played (\d+)%$/, '· jugada $1 %'],
   [/^Checking popular replies… (\d+) to go$/, 'Buscando respuestas populares… faltan $1'],
   [/^(White|Black)'s study has (\d+) of the 64 chapters Lichess allows\.$/, (m, c, n)=>`El estudio de las ${c==='White' ? 'blancas' : 'negras'} tiene ${n} de los 64 capítulos que permite Lichess.`],
@@ -10361,6 +10370,9 @@ const I18N_ES_RE = [
 ];
 const I18N_IT_RE = [
   // the line screens' question
+  [/^Played (<?\d+)% of the time: more than your answers here \((\d+)%\)\.$/, 'Giocata il $1% delle volte: più delle tue risposte qui ($2%).'],
+  [/^One of the engine's 3 best moves here(?: \((\w+)\))?, played (<?\d+)%\.$/, (m, l, p)=>`Una delle 3 migliori mosse del motore qui${l ? ` (${tr(l)})` : ''}, giocata ${p}%.`],
+  [/^The( 2nd| 3rd)? most played here \((<?\d+)%\)(?:, graded (\w+))?\.$/, (m, r, p, l)=>`${r ? (r===' 2nd' ? 'La 2ª' : 'La 3ª') : 'La'} più giocata qui (${p}%)${l ? `, valutata ${tr(l)}` : ''}.`],
   [/^· played (\d+)%$/, '· giocata $1%'],
   [/^Checking popular replies… (\d+) to go$/, 'Cerco le risposte popolari… ancora $1'],
   [/^(White|Black)'s study has (\d+) of the 64 chapters Lichess allows\.$/, (m, c, n)=>`Lo studio del ${c==='White' ? 'Bianco' : 'Nero'} ha ${n} dei 64 capitoli consentiti da Lichess.`],
@@ -13166,7 +13178,10 @@ function renderRepLine(){
     const out = [escHtml(bad && x.kind==='dev' && alt.length ? `${mv} instead of ${no(gapN - 1)}${alt[0][0]}: your line is better.` : yours ? (alt.length ? `${mv} instead of ${no(gapN - 1)}${alt[0][0]}: keep both?` : `Keep ${mv}?`) : `${mv}: what's your answer?`)];   // (then your games' or study's move, your repertoire's, the top move)
     if(x.kind==='var') out.push(list('Study', [grade(x.san, popPct(pop, x.san), true)]));
     else if(yours) out.push(list('Game', [grade(x.san, x.n ? games(x.n) : '', true)]));
-    else { const rs = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]); out.push(rs.length ? list('Game', rs.map(([m, n])=>grade(m, games(n), true))) : x.pop ? 'Not met in your games yet.' : 'Not answered in your games.'); }   // (a popular reply: from Import › Games)
+    else { const rs = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]); out.push(rs.length ? list('Game', rs.map(([m, n])=>grade(m, games(n), true))) : x.pop ? 'Not met in your games yet.' : 'Not answered in your games.');
+      if(x.pop && !rs.length){ const pc = x.pop < 1 ? '<1' : Math.round(x.pop), lb = x.label || (repLoad().chk[x.id] || {}).label;   // (why it's proposed)
+        out.push(x.why==='more' ? `Played ${pc}% of the time: more than your answers here (${Math.round(x.most)}%).`
+          : x.why==='eng' ? `One of the engine's 3 best moves here${lb ? ` (${lb})` : ''}, played ${pc}%.` : `${['', 'The', 'The 2nd', 'The 3rd'][x.rank] || 'The'} most played here (${pc}%)${lb ? `, graded ${lb}` : ''}.`); } }   // (a popular reply: from Import › Games)
     const mine = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
     if(mine.length) out.push(list('Repertoire', mine.map(m=>grade(m[0]))));   // (its evaluation; not how often it's played)
     return out.map((t, i)=>i ? `<span class="rep-q">${t}</span>` : t).join('<br>'); };   // (the question in white, what we know in grey)
@@ -13525,8 +13540,10 @@ function repPopGaps(){
       if(o.faced[san] || mine.includes(san)) continue;
       const sh = pop.pct[san] || 0, e = eng.find(x=>x[0]===san);
       if(!(sh > most) && e && !REP_ALT_OK.includes(e[1])) continue;   // (the engine's, not good enough)
+      // (why: played more than your answers; one of the engine's 3 (its grade); one of the 3 most played, graded later)
+      const why = sh > most ? { why:'more', most } : e ? { why:'eng', label:e[1] } : { why:'top', rank:pop.top.indexOf(san) + 1 };
       list.push({ id:o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh,
-        popTop:sh > most || !!e, exp:o.n * sh / 100 }); } }   // (popTop: proposed as it is; otherwise graded first)
+        popTop:sh > most || !!e, exp:o.n * sh / 100, ...why }); } }   // (popTop: proposed as it is; otherwise graded first)
   return repPopMemo = { key, list:list.sort((a, b)=>b.exp - a.exp), need };
 }
 function repSkippedGames(){
