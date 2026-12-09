@@ -216,7 +216,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     r.name = openingOf(pre.concat('Nc3'), true); r.trans = repPropPlace({ c: 'w', k: (() => { const g = new Chess(); ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'd6'].forEach(m => g.move(m)); return repKey(g.fen()); })(), sans: ['e4', 'e5', 'Nf3', 'Nc6', 'd4', 'd6', 'Bb5'] }).i >= 0; r.scotch = repPropPlace({ c: 'w', k, sans: pre.concat('d4') }).i === REPERTOIRE.w.ch.findIndex(c => /^Scotch/.test(c));
     const x = { id: 'd|w|' + k + '|Nc3', kind: 'dev', c: 'w', k, san: 'Nc3', sans: pre.concat('Nc3'), main: 'd4', replies: {}, n: 2 };
     r.place = JSON.stringify(repPropPlace(x));
-    const gs = repGameStats(); gs.dm[x.id] = x; const st = repLoad(); st.chk[x.id] = { n: 2, pct: 9, show: true, label: 'Good', info: { cp: 20 } }; repSave();
+    const gs = repGameStats(); gs.dm[x.id] = x; const st = repLoad(); st.chk[x.id] = { n: 2, v: REP_CHK_V, pct: 9, show: true, label: 'Good', info: { cp: 20 } }; repSave();
     rep.c = 'w'; rep.view = 'review'; render();
     const hs = [...document.querySelectorAll('.rep-hs')].map(h => h.textContent); r.head = hs.includes('Three Knights Opening'); const row = document.querySelector(`[data-rline="${x.id}"]`); r.row = row && row.textContent.replace(/\s+/g, ' ');
     row.click(); r.top = document.querySelector('.pos-title').textContent; r.cmp = (document.querySelector('.rep-top .prompt').textContent + document.querySelector('.rep-rows').textContent); rep.lv.ply = 5; render(); document.getElementById('repAddLine').click();
@@ -228,7 +228,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   const tp = await p.evaluate(() => { const line = ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4', 'Nxe4', 'Bf5', 'Ng3'], alt = ['e4', 'c6', 'Nc3', 'd5', 'd4', 'dxe4', 'Nxe4', 'Bf5', 'Ng3'];
     const g = new Chess(); alt.forEach(m => g.move(m)); const k = repKey(g.fen()); if(!(REPERTOIRE.b.n[k] || []).length) return { skip: true };
     const x = { id: 'd|b|' + k + '|Bg4', kind: 'dev', c: 'b', k, san: 'Bg4', sans: alt.concat('Bg4'), main: 'Bg6', replies: {}, n: 2 };
-    const gs = repGameStats(); gs.dm[x.id] = x; repLoad().chk[x.id] = { n: 2, pct: 3, show: true, label: 'Mistake', info: { cp: 90 } }; repSave();
+    const gs = repGameStats(); gs.dm[x.id] = x; repLoad().chk[x.id] = { n: 2, v: REP_CHK_V, pct: 3, show: true, label: 'Mistake', info: { cp: 90 } }; repSave();
     rep.c = 'b'; rep.view = 'review'; render();
     const row = document.querySelector(`[data-rline="${x.id}"]`), d = row && +getComputedStyle(row.closest('.rep-branch')).getPropertyValue('--d');
     const sib = [...document.querySelectorAll('.rep-view')].find(r => /Bg6/.test(r.textContent) && repViewLines[+r.dataset.vline].line.slice(0, 9).join(' ') === line.join(' ')), ds = sib && +getComputedStyle(sib).getPropertyValue('--d');

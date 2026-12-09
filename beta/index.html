@@ -12457,7 +12457,8 @@ async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
 // well you answered it. A rare move you already met well (every answer Best or Good) isn't proposed.
 let repChkRun = false;
 const repWait = (fn, ms)=>new Promise(ok=>{ const t0 = Date.now(); const tick = ()=>{ const v = fn(); if(v!=null || Date.now() - t0 > ms) ok(v); else setTimeout(tick, 250); }; tick(); });
-const repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n;
+// (checked again when more games meet it, or when the beta's rules change: REP_CHK_V)
+const REP_CHK_V = 4, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (BETA && (st.chk[x.id].v || 0)!==REP_CHK_V);
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
@@ -12495,15 +12496,12 @@ async function repCheckAll(){
         if(ans && ans.length && ans.every(a=>a.label==='Best' || a.label==='Good')) show = false;
       }
       else if(BETA && !x.pop && Object.keys(x.replies).length){
-        // (a reply your games met: proposed when it's the engine's best or the most played there, or when you didn't
-        // find the right answer each time: a move to punish)
-        const pop = lichessAuth && lichessAuth.token ? movePopularity(pre.fen()) : null;
-        if(!(pop && pop.top[0]===x.san)){
-          await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; }
-          if(g.label!=='Best'){ await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
-            if(ans && ans.length && ans.every(a=>REP_ALT_OK.includes(a.label))) show = false; } }
+        // (a reply your games met: proposed only when one of your answers to it wasn't Best or Good; found each time,
+        // nothing to learn, whatever the reply)
+        await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
+        if(ans && ans.length && ans.every(a=>REP_ALT_OK.includes(a.label))) show = false;
       }
-      st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}) }; repSave();
+      st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}), ...(BETA ? { v:REP_CHK_V } : {}) }; repSave();
       if(screen==='repertoire' && rep && rep.view==='review') render();
     }
   } finally { repChkRun = false; }
