@@ -13560,7 +13560,9 @@ let repPopMemo = null;
 function repPopGaps(){
   const gs = repGameStats(), list = []; let need = 0;
   if(!BETA || !lichessAuth || !lichessAuth.token) return { list, need };
-  const key = [gs.n, repDataVer, popCache.size, Object.keys(repLoad().eng || {}).length].join('|'); if(repPopMemo && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
+  // (the same games' reading, repertoire and numbers: the list as last time; a line added or removed, read again)
+  const st = repLoad(), key = [gs.n, repDataVer, popCache.size, Object.keys(st.eng || {}).length, st.add.length, (st.rm || []).length].join('|');
+  if(repPopMemo && repPopMemo.gs===gs && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
   for(const o of Object.values(gs.oreach || {})){ if(o.sans.length > 23) continue;
     const pop = movePopularity(o.fen); if(!pop){ need++; continue; }
     const st0 = repLoad(), eng = st0.engV===2 && (st0.eng || {})[o.c + '|' + o.k]; if(!eng){ need++; continue; }
@@ -13569,7 +13571,7 @@ function repPopGaps(){
       if(o.faced[san] || mine.includes(san)) continue;
       const sh = pop.pct[san] || 0, why = san===best && san===top ? 'both' : san===best ? 'best' : 'top';   // (why: the engine's best, the most played, or both)
       list.push({ id:o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh, popTop:true, exp:o.n * sh / 100, why }); } }
-  return repPopMemo = { key, list:list.sort((a, b)=>b.exp - a.exp), need };
+  return repPopMemo = { gs, key, list:list.sort((a, b)=>b.exp - a.exp), need };
 }
 function repSkippedGames(){
   const st = repLoad(); repOffers();   // (its skips in today's form)
