@@ -8252,7 +8252,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 const I18N_FR_RE = [
   // the line screens' question
   [/^Played (<?\d+)% of the time: more than your answers here \((\d+)%\)\.$/, 'Joué $1 % du temps : plus que vos réponses ici ($2 %).'],
-  [/^One of the engine's 3 best moves here(?: \((\w+)\))?, played (<?\d+)%\.$/, (m, l, p)=>`L'un des 3 meilleurs coups du moteur ici${l ? ` (${tr(l)})` : ''}, joué ${p} %.`],
+  [/^One of the engine's 3 best moves here, played (<?\d+)%\.$/, 'L\'un des 3 meilleurs coups du moteur ici, joué $1 %.'],
   [/^The( 2nd| 3rd)? most played here \((<?\d+)%\)(?:, graded (\w+))?\.$/, (m, r, p, l)=>`${r ? (r===' 2nd' ? 'Le 2e coup' : 'Le 3e coup') : 'Le coup'} le plus joué ici (${p} %)${l ? `, jugé ${tr(l)}` : ''}.`],
   [/^· played (\d+)%$/, '· jouée $1 %'],
   [/^Checking popular replies… (\d+) to go$/, 'Recherche des réponses populaires… encore $1'],
@@ -10185,7 +10185,7 @@ const decComma = v=>String(v).replace(/(\d)\.(\d)/g, '$1,$2');
 const I18N_DE_RE = [
   // the line screens' question
   [/^Played (<?\d+)% of the time: more than your answers here \((\d+)%\)\.$/, 'In $1 % der Partien gespielt: öfter als deine Antworten hier ($2 %).'],
-  [/^One of the engine's 3 best moves here(?: \((\w+)\))?, played (<?\d+)%\.$/, (m, l, p)=>`Einer der 3 besten Züge der Engine hier${l ? ` (${tr(l)})` : ''}, gespielt ${p} %.`],
+  [/^One of the engine's 3 best moves here, played (<?\d+)%\.$/, 'Einer der 3 besten Züge der Engine hier, gespielt $1 %.'],
   [/^The( 2nd| 3rd)? most played here \((<?\d+)%\)(?:, graded (\w+))?\.$/, (m, r, p, l)=>`${r ? (r===' 2nd' ? 'Der am zweithäufigsten' : 'Der am dritthäufigsten') : 'Der am häufigsten'} gespielte Zug hier (${p} %)${l ? `, bewertet: ${tr(l)}` : ''}.`],
   [/^· played (\d+)%$/, '· gespielt $1 %'],
   [/^Checking popular replies… (\d+) to go$/, 'Beliebte Antworten werden geprüft… noch $1'],
@@ -10294,7 +10294,7 @@ const I18N_DE_RE = [
 const I18N_ES_RE = [
   // the line screens' question
   [/^Played (<?\d+)% of the time: more than your answers here \((\d+)%\)\.$/, 'Jugada el $1 % de las veces: más que tus respuestas aquí ($2 %).'],
-  [/^One of the engine's 3 best moves here(?: \((\w+)\))?, played (<?\d+)%\.$/, (m, l, p)=>`Una de las 3 mejores jugadas del motor aquí${l ? ` (${tr(l)})` : ''}, jugada ${p} %.`],
+  [/^One of the engine's 3 best moves here, played (<?\d+)%\.$/, 'Una de las 3 mejores jugadas del motor aquí, jugada $1 %.'],
   [/^The( 2nd| 3rd)? most played here \((<?\d+)%\)(?:, graded (\w+))?\.$/, (m, r, p, l)=>`${r ? (r===' 2nd' ? 'La 2.ª' : 'La 3.ª') : 'La'} más jugada aquí (${p} %)${l ? `, valorada ${tr(l)}` : ''}.`],
   [/^· played (\d+)%$/, '· jugada $1 %'],
   [/^Checking popular replies… (\d+) to go$/, 'Buscando respuestas populares… faltan $1'],
@@ -10402,7 +10402,7 @@ const I18N_ES_RE = [
 const I18N_IT_RE = [
   // the line screens' question
   [/^Played (<?\d+)% of the time: more than your answers here \((\d+)%\)\.$/, 'Giocata il $1% delle volte: più delle tue risposte qui ($2%).'],
-  [/^One of the engine's 3 best moves here(?: \((\w+)\))?, played (<?\d+)%\.$/, (m, l, p)=>`Una delle 3 migliori mosse del motore qui${l ? ` (${tr(l)})` : ''}, giocata ${p}%.`],
+  [/^One of the engine's 3 best moves here, played (<?\d+)%\.$/, 'Una delle 3 migliori mosse del motore qui, giocata $1%.'],
   [/^The( 2nd| 3rd)? most played here \((<?\d+)%\)(?:, graded (\w+))?\.$/, (m, r, p, l)=>`${r ? (r===' 2nd' ? 'La 2ª' : 'La 3ª') : 'La'} più giocata qui (${p}%)${l ? `, valutata ${tr(l)}` : ''}.`],
   [/^· played (\d+)%$/, '· giocata $1%'],
   [/^Checking popular replies… (\d+) to go$/, 'Cerco le risposte popolari… ancora $1'],
@@ -13212,7 +13212,7 @@ function renderRepLine(){
     else { const rs = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]); out.push(rs.length ? list('Game', rs.map(([m, n])=>grade(m, games(n), true))) : x.pop ? 'Not met in your games yet.' : 'Not answered in your games.');
       if(x.pop && !rs.length){ const pc = x.pop < 1 ? '<1' : Math.round(x.pop), lb = x.label || (repLoad().chk[x.id] || {}).label;   // (why it's proposed)
         out.push(x.why==='more' ? `Played ${pc}% of the time: more than your answers here (${Math.round(x.most)}%).`
-          : x.why==='eng' ? `One of the engine's 3 best moves here${lb ? ` (${lb})` : ''}, played ${pc}%.` : `${['', 'The', 'The 2nd', 'The 3rd'][x.rank] || 'The'} most played here (${pc}%)${lb ? `, graded ${lb}` : ''}.`); } }   // (a popular reply: from Import › Games)
+          : x.why==='eng' ? `One of the engine's 3 best moves here, played ${pc}%.` : `${['', 'The', 'The 2nd', 'The 3rd'][x.rank] || 'The'} most played here (${pc}%)${lb ? `, graded ${lb}` : ''}.`); } }   // (a popular reply: from Import › Games)
     const mine = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
     if(mine.length) out.push(list('Repertoire', mine.map(m=>grade(m[0]))));   // (its evaluation; not how often it's played)
     return out.map((t, i)=>i ? `<span class="rep-q">${t}</span>` : t).join('<br>'); };   // (the question in white, what we know in grey)
