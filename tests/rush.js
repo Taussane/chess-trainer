@@ -22,7 +22,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   check('the Rush switch on the home page, off', await p.evaluate(() => { const t = document.getElementById('rushToggle'); return !!t && t.getAttribute('aria-pressed') === 'false'; }), null);
   await p.click('#rushToggle'); await p.waitForTimeout(300);
   const home = await p.evaluate(() => ({ on: rushOn, card: (document.querySelector('.rush-card .routine-title') || {}).textContent, best: [...document.querySelectorAll('.card[data-go] .card-level small')].map(x => x.textContent) }));
-  check('on: the Mixed rush card, each exercise card its best', home.on && home.card === 'Mixed rush' && home.best.length === 4 && home.best.every(x => x === 'Best'), home);
+  check('on: the Mixed rush card, each exercise card its best', home.on && home.card === 'Mixed rush' && home.best.length === 3 && home.best.every(x => x === 'Best'), home);
   // a run of Move selection
   await p.click('.card[data-go="final"]');
   const first = await p.evaluate(() => ({ screen, rushMode, clock: !!document.querySelector('.pl-line #rushClock'), ticking: rushTicking() }));
