@@ -5,7 +5,7 @@
 //  - met and answered well each time: not proposed (1…e6 2.d4), whatever the reply;
 //  - met and answered badly: proposed (1…g5 2.Ke2), a move to punish;
 //  - met, never answered (a game ending there): proposed only if the engine's best or the most played (3…Nf6 yes, 2…d6 no);
-//  - skipped: out of Repertoire, in Import › Games ("played 30%"); added: gone; a reload: the same at once;
+//  - skipped: out of Repertoire, in Import › Games ("30%", "Skipped"); added: gone; a reload: the same at once;
 //  - the live site: none of the popular ones, and replies from one game not proposed.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
@@ -50,13 +50,16 @@ const state = () => {
   // why, on the line screen
   const why = await p.evaluate(async () => { const x = repOffers().find(x => x.sans.join(' ') === 'e4 e5 Nf3 Nf6'); rep = { c: 'w', view: 'line', lv: { id: x.id, ply: x.sans.length } }; render(); await new Promise(r => setTimeout(r, 300));
     const t = document.querySelector('.rep-rows') ? document.querySelector('.rep-rows').textContent : ''; rep = { c: 'w', view: 'review' }; render(); return t; });
-  check('the line screen says why: not met yet, the engine\'s best', /Not met in your games yet/.test(why) && /The engine's best move here, played 20%/.test(why), why);
+  check('the line screen says why: not met yet, the engine\'s best', /Not met in your games yet/.test(why) && /The engine's best move here \(20%\)/.test(why), why);
+  const why2 = await p.evaluate(async () => { const x = repOffers().find(x => x.sans.join(' ') === 'e4 e5 Nf3 Nc6 Bb5 Nf6'); rep = { c: 'w', view: 'line', lv: { id: x.id, ply: x.sans.length } }; render(); await new Promise(r => setTimeout(r, 300));
+    const t = document.querySelector('.rep-rows') ? document.querySelector('.rep-rows').textContent : ''; rep = { c: 'w', view: 'review' }; render(); return t; });
+  check('never answered: says why too (the engine\'s best)', /Not answered in your games/.test(why2) && /The engine's best move here \(30%\)/.test(why2), why2);
   // skip: out of Repertoire, in Import › Games
   const sk = await p.evaluate(async () => { const x = repOffers().find(x => x.sans.join(' ') === 'e4 c5'); const st = repLoad(); st.skip.push({ id: x.id, n: x.n }); repSave();
     rep = { c: 'w', view: 'review' }; render(); const inRep = !!document.querySelector(`[data-rline="${x.id}"]:not(.rep-skipped)`);
     rep = { c: 'w', view: 'import', im: { src: 'games' } }; render(); await new Promise(r => setTimeout(r, 300));
-    return { inRep, imp: [...document.querySelectorAll('.rep-op-row .rep-op-name')].map(e => e.textContent) }; });
-  check('skipped: out of Repertoire, in Import › Games with its share', !sk.inRep && sk.imp.some(t => /Sicilian Defense · played 30%/.test(t)), sk);
+    return { inRep, imp: [...document.querySelectorAll('.rep-op-row .rep-op-main')].map(e => e.textContent) }; });
+  check('skipped: out of Repertoire, in Import › Games with its share', !sk.inRep && sk.imp.some(t => /^Sicilian Defense · 30%1\. e4 c5Skipped$/.test(t)), sk);
   // add: gone
   const ad = await p.evaluate(async () => { const x = repOffers().find(x => x.sans.join(' ') === 'e4 e5 Nf3 Nf6'); repLoad().prop[x.id] = { line: x.sans.concat(['Ng5']), auto: false };
     rep = { c: 'w', view: 'line', lv: { id: x.id, ply: x.sans.length + 1 } }; render(); await new Promise(r => setTimeout(r, 500)); document.getElementById('repAddLine').click(); await new Promise(r => setTimeout(r, 500));

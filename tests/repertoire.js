@@ -400,7 +400,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   check('Skip a proposal: you stay on it, Add, Unskip', sk0.view === 'line' && sk0.chips === 'Add|Unskip', sk0);
   await p.evaluate(() => { rep.view = 'review'; render(); });
   const sk = await p.evaluate(() => { const x = Object.values(repGameStats().gaps).find(g => g.san === 'Bf4'), gone = !document.querySelector(`[data-rline="${CSS.escape(x.id)}"]`); rep.view = 'import'; rep.im = { path: [], q: '', src: 'games' }; render();
-    const t = document.querySelector('.rep-import').innerText; return { gone, inImport: /As Black/.test(t) && !/Skipped/.test(t) && !!document.querySelector('.rep-op-list [data-gskip]') }; });
+    const t = document.querySelector('.rep-import').innerText; return { gone, inImport: /As Black/.test(t) && /Skipped/.test(t) && !!document.querySelector('.rep-op-list [data-gskip]') }; });
   check('Skip: out of Repertoire, in Import › Games among the openings of its colour', sk.gone && sk.inImport, sk);
   await p.click('[data-gskip]');
   const us = await p.evaluate(() => { const add = !!document.getElementById('repAddLine'), noSkip = !document.getElementById('repSkipLine'), title = document.querySelector('.title-row h1').textContent; document.getElementById('repLineBack').click();

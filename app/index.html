@@ -7671,6 +7671,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Edit line": "Modifier la ligne",
 "Skip": "Ignorer",
 "Unskip": "Ne plus ignorer",
+"Skipped": "Ignorée",
 "Save": "Enregistrer",
 "Confirm": "Confirmer",
 "Other": "Autres",
@@ -8221,9 +8222,8 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 const I18N_FR_RE = [
   // the line screens' question
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'Le meilleur coup du moteur et le plus joué ici ($1 %).'],
-  [/^The engine's best move here, played (<?\d+)%\.$/, 'Le meilleur coup du moteur ici, joué $1 %.'],
+  [/^The engine's best move here \((<?\d+)%\)\.$/, 'Le meilleur coup du moteur ici ($1 %).'],
   [/^The most played here \((<?\d+)%\)\.$/, 'Le coup le plus joué ici ($1 %).'],
-  [/^· played (\d+)%$/, '· jouée $1 %'],
   [/^Checking popular replies… (\d+) to go$/, 'Recherche des réponses populaires… encore $1'],
   [/^(White|Black)'s study has (\d+) of the 64 chapters Lichess allows\.$/, (m, c, n)=>`L'étude des ${c==='White' ? 'Blancs' : 'Noirs'} a ${n} des 64 chapitres autorisés par Lichess.`],
   [/^Your study has (\d+) of the 64 chapters Lichess allows\.$/, 'Votre étude a $1 des 64 chapitres autorisés par Lichess.'],
@@ -8272,7 +8272,7 @@ const I18N_FR_RE = [
   [/^(.+?) is just an example for study(?: · ([^·]+?))?(?: · Played in (\d+) games?)?$/, (m, a, p, n)=>a + ' n\'est qu\'un exemple d\'étude' + (p ? ' · ' + p : '') + (n ? ' · Joué dans ' + (n=>n + ' ' + (n==='1' ? 'partie' : 'parties'))(n) : '')],
   [/^(Study|Game|Repertoire) (moves?): (.*)$/, (m, w, s, r)=>({"Study": ["Coup de l'étude", "Coups de l'étude"], "Game": ["Coup joué", "Coups joués"], "Repertoire": ["Coup du répertoire", "Coups du répertoire"]})[w][s==='move' ? 0 : 1] + ' : ' + (t=>t.replace(/(\d+) games?/g, (m, n)=>(n=>n + ' ' + (n==='1' ? 'partie' : 'parties'))(n)))(r)],
   [/^([^A-Za-z]*?\d+ games?\)[.,]?.*)$/, (m, r)=>(t=>t.replace(/(\d+) games?/g, (m, n)=>(n=>n + ' ' + (n==='1' ? 'partie' : 'parties'))(n)))(r)],
-  [/^((?:<?\d+% )?· )?(\d+) games?$/, (m, p, n)=>(p || '') + (n=>n + ' ' + (n==='1' ? 'partie' : 'parties'))(n)],
+  [/^((?:· )?(?:<?\d+% )?· )?(\d+) games?$/, (m, p, n)=>(p || '') + (n=>n + ' ' + (n==='1' ? 'partie' : 'parties'))(n)],
   [/^(\d+) games?$/, (m, n)=>`${n} partie${n==='1' ? '' : 's'}`],   // (the game list's count)
   [/^Best (\d+)$/, 'Record $1'],   // (Rush: the history's best line, its bars' tooltips)
   [/^(.+): (\d+) points, (\d+) positions$/, '$1 : $2 points, $3 positions'],
@@ -8386,6 +8386,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Edit line": "Linie bearbeiten",
 "Skip": "Überspringen",
 "Unskip": "Nicht mehr überspringen",
+"Skipped": "Übersprungen",
 "Save": "Speichern",
 "Confirm": "Bestätigen",
 "Other": "Sonstige",
@@ -8993,6 +8994,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Edit line": "Editar línea",
 "Skip": "Omitir",
 "Unskip": "Dejar de omitir",
+"Skipped": "Omitida",
 "Save": "Guardar",
 "Confirm": "Confirmar",
 "Other": "Otras",
@@ -9600,6 +9602,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Edit line": "Modifica la linea",
 "Skip": "Salta",
 "Unskip": "Non saltare più",
+"Skipped": "Saltata",
 "Save": "Salva",
 "Confirm": "Conferma",
 "Other": "Altre",
@@ -10154,9 +10157,8 @@ const decComma = v=>String(v).replace(/(\d)\.(\d)/g, '$1,$2');
 const I18N_DE_RE = [
   // the line screens' question
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'Der beste Zug der Engine und der meistgespielte hier ($1 %).'],
-  [/^The engine's best move here, played (<?\d+)%\.$/, 'Der beste Zug der Engine hier, gespielt $1 %.'],
+  [/^The engine's best move here \((<?\d+)%\)\.$/, 'Der beste Zug der Engine hier ($1 %).'],
   [/^The most played here \((<?\d+)%\)\.$/, 'Der meistgespielte Zug hier ($1 %).'],
-  [/^· played (\d+)%$/, '· gespielt $1 %'],
   [/^Checking popular replies… (\d+) to go$/, 'Beliebte Antworten werden geprüft… noch $1'],
   [/^(White|Black)'s study has (\d+) of the 64 chapters Lichess allows\.$/, (m, c, n)=>`Die Studie von ${c==='White' ? 'Weiß' : 'Schwarz'} hat ${n} der 64 Kapitel, die Lichess erlaubt.`],
   [/^Your study has (\d+) of the 64 chapters Lichess allows\.$/, 'Deine Studie hat $1 der 64 Kapitel, die Lichess erlaubt.'],
@@ -10205,7 +10207,7 @@ const I18N_DE_RE = [
   [/^(.+?) is just an example for study(?: · ([^·]+?))?(?: · Played in (\d+) games?)?$/, (m, a, p, n)=>a + ' ist nur ein Beispiel für die Studie' + (p ? ' · ' + p : '') + (n ? ' · Gespielt in ' + (n=>n + ' ' + (n==='1' ? 'Partie' : 'Partien'))(n) : '')],
   [/^(Study|Game|Repertoire) (moves?): (.*)$/, (m, w, s, r)=>({"Study": ["Zug der Studie", "Züge der Studie"], "Game": ["Partiezug", "Partiezüge"], "Repertoire": ["Repertoire-Zug", "Repertoire-Züge"]})[w][s==='move' ? 0 : 1] + ': ' + (t=>t.replace(/(\d+) games?/g, (m, n)=>(n=>n + ' ' + (n==='1' ? 'Partie' : 'Partien'))(n)))(r)],
   [/^([^A-Za-z]*?\d+ games?\)[.,]?.*)$/, (m, r)=>(t=>t.replace(/(\d+) games?/g, (m, n)=>(n=>n + ' ' + (n==='1' ? 'Partie' : 'Partien'))(n)))(r)],
-  [/^((?:<?\d+% )?· )?(\d+) games?$/, (m, p, n)=>(p || '') + (n=>n + ' ' + (n==='1' ? 'Partie' : 'Partien'))(n)],
+  [/^((?:· )?(?:<?\d+% )?· )?(\d+) games?$/, (m, p, n)=>(p || '') + (n=>n + ' ' + (n==='1' ? 'Partie' : 'Partien'))(n)],
   [/^(\d+) games?$/, (m, n)=>`${n} ${n==='1' ? 'Partie' : 'Partien'}`],   // (the game list's count)
   [/^Best (\d+)$/, 'Rekord $1'],   // (Rush: the history's best line, its bars' tooltips)
   [/^(.+): (\d+) points, (\d+) positions$/, '$1: $2 Punkte, $3 Stellungen'],
@@ -10263,9 +10265,8 @@ const I18N_DE_RE = [
 const I18N_ES_RE = [
   // the line screens' question
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'La mejor jugada del motor y la más jugada aquí ($1 %).'],
-  [/^The engine's best move here, played (<?\d+)%\.$/, 'La mejor jugada del motor aquí, jugada $1 %.'],
+  [/^The engine's best move here \((<?\d+)%\)\.$/, 'La mejor jugada del motor aquí ($1 %).'],
   [/^The most played here \((<?\d+)%\)\.$/, 'La más jugada aquí ($1 %).'],
-  [/^· played (\d+)%$/, '· jugada $1 %'],
   [/^Checking popular replies… (\d+) to go$/, 'Buscando respuestas populares… faltan $1'],
   [/^(White|Black)'s study has (\d+) of the 64 chapters Lichess allows\.$/, (m, c, n)=>`El estudio de las ${c==='White' ? 'blancas' : 'negras'} tiene ${n} de los 64 capítulos que permite Lichess.`],
   [/^Your study has (\d+) of the 64 chapters Lichess allows\.$/, 'Tu estudio tiene $1 de los 64 capítulos que permite Lichess.'],
@@ -10314,7 +10315,7 @@ const I18N_ES_RE = [
   [/^(.+?) is just an example for study(?: · ([^·]+?))?(?: · Played in (\d+) games?)?$/, (m, a, p, n)=>a + ' es solo un ejemplo del estudio' + (p ? ' · ' + p : '') + (n ? ' · Jugada en ' + (n=>n + ' ' + (n==='1' ? 'partida' : 'partidas'))(n) : '')],
   [/^(Study|Game|Repertoire) (moves?): (.*)$/, (m, w, s, r)=>({"Study": ["Jugada del estudio", "Jugadas del estudio"], "Game": ["Jugada de la partida", "Jugadas de las partidas"], "Repertoire": ["Jugada del repertorio", "Jugadas del repertorio"]})[w][s==='move' ? 0 : 1] + ': ' + (t=>t.replace(/(\d+) games?/g, (m, n)=>(n=>n + ' ' + (n==='1' ? 'partida' : 'partidas'))(n)))(r)],
   [/^([^A-Za-z]*?\d+ games?\)[.,]?.*)$/, (m, r)=>(t=>t.replace(/(\d+) games?/g, (m, n)=>(n=>n + ' ' + (n==='1' ? 'partida' : 'partidas'))(n)))(r)],
-  [/^((?:<?\d+% )?· )?(\d+) games?$/, (m, p, n)=>(p || '') + (n=>n + ' ' + (n==='1' ? 'partida' : 'partidas'))(n)],
+  [/^((?:· )?(?:<?\d+% )?· )?(\d+) games?$/, (m, p, n)=>(p || '') + (n=>n + ' ' + (n==='1' ? 'partida' : 'partidas'))(n)],
   [/^(\d+) games?$/, (m, n)=>`${n} partida${n==='1' ? '' : 's'}`],   // (the game list's count)
   [/^Best (\d+)$/, 'Récord $1'],   // (Rush: the history's best line, its bars' tooltips)
   [/^(.+): (\d+) points, (\d+) positions$/, '$1: $2 puntos, $3 posiciones'],
@@ -10371,9 +10372,8 @@ const I18N_ES_RE = [
 const I18N_IT_RE = [
   // the line screens' question
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'La mossa migliore del motore e la più giocata qui ($1%).'],
-  [/^The engine's best move here, played (<?\d+)%\.$/, 'La mossa migliore del motore qui, giocata $1%.'],
+  [/^The engine's best move here \((<?\d+)%\)\.$/, 'La mossa migliore del motore qui ($1%).'],
   [/^The most played here \((<?\d+)%\)\.$/, 'La più giocata qui ($1%).'],
-  [/^· played (\d+)%$/, '· giocata $1%'],
   [/^Checking popular replies… (\d+) to go$/, 'Cerco le risposte popolari… ancora $1'],
   [/^(White|Black)'s study has (\d+) of the 64 chapters Lichess allows\.$/, (m, c, n)=>`Lo studio del ${c==='White' ? 'Bianco' : 'Nero'} ha ${n} dei 64 capitoli consentiti da Lichess.`],
   [/^Your study has (\d+) of the 64 chapters Lichess allows\.$/, 'Il tuo studio ha $1 dei 64 capitoli consentiti da Lichess.'],
@@ -10422,7 +10422,7 @@ const I18N_IT_RE = [
   [/^(.+?) is just an example for study(?: · ([^·]+?))?(?: · Played in (\d+) games?)?$/, (m, a, p, n)=>a + ' è solo un esempio dello studio' + (p ? ' · ' + p : '') + (n ? ' · Giocata in ' + (n=>n + ' ' + (n==='1' ? 'partita' : 'partite'))(n) : '')],
   [/^(Study|Game|Repertoire) (moves?): (.*)$/, (m, w, s, r)=>({"Study": ["Mossa dello studio", "Mosse dello studio"], "Game": ["Mossa della partita", "Mosse delle partite"], "Repertoire": ["Mossa del repertorio", "Mosse del repertorio"]})[w][s==='move' ? 0 : 1] + ': ' + (t=>t.replace(/(\d+) games?/g, (m, n)=>(n=>n + ' ' + (n==='1' ? 'partita' : 'partite'))(n)))(r)],
   [/^([^A-Za-z]*?\d+ games?\)[.,]?.*)$/, (m, r)=>(t=>t.replace(/(\d+) games?/g, (m, n)=>(n=>n + ' ' + (n==='1' ? 'partita' : 'partite'))(n)))(r)],
-  [/^((?:<?\d+% )?· )?(\d+) games?$/, (m, p, n)=>(p || '') + (n=>n + ' ' + (n==='1' ? 'partita' : 'partite'))(n)],
+  [/^((?:· )?(?:<?\d+% )?· )?(\d+) games?$/, (m, p, n)=>(p || '') + (n=>n + ' ' + (n==='1' ? 'partita' : 'partite'))(n)],
   [/^(\d+) games?$/, (m, n)=>`${n} partit${n==='1' ? 'a' : 'e'}`],   // (the game list's count)
   [/^Best (\d+)$/, 'Record $1'],   // (Rush: the history's best line, its bars' tooltips)
   [/^(.+): (\d+) points, (\d+) positions$/, '$1: $2 punti, $3 posizioni'],
@@ -12456,7 +12456,7 @@ async function repCheckAll(){
         continue; }
       const pre = new Chess(); x.sans.slice(0, -1).forEach(m=>pre.move(m));
       const pct = lichessAuth && lichessAuth.token ? popNum(await repWait(()=>movePopularity(pre.fen()), 30000), x.san) : null;
-      let show = true, grade = null;
+      let show = true, grade = null, why = null;
       if(x.kind==='dev'){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; }
       else if(!BETA && pct!=null && pct < 10 && Object.keys(x.replies).length){   // (the live site, for now: a rare reply you answered well left out)
         await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
@@ -12475,9 +12475,9 @@ async function repCheckAll(){
         if(!(pop && pop.top[0]===x.san)){
           let best = e && e[0] ? e[0][0]===x.san : null;
           if(best==null){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } best = g.label==='Best'; }
-          if(!best) show = false; }
+          if(!best) show = false; else why = 'best'; } else why = 'top';
       }
-      st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}), ...(BETA ? { v:REP_CHK_V } : {}) }; repSave();
+      st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}), ...(why ? { why } : {}), ...(BETA ? { v:REP_CHK_V } : {}) }; repSave();
       if(screen==='repertoire' && rep && rep.view==='review') render();
     }
   } finally { repChkRun = false; }
@@ -12918,8 +12918,7 @@ function renderRepReview(){
   const loose = gaps.filter(x=>!where[x.id]);
   // (their move only: the line is searched once you open it)
   const propRow = (x, full)=>{   // (full: its moves from the start, under a new opening's name)
-    const pc = x.pct==null ? '' : x.pct < 1 ? '<1%' : Math.round(x.pct) + '%';
-    return `<button class="rep-prop-row${x.skipped ? ' rep-skipped' : ''}" data-rline="${escHtml(x.id)}"><span class="rep-plus">+</span><span class="rep-pm">${repMoveHtml(x.sans, full ? 0 : x.sans.length - 1)}</span> ${x.skipped ? '' : `<span class="rep-meta">${[pc, x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''].filter(Boolean).join(' · ')}</span>`}</button>`; };
+    return `<button class="rep-prop-row${x.skipped ? ' rep-skipped' : ''}" data-rline="${escHtml(x.id)}"><span class="rep-plus">+</span><span class="rep-pm">${repMoveHtml(x.sans, full ? 0 : x.sans.length - 1)}</span> ${x.skipped ? '' : `<span class="rep-meta">${repPropMeta(x)}</span>`}</button>`; };
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button>
@@ -13186,8 +13185,9 @@ function renderRepLine(){
     if(x.kind==='var') out.push(list('Study', [grade(x.san, popPct(pop, x.san), true)]));
     else if(yours) out.push(list('Game', [grade(x.san, x.n ? games(x.n) : '', true)]));
     else { const rs = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]); out.push(rs.length ? list('Game', rs.map(([m, n])=>grade(m, games(n), true))) : x.pop ? 'Not met in your games yet.' : 'Not answered in your games.');
-      if(x.pop && !rs.length){ const pc = x.pop < 1 ? '<1' : Math.round(x.pop);   // (why it's proposed)
-        out.push(x.why==='both' ? `The engine's best move and the most played here (${pc}%).` : x.why==='best' ? `The engine's best move here, played ${pc}%.` : `The most played here (${pc}%).`); } }   // (a popular reply: from Import › Games)
+      const why = !rs.length && x.kind!=='var' && repWhy(x);   // (why it's proposed: not met, or met and never answered)
+      if(why){ const sh = x.pop ?? (st.chk[x.id] || {}).pct ?? 0, pc = sh < 1 ? '<1' : Math.round(sh);
+        out.push(why==='both' ? `The engine's best move and the most played here (${pc}%).` : why==='best' ? `The engine's best move here (${pc}%).` : `The most played here (${pc}%).`); } }   // (a popular reply: from Import › Games)
     const mine = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
     if(mine.length) out.push(list('Repertoire', mine.map(m=>grade(m[0]))));   // (its evaluation; not how often it's played)
     return out.map((t, i)=>i ? `<span class="rep-q">${t}</span>` : t).join('<br>'); };   // (the question in white, what we know in grey)
@@ -13549,6 +13549,18 @@ function repPopGaps(){
       list.push({ id:o.c + '|' + o.k + '|' + san, kind:'gap', c:o.c, k:o.k, san, sans:o.sans.concat(san), replies:{}, n:0, pop:sh, popTop:true, exp:o.n * sh / 100, why }); } }
   return repPopMemo = { gs, key, list:list.sort((a, b)=>b.exp - a.exp), need };
 }
+// Why a reply not answered in your games is proposed: the engine's best there, the most played, or both (none: met
+// and answered, or one of your own moves)
+// A proposal's figures, the same in Repertoire and Import › Games: how often their move is played there, your games
+const repPropMeta = x=>{ const sh = x.pct ?? x.pop, pc = sh==null ? '' : sh < 1 ? '<1%' : Math.round(sh) + '%';
+  return [pc, x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''].filter(Boolean).join(' · '); };
+function repWhy(x){
+  if(x.why) return x.why;
+  const ck = repLoad().chk[x.id]; if(!ck || !ck.show || x.kind==='var' || x.kind==='dev' || Object.keys(x.replies || {}).length) return null;
+  const st = repLoad(), e = (st.engV===2 && st.eng || {})[x.c + '|' + x.k], g = new Chess(); x.sans.slice(0, -1).forEach(m=>g.move(m));
+  const pop = lichessAuth && lichessAuth.token ? movePopularity(g.fen()) : null, best = e && e[0] ? e[0][0]===x.san : ck.why==='best', top = !!(pop && pop.top && pop.top[0]===x.san);
+  return best && top ? 'both' : best ? 'best' : top ? 'top' : ck.why || null;
+}
 function repSkippedGames(){
   const st = repLoad(); repOffers();   // (its skips in today's form)
   return repCandidates().filter(x=>x.kind!=='var' && st.chk[x.id] && !repChkDue(st, x) && st.chk[x.id].show && st.skip.some(k=>k.id===x.id && k.n >= x.n)).sort((a, b)=>(b.exp ?? b.n) - (a.exp ?? a.n));
@@ -13566,7 +13578,7 @@ function renderRepImportGames(app, im){
   // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
   const rows = c=>[...list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n })), ...skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n }))].sort((a, b)=>b.n - a.n)
     .filter((r, i, all)=>r.x || all.slice(0, i).filter(y=>!y.x).length < 30)   // (up to 30 openings; what you skipped, always)
-    .map(({ o, i, x })=>x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${x.pop && !x.n ? `<span class="rep-op-pct"> · played ${Math.round(x.pop)}%</span>` : x.n ? `<span class="rep-op-pct"> · ${x.n} ${x.n > 1 ? 'games' : 'game'}</span>` : ''}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
+    .map(({ o, i, x })=>x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${(m=>m ? `<span class="rep-op-pct"> · ${m}</span>` : '')(BETA ? repPropMeta(x) : x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : '')}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span>${BETA ? '<span class="rep-op-note">Skipped</span>' : ''}</button></div>`
       : `<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFresh(repOpOf(c, o), o.sans, repFirstNew(c, o.sans)))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
   app.innerHTML = `
     <div class="title-row">
