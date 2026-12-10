@@ -12455,8 +12455,9 @@ async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
 // well you answered it. A rare move you already met well (every answer Best or Good) isn't proposed.
 let repChkRun = false;
 const repWait = (fn, ms)=>new Promise(ok=>{ const t0 = Date.now(); const tick = ()=>{ const v = fn(); if(v!=null || Date.now() - t0 > ms) ok(v); else setTimeout(tick, 250); }; tick(); });
-// (checked again when more games meet it, or when the beta's rules change: REP_CHK_V)
-const REP_CHK_V = 5, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (BETA && (st.chk[x.id].v || 0)!==REP_CHK_V);
+// (checked again when more games meet it, or when the beta's rules change: REP_CHK_V; the live site and the beta keep
+// this browser's checks in one place: each checks again one made by the other's rules)
+const REP_CHK_V = 5, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (BETA ? (st.chk[x.id].v || 0)!==REP_CHK_V : !!st.chk[x.id].v);
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
@@ -12488,7 +12489,6 @@ async function repCheckAll(){
       const pct = lichessAuth && lichessAuth.token ? popNum(await repWait(()=>movePopularity(pre.fen()), 30000), x.san) : null;
       let show = true, grade = null;
       if(x.kind==='dev'){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; }
-      else if(x.pop && !x.popTop){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; show = REP_ALT_OK.includes(g.label); }   // (a reply worth preparing outside the engine's 3, less played than your answers: Best or Good only)
       else if(!BETA && pct!=null && pct < 10 && Object.keys(x.replies).length){   // (the live site, for now: a rare reply you answered well left out)
         await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
         if(ans && ans.length && ans.every(a=>a.label==='Best' || a.label==='Good')) show = false;
