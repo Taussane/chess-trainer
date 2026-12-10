@@ -13595,7 +13595,8 @@ document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest(
 function renderRepImportGames(app, im){
   const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
   // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
-  const rows = c=>[...list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n })), ...skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n }))].sort((a, b)=>b.n - a.n).slice(0, 30)
+  const rows = c=>[...list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n })), ...skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n }))].sort((a, b)=>b.n - a.n)
+    .filter((r, i, all)=>r.x || all.slice(0, i).filter(y=>!y.x).length < 30)   // (up to 30 openings; what you skipped, always)
     .map(({ o, i, x })=>x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${x.pop && !x.n ? `<span class="rep-op-pct"> · played ${Math.round(x.pop)}%</span>` : x.n ? `<span class="rep-op-pct"> · ${x.n} ${x.n > 1 ? 'games' : 'game'}</span>` : ''}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
       : `<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFresh(repOpOf(c, o), o.sans, repFirstNew(c, o.sans)))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
   app.innerHTML = `
