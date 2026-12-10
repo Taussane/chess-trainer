@@ -363,7 +363,7 @@
      modes too (its panel's top line made that high); the desktop home page's larger one apart */
   .seg .seg-btn{padding:6px 4px; font-size:0.8rem;}
   .wrap.ex > #app > .title-row{height:28px;}   /* (the explorer's Load a game button: no taller than the exercises' ? button, nothing below it moves) */
-  .wrap[data-scr=explorer] .panel, html.desk2 .wrap.ex[data-scr=explorer] .panel{--pn-top:35px; --pn-gap:0px; --pn-btn-gap:8px;}   /* (its taller tabs, no gap under them: its rows exactly where the exercises have theirs) */
+  .wrap[data-scr=explorer] .panel, html.desk2 .wrap.ex[data-scr=explorer] .panel, .wrap.repxl .panel, html.desk2 .wrap.ex.repxl .panel{--pn-top:35px; --pn-gap:0px; --pn-btn-gap:8px;}   /* (its taller tabs, no gap under them: its rows exactly where the exercises have theirs) */
   /* a phone held upright: the board in the very same place on every exercise and the explorer. The board alone is
      centred; the lines around it (names, Imbalance reading's and the explorer's side buttons, the explorer's
      evaluation bar) sit outside its box, in the room above and below, so their heights never move it; the
@@ -621,6 +621,14 @@
   .prompt{margin:0; font-size:1rem; line-height:1.45;}
   /* Repertoire (beta): the line so far, the prompt, the study's comment; the Review's list */
   .wrap.ex > #app > .xp-sides.rep-mv{justify-content:flex-start; font-size:0.86rem; color:var(--text-mute);} .rep-mv > span{flex:1; min-width:0; overflow-x:auto; overscroll-behavior-x:contain; white-space:nowrap; scrollbar-width:none;} .rep-mv > span::-webkit-scrollbar{display:none;} .rep-mv b{font-weight:600;}
+  /* (the beta: the trainer's boards as the explorer's: its panel's height, the line's moves its top row, two lines) */
+  .wrap.repxl .panel .panel-stack > .layer{height:calc(var(--pn-top) + var(--pn-gap) + 4 * var(--pn-row) + var(--pn-btn-gap) + var(--pn-btn)); box-sizing:content-box; min-height:0;}
+  .panel .panel-stack > .layer > .rep-mv2{display:block; min-height:0; margin:0 0 8px; padding:5px 10px; background:var(--panel-2); border-radius:8px; font-size:0.86rem; line-height:1.45; color:var(--text-mute);}
+  .rep-mv2 > span{display:block; position:relative; height:calc(2 * 1.45em); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; white-space:normal;} .rep-mv2 > span::-webkit-scrollbar{display:none;} .rep-mv2 b{font-weight:600;}
+  .rep-mv2 > span.fade-t{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 12px); mask-image:linear-gradient(to bottom, transparent, #000 12px);}
+  .rep-mv2 > span.fade-b{-webkit-mask-image:linear-gradient(to top, transparent, #000 12px); mask-image:linear-gradient(to top, transparent, #000 12px);}
+  .rep-mv2 > span.fade-t.fade-b{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);}
+  .wrap.repxl .rep-note{height:auto; flex:1 1 0; min-height:0; overflow-y:auto; display:block; -webkit-line-clamp:unset; scrollbar-width:none;}   /* (the comment: the room left, scrolling if longer) */
   .rep-mv > span.fade-l{-webkit-mask-image:linear-gradient(to right, transparent, #000 32px); mask-image:linear-gradient(to right, transparent, #000 32px);}
   .rep-mv > span.fade-r{-webkit-mask-image:linear-gradient(to left, transparent, #000 32px); mask-image:linear-gradient(to left, transparent, #000 32px);}
   .rep-mv > span.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);}   /* (more of the line that way: its edge fades) */   /* (the line so far, above the panel: one line, its end in view, scrolls sideways when long) */
@@ -895,15 +903,15 @@
     html.desk2 .wrap.home .card{min-height:84px; align-items:center;}
   }
   @media (min-aspect-ratio:6/5){   /* the explorer's evaluation bar upright, between the board and the panel (its line above the board stays, empty: the board keeps its place) */
-    html.desk2 .wrap.ex[data-scr=explorer] .board-col{position:relative;}
-    html.desk2 .wrap.ex[data-scr=explorer] .board-col > .xp-hbar-line{height:0 !important; padding:0; overflow:visible;}   /* (the bar beside the board: its line takes no room) */
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .board-col{position:relative;}
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .board-col > .xp-hbar-line{height:0 !important; padding:0; overflow:visible;}   /* (the bar beside the board: its line takes no room) */
     html.desk2 .wrap.ex[data-scr=explorer] .board-col > .pl-line.xp-top:empty{display:flex;}   /* (the name line's room kept: the board where the exercises' is) */
-    html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar{position:absolute; left:calc(100% + 10px); top:22px; bottom:22px; width:28px; height:auto;}
-    html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar-w{top:auto; right:0; width:auto; height:var(--w, 50%);}   /* (White from the bottom) */
-    html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar.flip .xp-hbar-w{top:0; bottom:auto; left:0; right:0;}
-    html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar-num{left:0 !important; right:0 !important; transform:none; text-align:center; font-size:0.62rem; letter-spacing:-0.02em;}
-    html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar-num.w{top:auto; bottom:4px;} html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar-num.b{top:4px;}
-    html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar.flip .xp-hbar-num.w{bottom:auto; top:4px;} html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar.flip .xp-hbar-num.b{top:auto; bottom:4px;}
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar{position:absolute; left:calc(100% + 10px); top:22px; bottom:22px; width:28px; height:auto;}
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar-w{top:auto; right:0; width:auto; height:var(--w, 50%);}   /* (White from the bottom) */
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar.flip .xp-hbar-w{top:0; bottom:auto; left:0; right:0;}
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar-num{left:0 !important; right:0 !important; transform:none; text-align:center; font-size:0.62rem; letter-spacing:-0.02em;}
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar-num.w{top:auto; bottom:4px;} html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar-num.b{top:4px;}
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar.flip .xp-hbar-num.w{bottom:auto; top:4px;} html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar.flip .xp-hbar-num.b{top:auto; bottom:4px;}
   }
   @media (min-width:1024px) and (min-aspect-ratio:4/3){   /* the desktop: the sidebar menu (it replaces the back arrows, the logo, the links) */
     html.desk2{--side-w:264px;}
@@ -965,7 +973,7 @@
     html.desk2 .wrap.ex > #app:has(> .xp-sides) > .panel{grid-row:5;}
     html.desk2 .wrap.ex > #app:has(> .xp-sides) > .stage{grid-row:1 / -1;}
     html.desk2 .wrap.ex > #app > .xp-sides{margin-bottom:12px;} html.desk2 .wrap.ex > #app > .xp-sides .xp-side{height:24px; padding:0 9px; font-size:.78rem;}   /* (the White / Black buttons as in portrait: their size, 6 px from the panel) */
-    html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar{left:calc(100% + 6px); width:24px;}   /* (the bar nearer the board than the panel) */
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar{left:calc(100% + 6px); width:24px;}   /* (the bar nearer the board than the panel) */
     /* settings: the same height everywhere (svh), and the same small gap under the tabs on every tab */
     html.desk2 .wrap[data-scr=settings] > #app{height:calc(100svh - 16px); row-gap:8px;}
     html.desk2 .wrap[data-scr=settings] .set-page > .seg{margin:0;}
@@ -991,7 +999,7 @@
     html.desk2 .wrap.ex > #app{height:calc(100svh - 8px); max-width:calc(100svh - 44px + 44px + var(--panel-w));}
     html.desk2 .wrap.ex .board-col > .pl-line, html.desk2 .wrap.ex .board-col:has(> .pl-line > .xp-sides) > .pl-line:first-child, html.desk2 .wrap.ex .pl-line:has(> .xp-sides){height:18px; font-size:.78rem;}
     html.desk2 .wrap.ex .stage .board-col > .board-outer{width:min(100cqw, 100cqh - 36px);}
-    html.desk2 .wrap.ex[data-scr=explorer] .xp-hbar{top:18px; bottom:18px;}
+    html.desk2 .wrap.ex:is([data-scr=explorer], .repxl) .xp-hbar{top:18px; bottom:18px;}
     html.desk2 .wrap.ex > #app > .panel{margin-bottom:10px;}   /* (as far from the screen's bottom as the title is from its top) */
     html.desk2 .wrap.ex h1, html.desk2 .wrap[data-scr=settings] h1{font-size:1.2rem;}
     html.desk2 .wrap.ex > #app > .posbar, html.desk2 .wrap.rvw > #app > .posbar{margin:2px 0 8px; font-size:0.8rem;}
@@ -1001,7 +1009,7 @@
   }
   @media (min-aspect-ratio:6/5) and (max-height:399.98px){   /* the smallest phones held sideways: a tighter panel, so it still fits */
     html.desk2 .wrap.ex .panel{padding:10px 12px; --pn-top:24px; --pn-gap:6px;}
-    html.desk2 .wrap.ex[data-scr=explorer] .panel{--pn-top:30px; --pn-btn-gap:6px;}   /* (the explorer: its rows where the exercises have theirs here too) */
+    html.desk2 .wrap.ex[data-scr=explorer] .panel, html.desk2 .wrap.ex.repxl .panel{--pn-top:30px; --pn-btn-gap:6px;}   /* (the explorer: its rows where the exercises have theirs here too) */
   }
   @media (prefers-reduced-motion: reduce){ *{transition:none!important; animation:none!important;} }
 
@@ -12281,9 +12289,10 @@ function renderRepertoire(){
       <button class="title-chip" id="repReview">Repertoire</button>
     </div>
     <div class="posbar rep-pb"><div class="pos-title">${cn.total} line${cn.total===1 ? "" : "s"} · ${cn.today} checked today · ${cn.due} due<br>${repSource(d)}</div>${colourSel}</div>
-    <div class="stage"><div class="board-col">${repPlayer(p.fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(p.fen, top==='w' ? 'b' : 'w')}</div></div>
-    <div class="xp-sides sides-desk rep-mv"><span id="repMv">${d ? repMovesText(d) || 'Start position' : ''}</span></div>
+    <div class="stage"><div class="board-col">${BETA ? explorerHbarHtml(null, 50, d && d.c==='b', true) : ''}${repPlayer(p.fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(p.fen, top==='w' ? 'b' : 'w')}</div></div>
+    ${repMvOut(d ? repMovesText(d) || 'Start position' : '')}
     ${stackedPanel(`
+      ${repMvIn(d ? repMovesText(d) || 'Start position' : '')}
       <p class="prompt rep-prompt">${prompt}</p>
       <p class="rep-note">${showNote ? escHtml(note) : ''}</p>
       <div class="actions-row ${steps ? 'xp-nav rep-drill' : 'split'}">${actions}</div>`, [])}`;
@@ -12292,11 +12301,11 @@ function renderRepertoire(){
   repNoteLines();
   const mvEl = document.getElementById('repMv');
   if(mvEl && d){
-    const n = d.sans.length; if(!d.mvScroll || d.mvScroll.n!==n) d.mvScroll = { n, x:null };
+    const n = d.sans.length, v = mvEl.parentNode.classList.contains('rep-mv2'), sk = v ? 'scrollTop' : 'scrollLeft'; if(!d.mvScroll || d.mvScroll.n!==n) d.mvScroll = { n, x:null };
     const cm = d.at!=null && mvEl.querySelector('.rep-cur');   // (stepped back: that move in view, as on Your line)
-    mvEl.scrollLeft = cm ? Math.max(0, cm.offsetLeft - mvEl.clientWidth / 2) : d.mvScroll.x==null ? mvEl.scrollWidth : d.mvScroll.x;
+    if(cm) repMvTo(mvEl, cm); else mvEl[sk] = d.mvScroll.x==null ? (v ? mvEl.scrollHeight : mvEl.scrollWidth) : d.mvScroll.x;
     const fade = repMvFade(mvEl);
-    mvEl.onscroll = ()=>{ d.mvScroll.x = fade() ? null : mvEl.scrollLeft; };
+    mvEl.onscroll = ()=>{ d.mvScroll.x = fade() ? null : mvEl[sk]; };
   }
   const g = new Chess(p.fen), bs = boardObjFromGame(g);
   const live = d && !d.done && !d.wait && !d.wrong && d.at==null && p.side===d.c;
@@ -12504,7 +12513,19 @@ function repOffers(){
 }
 const repChkLeft = ()=>{ const st = repLoad(); return repCandidates().filter(x=>repColours().includes(x.c) && repChkDue(st, x)).length + repPopGaps().need; };   // (with the positions whose popular replies aren't known yet)
 // The line above the panel, too long for its width: its edges fade where there's more (scrolled with the wheel too)
+// A line's moves: on their own line above the panel, scrolling sideways; on the beta, the panel's top row, two lines,
+// scrolling up and down (the board then where the explorer has it)
+const repMvOut = html=>BETA ? '' : `<div class="xp-sides sides-desk rep-mv"><span id="repMv">${html}</span></div>`;
+const repMvIn = html=>BETA ? `<div class="rep-mv rep-mv2"><span id="repMv">${html}</span></div>` : '';
+function repMvTo(el, cur){   // the move shown in view (centred)
+  if(el.parentNode.classList.contains('rep-mv2')) el.scrollTop = Math.max(0, cur.offsetTop - (el.clientHeight - cur.offsetHeight) / 2);
+  else el.scrollLeft = Math.max(0, cur.offsetLeft - el.clientWidth / 2);
+}
 function repMvFade(el){
+  if(el.parentNode.classList.contains('rep-mv2')){
+    const f = ()=>{ const end = el.scrollTop >= el.scrollHeight - el.clientHeight - 2; el.classList.toggle('fade-t', el.scrollTop > 2); el.classList.toggle('fade-b', !end); return end; };
+    f(); el.addEventListener('scroll', f); return f;
+  }
   const f = ()=>{ const end = el.scrollLeft >= el.scrollWidth - el.clientWidth - 2; el.classList.toggle('fade-l', el.scrollLeft > 2); el.classList.toggle('fade-r', !end); return end; };
   f(); el.addEventListener('scroll', f);
   el.onwheel = e=>{ if(el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; el.scrollLeft += e.deltaY; e.preventDefault(); };
@@ -13224,8 +13245,9 @@ function renderRepLine(){
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${escHtml((openingOf(x.sans) || '').replace(': ', ' · ')) || repGapChapter(x)}<br>${(()=>{ const pl = repPropPlace(x), nm = repChName(x.c, pl); return bad && x.kind==='dev' ? 'In ' + escHtml(nm) : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(x.sans) || '').replace(': ', ' · ') || !nm ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
-    <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1))}</span></div>
+    ${(h=>repMvOut(h))(repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1)))}
     ${stackedPanel(`
+      ${repMvIn(repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1)))}
       ${repTxtHtml(String(promptHtml).split('<br>').concat(noteHtml ? [`<span class="rep-q">${noteHtml}</span>`] : []), lv.open)}
       <div class="actions-row xp-nav">
         <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>${opn ? `<button class="icon-btn" id="repLineFlip" aria-label="Add it for the other side" title="Add it for the other side">${FLIP_ICON}</button>` : `<button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>`}<button class="icon-btn rep-pop${popOn ? ' on' : ''}" id="repPop" aria-pressed="${popOn}" aria-label="Most played moves" title="Most played moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
@@ -13256,7 +13278,7 @@ function renderRepLine(){
   const li = app.querySelector('.layer:not(.ghost) .xp-li') || app.querySelector('.xp-li'); if(li && li.offsetHeight) app.style.setProperty('--xp-btn-h', li.offsetHeight + 'px');   // (the row's buttons as tall as Lichess's, as in the explorer)
   xpBarEase(pct);
   const mvEl = document.getElementById('repMv');
-  if(mvEl){ const cur = mvEl.querySelector('.rep-cur'); if(cur) mvEl.scrollLeft = Math.max(0, cur.offsetLeft - mvEl.clientWidth / 2); repMvFade(mvEl);
+  if(mvEl){ const cur = mvEl.querySelector('.rep-cur'); if(cur) repMvTo(mvEl, cur); repMvFade(mvEl);
     mvEl.querySelectorAll('[data-ply]').forEach(b=>b.onclick = ()=>{ lv.ply = +b.dataset.ply; lv.sel = null; lv.rmWhy = false; render(); }); }
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   const step = dl=>{ const n = Math.max(0, Math.min(line.length, ply + dl)); if(n===ply) return; lv.ply = n; lv.sel = null; lv.rmWhy = false;
@@ -13705,8 +13727,9 @@ function renderRepSee(){
     </div>
     <div class="posbar"><div class="pos-title">${repSeeChapter(vw)}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || vw.lastInfo, pct, c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
-    <div class="xp-sides sides-desk rep-mv"><span id="repMv">${repMoveHtml(line, 0, ply - 1, vw.from || 0)}</span></div>
+    ${repMvOut(repMoveHtml(line, 0, ply - 1, vw.from || 0))}
     ${stackedPanel(`
+      ${repMvIn(repMoveHtml(line, 0, ply - 1, vw.from || 0))}
       ${repTxtHtml([prompt].concat(o.comment && note ? [`<span class="rep-q">${escHtml(note)}</span>`] : []), vw.open)}
       <div class="actions-row xp-nav">
         <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a><button class="icon-btn" id="repSeeXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button><button class="icon-btn rep-pop rep-tg${o.comment ? ' on' : ''}${none ? ' rep-none' : ''}" id="repSeeCm" aria-pressed="${!!o.comment}" aria-label="Comment and marks" title="Comment and marks">${REP_ICONS.comment}</button>
@@ -13721,7 +13744,7 @@ function renderRepSee(){
   const li = app.querySelector('.layer:not(.ghost) .xp-li') || app.querySelector('.xp-li'); if(li && li.offsetHeight) app.style.setProperty('--xp-btn-h', li.offsetHeight + 'px');
   repTxtWire(vw); xpBarEase(pct);   // (the bar eased to its reading, as on the other line screens)
   const mvEl = document.getElementById('repMv');
-  if(mvEl){ const cm = mvEl.querySelector('.rep-cur'); if(cm) mvEl.scrollLeft = Math.max(0, cm.offsetLeft - mvEl.clientWidth / 2); repMvFade(mvEl);
+  if(mvEl){ const cm = mvEl.querySelector('.rep-cur'); if(cm) repMvTo(mvEl, cm); repMvFade(mvEl);
     mvEl.querySelectorAll('[data-ply]').forEach(b=>b.onclick = ()=>{ vw.ply = +b.dataset.ply; render(); }); }
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   const step = dl=>{ const n = Math.max(0, Math.min(line.length, ply + dl)); if(n===ply) return; vw.ply = n;
@@ -13866,6 +13889,7 @@ function renderScreen(){
   const repFlat = screen==='repertoire' && ((rep && (rep.view==='review' || rep.view==='import')) || ((!rep || !rep.view || rep.view==='train') && (repLoad(), !repChunks('w').length && !repChunks('b').length)));   // (Repertoire, Import, the welcome: no board)
   wrap.classList.toggle('ex', ACTIVITIES.includes(screen) || screen==='explorer' || screen==='repertoire' && !repFlat);
   wrap.classList.toggle('rvw', repFlat);   // (its title where the drills' is)
+  wrap.classList.toggle('repxl', BETA && screen==='repertoire' && !repFlat);   // (the beta: the trainer's boards laid out as the explorer's)
   wrap.classList.toggle('home', screen==='home');
   wrap.dataset.scr = onProfile() ? 'account' : screen;
   renderSide();
