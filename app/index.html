@@ -624,7 +624,7 @@
   .rep-mv > span.fade-l{-webkit-mask-image:linear-gradient(to right, transparent, #000 32px); mask-image:linear-gradient(to right, transparent, #000 32px);}
   .rep-mv > span.fade-r{-webkit-mask-image:linear-gradient(to left, transparent, #000 32px); mask-image:linear-gradient(to left, transparent, #000 32px);}
   .rep-mv > span.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);}   /* (more of the line that way: its edge fades) */   /* (the line so far, above the panel: one line, its end in view, scrolls sideways when long) */
-  .btn.secondary.rep-tg.on{background:var(--accent); color:#1b1b1b;} .rep-tg.rep-none svg{opacity:.4;} .rep-gap{visibility:hidden;}   /* (Lichess and Explore's places, kept while you play) */ .rep-tg .li-logo{width:17px; height:17px;}
+  .btn.secondary.rep-tg.on{background:var(--accent); color:#1b1b1b;} .rep-tg.rep-none svg{opacity:.4;} .rep-gap{visibility:hidden;} .actions-row.split > .rep-steps{flex:0 0 calc(50% - var(--split-gap, 10px) / 2); display:flex; gap:var(--split-gap, 10px);} .actions-row.split > .rep-steps{align-self:stretch;} .rep-steps > .btn.icon-only{flex:1 1 0 !important; width:auto; height:auto; min-height:var(--pn-btn, 41px);} .rep-steps svg{width:18px; height:18px;}   /* (Lichess and Explore's places, kept while you play) */ .rep-tg .li-logo{width:17px; height:17px;}
   .title-chip.rep-sel{appearance:none; -webkit-appearance:none; background:var(--panel); text-align:center; text-align-last:center;}   /* (the colour: White, Black or Both, no arrow) */ .title-chip + .title-chip.rep-sel{margin-left:8px;}   /* (Comment, Marks, Show move: on, in yellow) */
 
   .rep-prompt b{font-weight:600;} .rep-q{color:var(--text-mute);}   /* (a proposal's question) */
@@ -12182,7 +12182,8 @@ function repSummary(d){
   return [n[1] ? `${n[1]} after a retry` : '', n[2] ? `${n[2]} shown` : ''].filter(Boolean).join(', ');   // (only what wasn't found first time)
 }
 function repPos(){
-  const d = rep && rep.drill, w = d && d.wrong, fen = w ? w.fen : d ? d.fens[d.fens.length - 1] : EXPLORER_START, m = w || d && d.moves[d.moves.length - 1];
+  const d = rep && rep.drill, w = d && d.wrong, at = d && !w && d.at!=null ? d.at : null;   // (at: an earlier position, stepped back to)
+  const fen = w ? w.fen : at!=null ? d.fens[at] : d ? d.fens[d.fens.length - 1] : EXPLORER_START, m = w || d && (at!=null ? at && d.moves[at - 1] : d.moves[d.moves.length - 1]);
   return { key:'rep:' + fen, fen, side: fen.split(' ')[1], moveNo: +fen.split(' ')[5], last: m ? { squares:[m.from, m.to] } : null, hist:{} };
 }
 const repFlip = ()=>{ if(rep && rep.view==='see') return !!rep.vw && rep.vw.c==='b'; if(rep && rep.view==='line'){ if(rep.lv && rep.lv.edit) return rep.lv.edit.c==='b'; const x = rep.lv && (rep.lv.op || repPropById(rep.lv.id)); return !!x && x.c==='b'; } return !!(rep && rep.drill && rep.drill.c==='b'); };   // (a proposed line: your side at the bottom)
@@ -12261,7 +12262,12 @@ function renderRepertoire(){
   // Show move
   const gap = '<span class="btn secondary icon-only rep-gap" aria-hidden="true"></span>';
   const comment = tg('repComment', 'comment', o.comment, !note && !marks.length, 'Comment and marks');
-  const actions = !d ? '' : (d.done || d.wrong ? repLinks(d) : gap + gap) + comment
+  // (the beta, while you play: Show move beside Comment, and ◀ ▶ to look back over the line, then back to your move)
+  const viewing = d && d.at!=null, steps = d && BETA && !d.done && !d.wrong;
+  const stepBtn = (id, label, path, off)=>`<button class="btn secondary icon-only" id="${id}" aria-label="${label}" title="${label}"${off ? ' disabled' : ''}><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="${path}" fill="currentColor"/></svg></button>`;
+  const actions = !d ? '' : steps ? gap + tg('repShow', 'show', d.showOn, d.wait || viewing ? 'wait' : false, 'Show move') + comment
+      + `<span class="rep-steps">${stepBtn('repPrev', 'Previous move', 'M11 3L5 8l6 5z', (viewing ? d.at : d.fens.length - 1) <= 0)}${stepBtn('repFwd', 'Next move', 'M5 3l6 5-6 5z', !viewing)}</span>`
+    : (d.done || d.wrong ? repLinks(d) : gap + gap) + comment
     + (d.done ? '<button class="btn" id="repNext">Next line</button>'
       : d.wrong ? '<button class="btn" id="repRetry">Try again</button>'
       : `<button class="btn secondary rep-tg${d.showOn ? ' on' : ''}" id="repShow" aria-pressed="${!!d.showOn}"${d.wait ? ' disabled' : ''}>Show move</button>`);
@@ -12290,7 +12296,7 @@ function renderRepertoire(){
     mvEl.onscroll = ()=>{ d.mvScroll.x = fade() ? null : mvEl.scrollLeft; };
   }
   const g = new Chess(p.fen), bs = boardObjFromGame(g);
-  const live = d && !d.done && !d.wait && !d.wrong && p.side===d.c;
+  const live = d && !d.done && !d.wait && !d.wrong && d.at==null && p.side===d.c;
   const dest = live && d.sel ? g.moves({ square:d.sel, verbose:true }).map(m=>m.to) : [];
   renderBoard(document.getElementById('board'), bs, p.last, { selectedSq: d && d.sel, destSquares: dest, onSquareClick: sq=>{
     if(!live) return;
@@ -12307,7 +12313,7 @@ function renderRepertoire(){
   if(d){
     const svg = document.getElementById('arrows'), list = [], rings = [];
     if(o.comment) for(const m of marks){ const col = REP_MARK[m[0]] || REP_MARK.G; m.length > 3 ? list.push({ from:m.slice(1, 3), to:m.slice(3, 5), color:col }) : rings.push({ sq:m.slice(1, 3), col }); }
-    if(d.showOn && !d.done && !d.wrong){ const main = repExpect(d) ? [repExpect(d)] : repMain(d.c, repKey(p.fen)), mv = main && new Chess(p.fen).move(main[0]); if(mv) list.push({ from:mv.from, to:mv.to, color:'var(--system)' }); }
+    if(d.showOn && !d.done && !d.wrong && d.at==null){ const main = repExpect(d) ? [repExpect(d)] : repMain(d.c, repKey(p.fen)), mv = main && new Chess(p.fen).move(main[0]); if(mv) list.push({ from:mv.from, to:mv.to, color:'var(--system)' }); }
     drawArrows(svg, list, 'rp_');
     svg.insertAdjacentHTML('beforeend', rings.map(({ sq, col })=>{ const c = squareCenter(sq); return `<circle cx="${c.x}" cy="${c.y}" r="26" fill="none" stroke="${col}" stroke-width="5" opacity=".85" filter="url(#rp_sh)"/>`; }).join(''));
   }
@@ -12319,6 +12325,8 @@ function renderRepertoire(){
   on('repRetry', ()=>{ if(d.wrong.m) repSlide(d.wrong.m, true); d.wrong = null; d.msg = ''; d.note = d.noteBefore || ''; render(); });
   on('repShow', ()=>{ d.showOn = !d.showOn; if(d.showOn) d.shown = true; render(); });   // (once shown, the position counts as shown)
   on('repComment', ()=>{ o.comment = !o.comment; repSave(); render(); });
+  repDrillKeys.step = steps ? k=>{ const last = d.fens.length - 1, at = Math.max(0, Math.min(last, (d.at ?? last) + k)); d.at = at===last ? null : at; d.sel = null; render(); } : null;
+  on('repPrev', ()=>repDrillKeys.step(-1)); on('repFwd', ()=>repDrillKeys.step(1));
   const sel = document.getElementById('repColour'); if(sel) sel.onchange = ()=>{ rep.c = repStore.c = sel.value; repSave(); repStart(); repIntro(); render(); };
 }
 // ---- Review: your games against your repertoire. Replies you have no line for (from one game), each built into a
@@ -13724,8 +13732,12 @@ function renderRepSee(){
   repLineKeys.step = step;
   if(vw.auto){ vw.auto = false; if(nx && !mine){ vw.pend = true; setTimeout(()=>{ vw.pend = false; if(rep.vw===vw && vw.ply===ply) step(1); else if(rep.vw===vw) render(); }, 350); } }
 }
-// ← and → step through a new line
-const repLineKeys = { step:null };
+// ← and → step through a new line; through a drill's moves so far (the beta)
+const repLineKeys = { step:null }, repDrillKeys = { step:null };
+document.addEventListener('keydown', e=>{
+  if(screen!=='repertoire' || !rep || rep.view!=='train' || !repDrillKeys.step || e.target.closest('input, select, textarea')) return;
+  if(e.key==='ArrowLeft'){ repDrillKeys.step(-1); e.preventDefault(); } else if(e.key==='ArrowRight'){ repDrillKeys.step(1); e.preventDefault(); }
+});
 document.addEventListener('keydown', e=>{
   if(screen!=='repertoire' || !rep || (rep.view!=='line' && rep.view!=='see') || !repLineKeys.step || e.target.closest('input, select, textarea')) return;
   if(e.key==='ArrowLeft'){ repLineKeys.step(-1); e.preventDefault(); } else if(e.key==='ArrowRight'){ repLineKeys.step(1); e.preventDefault(); }
