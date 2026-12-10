@@ -12456,7 +12456,7 @@ async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
 let repChkRun = false;
 const repWait = (fn, ms)=>new Promise(ok=>{ const t0 = Date.now(); const tick = ()=>{ const v = fn(); if(v!=null || Date.now() - t0 > ms) ok(v); else setTimeout(tick, 250); }; tick(); });
 // (checked again when more games meet it, or when the beta's rules change: REP_CHK_V)
-const REP_CHK_V = 4, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (BETA && (st.chk[x.id].v || 0)!==REP_CHK_V);
+const REP_CHK_V = 5, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (BETA && (st.chk[x.id].v || 0)!==REP_CHK_V);
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
@@ -12493,11 +12493,20 @@ async function repCheckAll(){
         await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
         if(ans && ans.length && ans.every(a=>a.label==='Best' || a.label==='Good')) show = false;
       }
-      else if(BETA && !x.pop && Object.keys(x.replies).length){
+      else if(BETA && !x.pop && x.kind!=='var' && Object.keys(x.replies || {}).length){
         // (a reply your games met: proposed only when one of your answers to it wasn't Best or Good; found each time,
         // nothing to learn, whatever the reply)
         await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
         if(ans && ans.length && ans.every(a=>REP_ALT_OK.includes(a.label))) show = false;
+      }
+      else if(BETA && !x.pop && x.kind!=='var'){   // (not your own moves: Alternative, Off your line)
+        // (a reply your games met but never answered, a game ending there: as one not met, proposed only when it's the
+        // engine's best (its search for the replies worth preparing, else a grade) or the most played there)
+        const pop = lichessAuth && lichessAuth.token ? movePopularity(pre.fen()) : null, e = (st.engV===2 && st.eng || {})[x.c + '|' + x.k];
+        if(!(pop && pop.top[0]===x.san)){
+          let best = e && e[0] ? e[0][0]===x.san : null;
+          if(best==null){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } best = g.label==='Best'; }
+          if(!best) show = false; }
       }
       st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}), ...(BETA ? { v:REP_CHK_V } : {}) }; repSave();
       if(screen==='repertoire' && rep && rep.view==='review') render();
