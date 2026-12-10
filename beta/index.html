@@ -8276,6 +8276,7 @@ const I18N_FR_RE = [
   [/^(\d+) lines? · (\d+) checked today · (\d+) due$/, (m, a, b, c)=>{ const n = n=>(n=>n + ' ' + (n==='1' ? 'ligne' : 'lignes'))(n); return `${n(a)} · ${b} aujourd'hui · ${c} à revoir`; }],
   [/^(\d+) lines? to examine$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'ligne' : 'lignes'))(a) + ' à examiner'],
   [/^(\d+) lines?\.$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'ligne' : 'lignes'))(a) + '.'],
+  [/^(\d+) chapters? · (\d+) lines?(?: · (\d+) to examine)?$/, (m, a, b, c)=>`${a} ${a==='1' ? 'chapitre' : 'chapitres'} · ${b} ${b==='1' ? 'ligne' : 'lignes'}` + (c ? ` · ${c} à examiner` : '')],
   [/^· checking (\d+) more$/, (m, n)=>`· encore ${n} à vérifier`],
   [/^(White|Black) · (\d+) lines?$/, (m, c, a)=>(c==='White' ? 'Blancs' : 'Noirs') + ' · ' + (n=>n + ' ' + (n==='1' ? 'ligne' : 'lignes'))(a)],
   [/^Import (\d+) chapters?$/, (m, a)=>'Importer ' + (n=>n + ' ' + (n==='1' ? 'chapitre' : 'chapitres'))(a)],
@@ -10211,6 +10212,7 @@ const I18N_DE_RE = [
   [/^(\d+) lines? · (\d+) checked today · (\d+) due$/, (m, a, b, c)=>{ const n = n=>(n=>n + ' ' + (n==='1' ? 'Linie' : 'Linien'))(n); return `${n(a)} · ${b} heute · ${c} fällig`; }],
   [/^(\d+) lines? to examine$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'Linie' : 'Linien'))(a) + ' zu prüfen'],
   [/^(\d+) lines?\.$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'Linie' : 'Linien'))(a) + '.'],
+  [/^(\d+) chapters? · (\d+) lines?(?: · (\d+) to examine)?$/, (m, a, b, c)=>`${a} ${a==='1' ? 'Kapitel' : 'Kapitel'} · ${b} ${b==='1' ? 'Linie' : 'Linien'}` + (c ? ` · ${c} zu prüfen` : '')],
   [/^· checking (\d+) more$/, (m, n)=>`· noch ${n} in Prüfung`],
   [/^(White|Black) · (\d+) lines?$/, (m, c, a)=>(c==='White' ? 'Weiß' : 'Schwarz') + ' · ' + (n=>n + ' ' + (n==='1' ? 'Linie' : 'Linien'))(a)],
   [/^Import (\d+) chapters?$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'Kapitel' : 'Kapitel'))(a) + ' importieren'],
@@ -10319,6 +10321,7 @@ const I18N_ES_RE = [
   [/^(\d+) lines? · (\d+) checked today · (\d+) due$/, (m, a, b, c)=>{ const n = n=>(n=>n + ' ' + (n==='1' ? 'línea' : 'líneas'))(n); return `${n(a)} · ${b} hoy · ${c} pendiente${c==='1'?'':'s'}`; }],
   [/^(\d+) lines? to examine$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'línea' : 'líneas'))(a) + ' por examinar'],
   [/^(\d+) lines?\.$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'línea' : 'líneas'))(a) + '.'],
+  [/^(\d+) chapters? · (\d+) lines?(?: · (\d+) to examine)?$/, (m, a, b, c)=>`${a} ${a==='1' ? 'capítulo' : 'capítulos'} · ${b} ${b==='1' ? 'línea' : 'líneas'}` + (c ? ` · ${c} por examinar` : '')],
   [/^· checking (\d+) more$/, (m, n)=>`· revisando ${n} más`],
   [/^(White|Black) · (\d+) lines?$/, (m, c, a)=>(c==='White' ? 'Blancas' : 'Negras') + ' · ' + (n=>n + ' ' + (n==='1' ? 'línea' : 'líneas'))(a)],
   [/^Import (\d+) chapters?$/, (m, a)=>'Importar ' + (n=>n + ' ' + (n==='1' ? 'capítulo' : 'capítulos'))(a)],
@@ -10426,6 +10429,7 @@ const I18N_IT_RE = [
   [/^(\d+) lines? · (\d+) checked today · (\d+) due$/, (m, a, b, c)=>{ const n = n=>(n=>n + ' ' + (n==='1' ? 'linea' : 'linee'))(n); return `${n(a)} · ${b} oggi · ${c} da rivedere`; }],
   [/^(\d+) lines? to examine$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'linea' : 'linee'))(a) + ' da esaminare'],
   [/^(\d+) lines?\.$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'linea' : 'linee'))(a) + '.'],
+  [/^(\d+) chapters? · (\d+) lines?(?: · (\d+) to examine)?$/, (m, a, b, c)=>`${a} ${a==='1' ? 'capitolo' : 'capitoli'} · ${b} ${b==='1' ? 'linea' : 'linee'}` + (c ? ` · ${c} da esaminare` : '')],
   [/^· checking (\d+) more$/, (m, n)=>`· ancora ${n} da verificare`],
   [/^(White|Black) · (\d+) lines?$/, (m, c, a)=>(c==='White' ? 'Bianco' : 'Nero') + ' · ' + (n=>n + ' ' + (n==='1' ? 'linea' : 'linee'))(a)],
   [/^Import (\d+) chapters?$/, (m, a)=>'Importa ' + (n=>n + ' ' + (n==='1' ? 'capitolo' : 'capitoli'))(a)],
@@ -12958,8 +12962,11 @@ function renderRepReview(){
       <h1>Repertoire</h1><button class="title-chip" id="repImport">Import</button>
     </div>
     <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
-      ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft();
-        return `<div class="posbar rep-pb"><div class="pos-title">${n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : (t=>`${t} ${t===1 ? 'line' : 'lines'}.`)((rep.c==='both' ? ['w', 'b'] : [rep.c]).reduce((n, c)=>n + repChunks(c).length, 0))}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
+      ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];
+        // (the beta: its size first, chapters and lines, to see a reorganization coming; then what's to examine)
+        const lines = cs.reduce((n, c)=>n + repChunks(c).length, 0), chs = cs.reduce((n, c)=>n + ((REPERTOIRE[c] || {}).ch || []).length, 0);
+        const size = `${chs} ${chs===1 ? 'chapter' : 'chapters'} · ${lines} ${lines===1 ? 'line' : 'lines'}`;
+        return `<div class="posbar rep-pb"><div class="pos-title">${BETA ? (left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')) : n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : `${lines} ${lines===1 ? 'line' : 'lines'}.`}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
     <div class="rep-review">
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: your games are compared with your repertoire.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}` : ''}
       ${groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
