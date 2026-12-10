@@ -6,7 +6,7 @@
 //  - met and answered badly: proposed (1…g5 2.Ke2), a move to punish;
 //  - met, never answered (a game ending there): proposed only if the engine's best or the most played (3…Nf6 yes, 2…d6 no);
 //  - skipped: out of Repertoire, in Import › Games ("30%", in a Skipped section, folded at first); added: gone; a reload: the same at once;
-//  - the live site: none of the popular ones, and replies from one game not proposed.
+//  - the live site: the same proposals.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
 const server = spawn('python3', ['-m', 'http.server', '8786'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
@@ -71,14 +71,15 @@ const state = () => {
   await p.reload(); await p.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 });
   const re = await p.evaluate(() => { repLoad(); const st = repLoad(); return { pop: popCache.size >= 3, eng: Object.keys(st.eng || {}).length, chk: Object.keys(st.chk || {}).length, skip: st.skip.length }; });
   check('after a reload: the numbers, the engine\'s moves, the checks and the skip still there', re.pop && re.eng === 3 && re.chk >= 4 && re.skip === 1, re);
-  // the live site: its own rules (replies from 2 games, no popular ones)
+  // the live site: the same rules
   const lp = await ctx.newPage(); await lp.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   lp.on('pageerror', e => fail.push('live page error: ' + e.message));
   await lp.goto('http://localhost:8786/'); await lp.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 });
   await lp.evaluate(setup(false)); await lp.evaluate(() => repOffers());
   await lp.waitForFunction(() => !repChkLeft() && !repChkRun, null, { timeout: 300000 });
   const live = await lp.evaluate(state);
-  check('live site: no popular proposals, nothing from a single game', live.offers.length === 0 && live.cands.length === 0, live);
+  const wantL = want.filter(w => w !== 'e4 e5 Nf3 Nf6 [best]');   // (2…Nf6: added above, the same storage)
+  check('live site: the same proposals (2…Nf6 added above)', wantL.every(w => live.offers.includes(w)) && live.offers.length === 3, live);
   await b.close(); server.kill();
   if (fail.length) { console.log('\nFAILED:', fail.join('; ')); process.exit(1); }
   console.log('\nall passed');

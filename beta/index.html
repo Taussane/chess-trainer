@@ -11064,7 +11064,7 @@ async function popPump(){
       for(const m of d.moves || []){ const n = (m.white || 0) + (m.draws || 0) + (m.black || 0); if(total && m.san) pct[m.san] = n / total * 100; }   // (by its SAN: Lichess writes castling as the king taking its rook)
       popCache.set(k, { t:Date.now(), total, pct, top:Object.keys(pct).sort((a, b)=>pct[b] - pct[a]) }); popSave();
       if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review' || rep.view==='see' || rep.view==='import' && rep.im && rep.im.src==='games') || screen==='explorer' && explorer && explorer.popOn) render();
-      if(BETA && screen==='repertoire') repCheckAll(); }   // (a popular reply found: checked, then proposed)
+      if(screen==='repertoire') repCheckAll(); }   // (a popular reply found: checked, then proposed)
   }catch(e){ popCache.set(k, { total:0, pct:{}, top:[] }); }
   popBusy = false; popPump();
 }
@@ -12429,7 +12429,7 @@ function repGapAnswers(x){
 // Replies your study has no answer to, met in your games, all colours
 function repCandidates(){
   const gs = repGameStats(), st = repLoad(), vars = repVars();
-  return Object.values(gs.gaps).filter(x=>x.n >= (BETA ? 1 : 2) && !repMoves(x.c, x.k).some(m=>m[0]===x.san))
+  return Object.values(gs.gaps).filter(x=>x.n >= 1 && !repMoves(x.c, x.k).some(m=>m[0]===x.san))
     .concat(Object.values(gs.dm).filter(x=>!repMoves(x.c, x.k).some(m=>m[0]===x.san)))   // (a move to avoid you played: with that move below)
     .concat(vars).concat(repPopGaps().list);
 }
@@ -12463,7 +12463,7 @@ let repChkRun = false;
 const repWait = (fn, ms)=>new Promise(ok=>{ const t0 = Date.now(); const tick = ()=>{ const v = fn(); if(v!=null || Date.now() - t0 > ms) ok(v); else setTimeout(tick, 250); }; tick(); });
 // (checked again when more games meet it, or when the beta's rules change: REP_CHK_V; the live site and the beta keep
 // this browser's checks in one place: each checks again one made by the other's rules)
-const REP_CHK_V = 5, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (BETA ? (st.chk[x.id].v || 0)!==REP_CHK_V : !!st.chk[x.id].v);
+const REP_CHK_V = 5, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (st.chk[x.id].v || 0)!==REP_CHK_V;
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
@@ -12480,7 +12480,7 @@ async function repCheckAll(){
       const st = repLoad(), x = repCandidates().find(x=>repChkDue(st, x));
       if(!x){   // (then the engine's best reply where your games reach their turn in your line, one position at a time: the replies worth preparing)
         if(st.engV!==2){ st.eng = {}; st.engV = 2; }   // (2: searched as the board's arrows; the shorter searches before redone)
-        const o = BETA && lichessAuth && lichessAuth.token ? Object.values(repGameStats().oreach || {}).find(o=>!st.eng[o.c + '|' + o.k] && o.sans.length <= 23) : null; if(!o || repBoardShown()) break;   // (a board on screen: later, without holding up the rest)
+        const o = lichessAuth && lichessAuth.token ? Object.values(repGameStats().oreach || {}).find(o=>!st.eng[o.c + '|' + o.k] && o.sans.length <= 23) : null; if(!o || repBoardShown()) break;   // (a board on screen: later, without holding up the rest)
         // (never waited on: a board shown meanwhile, or the search held up, the rest goes on; this position another time)
         const r = await Promise.race([repEval(o.fen, { multipv:1, movetime:LIVE_CAP_MS, depth:LIVE_DEPTH, bg:true }), repWait(()=>repBoardShown() ? false : null, LIVE_CAP_MS + 20000).then(()=>null)]);   // (as deep as the board's own arrows: the same 3 moves)
         if(!r) break;
@@ -12495,17 +12495,13 @@ async function repCheckAll(){
       const pct = lichessAuth && lichessAuth.token ? popNum(await repWait(()=>movePopularity(pre.fen()), 30000), x.san) : null;
       let show = true, grade = null, why = null;
       if(x.kind==='dev'){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; }
-      else if(!BETA && pct!=null && pct < 10 && Object.keys(x.replies).length){   // (the live site, for now: a rare reply you answered well left out)
-        await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
-        if(ans && ans.length && ans.every(a=>a.label==='Best' || a.label==='Good')) show = false;
-      }
-      else if(BETA && !x.pop && x.kind!=='var' && Object.keys(x.replies || {}).length){
+      else if(!x.pop && x.kind!=='var' && Object.keys(x.replies || {}).length){
         // (a reply your games met: proposed only when one of your answers to it wasn't Best or Good; found each time,
         // nothing to learn, whatever the reply)
         await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
         if(ans && ans.length && ans.every(a=>REP_ALT_OK.includes(a.label))) show = false;
       }
-      else if(BETA && !x.pop && x.kind!=='var'){   // (not your own moves: Alternative, Off your line)
+      else if(!x.pop && x.kind!=='var'){   // (not your own moves: Alternative, Off your line)
         // (a reply your games met but never answered, a game ending there: as one not met, proposed only when it's the
         // engine's best (its search for the replies worth preparing, else a grade) or the most played there)
         const pop = lichessAuth && lichessAuth.token ? movePopularity(pre.fen()) : null, e = (st.engV===2 && st.eng || {})[x.c + '|' + x.k];
@@ -12514,7 +12510,7 @@ async function repCheckAll(){
           if(best==null){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } best = g.label==='Best'; }
           if(!best) show = false; else why = 'best'; } else why = 'top';
       }
-      st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}), ...(why ? { why } : {}), ...(BETA ? { v:REP_CHK_V } : {}) }; repSave();
+      st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}), ...(why ? { why } : {}), v:REP_CHK_V }; repSave();
       if(screen==='repertoire' && rep && rep.view==='review') render();
     }
   } finally { repChkRun = false; }
@@ -12963,10 +12959,10 @@ function renderRepReview(){
     </div>
     <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];
-        // (the beta: its size first, chapters and lines, to see a reorganization coming; then what's to examine)
+        // (its size first, chapters and lines, to see a reorganization coming; then what's to examine)
         const lines = cs.reduce((n, c)=>n + repChunks(c).length, 0), chs = cs.reduce((n, c)=>n + ((REPERTOIRE[c] || {}).ch || []).length, 0);
         const size = `${chs} ${chs===1 ? 'chapter' : 'chapters'} · ${lines} ${lines===1 ? 'line' : 'lines'}`;
-        return `<div class="posbar rep-pb"><div class="pos-title">${BETA ? (left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')) : n ? `${n} ${n > 1 ? 'lines' : 'line'} to examine` : left ? 'Looking at your games…' : `${lines} ${lines===1 ? 'line' : 'lines'}.`}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
+        return `<div class="posbar rep-pb"><div class="pos-title">${left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
     <div class="rep-review">
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: your games are compared with your repertoire.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}` : ''}
       ${groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
@@ -13575,7 +13571,7 @@ function repGameOpenings(){
 let repPopMemo = null;
 function repPopGaps(){
   const gs = repGameStats(), list = []; let need = 0;
-  if(!BETA || !lichessAuth || !lichessAuth.token) return { list, need };
+  if(!lichessAuth || !lichessAuth.token) return { list, need };
   // (the same games' reading, repertoire and numbers: the list as last time; a line added or removed, read again)
   const st = repLoad(), key = [gs.n, repDataVer, popCache.size, Object.keys(st.eng || {}).length, st.add.length, (st.rm || []).length].join('|');
   if(repPopMemo && repPopMemo.gs===gs && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
@@ -13619,10 +13615,10 @@ function repSkipOpen(c, v){ const k = 'cst.repSkipOpen.' + c; repSkipOpen.m = re
 function renderRepImportGames(app, im){
   const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
   // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
-  // (the beta: what you skipped in a section of its own under each colour's openings, folded until you open it)
-  const rows = (c, part)=>[...(part==='skip' ? [] : list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n }))), ...(BETA && part!=='skip' ? [] : skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n })))].sort((a, b)=>b.n - a.n)
+  // (what you skipped: in a section of its own under each colour's openings, folded until you open it)
+  const rows = (c, part)=>[...(part==='skip' ? [] : list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n }))), ...(part!=='skip' ? [] : skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n })))].sort((a, b)=>b.n - a.n)
     .filter((r, i, all)=>r.x || all.slice(0, i).filter(y=>!y.x).length < 30)   // (up to 30 openings; what you skipped, always)
-    .map(({ o, i, x })=>x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${(m=>m ? `<span class="rep-op-pct"> · ${m}</span>` : '')(BETA ? repPropMeta(x) : x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : '')}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
+    .map(({ o, i, x })=>x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${(m=>m ? `<span class="rep-op-pct"> · ${m}</span>` : '')(repPropMeta(x))}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
       : `<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFresh(repOpOf(c, o), o.sans, repFirstNew(c, o.sans)))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
   app.innerHTML = `
     <div class="title-row">
@@ -13633,7 +13629,7 @@ function renderRepImportGames(app, im){
       ${repImTabs(im)}
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: the openings you play most show here.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
         : (!list.length && !skipped.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
-          : ['w', 'b'].map(c=>{ const r = rows(c), sk = BETA ? skipped.filter(x=>x.c===c).length : 0, open = repSkipOpen(c);
+          : ['w', 'b'].map(c=>{ const r = rows(c), sk = skipped.filter(x=>x.c===c).length, open = repSkipOpen(c);
             return r || sk ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3>${r ? `<div class="rep-op-list">${r}</div>` : ''}${sk ? `<button class="rep-fold" data-fold="${c}" aria-expanded="${open}"><span>Skipped</span><span class="rep-op-pct">${sk}</span><span class="rep-chev" aria-hidden="true"></span></button>${open ? `<div class="rep-op-list">${rows(c, 'skip')}</div>` : ''}` : ''}` : ''; }).join(''))}
     </div>`;
   repImWire(app, im);
