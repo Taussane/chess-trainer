@@ -13604,8 +13604,9 @@ const repOpOf = (c, o)=>{ const g = new Chess(); o.sans.slice(0, -1).forEach(m=>
 const repFirstNew = (c, sans)=>{ const h = new Chess(); for(let i = 0; i < sans.length; i++){ if(!repMoves(c, repKey(h.fen())).some(x=>x[0]===sans[i] && x[1]!==2)) return i; h.move(sans[i]); } return 1e9; };
 const repOtherHas = o=>{ const oc = o.c==='w' ? 'b' : 'w', h = new Chess(); for(const m of o.sans){ if(!repMoves(oc, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-rep-connect]')) openConnect(); });   // (the trainer's Connect: the popup)
-// Import › Games' Skipped sections: open or folded (folded at first), as you left them on this device
-function repSkipOpen(v){ try{ if(v!==undefined){ localStorage.setItem('cst.repSkipOpen', v ? '1' : ''); return v; } return localStorage.getItem('cst.repSkipOpen')==='1'; }catch(e){ if(v!==undefined) repSkipOpen.v = v; return !!(v ?? repSkipOpen.v); } }
+// Import › Games' Skipped sections, each colour's: open or folded (folded at first), as you left them on this device
+function repSkipOpen(c, v){ const k = 'cst.repSkipOpen.' + c; repSkipOpen.m = repSkipOpen.m || {};
+  try{ if(v!==undefined){ localStorage.setItem(k, v ? '1' : ''); return v; } return localStorage.getItem(k)==='1'; }catch(e){ if(v!==undefined) repSkipOpen.m[c] = v; return !!(v ?? repSkipOpen.m[c]); } }
 function renderRepImportGames(app, im){
   const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
   // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
@@ -13623,13 +13624,15 @@ function renderRepImportGames(app, im){
       ${repImTabs(im)}
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: the openings you play most show here.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
         : (!list.length && !skipped.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
-          : ['w', 'b'].map(c=>{ const r = rows(c), sk = BETA ? skipped.filter(x=>x.c===c).length : 0, open = repSkipOpen();
-            return r || sk ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3>${r ? `<div class="rep-op-list">${r}</div>` : ''}${sk ? `<button class="rep-fold" data-fold aria-expanded="${open}"><span>Skipped</span><span class="rep-op-pct">${sk}</span><span class="rep-chev" aria-hidden="true"></span></button>${open ? `<div class="rep-op-list">${rows(c, 'skip')}</div>` : ''}` : ''}` : ''; }).join(''))}
+          : ['w', 'b'].map(c=>{ const r = rows(c), sk = BETA ? skipped.filter(x=>x.c===c).length : 0, open = repSkipOpen(c);
+            return r || sk ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3>${r ? `<div class="rep-op-list">${r}</div>` : ''}${sk ? `<button class="rep-fold" data-fold="${c}" aria-expanded="${open}"><span>Skipped</span><span class="rep-op-pct">${sk}</span><span class="rep-chev" aria-hidden="true"></span></button>${open ? `<div class="rep-op-list">${rows(c, 'skip')}</div>` : ''}` : ''}` : ''; }).join(''))}
     </div>`;
   repImWire(app, im);
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ rep.view = 'review'; render(); });
-  app.querySelectorAll('[data-fold]').forEach(b=>b.onclick = ()=>{ repSkipOpen(!repSkipOpen()); render(); });
+  // (the heading you clicked stays where it was on screen)
+  app.querySelectorAll('[data-fold]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.fold, y = b.getBoundingClientRect().top; repSkipOpen(c, !repSkipOpen(c)); render();
+    const nb = document.querySelector(`[data-fold="${c}"]`); if(nb) window.scrollBy(0, nb.getBoundingClientRect().top - y); });
   app.querySelectorAll('[data-gop]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.gop[0], o = list.filter(x=>x.c===c)[+b.dataset.gop.slice(1)]; if(!o) return;
     const op = repOpOf(c, o);
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:o.sans.length }; render(); });
