@@ -651,8 +651,7 @@
 
   .prompt{margin:0; font-size:1rem; line-height:1.45;}
   /* Repertoire (beta): the line so far, the prompt, the study's comment; the Review's list */
-  .wrap.ex > #app > .xp-sides.rep-mv{justify-content:flex-start; font-size:0.86rem; color:var(--text-mute);} .rep-mv > span{flex:1; min-width:0; overflow-x:auto; overscroll-behavior-x:contain; white-space:nowrap; scrollbar-width:none;} .rep-mv > span::-webkit-scrollbar{display:none;} .rep-mv b{font-weight:600;}
-  /* (the beta: the trainer's boards as the explorer's: its panel's height, the line's moves its top row, two lines) */
+  /* (the trainer's boards as the explorer's: its panel's height, the line's moves its top row, two lines) */
   .wrap.repxl .panel .panel-stack > .layer{height:calc(var(--pn-top) + var(--pn-gap) + 4 * var(--pn-row) + var(--pn-btn-gap) + var(--pn-btn)); box-sizing:content-box; min-height:0;}
   .panel .panel-stack > .layer > .rep-mv2{display:block; min-height:0; margin:0 0 8px; padding:5px 10px; background:var(--panel-2); border-radius:8px; font-size:0.86rem; line-height:1.45; color:var(--text-mute);}
   .rep-mv2 > span{display:block; position:relative; height:calc(2 * 1.45em); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; white-space:normal;} .rep-mv2 > span::-webkit-scrollbar{display:none;} .rep-mv2 b{font-weight:600;}
@@ -660,9 +659,6 @@
   .rep-mv2 > span.fade-b{-webkit-mask-image:linear-gradient(to top, transparent, #000 12px); mask-image:linear-gradient(to top, transparent, #000 12px);}
   .rep-mv2 > span.fade-t.fade-b{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);}
   .wrap.repxl .rep-note{height:auto; flex:1 1 0; min-height:0; overflow-y:auto; display:block; -webkit-line-clamp:unset; scrollbar-width:none;}   /* (the comment: the room left, scrolling if longer) */
-  .rep-mv > span.fade-l{-webkit-mask-image:linear-gradient(to right, transparent, #000 32px); mask-image:linear-gradient(to right, transparent, #000 32px);}
-  .rep-mv > span.fade-r{-webkit-mask-image:linear-gradient(to left, transparent, #000 32px); mask-image:linear-gradient(to left, transparent, #000 32px);}
-  .rep-mv > span.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image:linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);}   /* (more of the line that way: its edge fades) */   /* (the line so far, above the panel: one line, its end in view, scrolls sideways when long) */
   .btn.secondary.rep-tg.on{background:var(--accent); color:#1b1b1b;} .rep-tg.rep-none svg{opacity:.4;} .rep-gap{visibility:hidden;} .rep-drill .icon-btn{height:var(--pn-btn, 41px);}   /* (a drill's row: as tall as Your line's, its Lichess button setting it) */   /* (Lichess and Explore's places, kept while you play) */ .rep-tg .li-logo{width:17px; height:17px;}
   .title-chip.rep-sel{appearance:none; -webkit-appearance:none; background:var(--panel); text-align:center; text-align-last:center;}   /* (the colour: White, Black or Both, no arrow) */ .title-chip + .title-chip.rep-sel{margin-left:8px;}   /* (Comment, Marks, Show move: on, in yellow) */
 
@@ -12320,8 +12316,7 @@ function renderRepertoire(){
       <button class="title-chip" id="repReview">Repertoire</button>
     </div>
     <div class="posbar rep-pb"><div class="pos-title">${cn.total} line${cn.total===1 ? "" : "s"} · ${cn.today} checked today · ${cn.due} due<br>${repSource(d)}</div>${colourSel}</div>
-    <div class="stage"><div class="board-col">${BETA ? explorerHbarHtml(null, 50, d && d.c==='b', true) : ''}${repPlayer(p.fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(p.fen, top==='w' ? 'b' : 'w')}</div></div>
-    ${repMvOut(d ? repMovesText(d) || 'Start position' : '')}
+    <div class="stage"><div class="board-col">${explorerHbarHtml(null, 50, d && d.c==='b', true)}${repPlayer(p.fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(p.fen, top==='w' ? 'b' : 'w')}</div></div>
     ${stackedPanel(`
       ${repMvIn(d ? repMovesText(d) || 'Start position' : '')}
       <p class="prompt rep-prompt">${prompt}</p>
@@ -12332,11 +12327,11 @@ function renderRepertoire(){
   repNoteLines();
   const mvEl = document.getElementById('repMv');
   if(mvEl && d){
-    const n = d.sans.length, v = mvEl.parentNode.classList.contains('rep-mv2'), sk = v ? 'scrollTop' : 'scrollLeft'; if(!d.mvScroll || d.mvScroll.n!==n) d.mvScroll = { n, x:null };
+    const n = d.sans.length; if(!d.mvScroll || d.mvScroll.n!==n) d.mvScroll = { n, x:null };
     const cm = d.at!=null && mvEl.querySelector('.rep-cur');   // (stepped back: that move in view, as on Your line)
-    if(cm) repMvTo(mvEl, cm); else mvEl[sk] = d.mvScroll.x==null ? (v ? mvEl.scrollHeight : mvEl.scrollWidth) : d.mvScroll.x;
+    if(cm) repMvTo(mvEl, cm); else mvEl.scrollTop = d.mvScroll.x==null ? mvEl.scrollHeight : d.mvScroll.x;
     const fade = repMvFade(mvEl);
-    mvEl.onscroll = ()=>{ d.mvScroll.x = fade() ? null : mvEl[sk]; };
+    mvEl.onscroll = ()=>{ d.mvScroll.x = fade() ? null : mvEl.scrollTop; };
   }
   const g = new Chess(p.fen), bs = boardObjFromGame(g);
   const live = d && !d.done && !d.wait && !d.wrong && d.at==null && p.side===d.c;
@@ -12544,23 +12539,12 @@ function repOffers(){
 }
 const repChkLeft = ()=>{ const st = repLoad(); return repCandidates().filter(x=>repColours().includes(x.c) && repChkDue(st, x)).length + repPopGaps().need; };   // (with the positions whose popular replies aren't known yet)
 // The line above the panel, too long for its width: its edges fade where there's more (scrolled with the wheel too)
-// A line's moves: on their own line above the panel, scrolling sideways; on the beta, the panel's top row, two lines,
-// scrolling up and down (the board then where the explorer has it)
-const repMvOut = html=>BETA ? '' : `<div class="xp-sides sides-desk rep-mv"><span id="repMv">${html}</span></div>`;
-const repMvIn = html=>BETA ? `<div class="rep-mv rep-mv2"><span id="repMv">${html}</span></div>` : '';
-function repMvTo(el, cur){   // the move shown in view (centred)
-  if(el.parentNode.classList.contains('rep-mv2')) el.scrollTop = Math.max(0, cur.offsetTop - (el.clientHeight - cur.offsetHeight) / 2);
-  else el.scrollLeft = Math.max(0, cur.offsetLeft - el.clientWidth / 2);
-}
+// A line's moves: the panel's top row, two lines, scrolling up and down (the board then where the explorer has it)
+const repMvIn = html=>`<div class="rep-mv rep-mv2"><span id="repMv">${html}</span></div>`;
+function repMvTo(el, cur){ el.scrollTop = Math.max(0, cur.offsetTop - (el.clientHeight - cur.offsetHeight) / 2); }   // (the move shown in view, centred)
 function repMvFade(el){
-  if(el.parentNode.classList.contains('rep-mv2')){
-    const f = ()=>{ const end = el.scrollTop >= el.scrollHeight - el.clientHeight - 2; el.classList.toggle('fade-t', el.scrollTop > 2); el.classList.toggle('fade-b', !end); return end; };
-    f(); el.addEventListener('scroll', f); return f;
-  }
-  const f = ()=>{ const end = el.scrollLeft >= el.scrollWidth - el.clientWidth - 2; el.classList.toggle('fade-l', el.scrollLeft > 2); el.classList.toggle('fade-r', !end); return end; };
-  f(); el.addEventListener('scroll', f);
-  el.onwheel = e=>{ if(el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; el.scrollLeft += e.deltaY; e.preventDefault(); };
-  return f;
+  const f = ()=>{ const end = el.scrollTop >= el.scrollHeight - el.clientHeight - 2; el.classList.toggle('fade-t', el.scrollTop > 2); el.classList.toggle('fade-b', !end); return end; };
+  f(); el.addEventListener('scroll', f); return f;
 }
 const repMoveHtml = (sans, from = 0, cur = -1, fresh = 1e9)=>sans.map((m, i)=>i < from ? '' : `${i % 2===0 ? (i / 2 + 1) + '. ' : i===from ? Math.floor(i / 2) + 1 + '… ' : ''}<b${i===cur ? ' class="rep-cur"' : i >= fresh ? ' class="rep-new"' : ''} data-ply="${i + 1}">${escHtml(m)}</b>`).filter(Boolean).join(' ');
 // ---- The repertoire's own Lichess study: one study, a chapter per chapter of your repertoire ("Scotch Game ·
@@ -13276,7 +13260,6 @@ function renderRepLine(){
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${escHtml((openingOf(x.sans) || '').replace(': ', ' · ')) || repGapChapter(x)}<br>${(()=>{ const pl = repPropPlace(x), nm = repChName(x.c, pl); return bad && x.kind==='dev' ? 'In ' + escHtml(nm) : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(x.sans) || '').replace(': ', ' · ') || !nm ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
-    ${(h=>repMvOut(h))(repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1)))}
     ${stackedPanel(`
       ${repMvIn(repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1)))}
       ${repTxtHtml(String(promptHtml).split('<br>').concat(noteHtml ? [`<span class="rep-q">${noteHtml}</span>`] : []), lv.open)}
@@ -13758,7 +13741,6 @@ function renderRepSee(){
     </div>
     <div class="posbar"><div class="pos-title">${repSeeChapter(vw)}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || vw.lastInfo, pct, c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
-    ${repMvOut(repMoveHtml(line, 0, ply - 1, vw.from || 0))}
     ${stackedPanel(`
       ${repMvIn(repMoveHtml(line, 0, ply - 1, vw.from || 0))}
       ${repTxtHtml([prompt].concat(o.comment && note ? [`<span class="rep-q">${escHtml(note)}</span>`] : []), vw.open)}
@@ -13920,7 +13902,7 @@ function renderScreen(){
   const repFlat = screen==='repertoire' && ((rep && (rep.view==='review' || rep.view==='import')) || ((!rep || !rep.view || rep.view==='train') && (repLoad(), !repChunks('w').length && !repChunks('b').length)));   // (Repertoire, Import, the welcome: no board)
   wrap.classList.toggle('ex', ACTIVITIES.includes(screen) || screen==='explorer' || screen==='repertoire' && !repFlat);
   wrap.classList.toggle('rvw', repFlat);   // (its title where the drills' is)
-  wrap.classList.toggle('repxl', BETA && screen==='repertoire' && !repFlat);   // (the beta: the trainer's boards laid out as the explorer's)
+  wrap.classList.toggle('repxl', screen==='repertoire' && !repFlat);   // (the trainer's boards laid out as the explorer's)
   wrap.classList.toggle('home', screen==='home');
   wrap.dataset.scr = onProfile() ? 'account' : screen;
   renderSide();
