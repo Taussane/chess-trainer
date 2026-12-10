@@ -189,7 +189,7 @@ GUIDES_MORE = {
 <h2>Dein Repertoire aufbauen</h2>
 <ul>
   <li><strong>Deine Lichess-Studien</strong>: Importiere ihre Kapitel. Dein Repertoire liegt in einer eigenen Studie in deinem Lichess-Konto, in beide Richtungen synchron.</li>
-  <li><strong>Deine Partien</strong>: deine meistgespielten Eröffnungen aus deinen Lichess- oder Chess.com-Partien, bereit zum Hinzufügen.</li>
+  <li><strong>Deine Partien</strong>: die Eröffnungen, die du ohne Linie spielst, aus deinen Lichess- oder Chess.com-Partien, bereit zum Hinzufügen.</li>
   <li><strong>Die Theorie</strong>: die benannten Eröffnungen, die meistgespielten zuerst.</li>
 </ul>
 
@@ -200,12 +200,12 @@ GUIDES_MORE = {
 <h2>Deine Partien</h2>
 <p>Deine Partien werden mit deinem Repertoire verglichen, und was sie zeigen, wird unter Repertoire vorgeschlagen, jeder Fall mit seinem Zug zum Hinzufügen:</p>
 <ul>
-  <li><strong>Neue Antwort</strong>: Dein Gegner hat einen Zug gespielt, für den du keine Linie hast. Hinzufügen plant deine Antwort.</li>
+  <li><strong>Neue Antwort</strong>: eine Antwort ohne Linie, die du laut deinen Partien verfehlt hast oder der du wahrscheinlich begegnest: der beste Zug der Engine oder der meistgespielte (mit Lichess angemeldet). Hinzufügen plant deine Antwort.</li>
   <li><strong>Alternative</strong>: Du hast statt des Zugs deiner Linie einen eigenen guten Zug gespielt. Hinzufügen behält ihn als zweite Wahl; deine Linie bleibt die Hauptlinie.</li>
   <li><strong>Abseits deiner Linie</strong>: Du hast deine Linie mit einem schwächeren Zug verlassen. Der Zug deiner Linie ist der, den du dir merken solltest: nichts hinzuzufügen.</li>
-  <li><strong>Neue Linie</strong>: eine Eröffnung, die du spielst, aber für die du noch keine Linie hast. Hinzufügen beginnt sie, in einem eigenen Kapitel.</li>
 </ul>
-<p>Nichts für dich? Überspringe einen Vorschlag: Er verschwindet aus Repertoire und bleibt unter Importieren bei deinen anderen Partien, jederzeit hinzuzufügen.</p>
+<p>Eine Antwort, die du in deinen Partien schon gut beantwortest, wird nicht vorgeschlagen.</p>
+<p>Nichts für dich? Überspringe ihn: Er wandert von Repertoire nach Importieren › Partien, unter Übersprungen, und kommt zurück, wenn er in weiteren Partien vorkommt.</p>
 
 <h2>Tipps</h2>
 <ul>
@@ -223,7 +223,7 @@ GUIDES_MORE = {
 <h2>Construye tu repertorio</h2>
 <ul>
   <li><strong>Tus estudios de Lichess</strong>: importa sus capítulos. Tu repertorio se guarda en un estudio propio en tu cuenta de Lichess, sincronizado en ambos sentidos.</li>
-  <li><strong>Tus partidas</strong>: las aperturas que más juegas, de tus partidas de Lichess o Chess.com, listas para añadir.</li>
+  <li><strong>Tus partidas</strong>: las aperturas que juegas sin línea todavía, de tus partidas de Lichess o Chess.com, listas para añadir.</li>
   <li><strong>La teoría</strong>: las aperturas con nombre, las más jugadas primero.</li>
 </ul>
 
@@ -234,12 +234,12 @@ GUIDES_MORE = {
 <h2>Tus partidas</h2>
 <p>Tus partidas se comparan con tu repertorio, y lo que revelan se propone en Repertorio, cada caso con su jugada para añadir:</p>
 <ul>
-  <li><strong>Respuesta nueva</strong>: tu rival jugó una jugada para la que no tienes línea. Añadir planea tu respuesta.</li>
+  <li><strong>Respuesta nueva</strong>: una respuesta sin línea, que tus partidas muestran que fallaste o que probablemente encontrarás: la mejor jugada del motor o la más jugada (con sesión de Lichess). Añadir planea tu respuesta.</li>
   <li><strong>Alternativa</strong>: jugaste una buena jugada propia en lugar de la de tu línea. Añadir la guarda como segunda opción; tu línea sigue siendo la principal.</li>
   <li><strong>Fuera de tu línea</strong>: dejaste tu línea con una jugada más débil. La jugada de tu línea es la que debes recordar: nada que añadir.</li>
-  <li><strong>Línea nueva</strong>: una apertura que juegas pero para la que aún no tienes línea. Añadir la empieza, en un capítulo propio.</li>
 </ul>
-<p>¿No es para ti? Omite una propuesta: sale de Repertorio y queda en Importar con tus otras partidas, para añadirla cuando quieras.</p>
+<p>Una respuesta que ya contestas bien en tus partidas no se propone.</p>
+<p>¿No es para ti? Omítela: pasa de Repertorio a Importar › Partidas, en Omitidas, y vuelve si aparece en más partidas.</p>
 
 <h2>Consejos</h2>
 <ul>
@@ -257,7 +257,7 @@ GUIDES_MORE = {
 <h2>Costruisci il tuo repertorio</h2>
 <ul>
   <li><strong>I tuoi studi Lichess</strong>: importane i capitoli. Il tuo repertorio è tenuto in uno studio a parte sul tuo account Lichess, sincronizzato nei due sensi.</li>
-  <li><strong>Le tue partite</strong>: le aperture che giochi di più, dalle tue partite Lichess o Chess.com, pronte da aggiungere.</li>
+  <li><strong>Le tue partite</strong>: le aperture che giochi senza ancora una linea, dalle tue partite Lichess o Chess.com, pronte da aggiungere.</li>
   <li><strong>La teoria</strong>: le aperture con nome, le più giocate per prime.</li>
 </ul>
 
@@ -268,12 +268,12 @@ GUIDES_MORE = {
 <h2>Le tue partite</h2>
 <p>Le tue partite vengono confrontate con il tuo repertorio, e ciò che rivelano viene proposto in Repertorio, ogni caso con la sua mossa da aggiungere:</p>
 <ul>
-  <li><strong>Nuova risposta</strong>: il tuo avversario ha giocato una mossa per cui non hai una linea. Aggiungi pianifica la tua risposta.</li>
+  <li><strong>Nuova risposta</strong>: una risposta senza linea, che le tue partite mostrano sbagliata o che probabilmente incontrerai: la mossa migliore del motore o la più giocata (con accesso a Lichess). Aggiungi pianifica la tua risposta.</li>
   <li><strong>Alternativa</strong>: hai giocato una tua buona mossa invece di quella della tua linea. Aggiungi la tiene come seconda scelta; la tua linea resta la principale.</li>
   <li><strong>Fuori dalla tua linea</strong>: hai lasciato la tua linea con una mossa più debole. È la mossa della tua linea da ricordare: niente da aggiungere.</li>
-  <li><strong>Nuova linea</strong>: un'apertura che giochi ma per cui non hai ancora una linea. Aggiungi la inizia, in un capitolo a sé.</li>
 </ul>
-<p>Non fa per te? Salta una proposta: esce da Repertorio e resta in Importa con le tue altre partite, da aggiungere quando vuoi.</p>
+<p>Una risposta a cui rispondi già bene nelle tue partite non viene proposta.</p>
+<p>Non fa per te? Saltala: passa da Repertorio a Importa › Partite, in Saltate, e torna se compare in altre partite.</p>
 
 <h2>Consigli</h2>
 <ul>
