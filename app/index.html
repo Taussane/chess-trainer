@@ -12173,7 +12173,7 @@ function repWhyNot(d, fen, m){
 }
 function repMovesText(d){
   const out = []; let no = 1, w = true;
-  const from = d.chunk ? d.chunk.start : 0, cur = (d.at!=null ? d.at : d.sans.length) - 1;   // (the move shown in yellow, as on Your line)
+  const from = d.chunk ? d.chunk.from ?? d.chunk.start : 0, cur = (d.at!=null ? d.at : d.sans.length) - 1;   // (white from where the line starts, their move before yours included; the move shown in yellow: as on Your line)
   d.sans.forEach((s, i)=>{ out.push((w ? no + '. ' : '') + `<b${i===cur ? ' class="rep-cur"' : i >= from ? ' class="rep-new"' : ''}>` + escHtml(s) + '</b>'); if(!w) no++; w = !w; });   // (the moves in bold, the numbers as they are; the line you're checking in white)
   return out.join(' ');
 }
