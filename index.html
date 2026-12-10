@@ -12204,8 +12204,8 @@ function repWhyNot(d, fen, m){
 }
 function repMovesText(d){
   const out = []; let no = 1, w = true;
-  const from = d.chunk ? d.chunk.start : 0;
-  d.sans.forEach((s, i)=>{ out.push((w ? no + '. ' : '') + `<b${i >= from ? ' class="rep-new"' : ''}>` + escHtml(s) + '</b>'); if(!w) no++; w = !w; });   // (the moves in bold, the numbers as they are; the line you're checking in white)
+  const from = d.chunk ? d.chunk.start : 0, cur = BETA ? (d.at!=null ? d.at : d.sans.length) - 1 : -1;   // (the beta: the move shown in yellow, as on Your line)
+  d.sans.forEach((s, i)=>{ out.push((w ? no + '. ' : '') + `<b${i===cur ? ' class="rep-cur"' : i >= from ? ' class="rep-new"' : ''}>` + escHtml(s) + '</b>'); if(!w) no++; w = !w; });   // (the moves in bold, the numbers as they are; the line you're checking in white)
   return out.join(' ');
 }
 function repSummary(d){
@@ -12324,7 +12324,8 @@ function renderRepertoire(){
   const mvEl = document.getElementById('repMv');
   if(mvEl && d){
     const n = d.sans.length; if(!d.mvScroll || d.mvScroll.n!==n) d.mvScroll = { n, x:null };
-    mvEl.scrollLeft = d.mvScroll.x==null ? mvEl.scrollWidth : d.mvScroll.x;
+    const cm = d.at!=null && mvEl.querySelector('.rep-cur');   // (stepped back: that move in view, as on Your line)
+    mvEl.scrollLeft = cm ? Math.max(0, cm.offsetLeft - mvEl.clientWidth / 2) : d.mvScroll.x==null ? mvEl.scrollWidth : d.mvScroll.x;
     const fade = repMvFade(mvEl);
     mvEl.onscroll = ()=>{ d.mvScroll.x = fade() ? null : mvEl.scrollLeft; };
   }
