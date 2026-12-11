@@ -7,7 +7,7 @@
 import json, os, pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
 d = root / 'finder' / '.cache' / 'pass'
-out = {}
+out = json.load(open(root / 'master-pass.json', encoding='utf-8')) if (root / 'master-pass.json').exists() else {}   # (the games already there kept: new games' passes added)
 for f in sorted(os.listdir(d), key=lambda f: int(f[1:-5])):
     p = json.load(open(d / f, encoding='utf-8'))
     l = p.get('l', {})

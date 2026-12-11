@@ -6,6 +6,8 @@
 //     STEP=review node scripts/masters-pass.js     the game review's search of the positions the pass leaves out (after move 40,
 //                                                  the start; 0.4 s each, depth 20 at most; SHARD as above; finder/.cache/rv/)
 //  2. STEP=select node scripts/masters-pass.js     the selection, once every game has its pass (no search)
+// New games only (added at the library's end): FROM=<first new game's number> on each step; the selection then adds
+// their positions to the ones already chosen (data/pools.json, master-evals.json), the others' passes not needed.
 // The selection, per exercise (the general rules first: moves 5 to 40, 4+ legal moves, not right after a capture that
 // can simply be taken back, not in a mate already under way; a position found in several games is kept once):
 //  - Candidate moves and Move selection: the game's mistakes first (a move that lost 10+ points, either side), when
@@ -21,7 +23,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..'), PASS_DIR = path.join(ROOT, 'finder/.cache/pass'), PORT = +(process.env.PORT || 8821);
 const [SH_I, SH_N] = (process.env.SHARD || '0/1').split('/').map(Number), STEP = process.env.STEP || 'pass';
-const MAX_MIN = +(process.env.MAX_MIN || 1e9);   // stop cleanly after this many minutes (a run resumes where it stopped)
+const MAX_MIN = +(process.env.MAX_MIN || 1e9), FROM = +(process.env.FROM || 0);   // stop cleanly after this many minutes (a run resumes where it stopped)
 fs.mkdirSync(PASS_DIR, { recursive: true });
 const server = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: ROOT, stdio: 'ignore' });
 const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
@@ -31,7 +33,7 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(3000);
   console.log('engine', await p.evaluate(() => sfState + ' ' + sfVersion));
-  const games = (await p.evaluate(() => Object.keys(GAME_MOVES).filter(g => !(GAME_INFO[g] || {}).skip))).slice(0, +(process.env.LIMIT || 1e9));   // (exhibition games left out)   // (LIMIT=n: the first n games, for a try)
+  const games = (await p.evaluate(() => Object.keys(GAME_MOVES).filter(g => !(GAME_INFO[g] || {}).skip))).slice(0, +(process.env.LIMIT || 1e9)).filter(g => +g.slice(1) >= FROM);   // (exhibition games left out)   // (LIMIT=n: the first n games, for a try)
   const file = gid => path.join(PASS_DIR, gid + '.json');
   if (STEP === 'pass') {
     const mine = games.filter((g, i) => i % SH_N === SH_I), t0 = Date.now(); let done = 0;
@@ -74,6 +76,11 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
   const missing = games.filter(g => !fs.existsSync(file(g)));
   if (missing.length) { console.log('pass missing for', missing.length, 'games, e.g.', missing.slice(0, 5)); await b.close(); server.kill(); return; }
   const out = { imbalances: [], candidates: [], final: [] }, evals = {}, seen = { imbalances: new Set(), candidates: new Set(), final: new Set() };
+  if (FROM) {   // (new games only: after the positions already chosen, a position already there kept once)
+    const old = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/pools.json'), 'utf8')).pools;
+    for (const k of Object.keys(out)) for (const e of old[k] || []) { if (+e.game.slice(1) >= FROM) continue; out[k].push({ ...e, num: +e.game.slice(1) }); seen[k].add(e.key); }
+    Object.assign(evals, JSON.parse(fs.readFileSync(path.join(ROOT, 'master-evals.json'), 'utf8')));
+  }
   // spacings (half-moves): Imbalance reading, Candidate moves positions that aren't mistakes
   const KNOBS = { imbSp: +(process.env.IMB_SP || 5), cSp: +(process.env.C_SP || 12) };
   let n = 0;
