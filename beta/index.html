@@ -2061,7 +2061,7 @@ let masterEvals = null;
 function loadMasterEvals(){
   if(masterEvals || typeof fetch!=='function') return;
   masterEvals = {};
-  fetch('master-evals.json').then(r=>r.ok ? r.json() : {}).then(d=>{ masterEvals = d || {}; }).catch(()=>{});
+  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(d=>{ masterEvals = d || {}; }).catch(()=>{});
 }
 const shippedTop = p=>p && masterEvals && masterEvals[p.key] ? [].concat(masterEvals[p.key][0]) : [];
 // A long search prepared in advance gives way when the open position needs the engine, when a position
@@ -11340,11 +11340,12 @@ function reviewEntry(v, fen){
   const i = v.indexOf(':'), n = v.slice(i + 1), w = fen.split(' ')[1]==='w' ? 1 : -1;
   return { ...(n[0]==='m' ? { cp:null, mate:w * +n.slice(1) } : { cp:w * +n, mate:null }), best: v.slice(0, i) };
 }
-// A master game: the pass made for the exercises (each position up to move 40, as for your games: master-pass.json,
+// A master game: the pass made for the exercises (each position up to move 40, as for your games: master-pass.json, its
+// address changing with the number of games (a new game's pass not hidden by an older copy in the browser's cache),
 // loaded once) gives those positions their evaluation and best move; the rest are searched here
 let masterPass = null, masterPassData = null;
 function loadMasterPass(){
-  if(!masterPass) masterPass = (typeof fetch!=='function' ? Promise.resolve({}) : fetch('master-pass.json').then(r=>r.ok ? r.json() : {}).catch(()=>({}))).then(d=>masterPassData = d || {});
+  if(!masterPass) masterPass = (typeof fetch!=='function' ? Promise.resolve({}) : fetch('master-pass.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).catch(()=>({}))).then(d=>masterPassData = d || {});
   return masterPass;
 }
 async function explorerAnalyse(G){
