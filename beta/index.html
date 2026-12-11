@@ -7677,6 +7677,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "As Black": "Avec les Noirs",
 "In your Black repertoire": "Dans votre répertoire Noirs",
 "In your White repertoire": "Dans votre répertoire Blancs",
+"In your White and Black repertoires": "Dans vos répertoires Blancs et Noirs",
 "that study isn't public, or isn't yours": "cette étude n'est pas publique, ou pas à vous",
 "Opening trainer": "Ouvertures",
 "Your openings, line by line.": "Vos ouvertures, ligne par ligne.",
@@ -8393,6 +8394,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "As Black": "Mit Schwarz",
 "In your Black repertoire": "In deinem Schwarz-Repertoire",
 "In your White repertoire": "In deinem Weiß-Repertoire",
+"In your White and Black repertoires": "In deinem Weiß- und Schwarz-Repertoire",
 "that study isn't public, or isn't yours": "diese Studie ist nicht öffentlich oder nicht deine",
 "Opening trainer": "Eröffnungen",
 "Your openings, line by line.": "Deine Eröffnungen, Linie für Linie.",
@@ -9001,6 +9003,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "As Black": "Con negras",
 "In your Black repertoire": "En tu repertorio con negras",
 "In your White repertoire": "En tu repertorio con blancas",
+"In your White and Black repertoires": "En tus repertorios con blancas y negras",
 "that study isn't public, or isn't yours": "ese estudio no es público o no es tuyo",
 "Opening trainer": "Aperturas",
 "Your openings, line by line.": "Tus aperturas, línea a línea.",
@@ -9609,6 +9612,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "As Black": "Col Nero",
 "In your Black repertoire": "Nel tuo repertorio col Nero",
 "In your White repertoire": "Nel tuo repertorio col Bianco",
+"In your White and Black repertoires": "Nei tuoi repertori col Bianco e col Nero",
 "that study isn't public, or isn't yours": "quello studio non è pubblico o non è tuo",
 "Opening trainer": "Aperture",
 "Your openings, line by line.": "Le tue aperture, linea per linea.",
@@ -13525,7 +13529,7 @@ function renderRepImport(){
   if(!miss.length) rows = rows.map((k, i)=>[k, games(k), i]).sort((a, b)=>(b[1] || 0) - (a[1] || 0) || a[2] - b[2]).map(x=>x[0]);
   // (a row: tapped, its line opens (a name of no line of its own: a level down); its variations, a level down)
   const row = (label, name, sans, kids, n, fresh, pc)=>`<div class="rep-op-row">
-      <button class="rep-op-main" ${name ? `data-add="${escHtml(name)}"` : kids ? `data-go="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}${pc ? `<span class="rep-op-pct"> · ${pc}</span>` : ''}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans, 0, -1, fresh)}</span>` : ''}${sans ? ['w', 'b'].filter(c=>repHasLine(c, sans)).map(c=>`<span class="rep-op-note">${c==='w' ? 'In your White repertoire' : 'In your Black repertoire'}</span>`).join('') : ''}</button>
+      <button class="rep-op-main" ${name ? `data-add="${escHtml(name)}"` : kids ? `data-go="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}${pc ? `<span class="rep-op-pct"> · ${pc}</span>` : ''}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans, 0, -1, fresh)}</span>` : ''}${sans ? (h=>h.length ? `<span class="rep-op-note">${h.length > 1 ? 'In your White and Black repertoires' : h[0]==='w' ? 'In your White repertoire' : 'In your Black repertoire'}</span>` : '')(['w', 'b'].filter(c=>repHasLine(c, sans))) : ''}</button>
       ${kids ? `<button class="title-chip rep-op-go" data-go="${escHtml(name)}" aria-label="Its variations">${n} ›</button>` : ''}</div>`;
   const list = (need.length ? `<p class="rep-sub">Ordering by popularity… ${need.length} to go</p>` : '') + (hits ? (rows.length ? rows.map(k=>row(k.full, k.name, k.sans, false, 0, k.up ? k.up.sans.length : 0, pct(k))).join('') : '<p class="rep-sub">No opening by that name.</p>')
     : rows.map(k=>row(k.label, k.name, k.sans, k.list.length > 0, k.count, k.up ? k.up.sans.length : 0, pct(k))).join(''));
