@@ -622,8 +622,8 @@
   /* Repertoire (beta): the line so far, the prompt, the study's comment; the Review's list */
   /* (the trainer's boards as the explorer's: its panel's height, the line's moves its top row, two lines) */
   .wrap.repxl .panel .panel-stack > .layer{height:calc(var(--pn-top) + var(--pn-gap) + 4 * var(--pn-row) + var(--pn-btn-gap) + var(--pn-btn)); box-sizing:content-box; min-height:0;}
-  .panel .panel-stack > .layer > .rep-mv2{display:block; min-height:0; margin:0 0 8px; padding:5px 10px; background:var(--panel-2); border-radius:8px; font-size:0.86rem; line-height:1.45; color:var(--text-mute);}
-  .rep-mv2 > span{display:block; position:relative; height:calc(2 * 1.45em); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; white-space:normal;} .rep-mv2 > span::-webkit-scrollbar{display:none;} .rep-mv2 b{font-weight:600;}
+  .wrap .panel .panel-stack > .layer > .rep-mv2{display:block; min-height:0; margin:0 0 10px; padding:4px 10px; background:var(--panel-2); border-radius:8px; font-size:0.86rem; line-height:1.45; color:var(--text-mute);}
+  .rep-mv2 > span{display:block; position:relative; height:calc(2 * 1.4em); line-height:1.4; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; white-space:normal;} .rep-mv2 > span::-webkit-scrollbar{display:none;} .rep-mv2 b{font-weight:600;}
   .rep-mv2 > span.fade-t{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 12px); mask-image:linear-gradient(to bottom, transparent, #000 12px);}
   .rep-mv2 > span.fade-b{-webkit-mask-image:linear-gradient(to top, transparent, #000 12px); mask-image:linear-gradient(to top, transparent, #000 12px);}
   .rep-mv2 > span.fade-t.fade-b{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);}
@@ -12248,6 +12248,8 @@ function renderRepertoire(){
   if(rep.view==='see') return renderRepSee();
   if(rep.view==='import') return renderRepImport();
   if(!repChunks('w').length && !repChunks('b').length) return renderRepWelcome();
+  // (the drill shown: one of your lines still; one removed or skipped meanwhile: another)
+  if(rep.drill && rep.drill.chunk && !repDrillChunks(rep.drill.c).some(x=>x.key===rep.drill.chunk.key)) rep.drill = null;
   if(!rep.drill){ repStart(); repIntro(); }
   const app = document.getElementById('app'), d = rep.drill, p = repPos(), cn = repCounts(), o = repStore.o;
   const colourSel = repColourSel();
@@ -13333,7 +13335,7 @@ function renderRepLine(){
       if(i >= (opn ? 0 : gapN - 1) && !repMoves(x.c, k).some(a=>a[0]===m)) st.add.push({ c:x.c, k, san:m, flag:side===x.c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });   // (the first new move: the chapter of the line; the rest follow it)
     (st.lines = st.lines || []).push({ c:x.c, line:line.slice(), ...(ed ? { src:'edit' } : opn ? { src:'open' } : {}) });
     if(st.study) (async()=>{ if(await repPushChapter(x.c, chI)) await repSplitCheck(x.c, chI); })();   // (into your Lichess study too; a chapter grown past 10 lines: split)
-    if(!ed) delete st.prop[x.id]; repSave(); repGames = null; rep.view = 'review'; render();
+    if(!ed) delete st.prop[x.id]; repSave(); repGames = null; rep.view = opn ? 'import' : 'review'; render();   // (an opening: back to the list, where you were)
   });
 }
 // One of your lines on the board (from the Review's tree): step through it, the engine's top move and other good ones
@@ -13490,7 +13492,7 @@ function renderRepImport(){
   if(!miss.length) rows = rows.map((k, i)=>[k, games(k), i]).sort((a, b)=>(b[1] || 0) - (a[1] || 0) || a[2] - b[2]).map(x=>x[0]);
   // (a row: tapped, its line opens (a name of no line of its own: a level down); its variations, a level down)
   const row = (label, name, sans, kids, n, fresh, pc)=>`<div class="rep-op-row">
-      <button class="rep-op-main" ${name ? `data-add="${escHtml(name)}"` : kids ? `data-go="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}${pc ? `<span class="rep-op-pct"> · ${pc}</span>` : ''}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans, 0, -1, fresh)}</span>` : ''}</button>
+      <button class="rep-op-main" ${name ? `data-add="${escHtml(name)}"` : kids ? `data-go="${escHtml(name)}"` : ''}><span class="rep-op-name">${escHtml(label)}${pc ? `<span class="rep-op-pct"> · ${pc}</span>` : ''}</span>${sans ? `<span class="rep-op-mv">${repMoveHtml(sans, 0, -1, fresh)}</span>` : ''}${sans ? ['w', 'b'].filter(c=>repHasLine(c, sans)).map(c=>`<span class="rep-op-note">${c==='w' ? 'In your White repertoire' : 'In your Black repertoire'}</span>`).join('') : ''}</button>
       ${kids ? `<button class="title-chip rep-op-go" data-go="${escHtml(name)}" aria-label="Its variations">${n} ›</button>` : ''}</div>`;
   const list = (need.length ? `<p class="rep-sub">Ordering by popularity… ${need.length} to go</p>` : '') + (hits ? (rows.length ? rows.map(k=>row(k.full, k.name, k.sans, false, 0, k.up ? k.up.sans.length : 0, pct(k))).join('') : '<p class="rep-sub">No opening by that name.</p>')
     : rows.map(k=>row(k.label, k.name, k.sans, k.list.length > 0, k.count, k.up ? k.up.sans.length : 0, pct(k))).join(''));
@@ -13509,7 +13511,7 @@ function renderRepImport(){
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ if(im.path.length && !im.q){ im.path.pop(); render(); return; } im.q = ''; rep.view = 'review'; render(); });   // (a level up; from a search or the families: Review)
-  repImWire(app, im); repOpPopWire();
+  repImWire(app, im); repOpPopWire(); repImScroll(im);
   const inp = document.getElementById('repOpQ');
   if(inp){ inp.oninput = ()=>{ im.q = inp.value; const at = inp.selectionStart; render(); const i2 = document.getElementById('repOpQ'); if(i2){ i2.focus(); try{ i2.setSelectionRange(at, at); }catch(e){} } }; if(im.focus){ im.focus = false; inp.focus(); } }
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick = ()=>{ im.path.push(b.dataset.go); render(); window.scrollTo(0, 0); });
@@ -13519,7 +13521,7 @@ function renderRepImport(){
     const fam = cat.root.kids.get(openingFam(name)), c = (fam && fam.side) || 'w';   // (the colour that chooses its opening; the line's flip button for the other)
     const op = { id:'o|' + c + '|' + name, kind:'open', c, name, sans:sans.slice(), k:repKey(g.fen()), san:sans[sans.length - 1], replies:{}, n:0 };
     delete repLoad().prop[op.id];   // (picked from the list: its own moves, not the ones last played after it)
-    rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
+    im.y = window.scrollY; rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
 }
 const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['games', 'Games'], ['study', 'Study'], ['pgn', 'PGN']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
 function repImWire(app, im){
@@ -13590,11 +13592,14 @@ function repSkippedGames(){
 const repFresh = (x, line, firstNew)=>firstNew < 0 || firstNew >= 1e9 ? 1e9 : (x.kind==='open' ? repOpenPlace(x, line, firstNew) : repPropPlace(x)).i < 0 && x.kind!=='var' ? 0 : firstNew;
 const repOpOf = (c, o)=>{ const g = new Chess(); o.sans.slice(0, -1).forEach(m=>g.move(m)); return { id:'o|' + c + '|' + o.name, kind:'open', c, name:o.name, sans:o.sans.slice(), k:repKey(g.fen()), san:o.sans[o.sans.length - 1], replies:{}, n:0 }; };
 const repFirstNew = (c, sans)=>{ const h = new Chess(); for(let i = 0; i < sans.length; i++){ if(!repMoves(c, repKey(h.fen())).some(x=>x[0]===sans[i] && x[1]!==2)) return i; h.move(sans[i]); } return 1e9; };
-const repOtherHas = o=>{ const oc = o.c==='w' ? 'b' : 'w', h = new Chess(); for(const m of o.sans){ if(!repMoves(oc, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
+const repHasLine = (c, sans)=>{ const h = new Chess(); for(const m of sans){ if(!repMoves(c, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
+const repOtherHas = o=>repHasLine(o.c==='w' ? 'b' : 'w', o.sans);
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-rep-connect]')) openConnect(); });   // (the trainer's Connect: the popup)
 // Import › Games' Skipped sections, each colour's: open or folded (folded at first), as you left them on this device
 function repSkipOpen(c, v){ const k = 'cst.repSkipOpen.' + c; repSkipOpen.m = repSkipOpen.m || {};
   try{ if(v!==undefined){ localStorage.setItem(k, v ? '1' : ''); return v; } return localStorage.getItem(k)==='1'; }catch(e){ if(v!==undefined) repSkipOpen.m[c] = v; return !!(v ?? repSkipOpen.m[c]); } }
+// (back from a line opened in Import's lists: the list where you left it)
+const repImScroll = im=>{ if(im.y!=null){ const y = im.y; im.y = null; requestAnimationFrame(()=>window.scrollTo(0, y)); } };
 function renderRepImportGames(app, im){
   const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
   // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
@@ -13615,7 +13620,7 @@ function renderRepImportGames(app, im){
           : ['w', 'b'].map(c=>{ const r = rows(c), sk = skipped.filter(x=>x.c===c).length, open = repSkipOpen(c);
             return r || sk ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3>${r ? `<div class="rep-op-list">${r}</div>` : ''}${sk ? `<button class="rep-fold" data-fold="${c}" aria-expanded="${open}"><span>Skipped</span><span class="rep-op-pct">${sk}</span><span class="rep-chev" aria-hidden="true"></span></button>${open ? `<div class="rep-op-list">${rows(c, 'skip')}</div>` : ''}` : ''}` : ''; }).join(''))}
     </div>`;
-  repImWire(app, im);
+  repImWire(app, im); repImScroll(im);
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ rep.view = 'review'; render(); });
   // (the heading you clicked stays where it was on screen)
@@ -13624,7 +13629,7 @@ function renderRepImportGames(app, im){
   app.querySelectorAll('[data-gop]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.gop[0], o = list.filter(x=>x.c===c)[+b.dataset.gop.slice(1)]; if(!o) return;
     const op = repOpOf(c, o);
     delete repLoad().prop[op.id];   // (picked from the list: its own moves, not the ones last played after it)
-    rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:o.sans.length }; render(); });
+    im.y = window.scrollY; rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:o.sans.length }; render(); });
   // (a skipped one: its line, as from Repertoire; back here)
   app.querySelectorAll('[data-gskip]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.gskip); if(!x) return;
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:x.id, ply:x.sans.length - (x.kind==='dev' ? 1 : 0), from:'import' }; render(); window.scrollTo(0, 0); });
