@@ -13549,6 +13549,7 @@ function renderRepImport(){
     const g = new Chess(); sans.slice(0, -1).forEach(m=>g.move(m));
     const fam = cat.root.kids.get(openingFam(name)), c = (fam && fam.side) || 'w';   // (the colour that chooses its opening; the line's flip button for the other)
     const op = { id:'o|' + c + '|' + name, kind:'open', c, name, sans:sans.slice(), k:repKey(g.fen()), san:sans[sans.length - 1], replies:{}, n:0 };
+    delete repLoad().prop[op.id];   // (picked from the list: its own moves, not the ones last played after it)
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
 }
 const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['games', 'Games'], ['study', 'Study'], ['pgn', 'PGN']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
@@ -13653,6 +13654,7 @@ function renderRepImportGames(app, im){
     const nb = document.querySelector(`[data-fold="${c}"]`); if(nb) window.scrollBy(0, nb.getBoundingClientRect().top - y); });
   app.querySelectorAll('[data-gop]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.gop[0], o = list.filter(x=>x.c===c)[+b.dataset.gop.slice(1)]; if(!o) return;
     const op = repOpOf(c, o);
+    delete repLoad().prop[op.id];   // (picked from the list: its own moves, not the ones last played after it)
     rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:o.sans.length }; render(); });
   // (a skipped one: its line, as from Repertoire; back here)
   app.querySelectorAll('[data-gskip]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.gskip); if(!x) return;
