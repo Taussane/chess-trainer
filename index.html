@@ -447,6 +447,9 @@
   /* Position bar */
   .posbar{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin:12px 0 12px;}
   .pos-title{font-size:0.86rem; color:var(--text-mute); min-width:0; line-height:1.4;}
+  /* (the beta: each line of a subtitle on one line, its font a little smaller when long (80% at most), then cut with
+     "…": a long opening name never pushes the board down; fitPosTitles) */
+  html.beta .pos-title{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;} html.beta .pos-title > .pt-line{display:block; overflow:hidden; text-overflow:ellipsis;}
 
   /* Board */
   .board-outer{width:100%; max-width:420px; margin:0 auto; position:relative; z-index:0;}
@@ -7352,6 +7355,22 @@ document.addEventListener('pointerdown', e=>{
 document.addEventListener('change', e=>{ if(e.target.tagName==='SELECT') releaseSel(); }, true);
 document.addEventListener('focusout', e=>{ if(e.target.tagName==='SELECT') releaseSel(); }, true);
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' || e.key==='Enter') releaseSel(); }, true);
+// A subtitle's lines (split at its <br>s), each fitted to the width: a smaller font when too long, down to 80%, its
+// line height kept (the board doesn't move), then cut with "…" (the beta)
+function fitPosTitles(){
+  for(const t of document.querySelectorAll('.posbar .pos-title')){
+    if(!t.querySelector(':scope > .pt-line')){
+      const lines = [[]]; for(const n of [...t.childNodes]){ if(n.nodeName==='BR') lines.push([]); else lines[lines.length - 1].push(n); }
+      t.textContent = ''; for(const ns of lines){ const sp = document.createElement('span'); sp.className = 'pt-line'; ns.forEach(n=>sp.appendChild(n)); t.appendChild(sp); }
+    }
+    const lh = getComputedStyle(t).lineHeight;
+    for(const sp of t.querySelectorAll(':scope > .pt-line')){
+      sp.style.fontSize = ''; sp.style.lineHeight = lh;
+      if(sp.scrollWidth > sp.clientWidth + 1) sp.style.fontSize = Math.max(0.8, Math.floor(sp.clientWidth / sp.scrollWidth * 100) / 100) + 'em';
+    }
+  }
+}
+if(BETA_SITE) addEventListener('resize', ()=>requestAnimationFrame(fitPosTitles));
 function render(){
   for(const id of ['fbModal', 'gpModal', 'flModal', 'cnModal']){ const m = document.getElementById(id); if(m && m.dataset.scr!==screen) m.remove(); }
   if(renderHeld || selHold){ renderWaiting = true; return; }
@@ -7366,6 +7385,7 @@ function render(){
   appEl.classList.add('redrawing'); clearTimeout(render.settle);
   render.settle = setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>appEl.classList.remove('redrawing'))), 0);
   renderScreen();
+  if(BETA_SITE) requestAnimationFrame(fitPosTitles);   // (after the page's translation: its own lengths)
   shownScreen = screen;
   prefetchShort();   // (a share button shown: its short link asked for now)
   // pages slide: in from the right going deeper (home → a page, profile → settings), from the left coming back
