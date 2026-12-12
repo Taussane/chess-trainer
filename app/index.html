@@ -299,6 +299,7 @@
   .mx-lines > div{display:flex; justify-content:space-between; gap:12px; font-size:0.88rem;} .mx-lines span{color:var(--text-mute);} .mx-lines b{font-weight:600; text-align:right;}
   .mx-note{margin:0; color:var(--text-mute); font-size:0.8rem; line-height:1.45;}
   .title-chip + .title-chip{margin-left:8px;}
+  .posbar .xp-help{align-self:flex-start; margin-left:auto;} .posbar:has(.xp-help) > .pos-title{flex:1; min-width:0;}
   .title-chip .xl-ic{display:none; width:15px; height:15px;} .title-chip.compact{width:28px; height:28px; padding:0; justify-content:center; border-radius:50%;} .title-chip.compact .xl-ic{display:block;} .title-chip.compact .xl-t{display:none;}   /* (Load a game: an icon when the title needs the room) */
   .title-chip:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   select.title-chip:focus-visible{outline:none;} html.kb select.title-chip:focus-visible{outline:2px solid var(--accent);}   /* (a dropdown keeps the focus after a click outside closes it: its ring only when using the keyboard) */
@@ -11638,7 +11639,7 @@ function gamePosBar(x){
     const d = gr && gr.b.mate==null && gr.a.mate==null ? s * (gr.a.cp - gr.b.cp) / 100 : null;
     mv = `${n}${side==='w' ? '.' : '...'} ${fmtSan(x.sans[k - 1], true, side)}${gr ? ` <span class="xpg-grade" style="color:${labelColor(gr.label)}">${gr.label}</span>${d!=null ? ` <span class="xpg-ev">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toFixed(1)}</span>` : ''}` : x.engineOn ? ' <span class="xpg-ev">…</span>' : ''}${G && !line ? ' (<span>Off the game</span>)' : ''}`;
   }
-  return `<div class="posbar"><div class="pos-title">${src}<br>${mv}</div></div>`;
+  return `<div class="posbar"><div class="pos-title">${src}<br>${mv}</div>${BETA ? '<button class="icon-btn xp-help" id="xpHelp" aria-label="How it works">?</button>' : ''}</div>`;   // (the beta: its ?, below Load a game)
 }
 // The board's column: the evaluation bar, the players' names (a game loaded) above and below the board
 // a game's players [White, Black] and its result ("1 - 0", "½ - ½"; none while it's unknown)
@@ -11866,7 +11867,7 @@ function renderExplorer(){
     <div class="title-row">
       <button class="icon-btn back${x.ret && ACTIVITIES.includes(x.ret.screen) ? ' keep' : ''}" id="homeBtn" aria-label="Back">${BACK_ARROW}</button>
       <h1>Strategy explorer</h1>
-      <button class="title-chip" id="xpLoad" aria-label="Load a game"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="xl-t">Load a game</span></button>${BETA ? '<button class="icon-btn" id="xpHelp" aria-label="How it works">?</button>' : ''}
+      <button class="title-chip" id="xpLoad" aria-label="Load a game"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="xl-t">Load a game</span></button>
     </div>
     ${gamePosBar(x)}
     ${sidesInNameLine(explorerBoardHtml(x, explorerHbarHtml(info || x.lastInfo, pct, x.flip, !x.engineOn)), explorerSidesHtml(x))}

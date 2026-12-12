@@ -36,8 +36,10 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
 
   // the drill shown, its line skipped meanwhile
   const drill = await p.evaluate(async () => { rep = { c: 'w', view: 'train', drill: null }; render(); await new Promise(r => setTimeout(r, 400)); const k1 = rep.drill.chunk.key;
-    const st = repLoad(); st.skipL.push({ c: 'w', p: k1 }); repSave(); rep.view = 'review'; render(); rep.view = 'train'; render(); const k2 = rep.drill.chunk.key;
-    st.skipL = st.skipL.filter(s => s.p !== k1); repSave(); return { k1, k2 }; });
+    const list = repChunks('w'), on = (x, y) => y.key === x.key || y.key.startsWith(x.key + ' ');   // (lines are skipped whole: every line through the chunk drilled)
+    const ends = list.filter(x => !list.some(y => y !== x && on(x, y)) && on({ key: k1 }, x)).map(x => x.key);
+    const st = repLoad(), n0 = st.skipL.length; ends.forEach(e => st.skipL.push({ c: 'w', p: e })); repSave(); rep.view = 'review'; render(); rep.view = 'train'; render(); const k2 = rep.drill && rep.drill.chunk.key;
+    st.skipL.splice(n0); repSave(); return { k1, k2 }; });
   check('the drill shown, its line skipped meanwhile: another line', drill.k1 !== drill.k2, drill);
 
   // proposals: an added line, at once and after a reload
