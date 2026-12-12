@@ -299,6 +299,7 @@
   .mx-lines > div{display:flex; justify-content:space-between; gap:12px; font-size:0.88rem;} .mx-lines span{color:var(--text-mute);} .mx-lines b{font-weight:600; text-align:right;}
   .mx-note{margin:0; color:var(--text-mute); font-size:0.8rem; line-height:1.45;}
   .title-chip + .title-chip{margin-left:8px;}
+  .title-chip .xl-ic{display:none; width:15px; height:15px;} .title-chip.compact{width:28px; height:28px; padding:0; justify-content:center; border-radius:50%;} .title-chip.compact .xl-ic{display:block;} .title-chip.compact .xl-t{display:none;}   /* (Load a game: an icon when the title needs the room) */
   .title-chip:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   select.title-chip:focus-visible{outline:none;} html.kb select.title-chip:focus-visible{outline:2px solid var(--accent);}   /* (a dropdown keeps the focus after a click outside closes it: its ring only when using the keyboard) */
   .test-list{display:flex; flex-direction:column; gap:8px; overflow-y:auto; padding-bottom:16px;}
@@ -1884,6 +1885,15 @@ const GRADES = ["<strong>Best</strong>: the engine's top choice.", "<strong>Good
 // a string, or [heading, text, bullets?] (text may be ''). In a review with an imbalance selected (a
 // row, or a plan line), that imbalance's own help shows instead (ASP_HELP).
 const HELP = {
+  // (the explorer's ?: the imbalances; one tapped: its own help)
+  explorer: {
+    title:'Strategy explorer',
+    task:[
+      "Play moves or load a game: the imbalances follow each position, and the bar shows who is better.",
+      ['The idea', "Every position is a set of differences between the two sides. Strong players spot the few that decide the game, and plan around them."],
+      ['Tips', '', ["Tap an imbalance to see what it counts and the plans it suggests.", "Few pieces left: Space is not available.", "No queens: King activity replaces King safety.", "Minors to move: Development replaces Activity."]],
+    ],
+  },
   imbalances: {
     title:'Imbalance reading',
     task:[
@@ -3278,7 +3288,7 @@ function finalEval(p, moves){
 function header(title){
   return `<div class="title-row">
       <button class="icon-btn back" id="homeBtn" aria-label="Back to exercises">${BACK_ARROW}</button>
-      <h1>${rushMode ? `Rush <span class="title-badge">${title}</span>` : routine ? `Routine <span class="title-badge">${title}</span>` : testMode ? `Test <span class="title-badge">${title}</span>` : replayMode ? `${sharedOpen ? 'Shared' : 'Replay'} <span class="title-badge">${title}</span>` : title}</h1>
+      <h1>${rushMode ? `Rush <span class="title-badge">${title}</span>` : routine ? `Routine <span class="title-badge">${title}</span>` : testMode ? `Test <span class="title-badge">${title}</span>` : replayMode && BETA && dailyNow() ? 'Position of the day' : replayMode ? `${sharedOpen ? 'Shared' : 'Replay'} <span class="title-badge">${title}</span>` : title}</h1>
       <button class="icon-btn" id="helpBtn" aria-label="How this exercise works">?</button>
     </div>`;
 }
@@ -7432,6 +7442,12 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' || e.key==='Enter'
 // A subtitle's lines (split at its <br>s), each fitted to the width: a smaller font when too long, down to 80%, its
 // line height kept (the board doesn't move), then cut with "…"
 function fitPosTitles(){
+  if(BETA) for(const h of document.querySelectorAll('.wrap.ex > #app > .title-row h1')){   // (a board screen's title: on one line, down to 80%; longer, it wraps as before)
+    const chip = h.parentNode.querySelector('#xpLoad'), k = ()=>h.clientWidth / h.scrollWidth;
+    h.style.fontSize = ''; h.style.flexWrap = 'nowrap'; h.style.whiteSpace = 'nowrap'; if(chip) chip.classList.remove('compact');
+    if(chip && k() < 0.8) chip.classList.add('compact');   // (the explorer: Load a game as an icon first)
+    if(h.scrollWidth > h.clientWidth + 1){ if(k() >= 0.8) h.style.fontSize = Math.floor(parseFloat(getComputedStyle(h).fontSize) * k() * 10) / 10 + 'px'; else { h.style.flexWrap = ''; h.style.whiteSpace = ''; } }
+  }
   for(const t of document.querySelectorAll('.posbar .pos-title')){
     if(!t.querySelector(':scope > .pt-line')){
       const lines = [[]]; for(const n of [...t.childNodes]){ if(n.nodeName==='BR') lines.push([]); else lines[lines.length - 1].push(n); }
@@ -8347,6 +8363,8 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Gauge the overall position.": "Évaluez la position dans son ensemble.",
 "Identify the most promising moves.": "Repérez les meilleurs coups.",
 "Decide what you should play.": "Décidez ce que vous devriez jouer.",
+"Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Jouez des coups ou chargez une partie : les déséquilibres suivent chaque position, et la barre montre qui est mieux.",
+"Tap an imbalance to see what it counts and the plans it suggests.": "Touchez un déséquilibre pour voir ce qu'il compte et les plans qu'il suggère.",
 "Position of the day": "Position du jour",
 "Copied: paste it to share": "Copié : collez-le pour partager",
 "Which moves would a champion consider here?": "Quels coups un champion envisagerait-il ici ?",
@@ -9069,6 +9087,8 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Gauge the overall position.": "Bewerte die Stellung als Ganzes.",
 "Identify the most promising moves.": "Finde die besten Züge.",
 "Decide what you should play.": "Entscheide, was du spielst.",
+"Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Spiele Züge oder lade eine Partie: Die Ungleichgewichte folgen jeder Stellung, der Balken zeigt, wer besser steht.",
+"Tap an imbalance to see what it counts and the plans it suggests.": "Tippe auf ein Ungleichgewicht, um zu sehen, was es zählt und welche Pläne es nahelegt.",
 "Position of the day": "Stellung des Tages",
 "Copied: paste it to share": "Kopiert: zum Teilen einfügen",
 "Which moves would a champion consider here?": "Welche Züge würde ein Champion hier erwägen?",
@@ -9684,6 +9704,8 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Gauge the overall position.": "Evalúa la posición en conjunto.",
 "Identify the most promising moves.": "Detecta las mejores jugadas.",
 "Decide what you should play.": "Decide qué deberías jugar.",
+"Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Juega jugadas o carga una partida: los desequilibrios siguen cada posición y la barra muestra quién está mejor.",
+"Tap an imbalance to see what it counts and the plans it suggests.": "Toca un desequilibrio para ver qué cuenta y los planes que sugiere.",
 "Position of the day": "Posición del día",
 "Copied: paste it to share": "Copiado: pégalo para compartir",
 "Which moves would a champion consider here?": "¿Qué jugadas consideraría un campeón aquí?",
@@ -10299,6 +10321,8 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Gauge the overall position.": "Valuta la posizione nel suo insieme.",
 "Identify the most promising moves.": "Individua le mosse migliori.",
 "Decide what you should play.": "Decidi cosa dovresti giocare.",
+"Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Gioca delle mosse o carica una partita: gli squilibri seguono ogni posizione e la barra mostra chi sta meglio.",
+"Tap an imbalance to see what it counts and the plans it suggests.": "Tocca uno squilibrio per vedere cosa conta e i piani che suggerisce.",
 "Position of the day": "Posizione del giorno",
 "Copied: paste it to share": "Copiato: incollalo per condividere",
 "Which moves would a champion consider here?": "Quali mosse considererebbe un campione qui?",
@@ -11638,6 +11662,8 @@ function explorerBoardHtml(x, hbar){
 function wireGameReview(x){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('xpLoad', openGamePicker); document.querySelectorAll('[data-load-game]').forEach(b=>b.onclick = openGamePicker);
+  if(screen==='explorer'){ on('xpHelp', ()=>{ helpVisible = true; reportOpen = null; render(); });   // (the beta: the imbalances explained, or the one tapped)
+    if(helpVisible) helpModal(document.getElementById('app'), helpBody('explorer', false, explorer.aspView), null); }
   const ch = document.getElementById('xpgChart'), G = x.game;
   // a tap goes to that move; sliding along the chart follows the finger, move by move (the chart is redrawn as it goes:
   // the page listens until the finger lifts)
@@ -11840,7 +11866,7 @@ function renderExplorer(){
     <div class="title-row">
       <button class="icon-btn back${x.ret && ACTIVITIES.includes(x.ret.screen) ? ' keep' : ''}" id="homeBtn" aria-label="Back">${BACK_ARROW}</button>
       <h1>Strategy explorer</h1>
-      <button class="title-chip" id="xpLoad">Load a game</button>
+      <button class="title-chip" id="xpLoad" aria-label="Load a game"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="xl-t">Load a game</span></button>${BETA ? '<button class="icon-btn" id="xpHelp" aria-label="How it works">?</button>' : ''}
     </div>
     ${gamePosBar(x)}
     ${sidesInNameLine(explorerBoardHtml(x, explorerHbarHtml(info || x.lastInfo, pct, x.flip, !x.engineOn)), explorerSidesHtml(x))}
@@ -14008,12 +14034,12 @@ async function sharePosition(){
   if(navigator.share){ try{ await navigator.share({ title: 'Chess Strategy', text: L({ en:'A position to try in ', fr:'Une position à essayer : ', de:'Eine Stellung zum Ausprobieren: ', es:'Una posición para probar: ', it:'Una posizione da provare: ' }) + tr(ACT_NAMES[a]), url }); return; }catch(e){ if(e && e.name==='AbortError') return; } }
   try{ await navigator.clipboard.writeText(url); flashNote('Link copied'); }catch(e){ window.prompt(tr('Copy the link'), url); }
 }
-// The position of the day's Share: the date, the exercise and your score (a coloured square, as Wordle's), and the
+// The position of the day's Share: the date, the exercise and your score, and the
 // position of the day's link (always the same: whoever opens it plays the day's position)
 async function shareDaily(){
   const t = dailyNow(); if(!t) return;
   if(t.acc==null){ const r = results.filter(x=>x.a===t.a && x.key===t.p.key).pop(); if(r) t.acc = r.acc; }
-  const url = location.origin + location.pathname + '?daily', sq = t.acc==null ? '' : t.acc >= 80 ? ' 🟩' : t.acc >= 50 ? ' 🟨' : ' 🟥';
+  const url = location.origin + location.pathname + '?daily', sq = '';
   const day = new Date().toLocaleDateString(dateLoc(), { day:'numeric', month:'long', year:'numeric' });   // (today, in the page's language)
   const text = `ChessStrategy.org · ${tr('Position of the day')} · ${day}\n${tr(ACT_NAMES[t.a])}${t.acc!=null ? ' · ' + t.acc + '%' + sq : ''}`;
   if(navigator.share){ try{ await navigator.share({ title: 'ChessStrategy.org', text, url }); }catch(e){} return; }
