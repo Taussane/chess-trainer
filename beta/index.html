@@ -152,7 +152,7 @@
   .mini-board .pc{position:absolute; inset:0; background-size:contain; background-repeat:no-repeat; background-position:center;}
   .mini-board.pv-none{background:var(--surface-2, rgba(255,255,255,.04));}
   .pv-text{display:flex; flex-direction:column; min-width:0;} .pv-side{margin-top:auto; padding-top:10px; display:flex; align-items:center; gap:8px; color:var(--text-mute); font-size:.92rem;}
-  .pv-side .fig{width:20px; height:20px; background-size:contain;} .pv-done{color:var(--accent);}
+  .mini-board{position:relative;} .mini-board > svg{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;} .pv-done{color:var(--accent);}
   @media (min-width:1024px) and (min-aspect-ratio:4/3){   /* (desktop: the cards as on a phone, smaller boards; the trainer and the explorer in the menu) */
     html.desk2 .wrap.home > #app > .cards.pv-cards{display:flex; max-width:620px;} html.desk2 .wrap.home .card.pv-card{min-height:0; grid-template-columns:220px minmax(0, 1fr);}
     .wrap.home .pv-more{display:none;}
@@ -2080,7 +2080,7 @@ let masterEvals = null;
 function loadMasterEvals(){
   if(masterEvals || typeof fetch!=='function') return;
   masterEvals = {};
-  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(d=>{ masterEvals = d || {}; }).catch(()=>{});
+  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(d=>{ masterEvals = d || {}; if(BETA && screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
 }
 const shippedTop = p=>p && masterEvals && masterEvals[p.key] ? [].concat(masterEvals[p.key][0]) : [];
 // A long search prepared in advance gives way when the open position needs the engine, when a position
@@ -5735,31 +5735,42 @@ function openDaily(){
   sharedOpen = t.a; replayQueue = [{ a: t.a, key: t.p.key, pos: t.p }]; replayMode = true; routine = false; testMode = false; replayIdx = 0;
   openReplayAt(0);
 }
-// A small board (a card's preview): from the side to play, its last move highlighted
-function miniBoardHtml(p){
+// A small board (a card's preview): from the side to play, its last move highlighted; Move selection's four moves
+// as arrows (in their colours, as the exercise shows them)
+function miniBoardHtml(p, arrows){
   const g = new Chess(p.fen), b = g.board(), flip = p.side==='b', last = p.last && p.last.squares || [];
   let h = '';
   for(let r = 0; r < 8; r++) for(let c = 0; c < 8; c++){
     const rr = flip ? 7 - r : r, cc = flip ? 7 - c : c, sq = FILES[cc] + (8 - rr), x = b[rr][cc];
     h += `<i class="${(rr + cc) % 2 ? 'd' : 'l'}${last.includes(sq) ? ' lm' : ''}">${x ? `<span class="pc pc-${x.color}${x.type.toUpperCase()}"></span>` : ''}</i>`;
   }
-  return `<span class="mini-board" aria-hidden="true">${h}</span>`;
+  const c = sq=>{ const f = FILES.indexOf(sq[0]), r = 8 - +sq[1]; return [(flip ? 7 - f : f) * 10 + 5, (flip ? 7 - r : r) * 10 + 5]; };
+  const ar = (arrows || []).map((m, i)=>{ const [x1, y1] = c(m.from), [x2, y2] = c(m.to), d = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+    return `<marker id="mbh${i}" markerWidth="3" markerHeight="3" refX="1.8" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 Z" style="fill:${m.color}"/></marker><line x1="${x1 + ux * 2.5}" y1="${y1 + uy * 2.5}" x2="${x2 - ux * 1.6}" y2="${y2 - uy * 1.6}" style="stroke:${m.color}" stroke-width="2.2" marker-end="url(#mbh${i})" opacity=".9"/>`; }).join('');
+  return `<span class="mini-board" aria-hidden="true">${h}${ar ? `<svg viewBox="0 0 80 80">${ar}</svg>` : ''}</span>`;
 }
-const sideToPlay = s=>`<span class="pv-side"><span class="fig pc pc-${s}K fig-ol" aria-hidden="true"></span>${s==='w' ? 'White to play' : 'Black to play'}</span>`;
+// Who played and when (a card's last line): "Kasparov – Karpov · 15 Oct 1985", your game's players and date
+function posPlayersDate(p){
+  const g = p.gameId ? currentGame(p.gameId) : null, gi = p.game ? GAME_INFO[p.game] || {} : {};
+  const when = g ? (g.playedAt ? new Date(g.playedAt).toLocaleDateString(dateLoc(), { day:'numeric', month:'short', year:'numeric' }) : g.year || '') : fmtGameDate(gi.date) || p.year || '';
+  return [p.title, when].filter(Boolean).map(escHtml).join(' · ');
+}
+const finalArrows = p=>{ const l = finalMoves(p); return l && l!==FAILED ? l : null; };
+const pvWho = p=>`<span class="pv-side" data-no-i18n>${posPlayersDate(p)}</span>`;
 function renderHomeBeta(app){
   if(source==='filter'){ source = 'masters'; try{ localStorage.setItem('cst.source', source); }catch(e){} }   // (no Filter here)
   const acctChip = `<button class="acct-chip" id="accountBtn"><span class="acct-dot" aria-hidden="true"><span class="pc pc-wK"></span></span><span class="acct-name">${DIRECT_LICHESS && !signedIn() ? 'Log in' : `${displayName().replace(/</g,'&lt;') || 'Guest'}`}</span>${inboxBadge()}</button>`;
   const t = dailyToday(), left = ()=>{ const m = Math.max(1, Math.round((864e5 - (Date.now() - new Date().getTimezoneOffset() * 60000) % 864e5) / 36e5)); return m; };
-  const card = (id, p, title, desc, foot, off)=>`<button class="card pv-card" ${id}${off ? ' disabled' : ''}>${p ? miniBoardHtml(p) : '<span class="mini-board pv-none" aria-hidden="true"></span>'}<span class="pv-text"><span class="card-title">${title}</span><span class="card-desc">${desc}</span>${foot}</span></button>`;
+  const card = (id, p, title, desc, foot, off, a)=>`<button class="card pv-card" ${id}${off ? ' disabled' : ''}>${p ? miniBoardHtml(p, a==='final' ? finalArrows(p) : null) : '<span class="mini-board pv-none" aria-hidden="true"></span>'}<span class="pv-text"><span class="card-title">${title}</span><span class="card-desc">${desc}</span>${foot}</span></button>`;
   const exCard = a=>{ const [tr, i] = upcomingFor(ctx(a, false)), p = i >= 0 ? posAt(tr, i) : null, open = canOpen(a, false);
-    return card(`data-go="${a}"`, open && p, ACT_NAMES[a], open ? ACT_DESC[a] : waitText(a, false), open && p ? sideToPlay(p.side) : '', !open); };
+    return card(`data-go="${a}"`, open && p, ACT_NAMES[a], open ? ACT_DESC[a] : waitText(a, false), open && p ? pvWho(p) : '', !open, a); };
   app.innerHTML = `
     <div class="home-head">
       <div class="home-top"><h1 data-no-i18n>${isLand() ? `ChessStrategy<span class="tld">.org</span><span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span>` : `Chess<span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span><br>Strategy<span class="tld">.org</span>`}</h1>${isDesk() ? '' : acctChip}</div>
     </div>
     <div class="cards pv-cards">
-      ${t ? card('data-daily', t.p, 'Position of the day', `${ACT_NAMES[t.a]} · <span data-no-i18n>${(GAME_INFO[t.p.game] || {}).title || ''}${t.p.year ? ', ' + t.p.year : ''}</span>`,
-        t.acc!=null ? `<span class="pv-side pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : sideToPlay(t.p.side)) : ''}
+      ${t ? card('data-daily', t.p, 'Position of the day', ACT_NAMES[t.a],
+        t.acc!=null ? `<span class="pv-side pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : pvWho(t.p), false, t.a) : ''}
       <div class="source-row"><span class="source-label">Positions from</span>
         <div class="seg seg-sm" role="radiogroup" aria-label="Positions from">${['masters', 'mine'].map(k=>{ const v = SOURCES[k], off = k==='mine' && !myPositions.length && !connectNeeded();
           return `<button class="seg-btn${k===source?' active':''}" role="radio" aria-checked="${k===source}" data-src="${k}" ${off ? 'disabled title="No positions from your games yet"' : ''}>${k==='mine' && (LANG==='de' || LANG==='it') ? `<span data-no-i18n>${L({ de:'Eigene', it:'Mie' })}</span>` : v}</button>`; }).join('')}</div>
