@@ -130,6 +130,23 @@
     .wrap.home .pv-cards > [data-daily], .wrap.home .pv-cards > .source-row, .wrap.home .pv-cards > .pv-more{grid-column:1 / -1;}
     .wrap.home .card.pv-card{grid-template-columns:150px minmax(0, 1fr); min-height:0;} .wrap.home .card.pv-card[data-daily]{grid-template-columns:200px minmax(0, 1fr);}
   }
+  @media (min-aspect-ratio:6/5) and (max-height:600px){   /* (the beta, sideways: three columns (.home twice: above the live sideways rules). The three boards in one row: today's position on the left, Support and Feedback under it;
+       the sources above the two exercises side by side, the trainer and the explorer under them) */
+    html.beta.desk2 .wrap.home.home > #app{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); column-gap:10px; row-gap:8px; align-items:start; max-width:none;}
+    html.beta.desk2 .wrap.home.home > #app > *{grid-column:1 / -1;}
+    html.beta.desk2 .wrap.home.home > #app > .home-head{margin:0;}
+    html.beta.desk2 .wrap.home.home > #app > .cards.pv-cards{display:contents;}
+    html.beta.desk2 .wrap.home.home .pv-cards > [data-daily]{grid-column:1; grid-row:2 / 4; align-self:stretch;}
+    html.beta.desk2 .wrap.home.home .pv-cards > .source-row{grid-column:2 / 4; grid-row:2; margin:0;}
+    html.beta.desk2 .wrap.home.home .pv-cards > [data-go="candidates"]{grid-column:2; grid-row:3;} html.beta.desk2 .wrap.home.home .pv-cards > [data-go="final"]{grid-column:3; grid-row:3;}
+    html.beta.desk2 .wrap.home.home .pv-cards > .pv-more{grid-column:2 / 4; grid-row:4;}
+    html.beta.desk2 .wrap.home.home > #app > .home-donate{grid-column:1; grid-row:4; margin:0; align-self:center; gap:8px;} html.beta.desk2 .wrap.home.home > #app > .home-donate > *{white-space:nowrap; font-size:.85rem; padding-inline:10px;}
+    html.beta.desk2 .wrap.home.home .card.pv-card{grid-template-columns:110px minmax(0, 1fr); min-height:0; padding:8px; gap:10px;}
+    html.beta.desk2 .wrap.home.home .card.pv-card[data-daily]{grid-template-columns:46% minmax(0, 1fr);}   /* (today's: as tall as the sources and an exercise, so a bigger board) */
+    html.beta.desk2 .wrap.home.home .pv-cards > .card{align-self:stretch;}
+    html.beta.desk2 .wrap.home.home .card.pv-card .card-title{font-size:1rem;} html.beta.desk2 .wrap.home.home .card.pv-card .card-desc{font-size:.85rem;} html.beta.desk2 .wrap.home.home .pv-cards .pv-side{font-size:.85rem; padding-top:6px;}
+    html.beta.desk2 .wrap.home.home .pv-more .card{padding:8px 12px; gap:10px;} html.beta.desk2 .wrap.home.home .pv-more .card-title{font-size:1rem; white-space:nowrap;} html.beta.desk2 .wrap.home.home .pv-more .card-glyph{font-size:1.4rem; width:26px;}
+  }
   @media (max-aspect-ratio:6/5){   /* (a phone held upright: tighter gaps and buttons, the boards as they are) */
     .wrap.home .home-head{margin-bottom:10px;} .wrap.home .pv-cards{gap:6px;}
     .wrap.home .pv-cards .pv-side{padding-top:6px;} .wrap.home .pv-cards > .source-row{margin:1px 0;}
