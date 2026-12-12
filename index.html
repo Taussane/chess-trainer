@@ -5085,7 +5085,7 @@ function renderSide(){
   const html = `
     <button class="side-logo${at==='home' ? ' on' : ''}" data-side="home" data-no-i18n aria-label="Home"><b>Chess<span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span><br>Strategy<span class="tld">.org</span></b></button>
     <div class="side-sec">Exercises</div>
-    ${BETA ? item('daily', SIDE_ICONS.routine, 'Position of the day', (t=>t && t.acc!=null ? t.acc + '%' : '')(dailyToday()), !dailyToday()) + ['candidates', 'final'].map(a=>{ const lv = levelNow(a); return item(a, ACT_GLYPHS[a], ACT_NAMES[a], progressLoaded && lv.rated ? pct(lv.level) : '', !canOpen(a, false)); }).join('') : `${item('routine', SIDE_ICONS.routine, "Today's routine", progressLoaded ? `${total}/${DAILY_GOAL*ACTS.length}` : '', !canOpen(routineFrom(routineNext), true))}
+    ${SIMPLE() ? item('daily', SIDE_ICONS.routine, 'Position of the day', (t=>t && t.acc!=null ? t.acc + '%' : '')(dailyToday()), !dailyToday()) + ['candidates', 'final'].map(a=>{ const lv = levelNow(a); return item(a, ACT_GLYPHS[a], ACT_NAMES[a], progressLoaded && lv.rated ? pct(lv.level) : '', !canOpen(a, false)); }).join('') : `${item('routine', SIDE_ICONS.routine, "Today's routine", progressLoaded ? `${total}/${DAILY_GOAL*ACTS.length}` : '', !canOpen(routineFrom(routineNext), true))}
     ${ACTS.map(a=>{ const lv = levelNow(a); return item(a, ACT_GLYPHS[a], ACT_NAMES[a], progressLoaded && lv.rated ? pct(lv.level) : '', !canOpen(a, false)); }).join('')}
     <div class="side-sec">Rush</div>
     ${item('rush:routine', RUSH_ICON, 'Mixed rush', progressLoaded && rushBest('mixed')!=null ? rushBest('mixed') : '', !rushCan('mixed'))}
@@ -5120,7 +5120,11 @@ function deltaHtml(d){
 }
 let resultsDb = null;      // db collection when the database is available
 let progressTab = null;   // the trend picked (null: the first exercise you've played, Imbalance reading first)
-const PF_ACTS = ()=>BETA ? ['candidates', 'final'] : ACTS;   // (the profile's exercises: the beta's two)
+// The beta's classic home (Profile › Beta): the old home, Rush, the routine and Imbalance reading, kept for the owner to reach
+let classicHome = (()=>{ try{ return localStorage.getItem('cst.classicHome')==='1'; }catch(e){ return false; } })();
+const SIMPLE = ()=>BETA && !classicHome;   // (the simple app: the Position of the day's home, profile and menu)
+function setClassicHome(v){ classicHome = v; try{ v ? localStorage.setItem('cst.classicHome', '1') : localStorage.removeItem('cst.classicHome'); }catch(e){} }
+const PF_ACTS = ()=>SIMPLE() ? ['candidates', 'final'] : ACTS;   // (the profile's exercises: the beta's two)
 const progressTabNow = ()=>{ const tabs = PF_ACTS(); return (tabs.includes(progressTab) && progressTab) || tabs.find(x=>results.some(r=>r.a===x)) || tabs[0]; };
 // This browser keeps a copy of the results too, so the home page can show the right routine and
 // averages instantly on launch instead of starting empty while the database answers.
@@ -5418,9 +5422,9 @@ function progressSection(){
     return `<tr class="${any ? '' : 'idle'}"><th scope="row">${dayName(d,i)}</th>${ACTS.map(x=>`<td>${c[x] || '·'}</td>`).join('')}<td class="wk-done">${done ? '✓' : ''}</td></tr>`; }).join('');
   const nReplay = replayable(a).length;   // for the exercise selected below
   // The beta: the last 7 positions of the day (each day's exercise, your score or ·) in place of the routine
-  const dailyRows = BETA ? days.map((d,i)=>{ const t = dailyToday(dayNo() - i); if(!t) return '';
+  const dailyRows = SIMPLE() ? days.map((d,i)=>{ const t = dailyToday(dayNo() - i); if(!t) return '';
     return `<tr class="${t.acc!=null ? '' : 'idle'}"><th scope="row">${dayName(d,i)}</th><td class="pd-act"><span class="mg-glyph" aria-hidden="true">${ACT_GLYPHS[t.a]}</span>${ACT_SHORT[t.a]}</td><td>${t.acc!=null ? pct(t.acc) : '·'}</td></tr>`; }).join('') : '';
-  const html = BETA ? `
+  const html = SIMPLE() ? `
     <h2 class="pf-h">Position of the day</h2>
     <section class="pf-card">
       <table class="wk-table pd-table"><tbody>${dailyRows}</tbody></table>
@@ -5606,12 +5610,14 @@ function wireTiming(){
 function profileMoreSection(){
   let out = '';
   const kinds = ['mixed', ...ACTS], last = k=>{ const rs = rushRuns(k); return rs.length ? rs[rs.length - 1].p : null; };
-  if(!BETA && kinds.some(k=>rushBest(k)!=null)) out += `<h2 class="pf-h">Rush</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table">
+  if(!SIMPLE() && kinds.some(k=>rushBest(k)!=null)) out += `<h2 class="pf-h">Rush</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table">
       <thead><tr><th></th><th scope="col">Best run</th><th scope="col">Last run</th></tr></thead>
       <tbody>${kinds.map(k=>`<tr><th scope="row">${k==='mixed' ? 'Mixed rush' : `<span class="mg-glyph" aria-hidden="true">${ACT_GLYPHS[k]}</span>${ACT_SHORT[k]}`}</th><td>${rushBest(k)!=null ? rushBest(k) : '—'}</td><td>${last(k)!=null ? last(k) : '—'}</td></tr>`).join('')}</tbody></table></div></section>`;
   if(repOn()){ repLoad(); const cn = repCounts(['w', 'b']);
     if(cn.total) out += `<h2 class="pf-h">Opening trainer</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table pf-rep">
       <thead><tr><th scope="col">Lines</th><th scope="col">Checked today</th><th scope="col">Due</th></tr></thead><tbody><tr><td>${cn.total}</td><td>${cn.today}</td><td>${cn.due}</td></tr></tbody></table></div></section>`; }
+  if(BETA) out += `<h2 class="pf-h">Beta</h2><section class="pf-card"><div class="set-row"><span class="set-label">Classic home: Rush, routine, Imbalance reading</span>
+      <button class="set-toggle${classicHome ? ' on' : ''}" id="pfClassic" role="switch" aria-checked="${classicHome}" aria-label="Classic home"><span></span></button></div></section>`;   // (the old activities, kept reachable)
   return out;
 }
 function renderAccount(){
@@ -5652,6 +5658,7 @@ function renderAccount(){
   on('settingsBtn', ()=>{ screen = 'settings'; settingsRebuild = true; render(); });
   on('lichessLogin', ()=>lichessLogin()); on('googleLogin', ()=>googleLogin());
   on('pfLogout', logout);
+  on('pfClassic', ()=>{ setClassicHome(!classicHome); render(); });
   on('pfDelete', ()=>{ pfConfirmDelete = true; render(); }); on('pfDeleteNo', ()=>{ pfConfirmDelete = false; render(); }); on('pfDeleteYes', deleteMyAccount);
   prog.wire(); wireGames(); if(isOwner()) wireTiming();
 }
@@ -5825,7 +5832,7 @@ function renderHomeBeta(app){
 }
 function renderHome(){
   const app = document.getElementById('app');
-  if(BETA) return renderHomeBeta(app);
+  if(SIMPLE()) return renderHomeBeta(app);
   const donateHtml = `<div class="home-donate"><button class="donate-badge" id="donateBtn"><img src="${KOFI_CUP}" alt="" aria-hidden="true">Support me</button>${FEEDBACK_PILL}</div>`;   // (sideways: in the exercises' grid, beside the explorer)
   const acctChip = `<button class="acct-chip" id="accountBtn"><span class="acct-dot" aria-hidden="true"><span class="pc pc-wK"></span></span><span class="acct-name">${DIRECT_LICHESS && !signedIn() ? 'Log in' : `${displayName().replace(/</g,'&lt;') || 'Guest'}`}</span>${inboxBadge()}</button>`;   // (desktop: beside "Positions from")
   app.innerHTML = `

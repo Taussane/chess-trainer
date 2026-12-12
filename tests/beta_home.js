@@ -38,6 +38,9 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('profile: 7 positions of the day, today scored', pf.rows.length === 7 && /^Today .* 63%$/.test(pf.rows[0]) && pf.rows.slice(1).every(r => / ·$/.test(r)), pf.rows);
   check('profile: the two exercises only', JSON.stringify(pf.tabs) === '["candidates","final"]', pf.tabs);
   check('profile: no routine, no Rush', !pf.heads.some(h => /routine|Rush/i.test(h)) && pf.heads.includes('Position of the day'), pf.heads);
+  const cl = await p.evaluate(() => { document.getElementById('pfClassic').click(); screen = 'home'; render(); const old = !!document.getElementById('rushToggle') && !document.querySelector('[data-daily]');
+    setClassicHome(false); render(); return { old, back: !!document.querySelector('[data-daily]') }; });
+  check('Profile › Beta: the classic home and back', cl.old && cl.back, cl);
   await b.close(); server.kill();
   if (fail.length) { console.log('\n' + fail.map(f => 'FAIL ' + f).join('\n')); process.exit(1); }
   console.log('\nok');
