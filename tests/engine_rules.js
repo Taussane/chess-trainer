@@ -38,7 +38,8 @@ setInterval(hook, 5);
   const p = await b.newPage({ viewport: { width: 360, height: 740 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
-  await p.goto('http://localhost:8792/');
+  await p.addInitScript(() => { try { localStorage.setItem('cst.classicHome', '1'); } catch (e) {} });   // (the routine: the beta's classic home now)
+  await p.goto('http://localhost:8792/beta/');
   await p.evaluate(LOG);
   const mark = async s => { await p.evaluate(s => window.__log.push([Math.round(performance.now()-__t0), '----', s]), s); };
   const dump = async () => { const l = await p.evaluate(() => window.__log.splice(0)); if (verbose) l.forEach(x => console.log(x.join('  '))); };
