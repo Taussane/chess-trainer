@@ -161,7 +161,7 @@
     .wrap.home .pv-cards > [data-daily], .wrap.home .pv-cards > .source-row, .wrap.home .pv-cards > .pv-more{grid-column:1 / -1;}
     .wrap.home .card.pv-card{grid-template-columns:150px minmax(0, 1fr); min-height:0;} .wrap.home .card.pv-card[data-daily]{grid-template-columns:200px minmax(0, 1fr);}
   }
-  .pv-cards > .source-row{margin:6px 0 0;} .pv-more{display:grid; grid-template-columns:1fr 1fr; gap:10px;} .pv-more .card{padding:12px 14px;}
+  .pv-cards > .source-row{margin:6px 0 0;} .pv-cards > .source-row .seg{flex:1; margin:0;}   /* (no label: the two sources the row's width) */ .pv-more{display:grid; grid-template-columns:1fr 1fr; gap:10px;} .pv-more .card{padding:12px 14px;}
   .card{
     display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:14px;
     width:100%; text-align:left; cursor:pointer; color:var(--text);
@@ -5616,7 +5616,7 @@ function profileMoreSection(){
   if(repOn()){ repLoad(); const cn = repCounts(['w', 'b']);
     if(cn.total) out += `<h2 class="pf-h">Opening trainer</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table pf-rep">
       <thead><tr><th scope="col">Lines</th><th scope="col">Checked today</th><th scope="col">Due</th></tr></thead><tbody><tr><td>${cn.total}</td><td>${cn.today}</td><td>${cn.due}</td></tr></tbody></table></div></section>`; }
-  if(BETA) out += `<h2 class="pf-h">Beta</h2><section class="pf-card"><div class="set-row"><span class="set-label">Classic home: Rush, routine, Imbalance reading</span>
+  if(BETA && isOwner()) out += `<h2 class="pf-h">Beta <span class="title-badge">Owner</span></h2><section class="pf-card"><div class="set-row"><span class="set-label">Classic home: Rush, routine, Imbalance reading</span>
       <button class="set-toggle${classicHome ? ' on' : ''}" id="pfClassic" role="switch" aria-checked="${classicHome}" aria-label="Classic home"><span></span></button></div></section>`;   // (the old activities, kept reachable)
   return out;
 }
@@ -5807,9 +5807,9 @@ function renderHomeBeta(app){
     <div class="cards pv-cards">
       ${t ? card('data-daily', t.p, 'Position of the day', ACT_NAMES[t.a],
         t.acc!=null ? `<span class="pv-side pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : pvWho(t.p), false, t.a) : ''}
-      <div class="source-row"><span class="source-label">Positions from</span>
+      <div class="source-row">
         <div class="seg seg-sm" role="radiogroup" aria-label="Positions from">${['masters', 'mine'].map(k=>{ const v = SOURCES[k], off = k==='mine' && !myPositions.length && !connectNeeded();
-          return `<button class="seg-btn${k===source?' active':''}" role="radio" aria-checked="${k===source}" data-src="${k}" ${off ? 'disabled title="No positions from your games yet"' : ''}>${k==='mine' && (LANG==='de' || LANG==='it') ? `<span data-no-i18n>${L({ de:'Eigene', it:'Mie' })}</span>` : v}</button>`; }).join('')}</div>
+          return `<button class="seg-btn${k===source?' active':''}" role="radio" aria-checked="${k===source}" data-src="${k}" ${off ? 'disabled title="No positions from your games yet"' : ''}>${v}</button>`; }).join('')}</div>
       </div>
       ${exCard('candidates')}${exCard('final')}
       <div class="pv-more">
@@ -6647,13 +6647,15 @@ const ownPositionsOf = (g, played = new Set(results.map(r=>r.a + '|' + r.key)))=
 // A game whose checks are all done: in this visit (myBackground), or kept with it from before (no engine needed to show it)
 const gameFinished = g=>myDone.has(g.id) || (g.status!=='queued' && positionsUpToDate(g)   // (positions from older rules: found again first)
   && !g.positions.some(p=>p.pending || (p.open && p.open.length) || (Array.isArray(p.acts) && p.acts.includes('analysis'))));   // ('analysis': saved before; found again first)
+let homeRedraw = null;
 function onOwnPositionsChanged(){
   const played = new Set(results.map(r=>r.a + '|' + r.key));
   myPositions = myGames.filter(g=>myReached.has(g.id) || gameFinished(g) || g.shown).flatMap(g=>ownPositionsOf(g, played));   // (a game's positions come in from its turn on, each as it's validated: myBackground; g.shown: once all were in, they stay while new ones come)
   myPosVersion++;
   statOwnGames();
   refreshPools(true);
-  if(onProfile() || screen==='home') render();
+  if(onProfile()) render();
+  else if(screen==='home'){ if(!homeRedraw) homeRedraw = setTimeout(()=>{ homeRedraw = null; if(screen==='home') render(); }, 800); }   // (the home: its previews once per 0.8 s while games come in)
   else if(ACTIVITIES.includes(screen) && curPos && st(screen).checked){ const n = document.getElementById('nextPos'); if(n && n.disabled) render(); }
 }
 let myBgRunning = false;

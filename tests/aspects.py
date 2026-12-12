@@ -28,7 +28,7 @@ async def main():
         if any(abs(x[1] - x[2]) > 0.006 for x in r): fails.append(f'port table differs from the engine: {r}')
         await pg.evaluate("sfWorker = null")
         # 3. Imbalance reading: no bar; the prompt; every imbalance "?" at first; "3 left" beside a greyed Check.
-        await pg.click('.card[data-go="imbalances"]'); await pg.wait_for_timeout(300)
+        await pg.evaluate("openActivity('imbalances')"); await pg.wait_for_timeout(300)
         # (all six criteria in play, whatever position comes up: Space counted)
         await pg.evaluate("""t=>{ window._spaceCounts = spaceCounts; spaceCounts = ()=>true; engineAspects = fen=>Promise.resolve(t.split('\\n')); aspectsStore = {}; render(); }""", TABLE)
         prompt = await pg.text_content('#imbPrompt')
