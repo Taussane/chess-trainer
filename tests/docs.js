@@ -25,8 +25,8 @@ let fails = 0; const check = (name, ok, info) => { console.log(name + ': ' + JSO
   check('its cards are there', await p.locator('.doc-page .card').count() === 5, await p.locator('.doc-page .card').count());
   if (SHOTS) await p.screenshot({ path: SHOTS + '/doc_faq.png' });
   await p.click('.doc-page .card >> nth=0'); await p.waitForTimeout(800);
-  s = await st(p); check('a guide opens one level deeper', s.title === 'Imbalance reading' && s.depth === 1, s);
-  check('its picture loads', await p.evaluate(() => { const i = document.querySelector('.doc-page figure img'); return !!i && new URL(i.src).pathname === '/learn/img/imbalance-reading.webp'; }), null);
+  s = await st(p); check('a guide opens one level deeper', s.title === 'Candidate moves' && s.depth === 1, s);
+  check('its picture loads', await p.evaluate(() => { const i = document.querySelector('.doc-page figure img'); return !!i && new URL(i.src).pathname === '/learn/img/candidate-moves.webp'; }), null);
   if (SHOTS) { await p.waitForTimeout(500); await p.screenshot({ path: SHOTS + '/doc_guide.png' }); }
   await p.goBack(); await p.waitForTimeout(500); s = await st(p); check('back: the FAQ', s.title === 'Guide' && s.depth === 0, s);
   await p.goBack(); await p.waitForTimeout(500); s = await st(p); check('back: the profile', s.screen === 'account', s);

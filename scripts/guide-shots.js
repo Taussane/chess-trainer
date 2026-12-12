@@ -1,7 +1,8 @@
 // scripts/guide-shots.js (node; needs playwright and the engine): the guides' example screens (learn/img/), retaken:
 // each exercise's review on the guide's own position and answers, in 5 languages.
 //   node scripts/guide-shots.js [en,fr,...|all] [port|land|desk] [out dir] [imbalances,candidates,final,explorer,repertoire]
-// (the explorer, a master game on its Imbalances, one tapped; the Opening trainer, a short Italian line, a move not in it)
+// (the explorer, a master game on its Imbalances, one tapped; Imbalance reading's guide, the explorer on its own position,
+// none tapped; the Opening trainer, a short Italian line, a move not in it)
 // Then to webp (quality 80): port and land as they are, desk cropped of its left menu (x 396..2160) and resized to
 // 1520 x 1163; names: <guide>[-land|-desk][-lang].webp (see SHOTS in build-pages.py).
 const only = process.argv[2] && process.argv[2]!=='all' ? process.argv[2] : null, mode = process.argv[3] || 'land';
@@ -19,8 +20,10 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
    if (ex==='repertoire') await p.addInitScript(pgn=>{ try{ localStorage.setItem('cst.rep', JSON.stringify({ study:{ id:'guide' }, studyPgn:pgn, c:'w' })); }catch(e){} }, REP_PGN);
    await p.goto('http://localhost:'+({port:'8830', land:'8831', desk:'8832'}[mode])+'/'); await p.waitForFunction(()=>typeof sfState!=='undefined' && sfState==='ready' && progressLoaded, null, {timeout:60000});
    await p.evaluate(l=>{ settings.lang=l; setLanguage(); firstVisit=null; hintsOn=false; }, lang).catch(()=>{});
-   if (ex==='explorer' || ex==='repertoire') {
-     if (ex==='explorer') {
+   if (ex==='explorer' || ex==='repertoire' || ex==='imbalances') {
+     if (ex==='imbalances') {
+       await p.evaluate(()=>{ explorerLoadGame('masters', 'g509', 41, { mode:'imbalances' }); screen = 'explorer'; render(); });
+     } else if (ex==='explorer') {
        await p.evaluate(()=>{ explorerLoadGame('masters', 'g601', 34, { mode:'imbalances' }); screen = 'explorer'; render(); });
        await p.waitForTimeout(6000);
        await p.evaluate(()=>{ explorer.aspView = 'king'; render(); });
@@ -30,7 +33,7 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
        await p.evaluate(()=>repTry({ from:'f3', to:'g5' }));
      }
      await p.waitForTimeout(9000);
-     const name = { explorer:'strategy-explorer', repertoire:'opening-trainer' }[ex] + (mode==='port' ? '' : '-' + mode) + (lang==='en' ? '' : '-' + lang);
+     const name = { explorer:'strategy-explorer', repertoire:'opening-trainer', imbalances:'imbalance-reading' }[ex] + (mode==='port' ? '' : '-' + mode) + (lang==='en' ? '' : '-' + lang);
      await p.screenshot({path:`${S}/${name}.png`}); console.log(lang, ex, errs.join(' | ').slice(0,200)); await p.close(); break;
    }
    const code = { imbalances:'imbalances.g509.41', candidates:'candidates.g354.51', final:'final.g601.60' }[ex];

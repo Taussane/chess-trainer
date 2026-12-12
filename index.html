@@ -2091,7 +2091,7 @@ let masterEvals = null;
 function loadMasterEvals(){
   if(masterEvals || typeof fetch!=='function') return;
   masterEvals = {};
-  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(d=>{ masterEvals = d || {}; if(BETA && screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
+  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(d=>{ masterEvals = d || {}; if(screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
 }
 const shippedTop = p=>p && masterEvals && masterEvals[p.key] ? [].concat(masterEvals[p.key][0]) : [];
 // A long search prepared in advance gives way when the open position needs the engine, when a position
@@ -2900,7 +2900,7 @@ function candidatesFor(a, src){
   const last = new Map(); results.forEach(r=>{ if(r.key && r.a===a) last.set(r.key, r); });
   const games = new Map(myGames.map(g=>[g.id, g])), now = Date.now(), core = [], replay = [];
   const list = src==='mine' ? myPositions.filter(p=>posIn(p, a) && (a!=='imbalances' || quietOwn(p))) : POOLS[a];
-  const daily = BETA && src!=='mine' ? (t=>t && t.a===a ? t.p.key : null)(dailyToday()) : null;   // (the beta: today's position of the day stays its own)
+  const daily = src!=='mine' ? (t=>t && t.a===a ? t.p.key : null)(dailyToday()) : null;   // (today's position of the day stays its own)
   for(const p of list){
     if(isHidden(a, p.key) || !phaseOK(p) || p.key===daily) continue;   // (reported here, or hidden for everyone; out of the filter's phases)
     const r = last.get(p.key), g = p.gameId ? games.get(p.gameId) : null;
@@ -3206,7 +3206,7 @@ function nextTarget(){
                  : [ctx(screen), firstAvailable(ctx(screen), seqBy[ctx(screen)]+1)];
 }
 function nextLabel(){
-  if(BETA && dailyNow()) return 'Continue';   // (the position of the day: on with its exercise's positions)
+  if(dailyNow()) return 'Continue';   // (the position of the day: on with its exercise's positions)
   if(replayMode){ const n = replayLeft(); return n ? `Next (${n} left) ›` : sharedOpen ? 'Next position' : 'Finish'; }
   return routine ? ACT_NAMES[routineAfter(screen)] + ' ›' : 'Next position';
 }
@@ -3322,7 +3322,7 @@ function finalEval(p, moves){
 function header(title){
   return `<div class="title-row">
       <button class="icon-btn back" id="homeBtn" aria-label="Back to exercises">${BACK_ARROW}</button>
-      <h1>${rushMode ? `Rush <span class="title-badge">${title}</span>` : routine ? `Routine <span class="title-badge">${title}</span>` : testMode ? `Test <span class="title-badge">${title}</span>` : replayMode && BETA && dailyNow() ? 'Position of the day' : replayMode ? `${sharedOpen ? 'Shared' : 'Replay'} <span class="title-badge">${title}</span>` : title}</h1>
+      <h1>${rushMode ? `Rush <span class="title-badge">${title}</span>` : routine ? `Routine <span class="title-badge">${title}</span>` : testMode ? `Test <span class="title-badge">${title}</span>` : replayMode && dailyNow() ? 'Position of the day' : replayMode ? `${sharedOpen ? 'Shared' : 'Replay'} <span class="title-badge">${title}</span>` : title}</h1>
       <button class="icon-btn" id="helpBtn" aria-label="How this exercise works">?</button>
     </div>`;
 }
@@ -3758,7 +3758,7 @@ let firstVisit = null;
 const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|mediapartners|google-inspectiontool|google-extended|lighthouse|bingpreview|facebookexternalhit|embedly|quora link preview|yandex|baidu|duckduck/i;   // search engines' and link previews' browsers
 function startFirstVisit(){
   const q = new URLSearchParams(location.search);
-  if(BETA) return;   // (the beta: its home is the way in, Position of the day first)
+  return;   // (no more: the home is the way in, Position of the day first; kept for the classic home's tests)
   if(results.length || signedIn() || myGames.length || q.has('s') || q.has('play') || screen!=='home') return;
   // Search engines' crawlers come as new visitors every time: they keep the home screen (the exercises, their
   // descriptions, the links to the FAQ), which every visitor reaches in one tap anyway. Automated test browsers too,
@@ -5079,7 +5079,7 @@ function renderSide(){
   if(!DESK) return;
   let nav = document.getElementById('side');
   if(!nav){ nav = document.createElement('nav'); nav.id = 'side'; nav.className = 'side'; nav.setAttribute('aria-label', 'Menu'); document.body.insertBefore(nav, document.querySelector('.wrap')); }
-  const at = rush ? 'rush:' + (rush.k==='mixed' ? 'routine' : rush.k) : routine && ACTIVITIES.includes(screen) ? 'routine' : BETA && replayMode && sharedOpen && ACTIVITIES.includes(screen) ? 'daily' : onProfile() ? 'account' : screen;
+  const at = rush ? 'rush:' + (rush.k==='mixed' ? 'routine' : rush.k) : routine && ACTIVITIES.includes(screen) ? 'routine' : SIMPLE() && replayMode && sharedOpen && ACTIVITIES.includes(screen) ? 'daily' : onProfile() ? 'account' : screen;
   const c = todayBy(), total = ACTS.reduce((t,a)=>t+Math.min(c[a], DAILY_GOAL), 0);
   const item = (k, icon, name, extra, dis)=>`<button class="side-item${at===k ? ' on' : ''}" data-side="${k}"${dis ? ' disabled' : ''}${at===k ? ' aria-current="page"' : ''}>${icon}<span class="side-name">${name}</span>${extra ? `<span class="side-n">${extra}</span>` : ''}</button>`;
   const html = `
@@ -5122,7 +5122,7 @@ let resultsDb = null;      // db collection when the database is available
 let progressTab = null;   // the trend picked (null: the first exercise you've played, Imbalance reading first)
 // The beta's classic home (Profile › Beta): the old home, Rush, the routine and Imbalance reading, kept for the owner to reach
 let classicHome = (()=>{ try{ return localStorage.getItem('cst.classicHome')==='1'; }catch(e){ return false; } })();
-const SIMPLE = ()=>BETA && !classicHome;   // (the simple app: the Position of the day's home, profile and menu)
+const SIMPLE = ()=>!(BETA && classicHome);   // (the app: the Position of the day's home, profile and menu; the beta can go back to the classic one)
 function setClassicHome(v){ classicHome = v; try{ v ? localStorage.setItem('cst.classicHome', '1') : localStorage.removeItem('cst.classicHome'); }catch(e){} }
 const PF_ACTS = ()=>SIMPLE() ? ['candidates', 'final'] : ACTS;   // (the profile's exercises: the beta's two)
 const progressTabNow = ()=>{ const tabs = PF_ACTS(); return (tabs.includes(progressTab) && progressTab) || tabs.find(x=>results.some(r=>r.a===x)) || tabs[0]; };
@@ -5338,7 +5338,7 @@ async function initProgress(){
         results = fromDb.concat(pending).sort((x,y)=>x.ts-y.ts);
         resultsDb = col;
         pending.forEach(r=>col.add(r).catch(()=>{}));
-        markPlayedToday(); if(BETA) onOwnPositionsChanged();   // (the beta: your games' positions played on another device stay)
+        markPlayedToday(); onOwnPositionsChanged();   // (your games' positions played on another device stay)
         await loadProfileMeta(db, id);
         saveLocal(); progressReady(); render();
         return;
@@ -5438,7 +5438,7 @@ function progressSection(){
     </section>` + progressPart();
   function progressPart(){ return `
     <h2 class="pf-h">Progress</h2>
-    <div class="seg" role="tablist">${PF_ACTS().map(x=>`<button class="seg-btn${x===a?' active':''}" role="tab" aria-selected="${x===a}" data-tab="${x}">${x==='imbalances' && (LANG==='de' || LANG==='es') ? `<span data-no-i18n>${L({ de:'Ungleichg.', es:'Desequil.' })}</span>` : BETA ? ACT_NAMES[x] : ACT_SHORT[x]}</button>`).join('')}</div>
+    <div class="seg" role="tablist">${PF_ACTS().map(x=>`<button class="seg-btn${x===a?' active':''}" role="tab" aria-selected="${x===a}" data-tab="${x}">${x==='imbalances' && (LANG==='de' || LANG==='es') ? `<span data-no-i18n>${L({ de:'Ungleichg.', es:'Desequil.' })}</span>` : SIMPLE() ? ACT_NAMES[x] : ACT_SHORT[x]}</button>`).join('')}</div>
     ${info.n===0 ? `<p class="empty">No positions played yet.</p>` : `
     <div class="chart-box" id="chartBox">
       <div class="chart-legend"><span><i class="lg-line"></i>Average</span><span><i class="lg-dot"></i>Masters</span><span><i class="lg-dot mine"></i>My games</span>
@@ -6641,7 +6641,7 @@ function divideGame(fens){
 // --- Background work: scan the games Lichess hasn't analysed ---
 // The beta: Candidate moves and Move selection from your games only where you were to move (the master rules' positions
 // take either side; your mistakes are always yours). One already played keeps its exercise (its result's replay).
-const ownSideActs = (g, p, played)=>!BETA || !p.extra || p.side===g.me ? p.acts : p.acts.filter(a=>a==='imbalances' || played.has(a + '|' + p.key));
+const ownSideActs = (g, p, played)=>!p.extra || p.side===g.me ? p.acts : p.acts.filter(a=>a==='imbalances' || played.has(a + '|' + p.key));
 const ownPositionsOf = (g, played = new Set(results.map(r=>r.a + '|' + r.key)))=>(g.positions||[]).filter(p=>Array.isArray(p.acts))
   .map(p=>({ ...p, acts: ownSideActs(g, p, played), last: p.last ? { squares:p.last } : null })).filter(p=>p.acts.length);
 // A game whose checks are all done: in this visit (myBackground), or kept with it from before (no engine needed to show it)
@@ -7498,7 +7498,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' || e.key==='Enter'
 // A subtitle's lines (split at its <br>s), each fitted to the width: a smaller font when too long, down to 80%, its
 // line height kept (the board doesn't move), then cut with "…"
 function fitPosTitles(){
-  if(BETA) for(const h of document.querySelectorAll('.wrap.ex > #app > .title-row h1')){   // (a board screen's title: on one line, down to 80%; longer, it wraps as before)
+  for(const h of document.querySelectorAll('.wrap.ex > #app > .title-row h1')){   // (a board screen's title: on one line, down to 80%; longer, it wraps as before)
     const chip = h.parentNode.querySelector('#xpLoad'), k = ()=>h.clientWidth / h.scrollWidth;
     h.style.fontSize = ''; h.style.flexWrap = 'nowrap'; h.style.whiteSpace = 'nowrap'; if(chip) chip.classList.remove('compact');
     if(chip && k() < 0.8) chip.classList.add('compact');   // (the explorer: Load a game as an icon first)
@@ -7981,6 +7981,10 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Statistics": "Statistiques",
 "Reset game": "Réinitialiser la partie",
 "Load a game": "Charger une partie",
+"How it works": "Comment ça marche",
+"Menu": "Menu",
+"Home": "Accueil",
+"Language": "Langue",
 "No game found.": "Aucune partie trouvée.",
 "No games yet: link Lichess or Chess.com in your profile.": "Pas encore de parties : liez Lichess ou Chess.com dans votre profil.",
 "Load a master game or one of yours: each move gets its grade, and a chart shows where the game turned.": "Chargez une partie de maître ou l'une des vôtres : chaque coup reçoit sa note, et un graphique montre où la partie a basculé.",
@@ -8709,6 +8713,10 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Statistics": "Statistik",
 "Reset game": "Partie zurücksetzen",
 "Load a game": "Partie laden",
+"How it works": "So funktioniert es",
+"Menu": "Menü",
+"Home": "Startseite",
+"Language": "Sprache",
 "No game found.": "Keine Partie gefunden.",
 "No games yet: link Lichess or Chess.com in your profile.": "Noch keine Partien: verbinde Lichess oder Chess.com in deinem Profil.",
 "Load a master game or one of yours: each move gets its grade, and a chart shows where the game turned.": "Lade eine Meisterpartie oder eine deiner Partien: jeder Zug bekommt seine Note, und eine Kurve zeigt, wo die Partie kippte.",
@@ -9328,6 +9336,10 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Statistics": "Estadísticas",
 "Reset game": "Restablecer partida",
 "Load a game": "Cargar una partida",
+"How it works": "Cómo funciona",
+"Menu": "Menú",
+"Home": "Inicio",
+"Language": "Idioma",
 "No game found.": "No se encontró ninguna partida.",
 "No games yet: link Lichess or Chess.com in your profile.": "Aún no hay partidas: vincula Lichess o Chess.com en tu perfil.",
 "Load a master game or one of yours: each move gets its grade, and a chart shows where the game turned.": "Carga una partida de maestros o una tuya: cada jugada recibe su nota y un gráfico muestra dónde cambió la partida.",
@@ -9947,6 +9959,10 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Statistics": "Statistiche",
 "Reset game": "Reimposta partita",
 "Load a game": "Carica una partita",
+"How it works": "Come funziona",
+"Menu": "Menu",
+"Home": "Home",
+"Language": "Lingua",
 "No game found.": "Nessuna partita trovata.",
 "No games yet: link Lichess or Chess.com in your profile.": "Ancora nessuna partita: collega Lichess o Chess.com nel tuo profilo.",
 "Load a master game or one of yours: each move gets its grade, and a chart shows where the game turned.": "Carica una partita di maestri o una tua: ogni mossa riceve il suo giudizio e un grafico mostra dove la partita è cambiata.",
@@ -11719,7 +11735,7 @@ function gamePosBar(x){
     const d = gr && gr.b.mate==null && gr.a.mate==null ? s * (gr.a.cp - gr.b.cp) / 100 : null;
     mv = `${n}${side==='w' ? '.' : '...'} ${fmtSan(x.sans[k - 1], true, side)}${gr ? ` <span class="xpg-grade" style="color:${labelColor(gr.label)}">${gr.label}</span>${d!=null ? ` <span class="xpg-ev">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toFixed(1)}</span>` : ''}` : x.engineOn ? ' <span class="xpg-ev">…</span>' : ''}${G && !line ? ' (<span>Off the game</span>)' : ''}`;
   }
-  return `<div class="posbar"><div class="pos-title">${src}<br>${mv}</div>${BETA ? '<button class="icon-btn xp-help" id="xpHelp" aria-label="How it works">?</button>' : ''}</div>`;   // (the beta: its ?, below Load a game)
+  return `<div class="posbar"><div class="pos-title">${src}<br>${mv}</div><button class="icon-btn xp-help" id="xpHelp" aria-label="How it works">?</button></div>`;   // (the beta: its ?, below Load a game)
 }
 // The board's column: the evaluation bar, the players' names (a game loaded) above and below the board
 // a game's players [White, Black] and its result ("1 - 0", "½ - ½"; none while it's unknown)
@@ -14109,7 +14125,7 @@ function prefetchShort(){
     .then(r=>r.ok ? r.json() : null).then(d=>{ if(d && /^[A-Za-z0-9]{7,12}$/.test(d.id)) shortIds.set(code, d.id); else shortIds.delete(code); }).catch(()=>shortIds.delete(code)); }catch(e){ shortIds.delete(code); }
 }
 async function sharePosition(){
-  if(BETA && dailyNow()) return shareDaily();
+  if(dailyNow()) return shareDaily();
   const a = screen, p = pos(); if(!p) return;
   const code = shareCode(a, p), url = location.origin + location.pathname + '?s=' + (shortIds.get(code) || code);
   if(navigator.share){ try{ await navigator.share({ title: 'Chess Strategy', text: L({ en:'A position to try in ', fr:'Une position à essayer : ', de:'Eine Stellung zum Ausprobieren: ', es:'Una posición para probar: ', it:'Una posizione da provare: ' }) + tr(ACT_NAMES[a]), url }); stat('share', { a:'position', src:'native' }); return; }catch(e){ if(e && e.name==='AbortError') return; } }
@@ -14138,7 +14154,7 @@ function openSharedFromUrl(){
     const a = q.get('play'); q.delete('play'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
     if(ACTIVITIES.includes(a)){ let n = 0; const go = ()=>{ if(screen!=='home') return; if(canOpen(a, false)){ leaveExercise(); routine = false; openActivity(a); } else if(n++ < 80) setTimeout(go, 250); }; go(); }
   }
-  if(BETA && q.has('daily')){   // the position of the day's link (a shared result): today's position
+  if(q.has('daily')){   // the position of the day's link (a shared result): today's position
     q.delete('daily'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
     let n = 0; const go = ()=>{ if(screen!=='home') return; if(progressLoaded) openDaily(); else if(n++ < 80) setTimeout(go, 250); }; go();
     return;

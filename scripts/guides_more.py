@@ -5,10 +5,10 @@ GUIDES_MORE = {
 'imbalances': dict(
   de=dict(slug='ungleichgewichte-im-schach', name='Ungleichgewichte', sub='Lerne, eine Stellung zu lesen',
     title='Ungleichgewichte im Schach: lerne, eine Stellung zu lesen',
-    desc='Was Ungleichgewichte im Schach sind (Material, Bauern, Raum, Aktivität, Königssicherheit, Drohungen), wie man sie abwägt, und eine kostenlose Übung, um sie an Meisterpartien und deinen eigenen Partien zu lesen.',
+    desc='Was Ungleichgewichte im Schach sind (Material, Bauern, Raum, Aktivität, Königssicherheit, Drohungen), wie man sie abwägt, und ein kostenloser Explorer, der sie in jeder Stellung liest, in Meisterpartien und deinen eigenen Partien.',
     lead='Jede Stellung ist eine Reihe von Unterschieden zwischen beiden Seiten. Starke Spieler erkennen die wenigen, die die Partie entscheiden, und planen danach: eine Idee, die Jeremy Silman bekannt gemacht hat.',
-    alt='Auswertung der Übung Ungleichgewichte in einer WM-Stellung von 1929: Aktivität und Bauern für Weiß richtig, Material für Schwarz gewählt, obwohl ausgeglichen, Raum für Schwarz verpasst',
-    caption='Aktivität und Bauern für Weiß: richtig. Material wurde Schwarz gegeben, ist aber ausgeglichen: Raum war die richtige Wahl.',
+    alt='Strategie-Explorer in einer WM-Stellung von 1929: Aktivität und Bauern für Weiß, Raum für Schwarz; Material, Königssicherheit und Drohungen ausgeglichen',
+    caption='Aktivität und Bauern für Weiß, Raum für Schwarz, Material ausgeglichen: Der Explorer liest sie bei jedem Zug der Partie.',
     body="""
 <h2>Die sechs Ungleichgewichte</h2>
 <ul>
@@ -21,16 +21,16 @@ GUIDES_MORE = {
 </ul>
 <p>Material, Bauern und Raum sind <em>statisch</em>: Sie bleiben meist bestehen. Die anderen sind <em>dynamisch</em>: Nutze sie, bevor sie verblassen.</p>
 
-<h2>Die Übung</h2>
-<p>Wähle 3 der Ungleichgewichte, die die Stellung entscheiden (es können mehr als 3 sein), und wer den Vorteil hat. Die Auswertung zeigt die Größe jedes einzelnen: <strong>=</strong> ausgeglichen; <strong>+</strong> oder <strong>++</strong> ein kleiner oder großer Vorteil für Weiß, <strong>−</strong> oder <strong>−−</strong> für Schwarz. Eine Wahl unter den 3 größten Vorteilen, auf der richtigen Seite, bringt volle Punkte; ein kleinerer Vorteil die Hälfte; ein ausgeglichener oder die falsche Seite nichts.</p>
+<h2>In der App</h2>
+<p>Der Strategie-Explorer liest sie in jeder Stellung: Spiele Züge oder lade eine Partie, und jedes Ungleichgewicht zeigt, wer den Vorteil hat und wie groß er ist: <strong>=</strong> ausgeglichen; <strong>+</strong> oder <strong>++</strong> ein kleiner oder großer Vorteil für Weiß, <strong>−</strong> oder <strong>−−</strong> für Schwarz. Tippe auf eines, um zu sehen, was es zählt und welche Pläne es nahelegt.</p>
 <p>Suche zuerst die ++. Ein großes Ungleichgewicht kann mehrere kleine aufwiegen, und Taktik schlägt sie alle.</p>
 """),
   es=dict(slug='desequilibrios-en-ajedrez', name='Desequilibrios', sub='Aprende a leer una posición',
     title='Los desequilibrios en ajedrez: aprende a leer una posición',
-    desc='Qué son los desequilibrios en ajedrez (material, peones, espacio, actividad, seguridad del rey, amenazas), cómo sopesarlos, y un ejercicio gratuito para practicar su lectura en partidas de maestros y en tus propias partidas.',
+    desc='Qué son los desequilibrios en ajedrez (material, peones, espacio, actividad, seguridad del rey, amenazas), cómo sopesarlos, y un explorador gratuito que los lee en cualquier posición, en partidas de maestros y en tus propias partidas.',
     lead='Cada posición es un conjunto de diferencias entre los dos bandos. Los jugadores fuertes detectan las pocas que deciden la partida y planifican en torno a ellas: una idea que hizo famosa Jeremy Silman.',
-    alt='Corrección de Desequilibrios en una posición del Campeonato del Mundo de 1929: Actividad y Peones para las blancas, correctos; Material dado a las negras aunque está equilibrado; Espacio para las negras, olvidado',
-    caption='Actividad y Peones para las blancas: correcto. El Material se dio a las negras, pero está equilibrado: había que elegir el Espacio.',
+    alt='Explorador estratégico en una posición del Campeonato del Mundo de 1929: Actividad y Peones para las blancas, Espacio para las negras; Material, Seguridad del rey y Amenazas equilibrados',
+    caption='Actividad y Peones para las blancas, Espacio para las negras, Material equilibrado: el explorador los lee en cada jugada de la partida.',
     body="""
 <h2>Los seis desequilibrios</h2>
 <ul>
@@ -43,16 +43,16 @@ GUIDES_MORE = {
 </ul>
 <p>Material, Peones y Espacio son <em>estáticos</em>: tienden a durar. Los demás son <em>dinámicos</em>: úsalos antes de que se desvanezcan.</p>
 
-<h2>El ejercicio</h2>
-<p>Elige 3 de los desequilibrios que deciden la posición (puede haber más de 3) y quién tiene la ventaja. La corrección muestra el tamaño de cada uno: <strong>=</strong> equilibrado; <strong>+</strong> o <strong>++</strong> una ventaja pequeña o grande para las blancas, <strong>−</strong> o <strong>−−</strong> para las negras. Una elección entre las 3 mayores ventajas, del bando correcto, suma todos los puntos; una ventaja menor, la mitad; uno equilibrado o del bando equivocado, nada.</p>
+<h2>En la aplicación</h2>
+<p>El Explorador estratégico los lee en cualquier posición: juega jugadas o carga una partida, y cada desequilibrio muestra quién tiene la ventaja y su tamaño: <strong>=</strong> equilibrado; <strong>+</strong> o <strong>++</strong> una ventaja pequeña o grande para las blancas, <strong>−</strong> o <strong>−−</strong> para las negras. Toca uno para ver qué cuenta y los planes que sugiere.</p>
 <p>Busca primero los ++. Un gran desequilibrio puede pesar más que varios pequeños, y la táctica les gana a todos.</p>
 """),
   it=dict(slug='squilibri-negli-scacchi', name='Squilibri', sub='Impara a leggere una posizione',
     title='Gli squilibri negli scacchi: impara a leggere una posizione',
-    desc='Cosa sono gli squilibri negli scacchi (materiale, pedoni, spazio, attività, sicurezza del re, minacce), come valutarli, e un esercizio gratuito per allenarti a leggerli su partite di maestri e sulle tue partite.',
+    desc='Cosa sono gli squilibri negli scacchi (materiale, pedoni, spazio, attività, sicurezza del re, minacce), come valutarli, e un esploratore gratuito che li legge in qualsiasi posizione, su partite di maestri e sulle tue partite.',
     lead='Ogni posizione è un insieme di differenze tra i due lati. I giocatori forti individuano le poche che decidono la partita e ci costruiscono il piano attorno: un\'idea resa celebre da Jeremy Silman.',
-    alt='Correzione di Squilibri su una posizione del Campionato del mondo 1929: Attività e Pedoni al Bianco giusti, Materiale dato al Nero anche se equilibrato, Spazio al Nero mancato',
-    caption='Attività e Pedoni al Bianco: giusto. Il Materiale è stato dato al Nero, ma è equilibrato: andava scelto lo Spazio.',
+    alt='Esploratore strategico su una posizione del Campionato del mondo 1929: Attività e Pedoni al Bianco, Spazio al Nero; Materiale, Sicurezza del re e Minacce equilibrati',
+    caption='Attività e Pedoni al Bianco, Spazio al Nero, Materiale equilibrato: l\'esploratore li legge a ogni mossa della partita.',
     body="""
 <h2>I sei squilibri</h2>
 <ul>
@@ -65,8 +65,8 @@ GUIDES_MORE = {
 </ul>
 <p>Materiale, Pedoni e Spazio sono <em>statici</em>: tendono a durare. Gli altri sono <em>dinamici</em>: usali prima che svaniscano.</p>
 
-<h2>L'esercizio</h2>
-<p>Scegli 3 degli squilibri che decidono la posizione (possono essere più di 3) e chi ha il vantaggio. La correzione mostra la misura di ciascuno: <strong>=</strong> equilibrato; <strong>+</strong> o <strong>++</strong> un vantaggio piccolo o grande per il Bianco, <strong>−</strong> o <strong>−−</strong> per il Nero. Una scelta tra i 3 vantaggi più grandi, dal lato giusto, vale tutti i punti; un vantaggio più piccolo, metà; uno equilibrato o dal lato sbagliato, niente.</p>
+<h2>Nell'app</h2>
+<p>L'Esploratore strategico li legge in qualsiasi posizione: gioca delle mosse o carica una partita, e ogni squilibrio mostra chi ha il vantaggio e quanto è grande: <strong>=</strong> equilibrato; <strong>+</strong> o <strong>++</strong> un vantaggio piccolo o grande per il Bianco, <strong>−</strong> o <strong>−−</strong> per il Nero. Toccane uno per vedere cosa conta e i piani che suggerisce.</p>
 <p>Cerca prima i ++. Un grande squilibrio può pesare più di diversi piccoli, e la tattica batte tutti.</p>
 """)),
 
@@ -357,13 +357,13 @@ FAQ_MORE = {
     ('Warum ist das Repertoire eine Lichess-Studie?', 'Dein Repertoire bleibt deins: Du kannst es auf Lichess bearbeiten, und jede Änderung wird in beide Richtungen synchronisiert.'),
   ]),
   ('Der Denkprozess', [
-    ('Gibt es eine Reihenfolge, über eine Stellung nachzudenken?', 'Ja. Die Bücher sind sich einig, und die Übungen folgen ihr:<ol><li><b>Etwas Dringendes?</b> Schachs, Schlagzüge und Drohungen, für beide Seiten.</li><li><b>Was unterscheidet die beiden Seiten?</b> Die Ungleichgewichte (Übung Ungleichgewichte).</li><li><b>Wer steht besser?</b> Die zusammen abgewogenen Ungleichgewichte bestimmen deine Haltung: Die Seite mit dem Vorteil spielt, um ihn zu nutzen, die andere verteidigt.</li><li><b>Welcher Plan?</b> Tauschen oder Figuren behalten; öffnen und angreifen, oder geschlossen halten und verbessern.</li><li><b>Welche Züge?</b> Kandidatenzüge, die dem Plan dienen, dann die Wahl, jeden auf einen Patzer geprüft (Kandidatenzüge, Zugwahl).</li></ol>'),
-    ('Warum getrennte Übungen und nicht eine Stellung von Anfang bis Ende?', 'Jeder Schritt bekommt sofort seine eigene Auswertung. Bei einer einzigen Stellung würde die Auswertung eines Schritts den nächsten verraten, und eine lange Kette macht jede Runde langsam. Die tägliche Routine geht die Schritte der Reihe nach durch, jeden an seiner eigenen Stellung.'),
+    ('Gibt es eine Reihenfolge, über eine Stellung nachzudenken?', 'Ja. Die Bücher sind sich einig, und die Übungen folgen ihr:<ol><li><b>Etwas Dringendes?</b> Schachs, Schlagzüge und Drohungen, für beide Seiten.</li><li><b>Was unterscheidet die beiden Seiten?</b> Die Ungleichgewichte (der Strategie-Explorer zeigt sie).</li><li><b>Wer steht besser?</b> Die zusammen abgewogenen Ungleichgewichte bestimmen deine Haltung: Die Seite mit dem Vorteil spielt, um ihn zu nutzen, die andere verteidigt.</li><li><b>Welcher Plan?</b> Tauschen oder Figuren behalten; öffnen und angreifen, oder geschlossen halten und verbessern.</li><li><b>Welche Züge?</b> Kandidatenzüge, die dem Plan dienen, dann die Wahl, jeden auf einen Patzer geprüft (Kandidatenzüge, Zugwahl).</li></ol>'),
+    ('Warum getrennte Übungen und nicht eine Stellung von Anfang bis Ende?', 'Jeder Schritt bekommt sofort seine eigene Auswertung. Bei einer einzigen Stellung würde die Auswertung eines Schritts den nächsten verraten, und eine lange Kette macht jede Runde langsam.'),
     ('Und der Plan des Gegners?', 'Die Schachs, Schlagzüge und Drohungen des Gegners zu prüfen (Schritt 1) ist der erste Teil der Prophylaxe. Die ganze Frage, „Was will mein Gegner?“, kann später eine eigene Übung werden.'),
   ]),
   ('Wertungen und Fortschritt', [
     ('Was ist mein Durchschnitt?', 'Deine Genauigkeit in einer Übung, geglättet über die letzten Stellungen: zuerst ein einfacher Durchschnitt, dann verschiebt ihn jede neue Stellung um 15 % in Richtung ihrer Wertung. Eine schlechte Stellung kostet wenig; eine Serie guter hebt ihn stetig.'),
-    ('Was ist die tägliche Routine?', 'Drei Stellungen jeder Übung am Tag, in so vielen Sitzungen, wie du magst, in der Reihenfolge des Denkprozesses.'),
+    ('Was ist die Stellung des Tages?', 'Eine Stellung pro Tag, am selben Datum für alle gleich: abwechselnd Kandidatenzüge und Zugwahl, aus einer WM-Partie, in der der Weltmeister den besten Zug der Engine fand. Danach kannst du dein Ergebnis teilen.'),
     ('Was sind verpasste Stellungen?', 'Stellungen, in denen du unter deinem damaligen Durchschnitt lagst. Wiederholen spielt sie erneut; mindestens deinen Durchschnitt zu erreichen, nimmt eine von der Liste. Eine heute gespielte Stellung wartet bis morgen.'),
     ('Wo wird mein Fortschritt gespeichert?', 'In deinem Browser, und in deinem Konto, wenn du angemeldet bist, damit er dich auf jedem Gerät begleitet.'),
   ]),
@@ -386,13 +386,13 @@ FAQ_MORE = {
     ('¿Por qué el repertorio es un estudio de Lichess?', 'Tu repertorio sigue siendo tuyo: puedes editarlo en Lichess, y cada cambio se sincroniza en ambos sentidos.'),
   ]),
   ('El proceso de pensamiento', [
-    ('¿Hay un orden para pensar una posición?', 'Sí. Los libros coinciden en uno, y los ejercicios lo siguen:<ol><li><b>¿Algo urgente?</b> Jaques, capturas y amenazas, de ambos bandos.</li><li><b>¿Qué diferencia a los dos bandos?</b> Los desequilibrios (ejercicio Desequilibrios).</li><li><b>¿Quién está mejor?</b> Los desequilibrios sopesados juntos deciden tu actitud: el bando con ventaja juega para aprovecharla, el otro defiende.</li><li><b>¿Qué plan?</b> Cambiar o mantener las piezas; abrir y atacar, o mantener cerrado y mejorar.</li><li><b>¿Qué jugadas?</b> Jugadas candidatas que sirvan al plan, y luego la elección, comprobando que ninguna sea un error grave (Jugadas candidatas, Elección de jugada).</li></ol>'),
-    ('¿Por qué ejercicios separados y no una posición de principio a fin?', 'Cada paso tiene su corrección enseguida. En una sola posición, la corrección de un paso delataría el siguiente, y una cadena larga hace lenta cada ronda. La rutina diaria recorre los pasos en orden, cada uno en su propia posición.'),
+    ('¿Hay un orden para pensar una posición?', 'Sí. Los libros coinciden en uno, y los ejercicios lo siguen:<ol><li><b>¿Algo urgente?</b> Jaques, capturas y amenazas, de ambos bandos.</li><li><b>¿Qué diferencia a los dos bandos?</b> Los desequilibrios (el Explorador estratégico los muestra).</li><li><b>¿Quién está mejor?</b> Los desequilibrios sopesados juntos deciden tu actitud: el bando con ventaja juega para aprovecharla, el otro defiende.</li><li><b>¿Qué plan?</b> Cambiar o mantener las piezas; abrir y atacar, o mantener cerrado y mejorar.</li><li><b>¿Qué jugadas?</b> Jugadas candidatas que sirvan al plan, y luego la elección, comprobando que ninguna sea un error grave (Jugadas candidatas, Elección de jugada).</li></ol>'),
+    ('¿Por qué ejercicios separados y no una posición de principio a fin?', 'Cada paso tiene su corrección enseguida. En una sola posición, la corrección de un paso delataría el siguiente, y una cadena larga hace lenta cada ronda.'),
     ('¿Y el plan del rival?', 'Comprobar los jaques, capturas y amenazas del rival (paso 1) es la primera parte de la profilaxis. La pregunta completa, «¿qué quiere mi rival?», podrá ser un ejercicio propio más adelante.'),
   ]),
   ('Puntuaciones y progreso', [
     ('¿Qué es mi media?', 'Tu precisión en un ejercicio, suavizada sobre las posiciones recientes: al principio una media simple, luego cada nueva posición la mueve un 15 % hacia su puntuación. Una mala posición cuesta poco; una serie de buenas la sube de forma constante.'),
-    ('¿Qué es la rutina diaria?', 'Tres posiciones de cada ejercicio al día, en tantas sesiones como quieras, en el orden del pensamiento.'),
+    ('¿Qué es la posición del día?', 'Una posición al día, la misma para todos en la misma fecha: Jugadas candidatas y Elección de jugada por turnos, de una partida de campeonato del mundo en la que el campeón encontró la mejor jugada del motor. Una vez hecha, puedes compartir tu resultado.'),
     ('¿Qué son las posiciones falladas?', 'Las posiciones en las que sacaste menos que tu media del momento. Repetir las vuelve a jugar; llegar al menos a tu media quita una de la lista. Una posición jugada hoy espera hasta mañana.'),
     ('¿Dónde se guarda mi progreso?', 'En tu navegador, y en tu cuenta cuando has iniciado sesión, para que te acompañe en todos tus dispositivos.'),
   ]),
@@ -415,13 +415,13 @@ FAQ_MORE = {
     ('Perché il repertorio è uno studio Lichess?', 'Il tuo repertorio resta tuo: puoi modificarlo su Lichess, e ogni modifica viene sincronizzata nei due sensi.'),
   ]),
   ('Il processo di pensiero', [
-    ("C'è un ordine per pensare a una posizione?", 'Sì. I libri concordano su uno, e gli esercizi lo seguono:<ol><li><b>Qualcosa di urgente?</b> Scacchi, catture e minacce, per entrambi i lati.</li><li><b>Cosa distingue i due lati?</b> Gli squilibri (esercizio Squilibri).</li><li><b>Chi sta meglio?</b> Gli squilibri valutati insieme decidono il tuo atteggiamento: il lato in vantaggio gioca per sfruttarlo, l\'altro si difende.</li><li><b>Quale piano?</b> Cambiare o tenere i pezzi; aprire e attaccare, o tenere chiuso e migliorare.</li><li><b>Quali mosse?</b> Mosse candidate che servono il piano, poi la scelta, verificando che nessuna sia un errore grave (Mosse candidate, Scelta della mossa).</li></ol>'),
-    ('Perché esercizi separati e non una posizione dall\'inizio alla fine?', 'Ogni passo ha subito la sua correzione. Su una sola posizione, la correzione di un passo svelerebbe il successivo, e una catena lunga rende lento ogni giro. La routine quotidiana percorre i passi in ordine, ciascuno sulla sua posizione.'),
+    ("C'è un ordine per pensare a una posizione?", 'Sì. I libri concordano su uno, e gli esercizi lo seguono:<ol><li><b>Qualcosa di urgente?</b> Scacchi, catture e minacce, per entrambi i lati.</li><li><b>Cosa distingue i due lati?</b> Gli squilibri (l\'Esploratore strategico li mostra).</li><li><b>Chi sta meglio?</b> Gli squilibri valutati insieme decidono il tuo atteggiamento: il lato in vantaggio gioca per sfruttarlo, l\'altro si difende.</li><li><b>Quale piano?</b> Cambiare o tenere i pezzi; aprire e attaccare, o tenere chiuso e migliorare.</li><li><b>Quali mosse?</b> Mosse candidate che servono il piano, poi la scelta, verificando che nessuna sia un errore grave (Mosse candidate, Scelta della mossa).</li></ol>'),
+    ('Perché esercizi separati e non una posizione dall\'inizio alla fine?', 'Ogni passo ha subito la sua correzione. Su una sola posizione, la correzione di un passo svelerebbe il successivo, e una catena lunga rende lento ogni giro.'),
     ("E il piano dell'avversario?", 'Verificare scacchi, catture e minacce dell\'avversario (passo 1) è la prima parte della profilassi. La domanda completa, «cosa vuole il mio avversario?», potrà diventare un esercizio a sé più avanti.'),
   ]),
   ('Punteggi e progressi', [
     ("Cos'è la mia media?", 'La tua precisione in un esercizio, livellata sulle posizioni recenti: all\'inizio una media semplice, poi ogni nuova posizione la sposta del 15% verso il suo punteggio. Una posizione andata male costa poco; una serie di buone la alza con costanza.'),
-    ("Cos'è la routine quotidiana?", 'Tre posizioni di ogni esercizio al giorno, in quante sessioni vuoi, nell\'ordine del ragionamento.'),
+    ("Cos'è la posizione del giorno?", 'Una posizione al giorno, la stessa per tutti nella stessa data: Mosse candidate e Scelta della mossa a turno, da una partita del campionato del mondo in cui il campione ha trovato la mossa migliore del motore. Una volta fatta, puoi condividere il tuo risultato.'),
     ('Cosa sono le posizioni sbagliate?', 'Le posizioni in cui hai fatto meno della tua media di allora. Ripeti le rigioca; raggiungere almeno la tua media ne toglie una dall\'elenco. Una posizione giocata oggi aspetta fino a domani.'),
     ('Dove sono conservati i miei progressi?', 'Nel tuo browser, e nel tuo account quando hai effettuato l\'accesso, così ti seguono su tutti i dispositivi.'),
   ]),
@@ -440,13 +440,13 @@ FAQ_MORE = {
 W_MORE = {
   'de': dict(guide='Anleitung', guide_title='Schachstrategie: Anleitung und häufige Fragen', faq='Häufige Fragen', exercises='Übungen', tools='Werkzeuge',
     intro='Taktikaufgaben haben immer genau eine richtige Antwort. Echte Partien nicht. ChessStrategy.org trainiert, was vor dem Zug kommt: die Stellung lesen, gute Züge finden und den besten auswählen.',
-    faq_desc='Wie ChessStrategy.org funktioniert: seine drei Schachstrategie-Übungen (Ungleichgewichte, Kandidatenzüge, Zugwahl), Wertungen, Stellungen und die Engine.'),
+    faq_desc='Wie ChessStrategy.org funktioniert: die Stellung des Tages, seine Schachstrategie-Übungen (Kandidatenzüge, Zugwahl), die Ungleichgewichte, Wertungen, Stellungen und die Engine.'),
   'es': dict(guide='Guía', guide_title='Guía de estrategia de ajedrez y preguntas frecuentes', faq='Preguntas frecuentes', exercises='Ejercicios', tools='Herramientas',
     intro='Los problemas de táctica siempre tienen una única respuesta correcta. Las partidas reales, no. ChessStrategy.org entrena lo que viene antes de la jugada: leer la posición, encontrar buenas jugadas y escoger la mejor.',
-    faq_desc='Cómo funciona ChessStrategy.org: sus tres ejercicios de estrategia de ajedrez (desequilibrios, jugadas candidatas, elección de jugada), puntuaciones, posiciones y el motor.'),
+    faq_desc='Cómo funciona ChessStrategy.org: la posición del día, sus ejercicios de estrategia de ajedrez (jugadas candidatas, elección de jugada), los desequilibrios, puntuaciones, posiciones y el motor.'),
   'it': dict(guide='Guida', guide_title='Guida alla strategia negli scacchi e domande frequenti', faq='Domande frequenti', exercises='Esercizi', tools='Strumenti',
     intro='I problemi di tattica hanno sempre una sola risposta giusta. Le partite vere no. ChessStrategy.org allena ciò che viene prima della mossa: leggere la posizione, trovare buone mosse e sceglierne la migliore.',
-    faq_desc='Come funziona ChessStrategy.org: i suoi tre esercizi di strategia scacchistica (squilibri, mosse candidate, scelta della mossa), punteggi, posizioni e il motore.'),
+    faq_desc='Come funziona ChessStrategy.org: la posizione del giorno, i suoi esercizi di strategia scacchistica (mosse candidate, scelta della mossa), gli squilibri, punteggi, posizioni e il motore.'),
 }
 
 LEGAL_MORE = [

@@ -15,13 +15,13 @@ HUB = { 'en': 'learn/', 'fr': 'fr/guides/', 'de': 'de/anleitungen/', 'es': 'es/g
 # ---------------------------------------------------------------- the guides
 # Each: the exercise it opens (?play=; tool: the explorer and the Opening trainer, under their own heading), its picture, and per language its address (HUB + slug), name and text (HTML).
 GUIDES = [
-  dict(play='imbalances', img='imbalance-reading',
-    en=dict(slug='chess-imbalances', name='Imbalance reading', sub='Learn to read a position',
+  dict(play='imbalances', img='imbalance-reading', tool=True,   # (the imbalances: read in the Strategy explorer)
+    en=dict(slug='chess-imbalances', name='Imbalances', sub='Learn to read a position',
       title='Chess imbalances: learn to read a position',
-      desc='What chess imbalances are (material, pawns, space, activity, king safety, threats), how to weigh them, and a free exercise to practise reading them on master games and your own games.',
+      desc='What chess imbalances are (material, pawns, space, activity, king safety, threats), how to weigh them, and a free explorer that reads them in any position, on master games and your own games.',
       lead="Every position is a set of differences between the two sides. Strong players spot the few that decide the game, and plan around them: an idea made famous by Jeremy Silman.",
-      alt='Imbalance reading review on a 1929 World Championship position: Activity and Pawns to White right, Material given to Black while balanced, Space to Black missed',
-      caption="Activity and Pawns to White: right. Material was given to Black, but it's balanced: Space was the one to pick.",
+      alt='Strategy explorer on a 1929 World Championship position: Activity and Pawns to White, Space to Black; Material, King safety and Other threats balanced',
+      caption="Activity and Pawns to White, Space to Black, Material balanced: the explorer reads them at every move of the game.",
       body="""
 <h2>The six imbalances</h2>
 <ul>
@@ -34,16 +34,16 @@ GUIDES = [
 </ul>
 <p>Material, Pawns and Space are <em>static</em>: they tend to last. The others are <em>dynamic</em>: use them before they fade.</p>
 
-<h2>The exercise</h2>
-<p>Choose 3 of the imbalances that decide the position (there can be more than 3), and who has the edge. The review shows each one's size: <strong>=</strong> balanced; <strong>+</strong> or <strong>++</strong> a small or big edge for White, <strong>−</strong> or <strong>−−</strong> for Black. A choice among the 3 biggest edges, on the right side, scores full points; a smaller edge, half; a balanced one or the wrong side, nothing.</p>
+<h2>In the app</h2>
+<p>The Strategy explorer reads them in any position: play moves or load a game, and each imbalance shows who has the edge and its size: <strong>=</strong> balanced; <strong>+</strong> or <strong>++</strong> a small or big edge for White, <strong>−</strong> or <strong>−−</strong> for Black. Tap one to see what it counts and the plans it suggests.</p>
 <p>Find the ++ first. One big imbalance can outweigh several small ones, and tactics beat them all.</p>
 """),
     fr=dict(slug='desequilibres-aux-echecs', name='Déséquilibres', sub='Apprendre à lire une position',
       title='Les déséquilibres aux échecs : apprendre à lire une position',
-      desc="Ce que sont les déséquilibres aux échecs (matériel, pions, espace, activité, sécurité du roi, menaces), comment les peser, et un exercice gratuit pour s'entraîner à les lire sur des parties de maîtres et vos propres parties.",
+      desc="Ce que sont les déséquilibres aux échecs (matériel, pions, espace, activité, sécurité du roi, menaces), comment les peser, et un explorateur gratuit qui les lit dans n'importe quelle position, sur des parties de maîtres et vos propres parties.",
       lead="Chaque position est un ensemble de différences entre les deux camps. Les joueurs forts repèrent les quelques-unes qui décident de la partie, et bâtissent leur plan autour : une idée rendue célèbre par Jeremy Silman.",
-      alt="Correction de Déséquilibres sur une position du championnat du monde 1929 : Activité et Pions aux Blancs, justes ; Matériel donné aux Noirs alors qu'il est équilibré ; Espace aux Noirs manqué",
-      caption="Activité et Pions aux Blancs : juste. Le Matériel a été donné aux Noirs, mais il est équilibré : c'est l'Espace qu'il fallait choisir.",
+      alt="Explorateur stratégique sur une position du championnat du monde 1929 : Activité et Pions aux Blancs, Espace aux Noirs ; Matériel, Sécurité du roi et Menaces équilibrés",
+      caption="Activité et Pions aux Blancs, Espace aux Noirs, Matériel équilibré : l'explorateur les lit à chaque coup de la partie.",
       body="""
 <h2>Les six déséquilibres</h2>
 <ul>
@@ -56,8 +56,8 @@ GUIDES = [
 </ul>
 <p>Matériel, Pions et Espace sont <em>statiques</em> : ils ont tendance à durer. Les autres sont <em>dynamiques</em> : servez-vous-en avant qu'ils ne s'effacent.</p>
 
-<h2>L'exercice</h2>
-<p>Choisissez 3 des déséquilibres qui décident de la position (il peut y en avoir plus de 3), et qui a l'avantage. La correction montre la taille de chacun : <strong>=</strong> équilibré ; <strong>+</strong> ou <strong>++</strong> un petit ou un gros avantage pour les Blancs, <strong>−</strong> ou <strong>−−</strong> pour les Noirs. Un choix parmi les 3 plus gros avantages, du bon côté, rapporte tous les points ; un avantage plus petit, la moitié ; un déséquilibre équilibré ou du mauvais côté, rien.</p>
+<h2>Dans l'application</h2>
+<p>L'Explorateur stratégique les lit dans n'importe quelle position : jouez des coups ou chargez une partie, et chaque déséquilibre montre qui a l'avantage, et de combien : <strong>=</strong> équilibré ; <strong>+</strong> ou <strong>++</strong> un petit ou un gros avantage pour les Blancs, <strong>−</strong> ou <strong>−−</strong> pour les Noirs. Touchez-en un pour voir ce qu'il compte et les plans qu'il suggère.</p>
 <p>Cherchez d'abord les ++. Un gros déséquilibre peut l'emporter sur plusieurs petits, et la tactique prime sur tout.</p>
 """)),
 
@@ -264,13 +264,13 @@ FAQ = {
     ('Why is the repertoire a Lichess study?', 'Your repertoire stays yours: you can edit it on Lichess, and every change is synced both ways.'),
   ]),
   ('The thinking process', [
-    ('Is there an order to thinking about a position?', "Yes. The books agree on one, and the exercises follow it:<ol><li><b>Is anything urgent?</b> Checks, captures and threats, for both sides.</li><li><b>What's different between the two sides?</b> The imbalances (Imbalance reading).</li><li><b>Who's better?</b> The imbalances weighed together decide your attitude: the side with the edge plays to use it, the other defends.</li><li><b>What's the plan?</b> Trade or keep pieces; open and attack, or keep it closed and improve.</li><li><b>Which moves?</b> Candidate moves that serve the plan, then the choice, checking each for a blunder (Candidate moves, Move selection).</li></ol>"),
-    ('Why separate exercises, not one position from start to finish?', "Each step gets its own review right away. On a single position, the review of one step would give away the next, and a long chain makes each round slow. The daily routine runs the steps in order, each on its own position."),
+    ('Is there an order to thinking about a position?', "Yes. The books agree on one, and the exercises follow it:<ol><li><b>Is anything urgent?</b> Checks, captures and threats, for both sides.</li><li><b>What's different between the two sides?</b> The imbalances (the Strategy explorer shows them).</li><li><b>Who's better?</b> The imbalances weighed together decide your attitude: the side with the edge plays to use it, the other defends.</li><li><b>What's the plan?</b> Trade or keep pieces; open and attack, or keep it closed and improve.</li><li><b>Which moves?</b> Candidate moves that serve the plan, then the choice, checking each for a blunder (Candidate moves, Move selection).</li></ol>"),
+    ('Why separate exercises, not one position from start to finish?', "Each step gets its own review right away. On a single position, the review of one step would give away the next, and a long chain makes each round slow."),
     ("What about the opponent's plan?", "Checking the opponent's checks, captures and threats (step 1) is the first part of prophylaxis. The full question, \"what does my opponent want?\", may become an exercise of its own later."),
   ]),
   ('Scores and progress', [
     ("What's my average?", "Your accuracy in an exercise, smoothed over recent positions: at first a plain average, then each new position moves it 15% of the way toward its score. One bad position costs a little; a run of good ones lifts it steadily."),
-    ("What's the daily routine?", "Three positions of each exercise in the day, in as many sittings as you like, in the thinking order."),
+    ("What's the position of the day?", "One position a day, the same for everyone on the same date: Candidate moves and Move selection in turn, from a World Championship game where the champion found the engine's best move. Once it's done, you can share your score."),
     ('What are missed positions?', "Positions you scored below your average at the time. Replay plays them again; scoring at or above your average takes one off the list. A position played today waits until tomorrow."),
     ('Where is my progress kept?', "In your browser, and in your account when you're logged in, so it follows you on every device."),
   ]),
@@ -293,13 +293,13 @@ FAQ = {
     ('Pourquoi le répertoire est-il une étude Lichess ?', 'Votre répertoire reste le vôtre : vous pouvez le modifier sur Lichess, et chaque changement est synchronisé dans les deux sens.'),
   ]),
   ("La démarche de réflexion", [
-    ("Y a-t-il un ordre pour réfléchir à une position ?", "Oui. Les livres s'accordent sur un ordre, et les exercices le suivent :<ol><li><b>Une urgence ?</b> Échecs, prises et menaces, des deux côtés.</li><li><b>Qu'est-ce qui diffère entre les deux camps ?</b> Les déséquilibres (exercice Déséquilibres).</li><li><b>Qui est mieux ?</b> Les déséquilibres pesés ensemble décident de votre attitude : le camp qui a l'avantage joue pour s'en servir, l'autre se défend.</li><li><b>Quel plan ?</b> Échanger ou garder les pièces ; ouvrir et attaquer, ou garder fermé et améliorer.</li><li><b>Quels coups ?</b> Des coups candidats qui servent le plan, puis le choix, en vérifiant chacun contre la gaffe (Coups candidats, Choix du coup).</li></ol>"),
-    ("Pourquoi des exercices séparés, et pas une position du début à la fin ?", "Chaque étape a sa correction tout de suite. Sur une seule position, la correction d'une étape trahirait la suivante, et une longue chaîne rend chaque tour lent. La routine quotidienne enchaîne les étapes dans l'ordre, chacune sur sa propre position."),
+    ("Y a-t-il un ordre pour réfléchir à une position ?", "Oui. Les livres s'accordent sur un ordre, et les exercices le suivent :<ol><li><b>Une urgence ?</b> Échecs, prises et menaces, des deux côtés.</li><li><b>Qu'est-ce qui diffère entre les deux camps ?</b> Les déséquilibres (l'Explorateur stratégique les montre).</li><li><b>Qui est mieux ?</b> Les déséquilibres pesés ensemble décident de votre attitude : le camp qui a l'avantage joue pour s'en servir, l'autre se défend.</li><li><b>Quel plan ?</b> Échanger ou garder les pièces ; ouvrir et attaquer, ou garder fermé et améliorer.</li><li><b>Quels coups ?</b> Des coups candidats qui servent le plan, puis le choix, en vérifiant chacun contre la gaffe (Coups candidats, Choix du coup).</li></ol>"),
+    ("Pourquoi des exercices séparés, et pas une position du début à la fin ?", "Chaque étape a sa correction tout de suite. Sur une seule position, la correction d'une étape trahirait la suivante, et une longue chaîne rend chaque tour lent."),
     ("Et le plan de l'adversaire ?", "Vérifier les échecs, prises et menaces de l'adversaire (étape 1) est la première partie de la prophylaxie. La question complète, « que veut mon adversaire ? », pourra devenir un exercice à part plus tard."),
   ]),
   ("Scores et progrès", [
     ("Qu'est-ce que ma moyenne ?", "Votre précision dans un exercice, lissée sur les positions récentes : d'abord une simple moyenne, puis chaque nouvelle position la déplace de 15 % vers son score. Une mauvaise position coûte peu ; une série de bonnes la fait monter régulièrement."),
-    ("Qu'est-ce que la routine quotidienne ?", "Trois positions de chaque exercice dans la journée, en autant de fois que vous voulez, dans l'ordre de la réflexion."),
+    ("Qu'est-ce que la position du jour ?", "Une position par jour, la même pour tous à la même date : Coups candidats et Choix du coup à tour de rôle, tirée d'une partie de championnat du monde où le champion a trouvé le meilleur coup du moteur. Une fois faite, vous pouvez partager votre score."),
     ("Que sont les positions manquées ?", "Les positions où vous avez fait moins que votre moyenne du moment. Revoir les rejoue ; faire au moins votre moyenne en retire une de la liste. Une position jouée aujourd'hui attend demain."),
     ("Où sont gardés mes progrès ?", "Dans votre navigateur, et dans votre compte quand vous êtes connecté, pour qu'ils vous suivent sur tous vos appareils."),
   ]),
@@ -325,10 +325,10 @@ FAQ.update(FAQ_MORE)
 W = {
   'en': dict(other='Lire en français', guide='Guide', guide_title='Chess strategy guide and FAQ', faq='Frequently asked questions', exercises='Exercises', tools='Tools',
     intro="Tactics puzzles always have one right answer. Real games don't. ChessStrategy.org trains what comes before the move: reading the position, finding good moves, and picking the best one.",
-    faq_desc='How ChessStrategy.org works: its three chess strategy exercises (imbalances, candidate moves, move selection), scores, positions and the engine.'),
+    faq_desc='How ChessStrategy.org works: the position of the day, its chess strategy exercises (candidate moves, move selection), the imbalances, scores, positions and the engine.'),
   'fr': dict(other='Read in English', guide='Guide', guide_title='Guide de stratégie aux échecs et questions fréquentes', faq='Questions fréquentes', exercises='Exercices', tools='Outils',
     intro="Les puzzles de tactique ont toujours une seule bonne réponse. Les vraies parties, non. ChessStrategy.org entraîne ce qui vient avant le coup : lire la position, trouver de bons coups, et choisir le meilleur.",
-    faq_desc="Comment fonctionne ChessStrategy.org : ses trois exercices de stratégie aux échecs (déséquilibres, coups candidats, choix du coup), les scores, les positions et le moteur."),
+    faq_desc="Comment fonctionne ChessStrategy.org : la position du jour, ses exercices de stratégie aux échecs (coups candidats, choix du coup), les déséquilibres, les scores, les positions et le moteur."),
 }
 W.update(W_MORE)
 LANG_LABEL = 'Language · Langue · Sprache · Idioma · Lingua'
