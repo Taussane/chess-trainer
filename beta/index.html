@@ -5126,7 +5126,7 @@ function renderSide(){
     <div class="side-sec">Rush</div>
     ${item('rush:routine', RUSH_ICON, 'Mixed rush', progressLoaded && rushBest('mixed')!=null ? rushBest('mixed') : '', !rushCan('mixed'))}
     ${ROUTINE.map(a=>item('rush:' + a, `<span class="side-ic">${ACT_GLYPHS[a]}<span class="side-chrono">${RUSH_ICON}</span></span>`, ACT_NAMES[a], progressLoaded && rushBest(a)!=null ? rushBest(a) : '', !rushCan(a))).join('')}`}
-    <div class="side-sec">Tools</div>${repOn() ? item('repertoire', SIDE_ICONS.repertoire, 'Opening trainer', (()=>{ if(!repStore) return ''; try{ const d = repCounts(['w', 'b']); return d.total ? d.due + ' due' : ''; }catch(e){ return ''; } })()) : ''}${item('explorer', SIDE_ICONS.explorer, 'Strategy explorer')}
+    <div class="side-sec">Tools</div>${repOn() ? item('repertoire', SIDE_ICONS.repertoire, 'Opening trainer', (()=>{ if(!progressLoaded) return ''; try{ repLoad(); const d = repCounts(rep ? repColours() : ['w', 'b']); return d.total ? d.due + ' due' : ''; }catch(e){ return ''; } })()) : ''}${item('explorer', SIDE_ICONS.explorer, 'Strategy explorer')}
     <div class="side-sec">You</div>
     ${item('account', '<img class="side-app-icon" src="icons/icon.svg" alt="" aria-hidden="true">', displayName() || 'Profile')}
     ${item('settings', SIDE_ICONS.settings, 'Settings')}
@@ -12103,6 +12103,7 @@ function repLoad(){
   if(!repStore.lines.length) repStore.lines = repStore.add.filter(a=>a.line).map(a=>({ c:a.c, line:a.line }));
   if(!repStore.lt) repStore.lt = Date.now();
   for(const c of ['w', 'b']) REPERTOIRE[c] = repBuiltinOn() ? JSON.parse(JSON.stringify(REP_BUILTIN[c])) : { n:{}, c:[], ch:[], mk:{} };
+  repDataVer++; for(const c of ['w', 'b']){ delete repIdx[c]; delete repChunkIdx[c]; } repGames = null;   // (loaded again: nothing kept from before)
   if(repStore.study && repStore.studyPgn) try{ repApplyData(repFromStudy(pgnRead(repPgnAll(repStore)))); }catch(e){}   // (the study as last read)
   repNewChapters();
   // (moves added before they kept their chapter: the one your study's moves take from the same position)
