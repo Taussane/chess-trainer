@@ -15,8 +15,9 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   await new Promise(r => setTimeout(r, 800));
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
+  await p.addInitScript(() => { try { localStorage.setItem('cst.classicHome', '1'); } catch (e) {} });   // (Rush: the beta's classic home now)
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
-  await p.goto('http://localhost:8798/'); await p.waitForFunction(() => typeof sfState !== 'undefined' && sfState === 'ready' && progressLoaded, null, { timeout: 60000 });
+  await p.goto('http://localhost:8798/beta/'); await p.waitForFunction(() => typeof sfState !== 'undefined' && sfState === 'ready' && progressLoaded, null, { timeout: 60000 });
   await p.evaluate(() => { firstVisit = null; screen = 'home'; render(); }); await p.waitForTimeout(300);
   // the switch
   check('the Rush switch on the home page, off', await p.evaluate(() => { const t = document.getElementById('rushToggle'); return !!t && t.getAttribute('aria-pressed') === 'false'; }), null);

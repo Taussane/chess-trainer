@@ -23,7 +23,7 @@ const cj = require('fs').readFileSync(path.join(__dirname, '../vendor/chess.js/c
   out.push('arrows back to home (' + await where() + '), then back -> ' + await back());
   await p.goto('http://localhost:8793/'); await p.waitForTimeout(1500);
   // 3. exercise with the grades scale open
-  await p.click('.card[data-go="imbalances"]'); await p.waitForTimeout(500);
+  await p.evaluate(() => openActivity('imbalances')); await p.waitForTimeout(500);   // (no home card now: the exercise as its code opens it)
   await p.click('#aspInput .asp-pick'); await p.waitForTimeout(300);
   out.push('imbalances with scale (' + await where() + '): back -> ' + await back() + ', back -> ' + await back());
   await p.goto('http://localhost:8793/'); await p.waitForTimeout(1500);

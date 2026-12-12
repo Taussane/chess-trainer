@@ -7,11 +7,12 @@ const server = spawn('python3', ['-m', 'http.server', '8794'], { cwd: path.join(
 const cj = require('fs').readFileSync(path.join(__dirname, '../vendor/chess.js/chess.js'), 'utf8');
 const res = [];
 const ok = (name, cond, extra) => res.push((cond ? 'ok   ' : 'FAIL ') + name + (extra ? '  (' + extra + ')' : ''));
-async function page(b) {
+async function page(b, classic) {   // (classic: the beta's classic home, where the routine lives now)
   const p = await b.newPage({ viewport: { width: 360, height: 740 } });
+  if (classic) await p.addInitScript(() => { try { localStorage.setItem('cst.classicHome', '1'); } catch (e) {} });
   p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
-  await p.goto('http://localhost:8794/'); await p.waitForFunction(() => sfState === 'ready', null, { timeout: 30000 }); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8794/' + (classic ? 'beta/' : '')); await p.waitForFunction(() => sfState === 'ready', null, { timeout: 30000 }); await p.waitForTimeout(500);
   return p;
 }
 const answer = (p, a) => p.evaluate(a => { const s = st(a), q = pos(); s.swapped = true;
@@ -81,7 +82,7 @@ const reviewDone = (p, ms) => p.waitForFunction(() => !!document.getElementById(
   }
   // 5. Routine through two rounds, quickly: every question shows, every review finishes
   {
-    const p = await page(b);
+    const p = await page(b, true);
     await p.evaluate(() => document.getElementById('routineBtn').click());
     let fails = [];
     for (let k = 0; k < 8; k++) {
