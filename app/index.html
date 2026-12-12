@@ -119,7 +119,7 @@
   .mini-board .pc{position:absolute; inset:0; background-size:contain; background-repeat:no-repeat; background-position:center;}
   .mini-board.pv-none{background:var(--surface-2, rgba(255,255,255,.04));}
   .pv-text{display:flex; flex-direction:column; min-width:0;} .pv-side{margin-top:auto; padding-top:10px; display:block; color:var(--text-mute); font-size:.92rem; line-height:1.4;}
-  .mini-board{position:relative;} .mini-board > svg{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;} .pv-done{color:var(--accent);}
+  .mini-board{position:relative;} .mini-board > svg{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;} .pv-done{color:var(--accent);} .pv-who{color:var(--text);}
   .card.pv-card[data-daily]{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset, 0 6px 18px rgba(0,0,0,.22);} .card.pv-card[data-daily] .card-title{color:var(--accent);}
   @media (min-width:1024px) and (min-aspect-ratio:4/3){   /* (desktop: the cards as on a phone, smaller boards; the trainer and the explorer in the menu) */
     html.desk2 .wrap.home > #app > .cards.pv-cards{display:flex; max-width:620px;} html.desk2 .wrap.home .card.pv-card{min-height:0; grid-template-columns:220px minmax(0, 1fr);}
@@ -5722,7 +5722,7 @@ function miniBoardHtml(p, arrows){
 function posPlayersDate(p){
   const g = p.gameId ? currentGame(p.gameId) : null, gi = p.game ? GAME_INFO[p.game] || {} : {};
   const when = g ? (g.playedAt ? new Date(g.playedAt).toLocaleDateString(dateLoc(), { day:'numeric', month:'short', year:'numeric' }) : g.year || '') : fmtGameDate(gi.date) || p.year || '';
-  return [p.title, when].filter(Boolean).map(escHtml).join('<br>');
+  return [p.title ? `<span class="pv-who">${escHtml(p.title)}</span>` : '', escHtml(when)].filter(Boolean).join('<br>');
 }
 const finalArrows = p=>{ const l = finalMoves(p); return l && l!==FAILED ? l : null; };
 const pvWho = p=>`<span class="pv-side" data-no-i18n>${posPlayersDate(p)}</span>`;
