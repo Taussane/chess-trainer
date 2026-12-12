@@ -36,7 +36,7 @@ async def main():
             if await pg.evaluate("myDone.size > 0 && myPositions.length > 0"): break
             await pg.wait_for_timeout(100)
         await pg.click('#homeBtn'); await pg.click('[data-src="mine"]'); await pg.wait_for_timeout(100)
-        cards = await pg.evaluate("[...document.querySelectorAll('.card')].map(c=>c.dataset.go+':'+(c.disabled?'off':'on')+':'+c.querySelector('.card-desc').innerText)")
+        cards = await pg.evaluate("[...document.querySelectorAll('.card[data-go]')].map(c=>c.dataset.go+':'+(c.disabled?'off':'on')+':'+c.innerText.replace(/\\s+/g,' '))")
         print('home after the first game:', cards, await pg.evaluate("countsOf(myPositions)"))
         await pg.screenshot(path=str(T.SHOTS/'fast_1_home_waiting.png'))
         for _ in range(120):
