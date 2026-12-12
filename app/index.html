@@ -138,11 +138,17 @@
     html.desk2 .wrap.home.home > #app > .home-donate{grid-column:1; grid-row:4; margin:0; align-self:center; gap:8px;} html.desk2 .wrap.home.home > #app > .home-donate > *{white-space:nowrap; font-size:.85rem; padding-inline:8px;} html.desk2 .wrap.home.home > #app > .home-donate{min-width:0; overflow:hidden;}
     html.desk2 .wrap.home.home .card.pv-card{min-height:0; padding:8px;}
     html.desk2 .wrap.home.home .pv-cards > .card{align-self:stretch;}
-    html.desk2 .wrap.home.home .card.pv-card{display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px;}   /* (each card: its title and question, the board centred, then players and date) */
-    html.desk2 .wrap.home.home .card.pv-card .pv-text{display:contents;}
-    html.desk2 .wrap.home.home .card.pv-card .card-title{order:1;} html.desk2 .wrap.home.home .card.pv-card .card-desc{order:2; min-height:2lh;}   /* (two lines' room: the three boards level) */
-    html.desk2 .wrap.home.home .card.pv-card .mini-board{order:3; width:var(--pv-b, 108px); flex:none; margin:4px 0; align-self:center;}
-    html.desk2 .wrap.home.home .card.pv-card .pv-side{order:4; margin-top:auto; padding-top:0;}
+    html.desk2 .wrap.home.home .card.pv-card[data-daily]{display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px;}   /* (today's: its title and exercise, the board centred, then players and date) */
+    html.desk2 .wrap.home.home .card.pv-card[data-daily] .pv-text{display:contents;}
+    html.desk2 .wrap.home.home .card.pv-card[data-daily] .card-title{order:1;} html.desk2 .wrap.home.home .card.pv-card[data-daily] .card-desc{order:2;}
+    html.desk2 .wrap.home.home .card.pv-card[data-daily] .mini-board{order:3; width:108px; flex:none; margin:4px 0; align-self:center;}
+    html.desk2 .wrap.home.home .card.pv-card[data-daily] .pv-side{order:4; margin-top:auto; padding-top:0;}
+    html.desk2 .wrap.home.home .card.pv-card:not([data-daily]){grid-template-columns:110px minmax(0, 1fr); grid-template-rows:auto auto 1fr; column-gap:10px; row-gap:6px; align-content:start;}   /* (the exercises: the title centred across, the board under it beside the question, players and date) */
+    html.desk2 .wrap.home.home .card.pv-card:not([data-daily]) .pv-text{display:contents;}
+    html.desk2 .wrap.home.home .card.pv-card:not([data-daily]) .card-title{grid-column:1 / -1; grid-row:1; text-align:center;}
+    html.desk2 .wrap.home.home .card.pv-card:not([data-daily]) .mini-board{grid-column:1; grid-row:2 / 4; align-self:center;}
+    html.desk2 .wrap.home.home .card.pv-card:not([data-daily]) .card-desc{grid-column:2; grid-row:2;}
+    html.desk2 .wrap.home.home .card.pv-card:not([data-daily]) .pv-side{grid-column:2; grid-row:3; align-self:end; padding-top:0;}
     html.desk2 .wrap.home.home .card.pv-card .card-title{font-size:1rem;} html.desk2 .wrap.home.home .card.pv-card .card-desc{font-size:.85rem;} html.desk2 .wrap.home.home .pv-cards .pv-side{font-size:.85rem; padding-top:6px;}
     html.desk2 .wrap.home.home .pv-more .card{padding:8px 12px; gap:10px;} html.desk2 .wrap.home.home .pv-more .card-title{font-size:1rem; white-space:nowrap;} html.desk2 .wrap.home.home .pv-more .card-glyph{font-size:1.4rem; width:26px;}
   }
