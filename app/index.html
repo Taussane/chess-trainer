@@ -14008,13 +14008,14 @@ async function sharePosition(){
   if(navigator.share){ try{ await navigator.share({ title: 'Chess Strategy', text: L({ en:'A position to try in ', fr:'Une position à essayer : ', de:'Eine Stellung zum Ausprobieren: ', es:'Una posición para probar: ', it:'Una posizione da provare: ' }) + tr(ACT_NAMES[a]), url }); return; }catch(e){ if(e && e.name==='AbortError') return; } }
   try{ await navigator.clipboard.writeText(url); flashNote('Link copied'); }catch(e){ window.prompt(tr('Copy the link'), url); }
 }
-// The position of the day's Share: the day, the exercise and your score (a coloured square, as Wordle's), and the
+// The position of the day's Share: the date, the exercise and your score (a coloured square, as Wordle's), and the
 // position of the day's link (always the same: whoever opens it plays the day's position)
 async function shareDaily(){
   const t = dailyNow(); if(!t) return;
   if(t.acc==null){ const r = results.filter(x=>x.a===t.a && x.key===t.p.key).pop(); if(r) t.acc = r.acc; }
   const url = location.origin + location.pathname + '?daily', sq = t.acc==null ? '' : t.acc >= 80 ? ' 🟩' : t.acc >= 50 ? ' 🟨' : ' 🟥';
-  const text = `ChessStrategy.org · ${tr('Position of the day')} #${t.d + 1}\n${tr(ACT_NAMES[t.a])}${t.acc!=null ? ' · ' + t.acc + '%' + sq : ''}`;
+  const day = new Date().toLocaleDateString(dateLoc(), { day:'numeric', month:'long', year:'numeric' });   // (today, in the page's language)
+  const text = `ChessStrategy.org · ${tr('Position of the day')} · ${day}\n${tr(ACT_NAMES[t.a])}${t.acc!=null ? ' · ' + t.acc + '%' + sq : ''}`;
   if(navigator.share){ try{ await navigator.share({ title: 'ChessStrategy.org', text, url }); }catch(e){} return; }
   try{ await navigator.clipboard.writeText(text + '\n' + url); flashNote('Copied: paste it to share'); }catch(e){ window.prompt(tr('Copy the link'), text + '\n' + url); }
 }
