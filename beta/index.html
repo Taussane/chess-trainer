@@ -8400,6 +8400,8 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Jouez des coups ou chargez une partie : les déséquilibres suivent chaque position, et la barre montre qui est mieux.",
 "Tap an imbalance to see what it counts and the plans it suggests.": "Touchez un déséquilibre pour voir ce qu'il compte et les plans qu'il suggère.",
 "Position of the day": "Position du jour",
+"I scored {n}% on the position of the day. Your turn?": "J'ai fait {n} % sur la position du jour. À toi de jouer !",
+"Try the position of the day on ChessStrategy.org.": "Essaie la position du jour sur ChessStrategy.org.",
 "Copied: paste it to share": "Copié : collez-le pour partager",
 "Which moves would a champion consider here?": "Quels coups un champion envisagerait-il ici ?",
 "Four moves: which did the champion choose?": "Quatre coups : lequel le champion a-t-il choisi ?",
@@ -9124,6 +9126,8 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Spiele Züge oder lade eine Partie: Die Ungleichgewichte folgen jeder Stellung, der Balken zeigt, wer besser steht.",
 "Tap an imbalance to see what it counts and the plans it suggests.": "Tippe auf ein Ungleichgewicht, um zu sehen, was es zählt und welche Pläne es nahelegt.",
 "Position of the day": "Stellung des Tages",
+"I scored {n}% on the position of the day. Your turn?": "Ich habe {n} % bei der Stellung des Tages geschafft. Du bist dran!",
+"Try the position of the day on ChessStrategy.org.": "Probier die Stellung des Tages auf ChessStrategy.org.",
 "Copied: paste it to share": "Kopiert: zum Teilen einfügen",
 "Which moves would a champion consider here?": "Welche Züge würde ein Champion hier erwägen?",
 "Four moves: which did the champion choose?": "Vier Züge: Welchen hat der Champion gewählt?",
@@ -9741,6 +9745,8 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Juega jugadas o carga una partida: los desequilibrios siguen cada posición y la barra muestra quién está mejor.",
 "Tap an imbalance to see what it counts and the plans it suggests.": "Toca un desequilibrio para ver qué cuenta y los planes que sugiere.",
 "Position of the day": "Posición del día",
+"I scored {n}% on the position of the day. Your turn?": "He sacado un {n} % en la posición del día. ¿Te atreves?",
+"Try the position of the day on ChessStrategy.org.": "Prueba la posición del día en ChessStrategy.org.",
 "Copied: paste it to share": "Copiado: pégalo para compartir",
 "Which moves would a champion consider here?": "¿Qué jugadas consideraría un campeón aquí?",
 "Four moves: which did the champion choose?": "Cuatro jugadas: ¿cuál eligió el campeón?",
@@ -10358,6 +10364,8 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Gioca delle mosse o carica una partita: gli squilibri seguono ogni posizione e la barra mostra chi sta meglio.",
 "Tap an imbalance to see what it counts and the plans it suggests.": "Tocca uno squilibrio per vedere cosa conta e i piani che suggerisce.",
 "Position of the day": "Posizione del giorno",
+"I scored {n}% on the position of the day. Your turn?": "Ho fatto {n}% nella posizione del giorno. Tocca a te!",
+"Try the position of the day on ChessStrategy.org.": "Prova la posizione del giorno su ChessStrategy.org.",
 "Copied: paste it to share": "Copiato: incollalo per condividere",
 "Which moves would a champion consider here?": "Quali mosse considererebbe un campione qui?",
 "Four moves: which did the champion choose?": "Quattro mosse: quale ha scelto il campione?",
@@ -14073,9 +14081,8 @@ async function sharePosition(){
 async function shareDaily(){
   const t = dailyNow(); if(!t) return;
   if(t.acc==null){ const r = results.filter(x=>x.a===t.a && x.key===t.p.key).pop(); if(r) t.acc = r.acc; }
-  const url = location.origin + location.pathname + '?daily', sq = '';
-  const day = new Date().toLocaleDateString(dateLoc(), { day:'numeric', month:'long', year:'numeric' });   // (today, in the page's language)
-  const text = `ChessStrategy.org · ${tr('Position of the day')} · ${day}\n${tr(ACT_NAMES[t.a])}${t.acc!=null ? ' · ' + t.acc + '%' + sq : ''}`;
+  const url = location.origin + location.pathname + '?daily';   // (one sentence, in the page's language: the score, or an invitation)
+  const text = t.acc!=null ? tr('I scored {n}% on the position of the day. Your turn?').replace('{n}', t.acc) : tr('Try the position of the day on ChessStrategy.org.');
   if(navigator.share){ try{ await navigator.share({ title: 'ChessStrategy.org', text, url }); }catch(e){} return; }
   try{ await navigator.clipboard.writeText(text + '\n' + url); flashNote('Copied: paste it to share'); }catch(e){ window.prompt(tr('Copy the link'), text + '\n' + url); }
 }
