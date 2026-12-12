@@ -2,74 +2,6 @@
 # its English and French). Same order and keys as there.
 
 GUIDES_MORE = {
-'imbalances': dict(
-  de=dict(slug='ungleichgewichte-im-schach', name='Ungleichgewichte', sub='Lerne, eine Stellung zu lesen',
-    title='Ungleichgewichte im Schach: lerne, eine Stellung zu lesen',
-    desc='Was Ungleichgewichte im Schach sind (Material, Bauern, Raum, Aktivität, Königssicherheit, Drohungen), wie man sie abwägt, und ein kostenloser Explorer, der sie in jeder Stellung liest, in Meisterpartien und deinen eigenen Partien.',
-    lead='Jede Stellung ist eine Reihe von Unterschieden zwischen beiden Seiten. Starke Spieler erkennen die wenigen, die die Partie entscheiden, und planen danach: eine Idee, die Jeremy Silman bekannt gemacht hat.',
-    alt='Strategie-Explorer in einer WM-Stellung von 1929: Aktivität und Bauern für Weiß, Raum für Schwarz; Material, Königssicherheit und Drohungen ausgeglichen',
-    caption='Aktivität und Bauern für Weiß, Raum für Schwarz, Material ausgeglichen: Der Explorer liest sie bei jedem Zug der Partie.',
-    body="""
-<h2>Die sechs Ungleichgewichte</h2>
-<ul>
-  <li><strong>Material</strong>: Bauer 1, Springer und Läufer 3, Turm 5, Dame 9; das Läuferpaar zählt einen halben Bauern extra.</li>
-  <li><strong>Bauern</strong>: Frei- und verbundene Bauern, umso mehr, je weiter sie vorgerückt sind; isolierte, doppelte und rückständige Bauern zählen dagegen.</li>
-  <li><strong>Raum</strong>: die Bauern und die sicheren Felder dahinter im Zentrum.</li>
-  <li><strong>Aktivität</strong>: die sicheren Felder, die deine Figuren erreichen, Vorposten, offene Linien. Zu Partiebeginn stattdessen die <strong>Entwicklung</strong>.</li>
-  <li><strong>Königssicherheit</strong>: der Bauernschutz gegen angreifende Figuren. Ohne Damen stattdessen die <strong>Königsaktivität</strong>.</li>
-  <li><strong>Drohungen</strong>: Material, das du sofort gewinnen kannst, und Drohungen für den nächsten Zug, etwa ein Bauernzug, der eine Figur angreift.</li>
-</ul>
-<p>Material, Bauern und Raum sind <em>statisch</em>: Sie bleiben meist bestehen. Die anderen sind <em>dynamisch</em>: Nutze sie, bevor sie verblassen.</p>
-
-<h2>In der App</h2>
-<p>Der Strategie-Explorer liest sie in jeder Stellung: Spiele Züge oder lade eine Partie, und jedes Ungleichgewicht zeigt, wer den Vorteil hat und wie groß er ist: <strong>=</strong> ausgeglichen; <strong>+</strong> oder <strong>++</strong> ein kleiner oder großer Vorteil für Weiß, <strong>−</strong> oder <strong>−−</strong> für Schwarz. Tippe auf eines, um zu sehen, was es zählt und welche Pläne es nahelegt.</p>
-<p>Suche zuerst die ++. Ein großes Ungleichgewicht kann mehrere kleine aufwiegen, und Taktik schlägt sie alle.</p>
-"""),
-  es=dict(slug='desequilibrios-en-ajedrez', name='Desequilibrios', sub='Aprende a leer una posición',
-    title='Los desequilibrios en ajedrez: aprende a leer una posición',
-    desc='Qué son los desequilibrios en ajedrez (material, peones, espacio, actividad, seguridad del rey, amenazas), cómo sopesarlos, y un explorador gratuito que los lee en cualquier posición, en partidas de maestros y en tus propias partidas.',
-    lead='Cada posición es un conjunto de diferencias entre los dos bandos. Los jugadores fuertes detectan las pocas que deciden la partida y planifican en torno a ellas: una idea que hizo famosa Jeremy Silman.',
-    alt='Explorador estratégico en una posición del Campeonato del Mundo de 1929: Actividad y Peones para las blancas, Espacio para las negras; Material, Seguridad del rey y Amenazas equilibrados',
-    caption='Actividad y Peones para las blancas, Espacio para las negras, Material equilibrado: el explorador los lee en cada jugada de la partida.',
-    body="""
-<h2>Los seis desequilibrios</h2>
-<ul>
-  <li><strong>Material</strong>: peón 1, caballo y alfil 3, torre 5, dama 9; la pareja de alfiles suma medio peón.</li>
-  <li><strong>Peones</strong>: peones pasados y ligados, más cuanto más avanzados; los peones aislados, doblados y retrasados cuentan en contra.</li>
-  <li><strong>Espacio</strong>: los peones y las casillas seguras detrás de ellos en el centro.</li>
-  <li><strong>Actividad</strong>: las casillas seguras que alcanzan tus piezas, los puestos avanzados, las columnas abiertas. Al principio de la partida, el <strong>Desarrollo</strong> en su lugar.</li>
-  <li><strong>Seguridad del rey</strong>: el refugio de peones frente a las piezas atacantes. Sin damas, la <strong>Actividad del rey</strong> en su lugar.</li>
-  <li><strong>Amenazas</strong>: el material que puedes ganar ya, y las amenazas para la siguiente jugada, como un avance de peón que ataca una pieza.</li>
-</ul>
-<p>Material, Peones y Espacio son <em>estáticos</em>: tienden a durar. Los demás son <em>dinámicos</em>: úsalos antes de que se desvanezcan.</p>
-
-<h2>En la aplicación</h2>
-<p>El Explorador estratégico los lee en cualquier posición: juega jugadas o carga una partida, y cada desequilibrio muestra quién tiene la ventaja y su tamaño: <strong>=</strong> equilibrado; <strong>+</strong> o <strong>++</strong> una ventaja pequeña o grande para las blancas, <strong>−</strong> o <strong>−−</strong> para las negras. Toca uno para ver qué cuenta y los planes que sugiere.</p>
-<p>Busca primero los ++. Un gran desequilibrio puede pesar más que varios pequeños, y la táctica les gana a todos.</p>
-"""),
-  it=dict(slug='squilibri-negli-scacchi', name='Squilibri', sub='Impara a leggere una posizione',
-    title='Gli squilibri negli scacchi: impara a leggere una posizione',
-    desc='Cosa sono gli squilibri negli scacchi (materiale, pedoni, spazio, attività, sicurezza del re, minacce), come valutarli, e un esploratore gratuito che li legge in qualsiasi posizione, su partite di maestri e sulle tue partite.',
-    lead='Ogni posizione è un insieme di differenze tra i due lati. I giocatori forti individuano le poche che decidono la partita e ci costruiscono il piano attorno: un\'idea resa celebre da Jeremy Silman.',
-    alt='Esploratore strategico su una posizione del Campionato del mondo 1929: Attività e Pedoni al Bianco, Spazio al Nero; Materiale, Sicurezza del re e Minacce equilibrati',
-    caption='Attività e Pedoni al Bianco, Spazio al Nero, Materiale equilibrato: l\'esploratore li legge a ogni mossa della partita.',
-    body="""
-<h2>I sei squilibri</h2>
-<ul>
-  <li><strong>Materiale</strong>: pedone 1, cavallo e alfiere 3, torre 5, donna 9; la coppia degli alfieri aggiunge mezzo pedone.</li>
-  <li><strong>Pedoni</strong>: pedoni passati e collegati, tanto più quanto sono avanzati; i pedoni isolati, doppiati e arretrati contano contro.</li>
-  <li><strong>Spazio</strong>: i pedoni e le case sicure dietro di loro al centro.</li>
-  <li><strong>Attività</strong>: le case sicure che raggiungono i tuoi pezzi, gli avamposti, le colonne aperte. All'inizio della partita, lo <strong>Sviluppo</strong> al suo posto.</li>
-  <li><strong>Sicurezza del re</strong>: il riparo di pedoni contro i pezzi che attaccano. Senza donne, l'<strong>Attività del re</strong> al suo posto.</li>
-  <li><strong>Minacce</strong>: il materiale che puoi vincere subito, e le minacce per la mossa successiva, come una spinta di pedone che attacca un pezzo.</li>
-</ul>
-<p>Materiale, Pedoni e Spazio sono <em>statici</em>: tendono a durare. Gli altri sono <em>dinamici</em>: usali prima che svaniscano.</p>
-
-<h2>Nell'app</h2>
-<p>L'Esploratore strategico li legge in qualsiasi posizione: gioca delle mosse o carica una partita, e ogni squilibrio mostra chi ha il vantaggio e quanto è grande: <strong>=</strong> equilibrato; <strong>+</strong> o <strong>++</strong> un vantaggio piccolo o grande per il Bianco, <strong>−</strong> o <strong>−−</strong> per il Nero. Toccane uno per vedere cosa conta e i piani che suggerisce.</p>
-<p>Cerca prima i ++. Un grande squilibrio può pesare più di diversi piccoli, e la tattica batte tutti.</p>
-""")),
-
 'candidates': dict(
   de=dict(slug='kandidatenzuege', name='Kandidatenzüge', sub='Einen oder mehrere gute Züge finden',
     title='Kandidatenzüge im Schach: mehr als einen guten Zug finden',
@@ -81,7 +13,7 @@ GUIDES_MORE = {
 <h2>Wie man sie findet</h2>
 <ul>
   <li><strong>Zuerst forcierende Züge</strong>: Schachs, Schlagzüge und Drohungen, für beide Seiten.</li>
-  <li><strong>Dann Züge, die die Ungleichgewichte nutzen</strong>: Sie holen das Beste aus deinen entscheidendsten <a href="../ungleichgewichte-im-schach/">Ungleichgewichten</a> heraus oder verringern die des Gegners.</li>
+  <li><strong>Dann Züge, die die Ungleichgewichte nutzen</strong>: Sie holen das Beste aus deinen entscheidendsten <a href="../strategie-explorer/">Ungleichgewichten</a> heraus oder verringern die des Gegners.</li>
   <li><strong>Denk an die Partiephase</strong>, besonders in einer ruhigen Stellung: In der Eröffnung entwickeln und den König in Sicherheit bringen; im Mittelspiel bessere Felder für deine Figuren finden und deine Schwächen beheben; im Endspiel den König aktivieren und deine Freibauern vorschieben.</li>
 </ul>
 
@@ -98,7 +30,7 @@ GUIDES_MORE = {
 <h2>Cómo encontrarlas</h2>
 <ul>
   <li><strong>Primero las jugadas forzantes</strong>: jaques, capturas y amenazas, de ambos bandos.</li>
-  <li><strong>Luego las jugadas que aprovechan los desequilibrios</strong>: sacan el máximo de tus <a href="../desequilibrios-en-ajedrez/">desequilibrios</a> más decisivos, o reducen los del rival.</li>
+  <li><strong>Luego las jugadas que aprovechan los desequilibrios</strong>: sacan el máximo de tus <a href="../explorador-estrategico/">desequilibrios</a> más decisivos, o reducen los del rival.</li>
   <li><strong>Ten en cuenta la fase de la partida</strong>, sobre todo en una posición tranquila: en la apertura, desarrolla y pon a salvo tu rey; en el medio juego, busca mejores casillas para tus piezas y corrige tus debilidades; en el final, activa tu rey y avanza tus peones pasados.</li>
 </ul>
 
@@ -115,7 +47,7 @@ GUIDES_MORE = {
 <h2>Come trovarle</h2>
 <ul>
   <li><strong>Prima le mosse forzanti</strong>: scacchi, catture e minacce, per entrambi i lati.</li>
-  <li><strong>Poi le mosse che usano gli squilibri</strong>: sfruttano al meglio i tuoi <a href="../squilibri-negli-scacchi/">squilibri</a> più decisivi, o riducono quelli dell'avversario.</li>
+  <li><strong>Poi le mosse che usano gli squilibri</strong>: sfruttano al meglio i tuoi <a href="../esploratore-strategico/">squilibri</a> più decisivi, o riducono quelli dell'avversario.</li>
   <li><strong>Tieni presente la fase della partita</strong>, soprattutto in una posizione tranquilla: in apertura sviluppa e metti al sicuro il re; nel mediogioco trova case migliori per i tuoi pezzi e correggi le tue debolezze; nel finale attiva il re e spingi i tuoi pedoni passati.</li>
 </ul>
 
@@ -297,8 +229,20 @@ GUIDES_MORE = {
   <li><strong>Statistik</strong>: die Genauigkeit jedes Spielers und wie viele Züge welche Note bekamen.</li>
 </ul>
 
+<h2>Die sechs Ungleichgewichte</h2>
+<ul>
+  <li><strong>Material</strong>: Bauer 1, Springer und Läufer 3, Turm 5, Dame 9; das Läuferpaar zählt einen halben Bauern extra.</li>
+  <li><strong>Bauern</strong>: Frei- und verbundene Bauern, umso mehr, je weiter sie vorgerückt sind; isolierte, doppelte und rückständige Bauern zählen dagegen.</li>
+  <li><strong>Raum</strong>: die Bauern und die sicheren Felder dahinter im Zentrum.</li>
+  <li><strong>Aktivität</strong>: die sicheren Felder, die deine Figuren erreichen, Vorposten, offene Linien. Zu Partiebeginn stattdessen die <strong>Entwicklung</strong>.</li>
+  <li><strong>Königssicherheit</strong>: der Bauernschutz gegen angreifende Figuren. Ohne Damen stattdessen die <strong>Königsaktivität</strong>.</li>
+  <li><strong>Drohungen</strong>: Material, das du sofort gewinnen kannst, und Drohungen für den nächsten Zug, etwa ein Bauernzug, der eine Figur angreift.</li>
+</ul>
+<p>Material, Bauern und Raum sind <em>statisch</em>: Sie bleiben meist bestehen. Die anderen sind <em>dynamisch</em>: Nutze sie, bevor sie verblassen.</p>
+
 <h2>Tipps</h2>
 <ul>
+  <li>Suche zuerst die ++. Ein großes Ungleichgewicht kann mehrere kleine aufwiegen, und Taktik schlägt sie alle.</li>
   <li>Spiel deinen eigenen Zug statt dem der Partie: Er bekommt auch seine Note.</li>
   <li>Zuerst ohne Engine: Lies die Ungleichgewichte, wähle deinen Zug und schalte sie dann zum Prüfen wieder ein.</li>
 </ul>
@@ -318,8 +262,20 @@ GUIDES_MORE = {
   <li><strong>Estadísticas</strong>: la precisión de cada jugador y cuántas jugadas recibieron cada nota.</li>
 </ul>
 
+<h2>Los seis desequilibrios</h2>
+<ul>
+  <li><strong>Material</strong>: peón 1, caballo y alfil 3, torre 5, dama 9; la pareja de alfiles suma medio peón.</li>
+  <li><strong>Peones</strong>: peones pasados y ligados, más cuanto más avanzados; los peones aislados, doblados y retrasados cuentan en contra.</li>
+  <li><strong>Espacio</strong>: los peones y las casillas seguras detrás de ellos en el centro.</li>
+  <li><strong>Actividad</strong>: las casillas seguras que alcanzan tus piezas, los puestos avanzados, las columnas abiertas. Al principio de la partida, el <strong>Desarrollo</strong> en su lugar.</li>
+  <li><strong>Seguridad del rey</strong>: el refugio de peones frente a las piezas atacantes. Sin damas, la <strong>Actividad del rey</strong> en su lugar.</li>
+  <li><strong>Amenazas</strong>: el material que puedes ganar ya, y las amenazas para la siguiente jugada, como un avance de peón que ataca una pieza.</li>
+</ul>
+<p>Material, Peones y Espacio son <em>estáticos</em>: tienden a durar. Los demás son <em>dinámicos</em>: úsalos antes de que se desvanezcan.</p>
+
 <h2>Consejos</h2>
 <ul>
+  <li>Busca primero los ++. Un gran desequilibrio puede pesar más que varios pequeños, y la táctica les gana a todos.</li>
   <li>Haz tu propia jugada en lugar de la de la partida: también recibe su nota.</li>
   <li>Primero sin motor: lee los desequilibrios, elige tu jugada y luego enciéndelo para comprobar.</li>
 </ul>
@@ -339,8 +295,20 @@ GUIDES_MORE = {
   <li><strong>Statistiche</strong>: la precisione di ciascun giocatore e quante mosse hanno ricevuto ciascun giudizio.</li>
 </ul>
 
+<h2>I sei squilibri</h2>
+<ul>
+  <li><strong>Materiale</strong>: pedone 1, cavallo e alfiere 3, torre 5, donna 9; la coppia degli alfieri aggiunge mezzo pedone.</li>
+  <li><strong>Pedoni</strong>: pedoni passati e collegati, tanto più quanto sono avanzati; i pedoni isolati, doppiati e arretrati contano contro.</li>
+  <li><strong>Spazio</strong>: i pedoni e le case sicure dietro di loro al centro.</li>
+  <li><strong>Attività</strong>: le case sicure che raggiungono i tuoi pezzi, gli avamposti, le colonne aperte. All'inizio della partita, lo <strong>Sviluppo</strong> al suo posto.</li>
+  <li><strong>Sicurezza del re</strong>: il riparo di pedoni contro i pezzi che attaccano. Senza donne, l'<strong>Attività del re</strong> al suo posto.</li>
+  <li><strong>Minacce</strong>: il materiale che puoi vincere subito, e le minacce per la mossa successiva, come una spinta di pedone che attacca un pezzo.</li>
+</ul>
+<p>Materiale, Pedoni e Spazio sono <em>statici</em>: tendono a durare. Gli altri sono <em>dinamici</em>: usali prima che svaniscano.</p>
+
 <h2>Consigli</h2>
 <ul>
+  <li>Cerca prima i ++. Un grande squilibrio può pesare più di diversi piccoli, e la tattica batte tutti.</li>
   <li>Gioca la tua mossa invece di quella della partita: riceve anch'essa il suo giudizio.</li>
   <li>Prima senza motore: leggi gli squilibri, scegli la tua mossa, poi riaccendilo per verificare.</li>
 </ul>

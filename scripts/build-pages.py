@@ -15,52 +15,6 @@ HUB = { 'en': 'learn/', 'fr': 'fr/guides/', 'de': 'de/anleitungen/', 'es': 'es/g
 # ---------------------------------------------------------------- the guides
 # Each: the exercise it opens (?play=; tool: the explorer and the Opening trainer, under their own heading), its picture, and per language its address (HUB + slug), name and text (HTML).
 GUIDES = [
-  dict(play='imbalances', img='imbalance-reading', tool=True,   # (the imbalances: read in the Strategy explorer)
-    en=dict(slug='chess-imbalances', name='Imbalances', sub='Learn to read a position',
-      title='Chess imbalances: learn to read a position',
-      desc='What chess imbalances are (material, pawns, space, activity, king safety, threats), how to weigh them, and a free explorer that reads them in any position, on master games and your own games.',
-      lead="Every position is a set of differences between the two sides. Strong players spot the few that decide the game, and plan around them: an idea made famous by Jeremy Silman.",
-      alt='Strategy explorer on a 1929 World Championship position: Activity and Pawns to White, Space to Black; Material, King safety and Other threats balanced',
-      caption="Activity and Pawns to White, Space to Black, Material balanced: the explorer reads them at every move of the game.",
-      body="""
-<h2>The six imbalances</h2>
-<ul>
-  <li><strong>Material</strong>: pawn 1, knight and bishop 3, rook 5, queen 9; the bishop pair adds half a pawn.</li>
-  <li><strong>Pawns</strong>: passed and connected pawns, more as they advance; isolated, doubled and backward pawns count against.</li>
-  <li><strong>Space</strong>: pawns and the safe squares behind them in the centre.</li>
-  <li><strong>Activity</strong>: the safe squares your pieces reach, outposts, open files. Early on, <strong>Development</strong> instead.</li>
-  <li><strong>King safety</strong>: the pawn shelter against attacking pieces. Without queens, <strong>King activity</strong> instead.</li>
-  <li><strong>Other threats</strong>: material you can win right now, and threats for the next move, like a pawn push that attacks a piece.</li>
-</ul>
-<p>Material, Pawns and Space are <em>static</em>: they tend to last. The others are <em>dynamic</em>: use them before they fade.</p>
-
-<h2>In the app</h2>
-<p>The Strategy explorer reads them in any position: play moves or load a game, and each imbalance shows who has the edge and its size: <strong>=</strong> balanced; <strong>+</strong> or <strong>++</strong> a small or big edge for White, <strong>−</strong> or <strong>−−</strong> for Black. Tap one to see what it counts and the plans it suggests.</p>
-<p>Find the ++ first. One big imbalance can outweigh several small ones, and tactics beat them all.</p>
-"""),
-    fr=dict(slug='desequilibres-aux-echecs', name='Déséquilibres', sub='Apprendre à lire une position',
-      title='Les déséquilibres aux échecs : apprendre à lire une position',
-      desc="Ce que sont les déséquilibres aux échecs (matériel, pions, espace, activité, sécurité du roi, menaces), comment les peser, et un explorateur gratuit qui les lit dans n'importe quelle position, sur des parties de maîtres et vos propres parties.",
-      lead="Chaque position est un ensemble de différences entre les deux camps. Les joueurs forts repèrent les quelques-unes qui décident de la partie, et bâtissent leur plan autour : une idée rendue célèbre par Jeremy Silman.",
-      alt="Explorateur stratégique sur une position du championnat du monde 1929 : Activité et Pions aux Blancs, Espace aux Noirs ; Matériel, Sécurité du roi et Menaces équilibrés",
-      caption="Activité et Pions aux Blancs, Espace aux Noirs, Matériel équilibré : l'explorateur les lit à chaque coup de la partie.",
-      body="""
-<h2>Les six déséquilibres</h2>
-<ul>
-  <li><strong>Matériel</strong> : pion 1, cavalier et fou 3, tour 5, dame 9 ; la paire de fous ajoute un demi-pion.</li>
-  <li><strong>Pions</strong> : pions passés et liés, d'autant plus qu'ils sont avancés ; les pions isolés, doublés et arriérés comptent contre.</li>
-  <li><strong>Espace</strong> : les pions et les cases sûres derrière eux au centre.</li>
-  <li><strong>Activité</strong> : les cases sûres qu'atteignent vos pièces, les avant-postes, les colonnes ouvertes. En début de partie, le <strong>Développement</strong> à la place.</li>
-  <li><strong>Sécurité du roi</strong> : l'abri de pions face aux pièces qui attaquent. Sans les dames, l'<strong>Activité du roi</strong> à la place.</li>
-  <li><strong>Menaces</strong> : le matériel que vous pouvez gagner tout de suite, et les menaces pour le coup suivant, comme une poussée de pion qui attaque une pièce.</li>
-</ul>
-<p>Matériel, Pions et Espace sont <em>statiques</em> : ils ont tendance à durer. Les autres sont <em>dynamiques</em> : servez-vous-en avant qu'ils ne s'effacent.</p>
-
-<h2>Dans l'application</h2>
-<p>L'Explorateur stratégique les lit dans n'importe quelle position : jouez des coups ou chargez une partie, et chaque déséquilibre montre qui a l'avantage, et de combien : <strong>=</strong> équilibré ; <strong>+</strong> ou <strong>++</strong> un petit ou un gros avantage pour les Blancs, <strong>−</strong> ou <strong>−−</strong> pour les Noirs. Touchez-en un pour voir ce qu'il compte et les plans qu'il suggère.</p>
-<p>Cherchez d'abord les ++. Un gros déséquilibre peut l'emporter sur plusieurs petits, et la tactique prime sur tout.</p>
-""")),
-
   dict(play='candidates', img='candidate-moves',
     en=dict(slug='candidate-moves', name='Candidate moves', sub='Find one or more good moves',
       title='Candidate moves in chess: find more than one good move',
@@ -72,7 +26,7 @@ GUIDES = [
 <h2>How to find them</h2>
 <ul>
   <li><strong>Forcing moves first</strong>: checks, captures and threats, for both sides.</li>
-  <li><strong>Then moves that use the imbalances</strong>: they make the most of your most decisive <a href="../chess-imbalances/">imbalances</a>, or reduce your opponent's.</li>
+  <li><strong>Then moves that use the imbalances</strong>: they make the most of your most decisive <a href="../strategy-explorer/">imbalances</a>, or reduce your opponent's.</li>
   <li><strong>Keep the game phase in mind</strong>, especially in a quiet position: in the opening, develop and get your king safe; in the middlegame, find better squares for your pieces and fix your weaknesses; in the endgame, bring your king in and push your passed pawns.</li>
 </ul>
 
@@ -89,7 +43,7 @@ GUIDES = [
 <h2>Comment les trouver</h2>
 <ul>
   <li><strong>Les coups forcés d'abord</strong> : échecs, prises et menaces, des deux côtés.</li>
-  <li><strong>Puis les coups qui exploitent les déséquilibres</strong> : ils tirent le meilleur de vos <a href="../desequilibres-aux-echecs/">déséquilibres</a> les plus décisifs, ou réduisent ceux de l'adversaire.</li>
+  <li><strong>Puis les coups qui exploitent les déséquilibres</strong> : ils tirent le meilleur de vos <a href="../explorateur-strategique/">déséquilibres</a> les plus décisifs, ou réduisent ceux de l'adversaire.</li>
   <li><strong>Gardez en tête la phase de la partie</strong>, surtout dans une position calme : dans l'ouverture, développez et mettez votre roi à l'abri ; en milieu de partie, trouvez de meilleures cases pour vos pièces et corrigez vos faiblesses ; en finale, activez votre roi et poussez vos pions passés.</li>
 </ul>
 
@@ -219,8 +173,20 @@ GUIDES = [
   <li><strong>Statistics</strong>: each player's accuracy, and how many moves got each grade.</li>
 </ul>
 
+<h2>The six imbalances</h2>
+<ul>
+  <li><strong>Material</strong>: pawn 1, knight and bishop 3, rook 5, queen 9; the bishop pair adds half a pawn.</li>
+  <li><strong>Pawns</strong>: passed and connected pawns, more as they advance; isolated, doubled and backward pawns count against.</li>
+  <li><strong>Space</strong>: pawns and the safe squares behind them in the centre.</li>
+  <li><strong>Activity</strong>: the safe squares your pieces reach, outposts, open files. Early on, <strong>Development</strong> instead.</li>
+  <li><strong>King safety</strong>: the pawn shelter against attacking pieces. Without queens, <strong>King activity</strong> instead.</li>
+  <li><strong>Other threats</strong>: material you can win right now, and threats for the next move, like a pawn push that attacks a piece.</li>
+</ul>
+<p>Material, Pawns and Space are <em>static</em>: they tend to last. The others are <em>dynamic</em>: use them before they fade.</p>
+
 <h2>Tips</h2>
 <ul>
+  <li>Find the ++ first. One big imbalance can outweigh several small ones, and tactics beat them all.</li>
   <li>Play your own move instead of the game's: it gets its grade too.</li>
   <li>Engine off first: read the imbalances, choose your move, then switch it back on to check.</li>
 </ul>
@@ -240,8 +206,20 @@ GUIDES = [
   <li><strong>Statistiques</strong> : la précision de chaque joueur, et le nombre de coups par note.</li>
 </ul>
 
+<h2>Les six déséquilibres</h2>
+<ul>
+  <li><strong>Matériel</strong> : pion 1, cavalier et fou 3, tour 5, dame 9 ; la paire de fous ajoute un demi-pion.</li>
+  <li><strong>Pions</strong> : pions passés et liés, d'autant plus qu'ils sont avancés ; les pions isolés, doublés et arriérés comptent contre.</li>
+  <li><strong>Espace</strong> : les pions et les cases sûres derrière eux au centre.</li>
+  <li><strong>Activité</strong> : les cases sûres qu'atteignent vos pièces, les avant-postes, les colonnes ouvertes. En début de partie, le <strong>Développement</strong> à la place.</li>
+  <li><strong>Sécurité du roi</strong> : l'abri de pions face aux pièces qui attaquent. Sans les dames, l'<strong>Activité du roi</strong> à la place.</li>
+  <li><strong>Menaces</strong> : le matériel que vous pouvez gagner tout de suite, et les menaces pour le coup suivant, comme une poussée de pion qui attaque une pièce.</li>
+</ul>
+<p>Matériel, Pions et Espace sont <em>statiques</em> : ils ont tendance à durer. Les autres sont <em>dynamiques</em> : servez-vous-en avant qu'ils ne s'effacent.</p>
+
 <h2>Conseils</h2>
 <ul>
+  <li>Cherchez d'abord les ++. Un gros déséquilibre peut l'emporter sur plusieurs petits, et la tactique prime sur tout.</li>
   <li>Jouez votre propre coup à la place de celui de la partie : il reçoit aussi sa note.</li>
   <li>D'abord sans moteur : lisez les déséquilibres, choisissez votre coup, puis rallumez-le pour vérifier.</li>
 </ul>
@@ -249,6 +227,8 @@ GUIDES = [
 ]
 
 # Guides removed: (language, slug)
+# Guides merged into another: their address sends there (not indexed, not in the sitemap)
+MOVED = [('en', 'chess-imbalances', 'strategy-explorer'), ('fr', 'desequilibres-aux-echecs', 'explorateur-strategique'), ('de', 'ungleichgewichte-im-schach', 'strategie-explorer'), ('es', 'desequilibrios-en-ajedrez', 'explorador-estrategico'), ('it', 'squilibri-negli-scacchi', 'esploratore-strategico')]
 GONE = [('en', 'chess-plans'), ('fr', 'trouver-un-plan-aux-echecs'), ('de', 'schachplan-finden'), ('es', 'como-hacer-un-plan-en-ajedrez'), ('it', 'trovare-un-piano-negli-scacchi')]
 
 # ---------------------------------------------------------------- the FAQ
@@ -439,6 +419,10 @@ def build(extra=None):   # extra: pages built elsewhere, {path: text} (the app's
     out[f'{HUB[lang]}{slug}/index.html'] = (f'<!doctype html>\n<html lang="{lang}">\n<head>\n<meta charset="utf-8">\n<title>ChessStrategy.org</title>\n'
       f'<meta name="robots" content="noindex">\n<link rel="canonical" href="{SITE}{HUB[lang]}">\n<meta http-equiv="refresh" content="0; url=../">\n</head>\n'
       f'<body><p><a href="../">ChessStrategy.org</a></p></body>\n</html>\n')
+  for lang, slug, to in MOVED:
+    out[f'{HUB[lang]}{slug}/index.html'] = (f'<!doctype html>\n<html lang="{lang}">\n<head>\n<meta charset="utf-8">\n<title>ChessStrategy.org</title>\n'
+      f'<meta name="robots" content="noindex">\n<link rel="canonical" href="{SITE}{HUB[lang]}{to}/">\n<meta http-equiv="refresh" content="0; url=../{to}/">\n</head>\n'
+      f'<body><p><a href="../{to}/">ChessStrategy.org</a></p></body>\n</html>\n')
   for lang in LANGS:
     w, fix = W[lang], (nbsp if lang=='fr' else (lambda t: t))
     for g in GUIDES:

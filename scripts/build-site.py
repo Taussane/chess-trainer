@@ -32,7 +32,7 @@ INTRO = ('<div id="app"><main class="intro-static" style="max-width:640px;margin
   '<h1 style="font-family:Georgia,serif">Chess strategy training</h1>'
   '<p>Free exercises that train what comes before the move: reading the position, finding good moves and picking the best one. '
   'On positions from master games, such as World Championship matches, and from your own Lichess and Chess.com games. Open source, no ads.</p>'
-  '<ul><li><a style="color:#C9A227" href="learn/chess-imbalances/">Imbalance reading</a>: the 3 imbalances that decide the position, and who has the edge.</li>'
+  '<ul><li>Position of the day: one master position a day, Candidate moves or Move selection, with your score to share.</li>'
   '<li><a style="color:#C9A227" href="learn/candidate-moves/">Candidate moves</a>: find up to 3 strong moves, graded by Stockfish.</li>'
   '<li><a style="color:#C9A227" href="learn/move-selection/">Move selection</a>: rank four moves, best first.</li>'
   '<li><a style="color:#C9A227" href="learn/chess-opening-trainer/">Opening trainer</a>: learn your repertoire line by line, from your Lichess studies or your games.</li>'
