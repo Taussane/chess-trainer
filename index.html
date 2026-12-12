@@ -5763,7 +5763,7 @@ function renderHomeBeta(app){
   const t = dailyToday(), left = ()=>{ const m = Math.max(1, Math.round((864e5 - (Date.now() - new Date().getTimezoneOffset() * 60000) % 864e5) / 36e5)); return m; };
   const card = (id, p, title, desc, foot, off, a)=>`<button class="card pv-card" ${id}${off ? ' disabled' : ''}>${p ? miniBoardHtml(p, a==='final' ? finalArrows(p) : null) : '<span class="mini-board pv-none" aria-hidden="true"></span>'}<span class="pv-text"><span class="card-title">${title}</span><span class="card-desc">${desc}</span>${foot}</span></button>`;
   // (what each asks, by where its positions come from: the champions' choices, or your own moves)
-  const PV_DESC = source==='mine' ? { candidates:'Find up to 3 good moves.', final:'Rank 4 moves, yours among them.' }
+  const PV_DESC = source==='mine' ? { candidates:'Find good moves you may have missed here.', final:'Rank 4 moves, what you played is among them.' }
                                   : { candidates:'Which moves would a champion consider here?', final:'Four moves: which did the champion choose?' };
   const exCard = a=>{ const [tr, i] = upcomingFor(ctx(a, false)), p = i >= 0 ? posAt(tr, i) : null, open = canOpen(a, false);
     return card(`data-go="${a}"`, open && p, ACT_NAMES[a], open ? PV_DESC[a] : waitText(a, false), open && p ? pvWho(p) : '', !open, a); };
@@ -7399,7 +7399,7 @@ function renderFinal(){
   const rankedEl = document.getElementById('ranked');
   // Intro: the four moves fade in one after another, then the Check button. Timed from the
   // first time they're shown, so a re-render mid-way picks the animation up where it was.
-  if(s.introAt==null) s.introAt = performance.now();
+  if(s.introAt==null) s.introAt = Math.max(performance.now(), introMoveEnd + 150 - INTRO_START);   // (the first move once the opponent's has landed)
   const introEl = performance.now() - s.introAt;
   // Moves: plain fade. Instruction + Check: fade with a small rise.
   const fadeAt = (el, delay, kind)=>timedFade(el, delay, introEl, INTRO_FADE, kind || 'rowIn');
@@ -8377,8 +8377,8 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Decide what you should play.": "Décidez ce que vous devriez jouer.",
 "Which moves would a champion consider here?": "Quels coups un champion envisagerait-il ici ?",
 "Four moves: which did the champion choose?": "Quatre coups : lequel le champion a-t-il choisi ?",
-"Find up to 3 good moves.": "Trouvez jusqu'à 3 bons coups.",
-"Rank 4 moves, yours among them.": "Classez 4 coups, dont le vôtre.",
+"Find good moves you may have missed here.": "Trouvez les bons coups que vous avez peut-être manqués ici.",
+"Rank 4 moves, what you played is among them.": "Classez 4 coups, celui que vous avez joué en fait partie.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analyse plus en profondeur sur ses serveurs : ses chiffres peuvent donc un peu différer."
 }/*END I18N_FR*/));
 const I18N_FR_RE = [
@@ -9096,8 +9096,8 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Decide what you should play.": "Entscheide, was du spielst.",
 "Which moves would a champion consider here?": "Welche Züge würde ein Champion hier erwägen?",
 "Four moves: which did the champion choose?": "Vier Züge: Welchen hat der Champion gewählt?",
-"Find up to 3 good moves.": "Finde bis zu 3 gute Züge.",
-"Rank 4 moves, yours among them.": "Ordne 4 Züge, deiner ist dabei.",
+"Find good moves you may have missed here.": "Finde gute Züge, die du hier vielleicht übersehen hast.",
+"Rank 4 moves, what you played is among them.": "Ordne 4 Züge, dein gespielter Zug ist dabei.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess rechnet auf seinen Servern tiefer, daher können seine Zahlen leicht abweichen.",
 "Suggest a strong move for White.": "Schlage einen starken Zug für Weiß vor.",
 "Suggest a strong move for Black.": "Schlage einen starken Zug für Schwarz vor."
@@ -9709,8 +9709,8 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Decide what you should play.": "Decide qué deberías jugar.",
 "Which moves would a champion consider here?": "¿Qué jugadas consideraría un campeón aquí?",
 "Four moves: which did the champion choose?": "Cuatro jugadas: ¿cuál eligió el campeón?",
-"Find up to 3 good moves.": "Encuentra hasta 3 buenas jugadas.",
-"Rank 4 moves, yours among them.": "Ordena 4 jugadas, la tuya entre ellas.",
+"Find good moves you may have missed here.": "Encuentra buenas jugadas que quizá se te escaparon aquí.",
+"Rank 4 moves, what you played is among them.": "Ordena 4 jugadas, la que jugaste está entre ellas.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analiza más a fondo en sus servidores, así que sus cifras pueden variar un poco.",
 "Suggest a strong move for White.": "Propón una jugada fuerte para las blancas.",
 "Suggest a strong move for Black.": "Propón una jugada fuerte para las negras."
@@ -10322,8 +10322,8 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Decide what you should play.": "Decidi cosa dovresti giocare.",
 "Which moves would a champion consider here?": "Quali mosse considererebbe un campione qui?",
 "Four moves: which did the champion choose?": "Quattro mosse: quale ha scelto il campione?",
-"Find up to 3 good moves.": "Trova fino a 3 buone mosse.",
-"Rank 4 moves, yours among them.": "Ordina 4 mosse, tra cui la tua.",
+"Find good moves you may have missed here.": "Trova le buone mosse che forse ti sono sfuggite qui.",
+"Rank 4 moves, what you played is among them.": "Ordina 4 mosse, quella che hai giocato è tra queste.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analizza più a fondo sui suoi server, quindi i suoi numeri possono variare un po'.",
 "Suggest a strong move for White.": "Proponi una mossa forte per il Bianco.",
 "Suggest a strong move for Black.": "Proponi una mossa forte per il Nero."
@@ -11315,7 +11315,7 @@ function explorerSlide(paths, delay = 0, cap = null){   // delay (ms): the piece
 }
 // A new position in an exercise: the move that led to it played again, once (the piece slides in, and the castled
 // rook with it, with the move or capture sound). Not the explorer's (its moves have their own), not on a redraw.
-let introKey = null;
+let introKey = null, introMoveEnd = 0;   // (introMoveEnd: when the move played again lands; Move selection's moves come in after it)
 const INTRO_DELAY = 500;
 function introMove(lm){
   if(!ACTIVITIES.includes(screen)) return;
@@ -11328,6 +11328,7 @@ function introMove(lm){
   const paths = [[from, to]];
   if(pc && pc.type==='k' && Math.abs(FILES.indexOf(from[0]) - FILES.indexOf(to[0]))===2){ const r = to[1], ks = to[0]==='g'; paths.push([(ks ? 'h' : 'a') + r, (ks ? 'f' : 'd') + r]); }
   const cap = lastMoveCaptured(p), key = introKey;
+  introMoveEnd = performance.now() + INTRO_DELAY + XP_SLIDE_MS;
   explorerSlide(paths, INTRO_DELAY, lastMoveCapture(p)); setTimeout(()=>{ if(introKey===key) explorerSound(cap); }, INTRO_DELAY);   // (a short wait first: the position seen, then the move)
 }
 // The piece the move that led to a position took ({sq, piece}, or null): from its game's moves, played again (or

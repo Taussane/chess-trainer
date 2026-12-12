@@ -38,6 +38,7 @@ let remote = null; let fails = 0; const ok = (n, c, d)=>{ if(!c) fails++; consol
  const tA = await A.evaluate(()=>JSON.stringify(repLoad().tm)); await A.evaluate(()=>repSave()); const tA2 = await A.evaluate(()=>JSON.stringify(repLoad().tm));
  ok('saving after a pull changes no stamps', tA===tA2);
  // skips in their old form (an id alone) on one device, today's on the other: all kept
+ await flush(A); await flush(B);   // (the save above sent first: it can't land after the reset)
  remote = null;
  await A.evaluate(()=>{ const st = repLoad(); st.skip = ['old1', 'old2', 'old3']; st.tm = {}; repSnap = repItems(st); try{ localStorage.setItem('cst.rep', JSON.stringify(st)); }catch(e){} });
  await B.evaluate(()=>{ const st = repLoad(); st.skip = [{ id:'new1', n:2 }, { id:'old2', n:1 }]; st.tm = {}; repSnap = repItems(st); });
