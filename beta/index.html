@@ -402,6 +402,7 @@
   .cc-btn .cc-logo{width:16px; height:20px;}
   .cc-field{background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font:inherit; font-size:0.9rem; margin-top:-2px;}
   .pf-facts b{color:var(--text); font-weight:600; font-variant-numeric:tabular-nums;}
+  .pd-table td.pd-act{text-align:left; color:var(--text-dim);} .pd-table td:last-child{text-align:right;}   /* (the beta's positions of the day) */
   .wk-table{border-collapse:collapse; width:100%; font-size:0.86rem; font-variant-numeric:tabular-nums;}
   .wk-table th, .wk-table td{padding:5px 4px; text-align:center; border-bottom:1px solid var(--border);}
   .wk-table thead th{font-weight:500; color:var(--text-mute); font-size:1rem;}
@@ -3758,6 +3759,7 @@ let firstVisit = null;
 const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|mediapartners|google-inspectiontool|google-extended|lighthouse|bingpreview|facebookexternalhit|embedly|quora link preview|yandex|baidu|duckduck/i;   // search engines' and link previews' browsers
 function startFirstVisit(){
   const q = new URLSearchParams(location.search);
+  if(BETA) return;   // (the beta: its home is the way in, Position of the day first)
   if(results.length || signedIn() || myGames.length || q.has('s') || q.has('play') || screen!=='home') return;
   // Search engines' crawlers come as new visitors every time: they keep the home screen (the exercises, their
   // descriptions, the links to the FAQ), which every visitor reaches in one tap anyway. Automated test browsers too,
@@ -5119,7 +5121,8 @@ function deltaHtml(d){
 }
 let resultsDb = null;      // db collection when the database is available
 let progressTab = null;   // the trend picked (null: the first exercise you've played, Imbalance reading first)
-const progressTabNow = ()=>{ const tabs = ACTS; return (tabs.includes(progressTab) && progressTab) || tabs.find(x=>results.some(r=>r.a===x)) || ACTS[0]; };
+const PF_ACTS = ()=>BETA ? ['candidates', 'final'] : ACTS;   // (the profile's exercises: the beta's two)
+const progressTabNow = ()=>{ const tabs = PF_ACTS(); return (tabs.includes(progressTab) && progressTab) || tabs.find(x=>results.some(r=>r.a===x)) || tabs[0]; };
 // This browser keeps a copy of the results too, so the home page can show the right routine and
 // averages instantly on launch instead of starting empty while the database answers.
 const LS_KEY = 'cst.results.v1';
@@ -5332,7 +5335,7 @@ async function initProgress(){
         results = fromDb.concat(pending).sort((x,y)=>x.ts-y.ts);
         resultsDb = col;
         pending.forEach(r=>col.add(r).catch(()=>{}));
-        markPlayedToday();
+        markPlayedToday(); if(BETA) onOwnPositionsChanged();   // (the beta: your games' positions played on another device stay)
         await loadProfileMeta(db, id);
         saveLocal(); progressReady(); render();
         return;
@@ -5370,7 +5373,7 @@ function recordResult(s, a, acc){
   const r = { a, acc: Math.round(acc), ts: Date.now(), src: pos().gameId ? 'mine' : 'masters', key: pos().key, miss: before.level!=null && acc < before.level };
   if(isOwner()){ const ms = timeSpent(s); if(ms!=null) r.ms = ms; }   // (the owner: the time it took, for his Timing section)
   results.push(r);
-  stat('pos', { a, acc: r.acc, src: r.src, n1: routine ? 1 : 0, n2: a!=='imbalances' && reviewDepth ? reviewDepth : 0 });   // (anonymous usage count; n2: the search's depth)
+  stat('pos', { a, acc: r.acc, src: r.src, n1: dailyNow() ? 2 : routine ? 1 : 0, n2: a!=='imbalances' && reviewDepth ? reviewDepth : 0 });   // (anonymous usage count; n2: the search's depth)
   if(resultsDb) resultsDb.add(r).catch(()=>{});
   saveLocal();
   const after = levelNow(a);
@@ -5415,23 +5418,31 @@ function progressSection(){
   const weekRows = days.map((d,i)=>{ const c = byDay[dayKey(d.getTime())] || zeroCounts(), done = ACTS.every(x=>c[x]>=DAILY_GOAL), any = ACTS.some(x=>c[x]);
     return `<tr class="${any ? '' : 'idle'}"><th scope="row">${dayName(d,i)}</th>${ACTS.map(x=>`<td>${c[x] || '·'}</td>`).join('')}<td class="wk-done">${done ? '✓' : ''}</td></tr>`; }).join('');
   const nReplay = replayable(a).length;   // for the exercise selected below
-  const html = `
+  // The beta: the last 7 positions of the day (each day's exercise, your score or ·) in place of the routine
+  const dailyRows = BETA ? days.map((d,i)=>{ const t = dailyToday(dayNo() - i); if(!t) return '';
+    return `<tr class="${t.acc!=null ? '' : 'idle'}"><th scope="row">${dayName(d,i)}</th><td class="pd-act"><span class="mg-glyph" aria-hidden="true">${ACT_GLYPHS[t.a]}</span>${ACT_SHORT[t.a]}</td><td>${t.acc!=null ? pct(t.acc) : '·'}</td></tr>`; }).join('') : '';
+  const html = BETA ? `
+    <h2 class="pf-h">Position of the day</h2>
+    <section class="pf-card">
+      <table class="wk-table pd-table"><tbody>${dailyRows}</tbody></table>
+    </section>` + progressPart() : `
     <h2 class="pf-h">Daily routine</h2>
     <section class="pf-card">
       <table class="wk-table">
         <thead><tr><th></th>${ACTS.map(x=>`<th scope="col" title="${ACT_NAMES[x]}"><span aria-hidden="true">${ACT_GLYPHS[x]}</span><span class="sr">${ACT_NAMES[x]}</span></th>`).join('')}<th scope="col" title="Daily routine done"><span class="sr">Routine</span></th></tr></thead>
         <tbody>${weekRows}</tbody>
       </table>
-    </section>
+    </section>` + progressPart();
+  function progressPart(){ return `
     <h2 class="pf-h">Progress</h2>
-    <div class="seg" role="tablist">${ACTS.map(x=>`<button class="seg-btn${x===a?' active':''}" role="tab" aria-selected="${x===a}" data-tab="${x}">${x==='imbalances' && (LANG==='de' || LANG==='es') ? `<span data-no-i18n>${L({ de:'Ungleichg.', es:'Desequil.' })}</span>` : ACT_SHORT[x]}</button>`).join('')}</div>
+    <div class="seg" role="tablist">${PF_ACTS().map(x=>`<button class="seg-btn${x===a?' active':''}" role="tab" aria-selected="${x===a}" data-tab="${x}">${x==='imbalances' && (LANG==='de' || LANG==='es') ? `<span data-no-i18n>${L({ de:'Ungleichg.', es:'Desequil.' })}</span>` : ACT_SHORT[x]}</button>`).join('')}</div>
     ${info.n===0 ? `<p class="empty">No positions played yet.</p>` : `
     <div class="chart-box" id="chartBox">
       <div class="chart-legend"><span><i class="lg-line"></i>Average</span><span><i class="lg-dot"></i>Masters</span><span><i class="lg-dot mine"></i>My games</span>
         <span class="chart-avg" title="Your average">${pct(info.level)}</span></div>
       ${levelChartSvg(sr)}
       ${nReplay ? `<div class="chart-foot"><button class="link-inline" id="replayBtn" title="${ACT_NAMES[a]} positions you scored below your average on">Replay ${nReplay} missed</button></div>` : ''}
-    </div>`}`;
+    </div>`}`; }
   return { html, wire: ()=>{
     const rb = document.getElementById('replayBtn'); if(rb) rb.onclick = ()=>startReplay(a);
     document.querySelectorAll('.seg-btn[data-tab]').forEach(b=>b.onclick = ()=>{ progressTab = b.dataset.tab; render(); });
@@ -5596,7 +5607,7 @@ function wireTiming(){
 function profileMoreSection(){
   let out = '';
   const kinds = ['mixed', ...ACTS], last = k=>{ const rs = rushRuns(k); return rs.length ? rs[rs.length - 1].p : null; };
-  if(kinds.some(k=>rushBest(k)!=null)) out += `<h2 class="pf-h">Rush</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table">
+  if(!BETA && kinds.some(k=>rushBest(k)!=null)) out += `<h2 class="pf-h">Rush</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table">
       <thead><tr><th></th><th scope="col">Best run</th><th scope="col">Last run</th></tr></thead>
       <tbody>${kinds.map(k=>`<tr><th scope="row">${k==='mixed' ? 'Mixed rush' : `<span class="mg-glyph" aria-hidden="true">${ACT_GLYPHS[k]}</span>${ACT_SHORT[k]}`}</th><td>${rushBest(k)!=null ? rushBest(k) : '—'}</td><td>${last(k)!=null ? last(k) : '—'}</td></tr>`).join('')}</tbody></table></div></section>`;
   if(repOn()){ repLoad(); const cn = repCounts(['w', 'b']);
@@ -5746,7 +5757,7 @@ function dailyToday(d = dayNo()){
   return { a, p, d, acc: r ? r.acc : null };
 }
 function openDaily(d){
-  const t = dailyToday(d); if(!t) return;
+  const t = dailyToday(d); if(!t) return; stat('daily');   // (opened, by any way: the metrics' completion)
   dailyOpen = t.d; sharedOpen = t.a; replayQueue = [{ a: t.a, key: t.p.key, pos: t.p }]; replayMode = true; routine = false; testMode = false; replayIdx = 0;
   openReplayAt(0);
 }
@@ -5805,11 +5816,11 @@ function renderHomeBeta(app){
     ${DESK ? `<p class="home-foot ac-foot">${siteLinks()}</p>` : ''}`;
   app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>b.dataset.src==='mine' && connectNeeded() ? openConnect() : setSource(b.dataset.src));
   document.getElementById('donateBtn').onclick = ()=>{ supportFrom = 'home'; screen = 'support'; supportRebuild = true; render(); };
-  app.querySelectorAll('.card[data-go]').forEach(c=>c.onclick = ()=>{ if(!canOpen(c.dataset.go, false)) return; routine = false; openActivity(c.dataset.go); });
-  const dc = app.querySelector('[data-daily]'); if(dc) dc.onclick = ()=>openDaily();
+  app.querySelectorAll('.card[data-go]').forEach(c=>c.onclick = ()=>{ if(!canOpen(c.dataset.go, false)) return; stat('home', { a:c.dataset.go }); routine = false; openActivity(c.dataset.go); });
+  const dc = app.querySelector('[data-daily]'); if(dc) dc.onclick = ()=>{ stat('home', { a:'daily' }); openDaily(); };   // (home: where visitors start)
   { const ab = document.getElementById('accountBtn'); if(ab) ab.onclick = ()=>{ screen = 'account'; render(); }; }
-  document.getElementById('xpOpen').onclick = ()=>{ screen = 'explorer'; render(); };
-  const repOpen = document.getElementById('repOpen'); if(repOpen) repOpen.onclick = ()=>{ screen = 'repertoire'; render(); };
+  document.getElementById('xpOpen').onclick = ()=>{ stat('home', { a:'explorer' }); screen = 'explorer'; render(); };
+  const repOpen = document.getElementById('repOpen'); if(repOpen) repOpen.onclick = ()=>{ stat('home', { a:'repertoire' }); screen = 'repertoire'; render(); };
   prefetchHome();
   progressJustLoaded = false;
 }
@@ -6622,12 +6633,17 @@ function divideGame(fens){
 }
 
 // --- Background work: scan the games Lichess hasn't analysed ---
-const ownPositionsOf = g=>(g.positions||[]).filter(p=>Array.isArray(p.acts)).map(p=>({ ...p, last: p.last ? { squares:p.last } : null }));
+// The beta: Candidate moves and Move selection from your games only where you were to move (the master rules' positions
+// take either side; your mistakes are always yours). One already played keeps its exercise (its result's replay).
+const ownSideActs = (g, p, played)=>!BETA || !p.extra || p.side===g.me ? p.acts : p.acts.filter(a=>a==='imbalances' || played.has(a + '|' + p.key));
+const ownPositionsOf = (g, played = new Set(results.map(r=>r.a + '|' + r.key)))=>(g.positions||[]).filter(p=>Array.isArray(p.acts))
+  .map(p=>({ ...p, acts: ownSideActs(g, p, played), last: p.last ? { squares:p.last } : null })).filter(p=>p.acts.length);
 // A game whose checks are all done: in this visit (myBackground), or kept with it from before (no engine needed to show it)
 const gameFinished = g=>myDone.has(g.id) || (g.status!=='queued' && positionsUpToDate(g)   // (positions from older rules: found again first)
   && !g.positions.some(p=>p.pending || (p.open && p.open.length) || (Array.isArray(p.acts) && p.acts.includes('analysis'))));   // ('analysis': saved before; found again first)
 function onOwnPositionsChanged(){
-  myPositions = myGames.filter(g=>myReached.has(g.id) || gameFinished(g) || g.shown).flatMap(ownPositionsOf);   // (a game's positions come in from its turn on, each as it's validated: myBackground; g.shown: once all were in, they stay while new ones come)
+  const played = new Set(results.map(r=>r.a + '|' + r.key));
+  myPositions = myGames.filter(g=>myReached.has(g.id) || gameFinished(g) || g.shown).flatMap(g=>ownPositionsOf(g, played));   // (a game's positions come in from its turn on, each as it's validated: myBackground; g.shown: once all were in, they stay while new ones come)
   myPosVersion++;
   statOwnGames();
   refreshPools(true);
@@ -6931,7 +6947,7 @@ function positionsSection(){
       <section class="mg-card">
         <div class="mg-table-wrap"><table class="mg-table">
           <thead><tr><th></th>${cols.map(([label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
-          <tbody>${row('Games', ([, games])=>games)}${ACTS.map(a=>row(`<span class="mg-glyph" aria-hidden="true">${ACT_GLYPHS[a]}</span>${ACT_SHORT[a]}`, ([, , c])=>c[a])).join('')}</tbody>
+          <tbody>${row('Games', ([, games])=>games)}${PF_ACTS().map(a=>row(`<span class="mg-glyph" aria-hidden="true">${ACT_GLYPHS[a]}</span>${ACT_SHORT[a]}`, ([, , c])=>c[a])).join('')}</tbody>
         </table></div>
         ${status ? `<p class="mg-status${sfState!=='error' && !accountLoading() ? ' mg-run' : ''}">${status}</p>` : ''}${status && sfState!=='error' && nowLine() ? `<p class="mg-status mg-now" id="mgNow">${nowLine()}</p>` : ''}
         ${myConfirmClear==='resetting' ? `<p class="mg-status">Resetting the analysis…</p>`
@@ -11068,7 +11084,24 @@ function renderMetrics(){
       <section class="pf-card"><table class="mx-table"><thead><tr><th></th><th>Played</th><th>Share</th><th>Avg</th><th>&lt;50</th><th>≥80</th></tr></thead><tbody>
         ${d.exercises.map(x=>`<tr><td>${ACT_SHORT[x.a] || x.a}</td><td>${x.n}</td><td>${pc(x.n, totPos)}</td><td>${x.avg ?? '—'}%</td><td>${pc(x.low, x.n)}</td><td>${pc(x.high, x.n)}</td></tr>`).join('') || '<tr><td colspan="6">No positions yet</td></tr>'}
       </tbody></table><p class="mx-note">Avg: average accuracy. &lt;50 / ≥80: share of positions scored below 50% (hard) or 80% and more (easy).</p></section>
-      </div><div class="mx-grp mx-2" data-cat="exercises"><h2 class="pf-h">Rush</h2>
+      </div>${d.pod ? (()=>{ const P = d.pod, sh = (k, src)=>{ const r = (P.shares || []).find(x=>x.a===k && x.src===src); return r ? r.n : 0; }, ln = k=>(P.linked || {})[k] || { visits:0, devices:0 };
+        const HOME = { daily:'Position of the day', candidates:ACT_SHORT.candidates, final:ACT_SHORT.final, explorer:'Strategy explorer', repertoire:'Opening trainer' };
+        return `<div class="mx-grp mx-2" data-cat="exercises"><h2 class="pf-h">Position of the day</h2>
+      <section class="pf-card mx-lines">
+        <div><span>Opened (visits)</span><b>${P.opened} <small>(${P.openedDevices} devices)</small></b></div>
+        <div><span>Finished</span><b>${P.done} · ${pc(P.done, P.opened)}</b></div>
+        <div><span>Average score</span><b>${P.avg!=null ? P.avg + '%' : '—'}</b></div>
+        <div><span>Shared · share menu / copied</span><b>${sh('daily', 'native') + sh('daily', 'copy')} <small>(${sh('daily', 'native')} / ${sh('daily', 'copy')})</small></b></div>
+        <div><span>Visits from a shared daily</span><b>${ln('daily').visits} <small>(${ln('daily').devices} devices)</small></b></div>
+        <div><span>Positions shared · visits from them</span><b>${sh('position', 'native') + sh('position', 'copy')} · ${ln('shared').visits}</b></div>
+      </section>
+      <section class="pf-card"><table class="mx-table"><thead><tr><th>Day</th><th>Players</th><th>Avg</th></tr></thead><tbody>
+        ${(P.days || []).map(r=>`<tr><td>${new Date(r.day + 'T12:00:00Z').toLocaleDateString(dateLoc(), { weekday:'short', day:'numeric', month:'short' })}</td><td>${r.players}</td><td>${r.avg ?? '—'}%</td></tr>`).join('') || '<tr><td colspan="3">Not played yet</td></tr>'}
+      </tbody></table>
+      <table class="mx-table"><thead><tr><th>Home cards</th><th>Taps</th><th>Devices</th></tr></thead><tbody>
+        ${(P.home || []).map(r=>`<tr><td>${HOME[r.a] || r.a || '?'}</td><td>${r.n}</td><td>${r.devices}</td></tr>`).join('') || '<tr><td colspan="3">No taps yet</td></tr>'}
+      </tbody></table><p class="mx-note">Opened: visits that opened it (home, menu or link); finished: those that also completed it. Home: the beta's cards (taps, any order). Counted from today's version on.</p></section>
+      </div>`; })() : ''}<div class="mx-grp mx-2" data-cat="exercises"><h2 class="pf-h">Rush</h2>
       <section class="pf-card"><table class="mx-table"><thead><tr><th></th><th>Runs</th><th>Devices</th><th>Avg</th><th>Best</th><th>Answered</th></tr></thead><tbody>
         ${(d.rush || []).map(x=>`<tr><td>${x.a==='mixed' ? 'Mixed' : ACT_SHORT[x.a] || x.a || '?'}</td><td>${x.runs}</td><td>${x.devices}</td><td>${x.avg ?? '—'}</td><td>${x.best ?? '—'}</td><td>${x.answered ?? '—'}</td></tr>`).join('') || '<tr><td colspan="6">No runs yet</td></tr>'}
       </tbody></table><p class="mx-note">Runs finished in the period, by rush. Avg / Best: points per run. Answered: positions per run.</p></section>
@@ -14073,8 +14106,8 @@ async function sharePosition(){
   if(BETA && dailyNow()) return shareDaily();
   const a = screen, p = pos(); if(!p) return;
   const code = shareCode(a, p), url = location.origin + location.pathname + '?s=' + (shortIds.get(code) || code);
-  if(navigator.share){ try{ await navigator.share({ title: 'Chess Strategy', text: L({ en:'A position to try in ', fr:'Une position à essayer : ', de:'Eine Stellung zum Ausprobieren: ', es:'Una posición para probar: ', it:'Una posizione da provare: ' }) + tr(ACT_NAMES[a]), url }); return; }catch(e){ if(e && e.name==='AbortError') return; } }
-  try{ await navigator.clipboard.writeText(url); flashNote('Link copied'); }catch(e){ window.prompt(tr('Copy the link'), url); }
+  if(navigator.share){ try{ await navigator.share({ title: 'Chess Strategy', text: L({ en:'A position to try in ', fr:'Une position à essayer : ', de:'Eine Stellung zum Ausprobieren: ', es:'Una posición para probar: ', it:'Una posizione da provare: ' }) + tr(ACT_NAMES[a]), url }); stat('share', { a:'position', src:'native' }); return; }catch(e){ if(e && e.name==='AbortError') return; } }
+  try{ await navigator.clipboard.writeText(url); flashNote('Link copied'); stat('share', { a:'position', src:'copy' }); }catch(e){ window.prompt(tr('Copy the link'), url); }
 }
 // The position of the day's Share: the date, the exercise and your score, and the
 // position of the day's link (always the same: whoever opens it plays the day's position)
@@ -14083,8 +14116,8 @@ async function shareDaily(){
   if(t.acc==null){ const r = results.filter(x=>x.a===t.a && x.key===t.p.key).pop(); if(r) t.acc = r.acc; }
   const url = location.origin + location.pathname + '?daily';   // (one sentence, in the page's language: the score, or an invitation)
   const text = t.acc!=null ? tr('I scored {n}% on the position of the day. Your turn?').replace('{n}', t.acc) : tr('Try the position of the day on ChessStrategy.org.');
-  if(navigator.share){ try{ await navigator.share({ title: 'ChessStrategy.org', text, url }); }catch(e){} return; }
-  try{ await navigator.clipboard.writeText(text + '\n' + url); flashNote('Copied: paste it to share'); }catch(e){ window.prompt(tr('Copy the link'), text + '\n' + url); }
+  if(navigator.share){ try{ await navigator.share({ title: 'ChessStrategy.org', text, url }); stat('share', { a:'daily', src:'native' }); }catch(e){} return; }
+  try{ await navigator.clipboard.writeText(text + '\n' + url); flashNote('Copied: paste it to share'); stat('share', { a:'daily', src:'copy' }); }catch(e){ window.prompt(tr('Copy the link'), text + '\n' + url); }
 }
 document.addEventListener('click', e=>{ const b = e.target.closest && e.target.closest('[data-share]'); if(b) sharePosition(); });
 function flashNote(text){
@@ -14148,7 +14181,8 @@ function renderScreen(){
 render();
 // where the visit comes from: the referring site's domain only (never the page), none when typed or from this site
 loadHidden();
-stat('open', (()=>{ try{ const h = new URL(document.referrer).hostname.toLowerCase().replace(/^(www|m)\./, ''); return h && !/(^|\.)chessstrategy\.org$|github\.io$/.test(h) ? { src: h.slice(0, 60) } : {}; }catch(e){ return {}; } })());
+stat('open', (()=>{ const q = new URLSearchParams(location.search), a = q.has('daily') ? { a:'daily' } : q.has('s') ? { a:'shared' } : {};   // (a: came by a shared link)
+  try{ const h = new URL(document.referrer).hostname.toLowerCase().replace(/^(www|m)\./, ''); return h && !/(^|\.)chessstrategy\.org$|github\.io$/.test(h) ? { ...a, src: h.slice(0, 60) } : a; }catch(e){ return a; } })());
 initEngine();
 (async()=>{
   if(DIRECT_LICHESS){ await finishLichessLogin(); await finishGoogleLogin(); }   // back from lichess.org: signed in before anything loads

@@ -316,3 +316,24 @@ test('usage counts: Rush runs and the Opening trainer', async () => {
   assert.deepEqual(m.trainer.adds, { alt: 1, answer: 1, new: 1, '?': 1 });
   assert.equal(env.DB.raw.prepare("SELECT lang FROM events WHERE did = 'dev00001' LIMIT 1").get().lang, 'de', 'every language kept');
 });
+
+test('usage counts: the position of the day, shares, links and the home cards', async () => {
+  const env = makeEnv(), now = Date.now();
+  const ev = body => call(env, 'POST', '/api/ev', { token: null, body, origin: ORIGIN });
+  assert.equal((await ev({ did: 'dev00001', sid: 'vis00001', ev: [{ k: 'open', a: 'daily', ts: now }, { k: 'home', a: 'daily', ts: now }, { k: 'daily', ts: now },
+    { k: 'pos', a: 'final', acc: 70, src: 'masters', n1: 2, ts: now }, { k: 'share', a: 'daily', src: 'native', ts: now }, { k: 'share', a: 'position', src: 'copy', ts: now },
+    { k: 'home', a: 'nonsense', ts: now }, { k: 'share', a: 'daily', src: 'other', ts: now }] })).status, 200);
+  assert.equal((await ev({ did: 'dev00002', sid: 'vis00002', ev: [{ k: 'open', a: 'shared', ts: now }, { k: 'daily', ts: now }, { k: 'home', a: 'candidates', ts: now },
+    { k: 'pos', a: 'candidates', acc: 50, src: 'masters', ts: now }] })).status, 200);
+  const rows = env.DB.raw.prepare("SELECT k, a, src FROM events WHERE k IN ('home', 'share') ORDER BY ts, k").all();
+  assert.ok(rows.some(r => r.k === 'home' && r.a === null), 'an unknown card kept without its name');
+  assert.ok(rows.some(r => r.k === 'share' && r.a === 'daily' && r.src === null), 'an unknown way kept without it');
+  const m = (await j(await call(env, 'GET', '/api/metrics?days=30'))).body;
+  assert.equal(m.pod.opened, 2); assert.equal(m.pod.done, 1); assert.equal(m.pod.avg, 70);
+  assert.equal(m.pod.days.length, 1); assert.equal(m.pod.days[0].players, 1);
+  assert.equal(m.pod.shares.find(r => r.a === 'daily' && r.src === 'native').n, 1);
+  assert.equal(m.pod.shares.find(r => r.a === 'position' && r.src === 'copy').n, 1);
+  assert.deepEqual(m.pod.linked, { daily: { visits: 1, devices: 1 }, shared: { visits: 1, devices: 1 } });
+  assert.deepEqual(m.pod.home.filter(r => r.a).map(r => r.a).sort(), ['candidates', 'daily']);
+  assert.deepEqual(m.routine, { positions: 0, of: 2 }, 'the routine counts unchanged');
+});

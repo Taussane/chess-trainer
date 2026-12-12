@@ -419,17 +419,21 @@ async function ccGames(user, since, max) {
 // masters or own game, in the routine or not), the own games found, the engine failing (n1: 1 couldn't
 // load, 2 stopped). Each carries a random device id
 // and visit id, never an account or a name. Kept 13 months.
-const EV_KINDS = ['open', 'pos', 'games', 'err', 'rush', 'rep'], EV_ACTS = ['imbalances', 'analysis', 'candidates', 'final'], KEEP_DAYS = 400;
+// pos n1: 1 in the routine, 2 the position of the day. daily: the position of the day opened. share: a: daily or
+// position, src: native (the phone's share menu) or copy. home: the home card tapped (a). open a: came by a shared link.
+const EV_KINDS = ['open', 'pos', 'games', 'err', 'rush', 'rep', 'daily', 'share', 'home'], EV_ACTS = ['imbalances', 'analysis', 'candidates', 'final'], KEEP_DAYS = 400;
 // rush: a run ended (a: which rush, mixed or an exercise; n1: its score; n2: positions answered). rep: the Opening
 // trainer (a: line, a line drilled to its end, src its colour, n1 1 if clean; add, a line added, src its case: answer,
 // alt, new, edit; import, n1 chapters; study, your repertoire study made)
-const EV_A = { rush: [...EV_ACTS, 'mixed'], rep: ['line', 'add', 'import', 'study'] };
+const EV_A = { rush: [...EV_ACTS, 'mixed'], rep: ['line', 'add', 'import', 'study'], open: ['daily', 'shared'], daily: [],
+  share: ['daily', 'position'], home: ['daily', 'candidates', 'final', 'explorer', 'repertoire'] };
 const evA = e => (EV_A[e.k] || EV_ACTS).includes(e.a) ? e.a : null;
 // src: a position's source (masters, mine); a visit's referring domain; the own games' rating bracket (lichess:1600)
 const evSrc = e => e.k === 'pos' ? (['masters', 'mine'].includes(e.src) ? e.src : null)
   : e.k === 'open' ? (typeof e.src === 'string' && /^[a-z0-9.-]{1,60}$/.test(e.src) ? e.src : null)
   : e.k === 'games' ? (typeof e.src === 'string' && /^(lichess|chesscom):\d{1,4}$/.test(e.src) ? e.src : null)
-  : e.k === 'rep' ? (['w', 'b', 'answer', 'alt', 'new', 'edit'].includes(e.src) ? e.src : null) : null;
+  : e.k === 'rep' ? (['w', 'b', 'answer', 'alt', 'new', 'edit'].includes(e.src) ? e.src : null)
+  : e.k === 'share' ? (['native', 'copy'].includes(e.src) ? e.src : null) : null;
 let eventsReady = false;
 async function ensureEvents(env) {
   if (eventsReady) return;
@@ -683,6 +687,13 @@ async function metricsNow(env, days) {
   const rush = await all(`SELECT a, COUNT(*) runs, COUNT(DISTINCT did) devices, ROUND(AVG(n1)) avg, MAX(n1) best, ROUND(AVG(n2), 1) answered FROM events WHERE k = 'rush' AND day >= ? GROUP BY a ORDER BY runs DESC`, since);
   const rep = await one(`SELECT COUNT(DISTINCT did) devices, COUNT(DISTINCT CASE WHEN a = 'line' THEN did END) drilling, SUM(a = 'line') lines, SUM(a = 'line' AND n1 = 1) clean,
     SUM(a = 'add') added, SUM(CASE WHEN a = 'import' THEN n1 ELSE 0 END) chapters, SUM(a = 'study') studies FROM events WHERE k = 'rep' AND day >= ?`, since);
+  // The position of the day: opened and finished (visits), scores, by day; shares; visits by a shared link; the home's cards
+  const dOpen = await one(`SELECT COUNT(DISTINCT sid) visits, COUNT(DISTINCT did) devices FROM events WHERE k = 'daily' AND day >= ?`, since);
+  const dDone = await one(`SELECT COUNT(DISTINCT sid) visits, COUNT(DISTINCT did) devices, ROUND(AVG(acc)) avg FROM events WHERE k = 'pos' AND n1 = 2 AND day >= ?`, since);
+  const dDays = await all(`SELECT day, COUNT(DISTINCT did) players, ROUND(AVG(acc)) avg FROM events WHERE k = 'pos' AND n1 = 2 AND day >= ? GROUP BY day ORDER BY day DESC LIMIT 14`, since);
+  const shares = await all(`SELECT a, src, COUNT(*) n, COUNT(DISTINCT did) devices FROM events WHERE k = 'share' AND day >= ? GROUP BY a, src`, since);
+  const linked = await all(`SELECT a, COUNT(DISTINCT sid) visits, COUNT(DISTINCT did) devices FROM events WHERE k = 'open' AND a IS NOT NULL AND day >= ? GROUP BY a`, since);
+  const homeTaps = await all(`SELECT a, COUNT(*) n, COUNT(DISTINCT did) devices FROM events WHERE k = 'home' AND day >= ? GROUP BY a ORDER BY n DESC`, since);
   const repAdds = await all(`SELECT src, COUNT(*) n FROM events WHERE k = 'rep' AND a = 'add' AND day >= ? GROUP BY src`, since);
   // Ko-fi: over the period and since the start, by currency; the newest payment
   await ensureKofi(env);
@@ -705,6 +716,8 @@ async function metricsNow(env, days) {
     accounts: { total: accounts.n || 0, recent: accounts.recent || 0, bySite, chesscom: cc.n || 0 },
     rush, trainer: { devices: rep.devices || 0, drilling: rep.drilling || 0, lines: rep.lines || 0, clean: rep.clean || 0, added: rep.added || 0, chapters: rep.chapters || 0, studies: rep.studies || 0,
       adds: Object.fromEntries(repAdds.map(r => [r.src || '?', r.n])) },
+    pod: { opened: dOpen.visits || 0, openedDevices: dOpen.devices || 0, done: dDone.visits || 0, doneDevices: dDone.devices || 0, avg: dDone.avg ?? null, days: dDays,
+      shares, linked: Object.fromEntries(linked.map(r => [r.a, { visits: r.visits, devices: r.devices }])), home: homeTaps },
     reports, hidden, feedback, kofi, gsc: await gscData(env, days),
     funnel: { opened: funnel.opened || 0, played: funnel.played || 0, ten: funnel.ten || 0, account: funnel.account || 0, games: funnel.games || 0 },
     comeBack: Object.values(weeks).sort((x, y) => x.week < y.week ? 1 : -1),

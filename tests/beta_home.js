@@ -1,0 +1,42 @@
+// tests/beta_home.js (node; needs playwright): the beta's simpler app around the Position of the day.
+// - No first visit: the beta opens on its home (the live site still jumps into Move selection: tests/first_visit.js).
+// - Your games: Candidate moves and Move selection only where you were to move; one already played keeps its exercise.
+// - The profile: the last 7 positions of the day (exercise, score or ·), the two exercises only, no Rush.
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
+const PORT = 8772, ROOT = path.join(__dirname, '..');
+const server = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: ROOT, stdio: 'ignore' });
+const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
+const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ' — got ' + JSON.stringify(got))); if (!ok) fail.push(name); };
+(async () => {
+  await new Promise(r => setTimeout(r, 800));
+  const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 412, height: 915 } }), p = await ctx.newPage();
+  p.on('pageerror', e => fail.push('page error ' + e.message));
+  await p.addInitScript(() => { try { localStorage.setItem('cst.testFirstVisit', '1'); } catch (e) {} });   // (as a first visit would)
+  await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith(`http://localhost:${PORT}`)) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
+  await p.goto(`http://localhost:${PORT}/beta/`);
+  await p.waitForFunction(() => typeof progressLoaded !== 'undefined' && progressLoaded, null, { timeout: 60000 });
+  await p.waitForTimeout(2500);
+  check('a first visit stays on the beta home', await p.evaluate(() => screen === 'home' && !firstVisit), await p.evaluate(() => [screen, firstVisit]));
+  // your side only (you were Black): the opponent's positions lose Candidate moves and Move selection, unless played
+  const own = await p.evaluate(() => {
+    const g = { me: 'b', positions: [
+      { key: 'own:t:11', side: 'w', extra: true, acts: ['final'] },
+      { key: 'own:t:13', side: 'w', extra: true, acts: ['imbalances', 'candidates'] },
+      { key: 'own:t:14', side: 'b', extra: true, acts: ['candidates', 'final'] },
+      { key: 'own:t:16', side: 'b', mistake: true, acts: ['candidates'] },
+      { key: 'own:t:21', side: 'w', extra: true, acts: ['final', 'candidates'] } ] };
+    return ownPositionsOf(g, new Set(['final|own:t:21'])).map(x => x.key + ' ' + x.acts.join(','));
+  });
+  check('your games: your side only, played ones kept', JSON.stringify(own) === JSON.stringify(['own:t:13 imbalances', 'own:t:14 candidates,final', 'own:t:16 candidates', 'own:t:21 final']), own);
+  // the profile
+  const pf = await p.evaluate(() => { const t = dailyToday(); results.push({ a: t.a, key: t.p.key, acc: 63, ts: Date.now(), src: 'masters' }); sideGo('account');
+    const rows = [...document.querySelectorAll('.pd-table tr')].map(r => [...r.children].map(c => c.textContent.trim()).join(' '));
+    return { rows, tabs: [...document.querySelectorAll('.seg-btn[data-tab]')].map(x => x.dataset.tab), heads: [...document.querySelectorAll('h2.pf-h')].map(h => h.textContent) }; });
+  check('profile: 7 positions of the day, today scored', pf.rows.length === 7 && /^Today .* 63%$/.test(pf.rows[0]) && pf.rows.slice(1).every(r => / ·$/.test(r)), pf.rows);
+  check('profile: the two exercises only', JSON.stringify(pf.tabs) === '["candidates","final"]', pf.tabs);
+  check('profile: no routine, no Rush', !pf.heads.some(h => /routine|Rush/i.test(h)) && pf.heads.includes('Position of the day'), pf.heads);
+  await b.close(); server.kill();
+  if (fail.length) { console.log('\n' + fail.map(f => 'FAIL ' + f).join('\n')); process.exit(1); }
+  console.log('\nok');
+})();
