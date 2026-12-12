@@ -5765,7 +5765,7 @@ function renderHomeBeta(app){
   const t = dailyToday(), left = ()=>{ const m = Math.max(1, Math.round((864e5 - (Date.now() - new Date().getTimezoneOffset() * 60000) % 864e5) / 36e5)); return m; };
   const card = (id, p, title, desc, foot, off, a)=>`<button class="card pv-card" ${id}${off ? ' disabled' : ''}>${p ? miniBoardHtml(p, a==='final' ? finalArrows(p) : null) : '<span class="mini-board pv-none" aria-hidden="true"></span>'}<span class="pv-text"><span class="card-title">${title}</span><span class="card-desc">${desc}</span>${foot}</span></button>`;
   // (what each asks, by where its positions come from: the champions' choices, or your own moves)
-  const PV_DESC = source==='mine' ? { candidates:'Find good moves you may have missed here.', final:'Rank 4 moves, what you played is among them.' }
+  const PV_DESC = source==='mine' ? { candidates:'Find good moves you may have missed here.', final:'Rank 4 moves, including the one you played then.' }
                                   : { candidates:'Which moves would a champion consider here?', final:'Four moves: which did the champion choose?' };
   const exCard = a=>{ const [tr, i] = upcomingFor(ctx(a, false)), p = i >= 0 ? posAt(tr, i) : null, open = canOpen(a, false);
     return card(`data-go="${a}"`, open && p, ACT_NAMES[a], open ? PV_DESC[a] : waitText(a, false), open && p ? pvWho(p) : '', !open, a); };
@@ -8380,7 +8380,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Which moves would a champion consider here?": "Quels coups un champion envisagerait-il ici ?",
 "Four moves: which did the champion choose?": "Quatre coups : lequel le champion a-t-il choisi ?",
 "Find good moves you may have missed here.": "Trouvez les bons coups que vous avez peut-être manqués ici.",
-"Rank 4 moves, what you played is among them.": "Classez 4 coups, celui que vous avez joué en fait partie.",
+"Rank 4 moves, including the one you played then.": "Classez 4 coups, dont celui que vous aviez joué.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analyse plus en profondeur sur ses serveurs : ses chiffres peuvent donc un peu différer."
 }/*END I18N_FR*/));
 const I18N_FR_RE = [
@@ -9099,7 +9099,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Which moves would a champion consider here?": "Welche Züge würde ein Champion hier erwägen?",
 "Four moves: which did the champion choose?": "Vier Züge: Welchen hat der Champion gewählt?",
 "Find good moves you may have missed here.": "Finde gute Züge, die du hier vielleicht übersehen hast.",
-"Rank 4 moves, what you played is among them.": "Ordne 4 Züge, dein gespielter Zug ist dabei.",
+"Rank 4 moves, including the one you played then.": "Ordne 4 Züge, darunter den, den du damals gespielt hast.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess rechnet auf seinen Servern tiefer, daher können seine Zahlen leicht abweichen.",
 "Suggest a strong move for White.": "Schlage einen starken Zug für Weiß vor.",
 "Suggest a strong move for Black.": "Schlage einen starken Zug für Schwarz vor."
@@ -9712,7 +9712,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Which moves would a champion consider here?": "¿Qué jugadas consideraría un campeón aquí?",
 "Four moves: which did the champion choose?": "Cuatro jugadas: ¿cuál eligió el campeón?",
 "Find good moves you may have missed here.": "Encuentra buenas jugadas que quizá se te escaparon aquí.",
-"Rank 4 moves, what you played is among them.": "Ordena 4 jugadas, la que jugaste está entre ellas.",
+"Rank 4 moves, including the one you played then.": "Ordena 4 jugadas, incluida la que jugaste entonces.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analiza más a fondo en sus servidores, así que sus cifras pueden variar un poco.",
 "Suggest a strong move for White.": "Propón una jugada fuerte para las blancas.",
 "Suggest a strong move for Black.": "Propón una jugada fuerte para las negras."
@@ -10325,7 +10325,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Which moves would a champion consider here?": "Quali mosse considererebbe un campione qui?",
 "Four moves: which did the champion choose?": "Quattro mosse: quale ha scelto il campione?",
 "Find good moves you may have missed here.": "Trova le buone mosse che forse ti sono sfuggite qui.",
-"Rank 4 moves, what you played is among them.": "Ordina 4 mosse, quella che hai giocato è tra queste.",
+"Rank 4 moves, including the one you played then.": "Ordina 4 mosse, compresa quella che avevi giocato allora.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analizza più a fondo sui suoi server, quindi i suoi numeri possono variare un po'.",
 "Suggest a strong move for White.": "Proponi una mossa forte per il Bianco.",
 "Suggest a strong move for Black.": "Proponi una mossa forte per il Nero."
