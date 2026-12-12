@@ -149,8 +149,9 @@
   .mini-board > i.lm::before{content:""; position:absolute; inset:0; background:var(--square-hl);}
   .mini-board .pc{position:absolute; inset:0; background-size:contain; background-repeat:no-repeat; background-position:center;}
   .mini-board.pv-none{background:var(--surface-2, rgba(255,255,255,.04));}
-  .pv-text{display:flex; flex-direction:column; min-width:0;} .pv-side{margin-top:auto; padding-top:10px; display:flex; align-items:center; gap:8px; color:var(--text-mute); font-size:.92rem;}
+  .pv-text{display:flex; flex-direction:column; min-width:0;} .pv-side{margin-top:auto; padding-top:10px; display:block; color:var(--text-mute); font-size:.92rem; line-height:1.4;}
   .mini-board{position:relative;} .mini-board > svg{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;} .pv-done{color:var(--accent);}
+  .card.pv-card[data-daily]{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset, 0 6px 18px rgba(0,0,0,.22);} .card.pv-card[data-daily] .card-title{color:var(--accent);}
   @media (min-width:1024px) and (min-aspect-ratio:4/3){   /* (desktop: the cards as on a phone, smaller boards; the trainer and the explorer in the menu) */
     html.desk2 .wrap.home > #app > .cards.pv-cards{display:flex; max-width:620px;} html.desk2 .wrap.home .card.pv-card{min-height:0; grid-template-columns:220px minmax(0, 1fr);}
     .wrap.home .pv-more{display:none;}
@@ -3167,6 +3168,7 @@ function openActivity(name){
   if(!curPos){ render(); return; }
   const s0 = st(name);
   if(s0.checked && (s0.rec || sfState==='error')){ advance(name); syncPos(); }   // a review still waiting for its evaluation stays, so it gets recorded
+  { const s1 = st(name); if(!s1.checked && !s1.moved) s1.introAt = null; }   // (opened again, nothing done yet: its moves come in again, one after another)
   prefetchCurrent();
   render();
 }
@@ -5068,7 +5070,7 @@ function renderSide(){
   const html = `
     <button class="side-logo${at==='home' ? ' on' : ''}" data-side="home" data-no-i18n aria-label="Home"><b>Chess<span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span><br>Strategy<span class="tld">.org</span></b></button>
     <div class="side-sec">Exercises</div>
-    ${BETA ? item('daily', SIDE_ICONS.routine, 'Position of the day', (t=>t && t.acc!=null ? t.acc + '%' : '')(dailyToday()), !dailyToday()) + ['final', 'candidates'].map(a=>{ const lv = levelNow(a); return item(a, ACT_GLYPHS[a], ACT_NAMES[a], progressLoaded && lv.rated ? pct(lv.level) : '', !canOpen(a, false)); }).join('') : `${item('routine', SIDE_ICONS.routine, "Today's routine", progressLoaded ? `${total}/${DAILY_GOAL*ACTS.length}` : '', !canOpen(routineFrom(routineNext), true))}
+    ${BETA ? item('daily', SIDE_ICONS.routine, 'Position of the day', (t=>t && t.acc!=null ? t.acc + '%' : '')(dailyToday()), !dailyToday()) + ['candidates', 'final'].map(a=>{ const lv = levelNow(a); return item(a, ACT_GLYPHS[a], ACT_NAMES[a], progressLoaded && lv.rated ? pct(lv.level) : '', !canOpen(a, false)); }).join('') : `${item('routine', SIDE_ICONS.routine, "Today's routine", progressLoaded ? `${total}/${DAILY_GOAL*ACTS.length}` : '', !canOpen(routineFrom(routineNext), true))}
     ${ACTS.map(a=>{ const lv = levelNow(a); return item(a, ACT_GLYPHS[a], ACT_NAMES[a], progressLoaded && lv.rated ? pct(lv.level) : '', !canOpen(a, false)); }).join('')}
     <div class="side-sec">Rush</div>
     ${item('rush:routine', RUSH_ICON, 'Mixed rush', progressLoaded && rushBest('mixed')!=null ? rushBest('mixed') : '', !rushCan('mixed'))}
@@ -5744,14 +5746,14 @@ function miniBoardHtml(p, arrows){
   }
   const c = sq=>{ const f = FILES.indexOf(sq[0]), r = 8 - +sq[1]; return [(flip ? 7 - f : f) * 10 + 5, (flip ? 7 - r : r) * 10 + 5]; };
   const ar = (arrows || []).map((m, i)=>{ const [x1, y1] = c(m.from), [x2, y2] = c(m.to), d = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / d, uy = (y2 - y1) / d;
-    return `<marker id="mbh${i}" markerWidth="3" markerHeight="3" refX="1.8" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 Z" style="fill:${m.color}"/></marker><line x1="${x1 + ux * 2.5}" y1="${y1 + uy * 2.5}" x2="${x2 - ux * 1.6}" y2="${y2 - uy * 1.6}" style="stroke:${m.color}" stroke-width="2.2" marker-end="url(#mbh${i})" opacity=".9"/>`; }).join('');
-  return `<span class="mini-board" aria-hidden="true">${h}${ar ? `<svg viewBox="0 0 80 80">${ar}</svg>` : ''}</span>`;
+    return `<marker id="mbh${i}" markerWidth="3" markerHeight="3" refX="1.8" refY="1.5" orient="auto"><path d="M0,0 L3,1.5 L0,3 Z" style="fill:${m.color}"/></marker><line x1="${x1 + ux * 2.5}" y1="${y1 + uy * 2.5}" x2="${x2 - ux * 1.6}" y2="${y2 - uy * 1.6}" style="stroke:${m.color}" stroke-width="2.2" marker-end="url(#mbh${i})" filter="url(#mbsh)" opacity=".9"/>`; }).join('');
+  return `<span class="mini-board" aria-hidden="true">${h}${ar ? `<svg viewBox="0 0 80 80"><defs><filter id="mbsh" filterUnits="userSpaceOnUse" x="-5" y="-5" width="90" height="90"><feDropShadow dx="0" dy=".3" stdDeviation=".35" flood-color="#000" flood-opacity=".6"/></filter></defs>${ar}</svg>` : ''}</span>`;
 }
-// Who played and when (a card's last line): "Kasparov – Karpov · 15 Oct 1985", your game's players and date
+// Who played and when (a card's last lines): "Kasparov – Karpov", then "15 Oct 1985"; your game's players and date
 function posPlayersDate(p){
   const g = p.gameId ? currentGame(p.gameId) : null, gi = p.game ? GAME_INFO[p.game] || {} : {};
   const when = g ? (g.playedAt ? new Date(g.playedAt).toLocaleDateString(dateLoc(), { day:'numeric', month:'short', year:'numeric' }) : g.year || '') : fmtGameDate(gi.date) || p.year || '';
-  return [p.title, when].filter(Boolean).map(escHtml).join(' · ');
+  return [p.title, when].filter(Boolean).map(escHtml).join('<br>');
 }
 const finalArrows = p=>{ const l = finalMoves(p); return l && l!==FAILED ? l : null; };
 const pvWho = p=>`<span class="pv-side" data-no-i18n>${posPlayersDate(p)}</span>`;
@@ -5773,7 +5775,7 @@ function renderHomeBeta(app){
         <div class="seg seg-sm" role="radiogroup" aria-label="Positions from">${['masters', 'mine'].map(k=>{ const v = SOURCES[k], off = k==='mine' && !myPositions.length && !connectNeeded();
           return `<button class="seg-btn${k===source?' active':''}" role="radio" aria-checked="${k===source}" data-src="${k}" ${off ? 'disabled title="No positions from your games yet"' : ''}>${k==='mine' && (LANG==='de' || LANG==='it') ? `<span data-no-i18n>${L({ de:'Eigene', it:'Mie' })}</span>` : v}</button>`; }).join('')}</div>
       </div>
-      ${exCard('final')}${exCard('candidates')}
+      ${exCard('candidates')}${exCard('final')}
       <div class="pv-more">
         ${repOn() ? `<button class="card xp-entry" id="repOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.repertoire}</span><span><span class="card-title">Opening trainer</span></span></button>` : ''}
         <button class="card xp-entry" id="xpOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.explorer}</span><span><span class="card-title">Strategy explorer</span></span></button>
