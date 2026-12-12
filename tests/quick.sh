@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# The quick tests (npm run test:quick): the ones to run before every push. Builds the site, then runs each test,
+# printing its last line, and stops at the first one failing (its whole output shown), so nothing red gets pushed.
+# A test name as argument runs only the tests whose file name contains it (e.g. `npm run test:quick repertoire`).
+set -uo pipefail
+cd "$(dirname "$0")/.."
+export NODE_PATH="$(npm root -g)"
+python3 scripts/build-site.py > /dev/null || { echo "FAIL: the site doesn't build"; exit 1; }
+TESTS=(
+  tests/smoke.py
+  tests/board_layout.js
+  tests/repertoire.js
+  tests/repertoire_study.js
+  tests/repertoire_sync.js
+  tests/repertoire_room.js
+  tests/repertoire_popular.js
+  tests/repertoire_state.js
+  tests/explorer_engine.js
+  tests/docs.js
+  tests/website.py
+)
+for t in "${TESTS[@]}"; do
+  [[ $# -gt 0 && "$t" != *"$1"* ]] && continue
+  echo "== ${t#tests/}"
+  case "$t" in *.py) out=$(python3 "$t" 2>&1) ;; *) out=$(node "$t" 2>&1) ;; esac
+  code=$?
+  if [[ $code -ne 0 ]]; then echo "$out" | tail -n 30; echo "FAIL: $t (exit $code)"; exit 1; fi
+  echo "$out" | tail -n 1
+done
+echo "quick tests: all passed"

@@ -664,7 +664,7 @@
   .rep-mv2 > span.fade-b{-webkit-mask-image:linear-gradient(to top, transparent, #000 12px); mask-image:linear-gradient(to top, transparent, #000 12px);}
   .rep-mv2 > span.fade-t.fade-b{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);}
   .wrap.repxl .rep-note{height:auto; flex:1 1 0; min-height:0; overflow-y:auto; display:block; -webkit-line-clamp:unset; scrollbar-width:none;}   /* (the comment: the room left, scrolling if longer) */
-  .btn.secondary.rep-tg.on{background:var(--accent); color:#1b1b1b;} .rep-tg.rep-none svg{opacity:.4;} .rep-gap{visibility:hidden;} .rep-drill .icon-btn{height:var(--pn-btn, 41px);}   /* (a drill's row: as tall as Your line's, its Lichess button setting it) */   /* (Lichess and Explore's places, kept while you play) */ .rep-tg .li-logo{width:17px; height:17px;}
+  .btn.secondary.rep-tg.on{background:var(--accent); color:#1b1b1b;} .rep-tg.rep-none svg{opacity:.4;} .rep-gap{visibility:hidden;} .rep-sides-room{visibility:hidden;} .rep-drill .icon-btn{height:var(--pn-btn, 41px);}   /* (a drill's row: as tall as Your line's, its Lichess button setting it) */   /* (Lichess and Explore's places, kept while you play) */ .rep-tg .li-logo{width:17px; height:17px;}
   .title-chip.rep-sel{appearance:none; -webkit-appearance:none; background:var(--panel); text-align:center; text-align-last:center;}   /* (the colour: White, Black or Both, no arrow) */ .title-chip + .title-chip.rep-sel{margin-left:8px;}   /* (Comment, Marks, Show move: on, in yellow) */
 
   .rep-prompt b{font-weight:600;} .rep-q{color:var(--text-mute);}   /* (a proposal's question) */
@@ -12346,6 +12346,7 @@ function renderRepertoire(){
     </div>
     <div class="posbar rep-pb"><div class="pos-title">${cn.total} line${cn.total===1 ? "" : "s"} · ${cn.today} checked today · ${cn.due} due<br>${repSource(d)}</div>${colourSel}</div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(null, 50, d && d.c==='b', true)}${repPlayer(p.fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(p.fen, top==='w' ? 'b' : 'w')}</div></div>
+    ${REP_SIDES_ROOM}
     ${stackedPanel(`
       ${repMvIn(d ? repMovesText(d) || 'Start position' : '')}
       <p class="prompt rep-prompt">${prompt}</p>
@@ -12570,6 +12571,8 @@ const repChkLeft = ()=>{ const st = repLoad(); return repCandidates().filter(x=>
 // The line above the panel, too long for its width: its edges fade where there's more (scrolled with the wheel too)
 // A line's moves: the panel's top row, two lines, scrolling up and down (the board then where the explorer has it)
 const repMvIn = html=>`<div class="rep-mv rep-mv2"><span id="repMv">${html}</span></div>`;
+// The explorer's White / Black row, its room only (desktop and sideways): the panel where the explorer's is
+const REP_SIDES_ROOM = '<div class="xp-sides sides-desk rep-sides-room" aria-hidden="true"><span class="xp-side">&nbsp;</span></div>';
 function repMvTo(el, cur){ el.scrollTop = Math.max(0, cur.offsetTop - (el.clientHeight - cur.offsetHeight) / 2); }   // (the move shown in view, centred)
 function repMvFade(el){
   const f = ()=>{ const end = el.scrollTop >= el.scrollHeight - el.clientHeight - 2; el.classList.toggle('fade-t', el.scrollTop > 2); el.classList.toggle('fade-b', !end); return end; };
@@ -13289,6 +13292,7 @@ function renderRepLine(){
     </div>
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${escHtml((openingOf(x.sans) || '').replace(': ', ' · ')) || repGapChapter(x)}<br>${(()=>{ const pl = repPropPlace(x), nm = repChName(x.c, pl); return bad && x.kind==='dev' ? 'In ' + escHtml(nm) : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(x.sans) || '').replace(': ', ' · ') || !nm ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
+    ${REP_SIDES_ROOM}
     ${stackedPanel(`
       ${repMvIn(repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1)))}
       ${repTxtHtml(String(promptHtml).split('<br>').concat(noteHtml ? [`<span class="rep-q">${noteHtml}</span>`] : []), lv.open)}
@@ -13775,6 +13779,7 @@ function renderRepSee(){
     </div>
     <div class="posbar"><div class="pos-title">${repSeeChapter(vw)}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || vw.lastInfo, pct, c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
+    ${REP_SIDES_ROOM}
     ${stackedPanel(`
       ${repMvIn(repMoveHtml(line, 0, ply - 1, vw.from || 0))}
       ${repTxtHtml([prompt].concat(o.comment && note ? [`<span class="rep-q">${escHtml(note)}</span>`] : []), vw.open)}
