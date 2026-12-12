@@ -127,11 +127,11 @@
   }
   @media (min-aspect-ratio:6/5) and (max-height:600px){   /* (sideways: three columns (.home twice: above the older sideways home rules). The three boards in one row: today's position on the left, Support and Feedback under it;
        the sources above the two exercises side by side, the trainer and the explorer under them) */
-    html.desk2 .wrap.home.home > #app{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); column-gap:10px; row-gap:8px; align-items:start; max-width:none;}
+    html.desk2 .wrap.home.home > #app{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:auto auto 1fr auto; column-gap:10px; row-gap:8px; align-items:start; max-width:none;}
     html.desk2 .wrap.home.home > #app > *{grid-column:1 / -1;}
     html.desk2 .wrap.home.home > #app > .home-head{margin:0;}
     html.desk2 .wrap.home.home > #app > .cards.pv-cards{display:contents;}
-    html.desk2 .wrap.home.home .pv-cards > [data-daily]{grid-column:1; grid-row:3;}   /* (as tall as the two exercises) */
+    html.desk2 .wrap.home.home .pv-cards > [data-daily]{grid-column:1; grid-row:2 / 4;}   /* (beside the sources and the exercises: a bigger board) */
     html.desk2 .wrap.home.home .pv-cards > .source-row{grid-column:2 / 4; grid-row:2; margin:0;}
     html.desk2 .wrap.home.home .pv-cards > [data-go="candidates"]{grid-column:2; grid-row:3;} html.desk2 .wrap.home.home .pv-cards > [data-go="final"]{grid-column:3; grid-row:3;}
     html.desk2 .wrap.home.home .pv-cards > .pv-more{grid-column:2 / 4; grid-row:4;}
@@ -141,7 +141,7 @@
     html.desk2 .wrap.home.home .card.pv-card[data-daily]{display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px;}   /* (today's: its title and exercise, the board centred, then players and date) */
     html.desk2 .wrap.home.home .card.pv-card[data-daily] .pv-text{display:contents;}
     html.desk2 .wrap.home.home .card.pv-card[data-daily] .card-title{order:1;} html.desk2 .wrap.home.home .card.pv-card[data-daily] .card-desc{order:2;}
-    html.desk2 .wrap.home.home .card.pv-card[data-daily] .mini-board{order:3; width:108px; flex:none; margin:4px 0; align-self:center;}
+    html.desk2 .wrap.home.home .card.pv-card[data-daily] .mini-board{order:3; width:150px; flex:none; margin:4px 0; align-self:center;}
     html.desk2 .wrap.home.home .card.pv-card[data-daily] .pv-side{order:4; margin-top:auto; padding-top:0;}
     html.desk2 .wrap.home.home .card.pv-card:not([data-daily]){grid-template-columns:110px minmax(0, 1fr); grid-template-rows:auto 1fr auto; column-gap:10px; row-gap:6px;}   /* (the exercises: the title centred across, the board beside the question, players and date centred below) */
     html.desk2 .wrap.home.home .card.pv-card:not([data-daily]) .pv-text{display:contents;}
@@ -5795,6 +5795,7 @@ function renderHomeBeta(app){
   // (what each asks, by where its positions come from: the champions' choices, or your own moves)
   const PV_DESC = source==='mine' ? { candidates:'Find good moves you may have missed here.', final:'Rank 4 moves, including the one you played then.' }
                                   : { candidates:'Which moves would a champion consider here?', final:'Four moves: which did the champion choose?' };
+  // (today's card: once done, its score in place of its exercise; the players and date always)
   const exCard = a=>{ const [tr, i] = upcomingFor(ctx(a, false)), p = i >= 0 ? posAt(tr, i) : null, open = canOpen(a, false);
     return card(`data-go="${a}"`, open && p, ACT_NAMES[a], open ? PV_DESC[a] : waitText(a, false), open && p ? pvWho(p) : '', !open, a); };
   app.innerHTML = `
@@ -5802,8 +5803,8 @@ function renderHomeBeta(app){
       <div class="home-top"><h1 data-no-i18n>${isLand() ? `ChessStrategy<span class="tld">.org</span><span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span>` : `Chess<span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span><br>Strategy<span class="tld">.org</span>`}</h1>${isDesk() ? '' : acctChip}</div>
     </div>
     <div class="cards pv-cards">
-      ${t ? card('data-daily', t.p, 'Position of the day', ACT_NAMES[t.a],
-        t.acc!=null ? `<span class="pv-side pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : pvWho(t.p), false, t.a) : ''}
+      ${t ? card('data-daily', t.p, 'Position of the day', t.acc!=null ? `<span class="pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : ACT_NAMES[t.a],
+        pvWho(t.p), false, t.a) : ''}
       <div class="source-row">
         <div class="seg seg-sm" role="radiogroup" aria-label="Positions from">${['masters', 'mine'].map(k=>{ const v = SOURCES[k], off = k==='mine' && !myPositions.length && !connectNeeded();
           return `<button class="seg-btn${k===source?' active':''}" role="radio" aria-checked="${k===source}" data-src="${k}" ${off ? 'disabled title="No positions from your games yet"' : ''}>${v}</button>`; }).join('')}</div>
