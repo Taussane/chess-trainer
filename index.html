@@ -2900,8 +2900,9 @@ function candidatesFor(a, src){
   const last = new Map(); results.forEach(r=>{ if(r.key && r.a===a) last.set(r.key, r); });
   const games = new Map(myGames.map(g=>[g.id, g])), now = Date.now(), core = [], replay = [];
   const list = src==='mine' ? myPositions.filter(p=>posIn(p, a) && (a!=='imbalances' || quietOwn(p))) : POOLS[a];
+  const daily = BETA && src!=='mine' ? (t=>t && t.a===a ? t.p.key : null)(dailyToday()) : null;   // (the beta: today's position of the day stays its own)
   for(const p of list){
-    if(isHidden(a, p.key) || !phaseOK(p)) continue;   // (reported here, or hidden for everyone; out of the filter's phases)
+    if(isHidden(a, p.key) || !phaseOK(p) || p.key===daily) continue;   // (reported here, or hidden for everyone; out of the filter's phases)
     const r = last.get(p.key), g = p.gameId ? games.get(p.gameId) : null;
     if(r && r.miss){ if(now - r.ts >= REPLAY_GAP) replay.push(p); continue; }
     if(src==='mine' && (!g || g.retired)) continue;

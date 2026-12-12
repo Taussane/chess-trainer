@@ -29,6 +29,8 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     return ownPositionsOf(g, new Set(['final|own:t:21'])).map(x => x.key + ' ' + x.acts.join(','));
   });
   check('your games: your side only, played ones kept', JSON.stringify(own) === JSON.stringify(['own:t:13 imbalances', 'own:t:14 candidates,final', 'own:t:16 candidates', 'own:t:21 final']), own);
+  const dl = await p.evaluate(() => { const t = dailyToday(); lineCache = {}; const v = candidatesFor(t.a, 'masters'); return { core: v.core.some(x => x.key === t.p.key), replay: v.replay.some(x => x.key === t.p.key), n: v.core.length }; });
+  check("today's position of the day is not a regular exercise", !dl.core && !dl.replay && dl.n > 100, dl);
   // the profile
   const pf = await p.evaluate(() => { const t = dailyToday(); results.push({ a: t.a, key: t.p.key, acc: 63, ts: Date.now(), src: 'masters' }); sideGo('account');
     const rows = [...document.querySelectorAll('.pd-table tr')].map(r => [...r.children].map(c => c.textContent.trim()).join(' '));
