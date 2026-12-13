@@ -266,7 +266,7 @@
   .xp-nav .icon-btn:disabled{opacity:.35; cursor:default;}
   .xp-steps{margin-left:auto; display:flex; gap:var(--split-gap, 10px);}
   .xp-nav > .btn.xp-li{justify-self:start; text-decoration:none;}   /* (the row's other buttons take its height) */
-  .xp-nav5 > .btn.xp-li, .xp-nav5 .icon-btn{width:calc((100cqi - 4 * var(--split-gap, 10px)) / 5) !important;}   /* (the explorer's row: five buttons) */
+  .xp-hole{visibility:hidden;}
   .xp-nav > .btn.xp-li, .xp-nav .icon-btn, .xp-depth .depth-btn{width:calc((100cqi - 5 * var(--split-gap, 10px)) / 6); min-width:0; padding-inline:0; box-sizing:border-box; flex:none;}   /* (every button one of the reviews' three icon buttons: they share half the row, with three gaps) */
   .wrap[data-scr=explorer] .xp-modes{flex:none;}
   .xp-sides{flex:none; display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:8px;}
@@ -11530,7 +11530,7 @@ const popBtnState = (on, fen)=>{ if(!xpPopOk()) return { cls:'', badge:'', label
     : !pop.total || !pop.top.length ? { cls:' pop-empty', badge:'', label:'No games recorded here' }
     : { cls:'', badge:'', label:'Most played moves' }; };
 function explorerNavHtml(x, depth){
-  return `<div class="actions-row xp-nav xp-nav5">
+  return `<div class="actions-row xp-nav">
       <a class="btn secondary lichess-open icon-only xp-li" href="${explorerLichessUrl(x)}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>      <span class="xp-depth"><button class="icon-btn" id="xpFlip" aria-label="Switch sides">${FLIP_ICON}</button>${xpPopOk() ? `${(ps=>`<button class="icon-btn rep-pop${x.popOn ? ' on' : ''}${ps.cls}" id="xpPop" aria-pressed="${!!x.popOn}" aria-label="${ps.label}" title="${ps.label}">${ps.badge}`)(popBtnState(x.popOn, explorerPos().fen))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>` : ''}${depth || ''}</span>
       <span class="xp-steps"><button class="icon-btn" id="xpBack" aria-label="Previous move" ${x.at ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="xpFwd" aria-label="Next move" ${x.at < x.fens.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
 
@@ -12004,7 +12004,7 @@ function renderExplorer(){
   const g = new Chess(fen), mine = x.flip ? 'b' : 'w';
   const best = line && line.uci;
   // the engine's depth (always on); the game over, nothing to search: the last depth shown stays
-  const depth = '';   // (no depth button: the engine always on, its depth not shown)
+  const depth = '<span class="icon-btn xp-hole" aria-hidden="true"></span>';   // (no depth button: its place kept empty, the row's six slots as before)
   if(x.engineOn && !g.game_over() && reviewDepth) x.lastDepth = reviewDepth;
   if(!['imbalances', 'game', 'stats'].includes(x.mode)) x.mode = 'imbalances';
   const body = x.mode==='game' ? gameReviewHtml(x) : x.mode==='stats' ? gameStatsHtml(x)
