@@ -13529,6 +13529,14 @@ async function repXMoves(fen, onWait){   // (its moves, the most played first: [
   }
   return null;
 }
+// (a position's opening name, whatever the order of moves that reached it: the named line ending there, the shortest)
+let repPosNames = null;
+function repNameAtPos(fen){
+  if(!repPosNames){ repPosNames = new Map(); const cat = openingCatalog();
+    for(const [name, sans] of cat.best){ const g = new Chess(); let ok = true; for(const m of sans) if(!g.move(m)){ ok = false; break; }
+      const k = repKey(g.fen()), was = repPosNames.get(k); if(ok && (!was || cat.best.get(was).length > sans.length)) repPosNames.set(k, name); } }
+  return repPosNames.get(repKey(fen)) || null;
+}
 let repXBlank = false;   // (the owner's builder: an empty repertoire's terms, none of your own moves)
 async function repStarterLinesX(c, base, onStep, onWait){
   const out = [], g = new Chess(), on = new Set(), chosen = new Map(); let asked = 0, done = 0;   // (chosen: your move per position, the same whatever the order of moves that reached it)
@@ -13543,7 +13551,11 @@ async function repStarterLinesX(c, base, onStep, onWait){
     on.add(k);
     if(mine){
       const own = ownAt(k); let pick = own ? own[0] : null;
-      if(!pick){ onStep && onStep(++asked, done); const top = await repEngineTop(fen, 5, true); pick = (mv.find(m=>top.includes(m[0])) || [])[0] || top[0] || mv[0][0]; }
+      if(!pick){ onStep && onStep(++asked, done); const top = await repEngineTop(fen, 5, true);
+        // (staying in the opening picked: not a move into another one by its position, the Slav's 4… e6 into the Semi-Slav)
+        const stays = m=>{ if(!fam || !g.move(m)) return true; const nm = repNameAtPos(g.fen()); g.undo(); return !nm || openingFam(nm)===fam; };
+        const ok = top.filter(stays), sound = ok.length ? ok : top;
+        pick = (mv.find(m=>sound.includes(m[0])) || [])[0] || sound[0] || mv[0][0]; }
       chosen.set(k, pick);
       const n = (mv.find(m=>m[0]===pick) || [0, 0])[1];
       if(!g.move(pick)){ on.delete(k); push({ sans, reach }); return; }
@@ -13553,6 +13565,7 @@ async function repStarterLinesX(c, base, onStep, onWait){
     on.delete(k);
   };
   for(const m of base) if(!g.move(m)) return [];
+  const fam = (()=>{ const nm = repNameAtPos(g.fen()) || openingOf(base); return nm ? openingFam(nm) : null; })();
   await walk(base.slice(), 1, Infinity);
   return out.sort((a, b)=>b.reach - a.reach).slice(0, REP_STARTER_MAX).map(x=>x.sans);
 }
@@ -13591,7 +13604,7 @@ function renderRepStarterBuild(){
       ${S.run ? repProgHtml((n + S.prog) / L.length, S.now) : `<p class="rep-sub">${n} of ${L.length} done.${S.err ? ' Stopped: ' + escHtml(S.err) : ''}</p>`}
       <div class="actions-row">${!signed ? `<button class="btn" id="stbSign">Sign in with Lichess</button>` : S.run ? `<button class="btn secondary" id="stbStop">Pause</button>` : n < L.length ? `<button class="btn" id="stbGo">${n ? 'Go on' : 'Build'}</button>` : ''}
         ${n===L.length && !S.run ? `<button class="btn" id="stbDl">Download rep-starters.json</button><button class="btn secondary" id="stbRedo">Build again</button>` : ''}</div>
-      <div class="cards">${L.map(o=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(o.name)}</span><span class="card-desc">${S.lines[o.key] ? S.lines[o.key].length + ' lines' : S.run && S.now.startsWith(o.name) ? 'Building…' : 'To do'}</span></span></div>`).join('')}</div>
+      <div class="cards">${L.map(o=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(o.name)}</span><span class="card-desc">${S.lines[o.key] ? S.lines[o.key].length + ' lines' : S.run && S.now.startsWith(o.name) ? 'Building…' : 'To do'}</span></span>${S.lines[o.key] && !S.run ? `<button class="btn secondary" data-stb-redo="${escHtml(o.key)}">Again</button>` : ''}</div>`).join('')}</div>
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repBack', ()=>{ screen = 'account'; rep.view = 'train'; render(); });
@@ -13599,6 +13612,7 @@ function renderRepStarterBuild(){
   on('stbGo', stbRun);
   on('stbStop', ()=>{ S.run = false; render(); });   // (stops after the opening being built)
   on('stbDl', stbDownload);
+  app.querySelectorAll('[data-stb-redo]').forEach(b=>b.onclick = ()=>{ delete S.lines[b.dataset.stbRedo]; try{ localStorage.setItem('cst.stbuild', JSON.stringify(S.lines)); }catch(e){} stbRun(); });   // (one opening again)
   on('stbRedo', ()=>{ S.lines = {}; try{ localStorage.removeItem('cst.stbuild'); }catch(e){} stbRun(); });
 }
 // The lines into your repertoire, as Add does from the openings list (each in its opening's chapter; into your
@@ -13642,7 +13656,7 @@ const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<
 let repStarters = null, repStartersAsked = false;
 function repStartersLoad(){
   if(repStartersAsked) return; repStartersAsked = true;
-  fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ repStarters = d && d.lines || null; }).catch(()=>{});
+  fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ repStarters = d && d.lines || null; if(repStarters && screen==='repertoire' && rep && rep.view==='wizard') render(); }).catch(()=>{});
 }
 function repStarterReady(c, base){
   const pre = repStarters && repStarters[c + '|' + base.join(' ')]; if(!pre) return null;
@@ -13677,6 +13691,8 @@ function repMainLine(base){
   while(out.length < 12){ const next = repNamedMoves(nodes, g.fen()).kids[0]; if(!next || !g.move(next)) break; out.push(next); }
   repMainMemo.set(key, out); return out;
 }
+// (a card's line: the starter's most reached line when worked out, up to 6 moves; otherwise the named lines' main one)
+function repCardLine(c, sans){ const pre = repStarters && repStarters[c + '|' + sans.join(' ')]; return pre && pre.length ? pre[0].split(' ').slice(0, 12) : repMainLine(sans); }
 const repSansText = sans=>sans.map((m, i)=>(i % 2 ? '' : (i / 2 + 1) + '. ') + m).join(' ');
 // (a progress bar: 0 to 1)
 const repProgHtml = (f, label)=>`<div class="rep-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(f * 100)}"><span style="width:${Math.max(2, Math.round(f * 100))}%"></span></div><p class="rep-sub">${escHtml(label)}</p>`;
@@ -13707,7 +13723,7 @@ function renderRepWizard(){
   const cat = openingCatalog(), first = REP_WIZ_STEPS[wz.i]==='w' ? null : REP_WIZ_STEPS[wz.i], picked = wz.pick[REP_WIZ_STEPS[wz.i]];
   const games = sans=>{ const g = new Chess(); sans.slice(0, -1).forEach(m=>g.move(m)); const d = repPopAt(g.fen()); return d ? d[sans[sans.length - 1]] || 0 : 0; };
   const card = (name, sans, bs)=>{ const sel = picked && picked.sans.join(' ')===sans.join(' ');
-    return `<button class="card rep-wcard rep-wiz-op${sel ? ' picked' : ''}" data-wz="${escHtml(name)}" data-sans="${escHtml(sans.join(' '))}"${sel ? ' aria-current="true"' : ''}><span><span class="card-title">${escHtml(name)}${sel ? '<span class="rep-wiz-yours">Your pick</span>' : ''}</span>${repBadges(bs)}<span class="card-desc">${escHtml(repSansText(repMainLine(sans)))}</span></span></button>`; };
+    return `<button class="card rep-wcard rep-wiz-op${sel ? ' picked' : ''}" data-wz="${escHtml(name)}" data-sans="${escHtml(sans.join(' '))}"${sel ? ' aria-current="true"' : ''}><span><span class="card-title">${escHtml(name)}${sel ? '<span class="rep-wiz-yours">Your pick</span>' : ''}</span>${repBadges(bs)}<span class="card-desc">${escHtml(repSansText(repCardLine(step.c, sans)))}</span></span></button>`; };
   let body;
   if(wz.more){   // (any opening of the list this side chooses, the most played first; a search)
     const words = repFold(wz.q.trim()).split(/\s+/).filter(Boolean);

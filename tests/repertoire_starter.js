@@ -60,6 +60,14 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     return ls.map(l => l.join(' '));
   });
   check('from Lichess: both main replies, the most played sound move of yours (e3), a reply under 8% left out', x.length === 2 && x.includes('d4 d5 Bf4 Nf6 e3') && x.includes('d4 d5 Bf4 c5 e3'), x);
+  const slav = await p.evaluate(async () => {   // (the Slav: 4… e6, though more played, leads into the Semi-Slav: 4… dxc4)
+    const T = { 'rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R b KQkq -': [['e6', 9000], ['dxc4', 5000], ['a6', 3000]] };
+    repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
+    repEngineTop = async () => ['e6', 'dxc4', 'a6'];
+    repXBlank = true; const ls = await repStarterLinesX('b', ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3']); repXBlank = false;
+    return ls.map(l => l.join(' '));
+  });
+  check('staying in the opening picked: the Slav, 4… dxc4 (not 4… e6, the Semi-Slav)', slav.length === 1 && slav[0].endsWith('Nc3 dxc4'), slav);
   await p.evaluate(() => { rep.view = 'stbuild'; render(); });
   check("the owner's builder: the wizard's 24 openings", await p.evaluate(() => document.querySelectorAll('.rep-wiz .card').length === 24), null);
   // Reset
