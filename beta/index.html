@@ -717,7 +717,7 @@
   .rep-mv2 > span.fade-b{-webkit-mask-image:linear-gradient(to top, transparent, #000 12px); mask-image:linear-gradient(to top, transparent, #000 12px);}
   .rep-mv2 > span.fade-t.fade-b{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);}
   .wrap.repxl .rep-note{height:auto; flex:1 1 0; min-height:0; overflow-y:auto; display:block; -webkit-line-clamp:unset; scrollbar-width:none;}   /* (the comment: the room left, scrolling if longer) */
-  .rep-pop{position:relative;} .pop-zero{position:absolute; top:-3px; right:-3px; min-width:15px; height:15px; padding:0 3px; border-radius:8px; background:var(--card-2, #2a2f3a); border:1px solid var(--line, #3a4050); color:var(--text-dim); font-size:.62rem; font-weight:700; line-height:13px; text-align:center;}
+  .xp-nav .icon-btn.rep-pop.on.pop-empty, .icon-btn.rep-pop.on.pop-empty{background:transparent; border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); color:var(--text-dim);} .rep-pop.pop-empty svg{opacity:.45;}
   .rep-pop.pop-wait svg{animation:popWait 1.1s ease-in-out infinite;} @keyframes popWait{50%{opacity:.35;}}   /* (popularity: asking Lichess) */
   .btn.secondary.rep-tg.on{background:var(--accent); color:#1b1b1b;} .rep-tg.rep-none svg{opacity:.4;} .rep-gap{visibility:hidden;} .rep-sides-room{visibility:hidden;} .rep-drill .icon-btn{height:var(--pn-btn, 41px);}   /* (a drill's row: as tall as Your line's, its Lichess button setting it) */   /* (Lichess and Explore's places, kept while you play) */ .rep-tg .li-logo{width:17px; height:17px;}
   .title-chip.rep-sel{appearance:none; -webkit-appearance:none; background:var(--panel); text-align:center; text-align-last:center;}   /* (the colour: White, Black or Both, no arrow) */ .title-chip + .title-chip.rep-sel{margin-left:8px;}   /* (Comment, Marks, Show move: on, in yellow) */
@@ -11520,11 +11520,11 @@ const FLIP_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.5v1
 // replace the engine's; remembered on this device; only when signed in with Lichess (the numbers need it)
 const xpPopOk = ()=>!!(lichessAuth && lichessAuth.token);
 // The popularity button's state, when on: still asking Lichess (it pulses), or no games recorded from the position
-// (faded, a small 0, its tooltip saying so); otherwise as usual
+// (only its border gold, its icon faded, its tooltip saying so: the engine's moves show instead); otherwise as usual
 const popBtnState = (on, fen)=>{ if(!on || !xpPopOk()) return { cls:'', badge:'', label:'Most played moves' };
   const pop = movePopularity(fen);
   return !pop ? { cls:' pop-wait', badge:'', label:'Most played moves' }
-    : !pop.total || !pop.top.length ? { cls:' rep-tg rep-none', badge:'<span class="pop-zero" aria-hidden="true">0</span>', label:'No games recorded here' }
+    : !pop.total || !pop.top.length ? { cls:' pop-empty', badge:'', label:'No games recorded here' }
     : { cls:'', badge:'', label:'Most played moves' }; };
 function explorerNavHtml(x, depth){
   return `<div class="actions-row xp-nav">
@@ -11970,17 +11970,6 @@ function explorerHbarHtml(info, pct, flip, off){   // flip (playing Black): Whit
   return `<div class="pl-line xp-hbar-line"><div class="xp-hbar${flip ? ' flip' : ''}"${off ? ' style="visibility:hidden"' : ''} role="img" aria-label="Evaluation ${num}"><div class="xp-hbar-w" id="xpBarW" style="--w:${from}%"></div>
       <span class="xp-hbar-num ${whiteAhead ? 'w' : 'b'}">${num}</span></div></div>`;
 }
-// The explorer's engine on or off (remembered on this device). Off: its search stops (what it found is kept), and
-// nothing more is searched until it's back on.
-function explorerEngine(onNow){
-  const x = explorer; x.engineOn = onNow;
-  try{ localStorage.setItem('cst.xpEngine', onNow ? 'on' : 'off'); }catch(e){}
-  if(!onNow){
-    for(let i = sfQueue.length - 1; i >= 0; i--) if(sfQueue[i].explorer){ const j = sfQueue.splice(i, 1)[0]; j.resolve(EXPLORER_DROPPED); }
-    const c = sfCurrentJob; if(c && c.explorer && !c.preempted){ c.preempted = true; stopForWait(c); }
-  }
-  render();
-}
 // (room kept in the panel for two rows with a note each, as when it had the plans: its height unchanged)
 const explorerSpacerHtml = ()=>`<div class="aspects xp-plan" style="visibility:hidden">${['Trades', 'Dynamic or positional'].map(n=>`<div class="xp-plan-row"><span class="asp-name">${n}</span><span class="asp-badge xp-ans eq">…</span></div><p class="xp-plan-note">&nbsp;</p>`).join('')}</div>`;
 // Imbalances: the decisive ones (the review's full points: every ++, and the + ones when they fit among the 3)
@@ -11996,7 +11985,7 @@ function renderExplorer(){
   side = p.side;
   if(xpBar.x!==x){ xpBar.x = x; xpBar.shown = null; }   // (an explorer just opened, from a position or a game: its bar starts on its own evaluation, known, or 0.0, never slides from the last one's)
   // the engine on or off (the depth button): off, no search, no bar, no best move (the plans read without the evaluation)
-  if(x.engineOn==null){ x.engineOn = true; try{ x.engineOn = localStorage.getItem('cst.xpEngine')!=='off'; }catch(e){} }
+  x.engineOn = true;   // (always: its best moves show, period; Most played moves replaces them when Lichess has games)
   if(x.popOn==null){ x.popOn = false; try{ x.popOn = localStorage.getItem('cst.xpPop')==='on'; }catch(e){} }
   const ev = x.engineOn ? explorerEval(fen) : null, failed = evalFailed(ev);
   // the position on screen first: its searches move to the front of the queue, and the explorer's search
@@ -12011,10 +12000,9 @@ function renderExplorer(){
   const pct = x.lastPct ?? 50;
   const g = new Chess(fen), mine = x.flip ? 'b' : 'w';
   const best = line && line.uci;
-  // the engine's depth (tap: on / off); the game over, nothing to search: the last depth shown stays
-  const depth = !x.engineOn ? `<button class="depth-btn off" id="depthBtn" aria-pressed="false" aria-label="Engine off"><b>Off</b></button>`
-    : g.game_over() ? `<button class="depth-btn" id="depthBtn" aria-pressed="true" aria-label="${sfVersion==='SF19' ? 'Stockfish 19' : 'Stockfish 10'}"><b>${x.lastDepth || '—'}</b></button>`
-    : depthBtnHtml(ev, fen).replace('<button class="depth-btn"', '<button class="depth-btn" aria-pressed="true"');
+  // the engine's depth (always on); the game over, nothing to search: the last depth shown stays
+  const depth = g.game_over() ? `<button class="depth-btn" id="depthBtn" aria-label="${sfVersion==='SF19' ? 'Stockfish 19' : 'Stockfish 10'}"><b>${x.lastDepth || '—'}</b></button>`
+    : depthBtnHtml(ev, fen);
   if(x.engineOn && !g.game_over() && reviewDepth) x.lastDepth = reviewDepth;
   if(!['imbalances', 'game', 'stats'].includes(x.mode)) x.mode = 'imbalances';
   const body = x.mode==='game' ? gameReviewHtml(x) : x.mode==='stats' ? gameStatsHtml(x)
@@ -12061,12 +12049,11 @@ function renderExplorer(){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   const outer = document.querySelector('.board-outer'), top = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   top.setAttribute('class', 'arrows'); top.setAttribute('viewBox', '0 0 480 480'); outer.appendChild(top);
-  if(x.popOn && xpPopOk()){ const pop = movePopularity(fen), ms = (pop && pop.top ? pop.top.slice(0, 3) : []).map(m=>new Chess(fen).move(m)).filter(Boolean);
-    drawArrows(top, ms.slice().reverse().map((m, i, a)=>({ from:m.from, to:m.to, color:'var(--system)', opacity:i===a.length - 1 ? .8 : .5, label:popPct(pop, m.san) })), 'xb_'); }
+  const xpPop = x.popOn && xpPopOk() ? movePopularity(fen) : null, xpMs = (xpPop && xpPop.top ? xpPop.top.slice(0, 3) : []).map(m=>new Chess(fen).move(m)).filter(Boolean);
+  if(xpMs.length) drawArrows(top, xpMs.slice().reverse().map((m, i, a)=>({ from:m.from, to:m.to, color:'var(--system)', opacity:i===a.length - 1 ? .8 : .5, label:popPct(xpPop, m.san) })), 'xb_');
   else if(best && x.engineOn) drawArrows(top, (done ? goodAlts(ev.lines) : live && live.alts || []).map(u=>({ from:u.slice(0, 2), to:u.slice(2, 4), color:'var(--system)', opacity:.5 }))
     .concat({ from: best.slice(0, 2), to: best.slice(2, 4), color:'var(--system)' }), 'xb_');   // (other good moves: in the beta)   // (other good moves fainter, under the top one)
   gameMoveBadge(x);
-  on('depthBtn', ()=>explorerEngine(!x.engineOn));
   xpBarEase(pct);
   const li = app.querySelector('.layer:not(.ghost) .xp-li'); if(li && li.offsetHeight) app.style.setProperty('--xp-btn-h', li.offsetHeight + 'px');   // (the review buttons' height for the whole row)
   on('homeBtn', ()=>{ if(!exploreReturn()){ screen = 'home'; render(); } });
@@ -13603,7 +13590,7 @@ function renderRepLine(){
   } });
   if(promoPending && canPlay) showPromotionPicker(g, mv=>{ promoPending = null; playMv(mv); });
   // arrows: the engine's top move and other good ones; or, Most played on, the three most played moves with how often
-  if(popOn){ const ms = popTop.map(m=>new Chess(fen).move(m)).filter(Boolean);
+  if(popOn && popTop.length){ const ms = popTop.map(m=>new Chess(fen).move(m)).filter(Boolean);   // (no games recorded: the engine's moves instead)
     drawArrows(document.getElementById('arrows'), ms.slice().reverse().map((m, i, a)=>({ from:m.from, to:m.to, color:'var(--system)', opacity:i===a.length - 1 ? .8 : .5, label:popPct(pop, m.san) })), 'rl_'); }
   else if(info && info.uci) drawArrows(document.getElementById('arrows'), (info.alts || []).map(u=>({ from:u.slice(0, 2), to:u.slice(2, 4), color:'var(--system)', opacity:.5 }))
     .concat({ from:info.uci.slice(0, 2), to:info.uci.slice(2, 4), color:'var(--system)' }), 'rl_');   // (other good moves fainter, under the top one)
