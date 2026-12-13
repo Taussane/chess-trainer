@@ -70,6 +70,15 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('staying in the opening picked: the Slav, 4… dxc4 (not 4… e6, the Semi-Slav)', slav.length === 1 && slav[0].endsWith('Nc3 dxc4'), slav);
   await p.evaluate(() => { rep.view = 'stbuild'; render(); });
   check("the owner's builder: the wizard's 24 openings", await p.evaluate(() => document.querySelectorAll('.rep-wiz .card').length === 24), null);
+  // A reset and your account: what another device still has from before is gone there too (nothing comes back)
+  const mg = await p.evaluate(() => {
+    const t0 = Date.now() - 86400000, rz = Date.now();
+    const mine = { v: 1, rz, nb: 1, add: [{ c: 'w', k: 'K1', san: 'e4' }], lines: [], s: { a: [1, 0, 0, rz + 5] }, l: {}, tm: { 'add|w|K1|e4': rz + 5, nb: rz } };
+    const theirs = { v: 1, add: [{ c: 'w', k: 'K0', san: 'd4' }, { c: 'b', k: 'K2', san: 'c5' }], lines: [{ c: 'w', line: ['d4'] }], s: { b: [1, 0, 0, t0] }, l: {}, tm: { 'add|b|K2|c5': t0 } };
+    repMerge(mine, theirs);
+    return { add: mine.add.map(x => x.san), lines: mine.lines.length, s: Object.keys(mine.s), nb: mine.nb };
+  });
+  check('a reset and your account: nothing from before comes back (lines, progress), built-in off', mg.add.join() === 'e4' && !mg.lines && mg.s.join() === 'a' && mg.nb === 1, mg);
   // Reset
   await p.evaluate(() => { rep.view = 'review'; render(); }); await p.click('#repReset');
   const ask = await p.evaluate(() => [repChunks('w').length, document.getElementById('repReset').textContent]);

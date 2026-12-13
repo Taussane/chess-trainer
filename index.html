@@ -12135,7 +12135,7 @@ function repSave(){ repStamp(); try{ localStorage.setItem('cst.rep', JSON.string
 // makes its own) and the study as last read (Lichess has it).
 const REP_SYNC_LISTS = { skip:x=>typeof x==='string' ? x : x.id,   // (a skip from before November: its id alone)
   skipL:x=>x.c + '|' + x.p, rm:x=>x.c + '|' + x.k + '|' + x.san, add:x=>x.c + '|' + x.k + '|' + x.san, lines:x=>x.c + '|' + x.line.join(' '), newCh:x=>x.c + '|' + x.name };
-const REP_SYNC_MAPS = ['alt', 'prop'], REP_SYNC_ONE = ['c', 'o', 'r', 'nb'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
+const REP_SYNC_MAPS = ['alt', 'prop'], REP_SYNC_ONE = ['c', 'o', 'r', 'nb', 'rz'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
 let repSnap = null, repPushTimer = null, repPullAt = 0, repPulling = null;
 function repItems(st){   // every stamped item: key -> its value as text
   const m = new Map();
@@ -12153,17 +12153,21 @@ function repStamp(){
 function repMerge(st, o){   // o (from your account) into st
   if(!o || o.v!==1) return false;
   const before = JSON.stringify([REP_SYNC_TIMED.map(f=>st[f]), [...repItems(st)]]);
-  for(const f of REP_SYNC_TIMED){ st[f] = st[f] || {}; for(const [k, v] of Object.entries(o[f] || {})){ const mine = st[f][k]; if(!mine || ((v && v[3]) || 0) > ((mine && mine[3]) || 0)) st[f][k] = v; } }
+  // (rz: the last reset, on any device: what's older is gone, here and in what comes from your account)
+  const rz = Math.max(st.rz || 0, o.rz || 0);
+  for(const f of REP_SYNC_TIMED){ st[f] = st[f] || {}; for(const [k, v] of Object.entries(o[f] || {})){ const mine = st[f][k]; if(!mine || ((v && v[3]) || 0) > ((mine && mine[3]) || 0)) st[f][k] = v; }
+    if(rz) for(const [k, v] of Object.entries(st[f])) if(((v && v[3]) || 0) < rz) delete st[f][k]; }
   st.tm = st.tm || {}; const tm = o.tm || {};
   const pick = k=>(tm[k] || 0) > (st.tm[k] || 0);   // (theirs newer)
+  const live = k=>!rz || Math.max(tm[k] || 0, st.tm[k] || 0) >= rz;   // (changed since the last reset)
   for(const [f, key] of Object.entries(REP_SYNC_LISTS)){
     const mine = st[f] || [], theirs = o[f] || [], keys = new Set([...mine, ...theirs].map(x=>f + '|' + key(x)).concat(Object.keys(tm).filter(k=>k.startsWith(f + '|'))));
     const out = [];
-    for(const k of keys){ const a = mine.find(x=>f + '|' + key(x)===k), b = theirs.find(x=>f + '|' + key(x)===k), x = pick(k) ? b : a || (!(k in st.tm) && !(k in tm) ? b : a); if(x) out.push(x); }
+    for(const k of keys){ const a = mine.find(x=>f + '|' + key(x)===k), b = theirs.find(x=>f + '|' + key(x)===k), x = pick(k) ? b : a || (!(k in st.tm) && !(k in tm) ? b : a); if(x && live(k)) out.push(x); }
     st[f] = out;
   }
   for(const f of REP_SYNC_MAPS){ const mine = st[f] || {}, theirs = o[f] || {}, out = {};
-    for(const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])){ const kk = f + '|' + k, v = pick(kk) ? theirs[k] : k in mine ? mine[k] : !(kk in st.tm) ? theirs[k] : undefined; if(v!==undefined) out[k] = v; }
+    for(const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])){ const kk = f + '|' + k, v = pick(kk) ? theirs[k] : k in mine ? mine[k] : !(kk in st.tm) ? theirs[k] : undefined; if(v!==undefined && live(kk)) out[k] = v; }
     for(const kk of Object.keys(tm)) if(kk.startsWith(f + '|') && pick(kk)){ const k = kk.slice(f.length + 1); if(!(k in theirs)) delete out[k]; }
     st[f] = out; }
   for(const f of REP_SYNC_ONE) if(pick(f) && o[f]!==undefined) st[f] = o[f];
@@ -13791,11 +13795,12 @@ async function repReset(){
   const kept = await repResetStudy(st);
   for(const f of ['add', 'skip', 'skipL', 'rm', 'newCh', 'lines']) st[f] = [];
   for(const f of ['s', 'l', 'alt', 'prop', 'chk', 'eng', 'vg']) st[f] = {};
+  st.rz = Date.now();   // (the reset, for your other devices: what they have from before is gone too)
   if(kept){ st.studyPgn = ''; if(st.studyB) st.studyPgnB = ''; st.studyAt = Date.now(); st.blank = [st.study, st.studyB].filter(Boolean); }   // (blank: the studies with their empty chapter, removed once a new one is in)
   else { st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; }
   st.nb = 1;   // (nb: no built-in repertoire, the owner's own studies)
-  try{ localStorage.setItem('cst.rep', JSON.stringify(st)); }catch(e){}
-  repStore = null; repLoad(); repSave();   // (loaded again: the repertoire rebuilt without them)
+  repSave();   // (saved as a change: each removal stamped, so your account and other devices take it)
+  repStore = null; repLoad();   // (loaded again: the repertoire rebuilt without them)
   rep = { c:repStore.c, drill:null, view:'train' }; render();
   if(st.study && !kept) flashNote('Your Lichess study is no longer linked: it stays on Lichess as it was');
 }
