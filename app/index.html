@@ -684,6 +684,8 @@
   .rep-mv2 > span.fade-b{-webkit-mask-image:linear-gradient(to top, transparent, #000 12px); mask-image:linear-gradient(to top, transparent, #000 12px);}
   .rep-mv2 > span.fade-t.fade-b{-webkit-mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent); mask-image:linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);}
   .wrap.repxl .rep-note{height:auto; flex:1 1 0; min-height:0; overflow-y:auto; display:block; -webkit-line-clamp:unset; scrollbar-width:none;}   /* (the comment: the room left, scrolling if longer) */
+  .rep-pop{position:relative;} .pop-zero{position:absolute; top:-3px; right:-3px; min-width:15px; height:15px; padding:0 3px; border-radius:8px; background:var(--card-2, #2a2f3a); border:1px solid var(--line, #3a4050); color:var(--text-dim); font-size:.62rem; font-weight:700; line-height:13px; text-align:center;}
+  .rep-pop.pop-wait svg{animation:popWait 1.1s ease-in-out infinite;} @keyframes popWait{50%{opacity:.35;}}   /* (popularity: asking Lichess) */
   .btn.secondary.rep-tg.on{background:var(--accent); color:#1b1b1b;} .rep-tg.rep-none svg{opacity:.4;} .rep-gap{visibility:hidden;} .rep-sides-room{visibility:hidden;} .rep-drill .icon-btn{height:var(--pn-btn, 41px);}   /* (a drill's row: as tall as Your line's, its Lichess button setting it) */   /* (Lichess and Explore's places, kept while you play) */ .rep-tg .li-logo{width:17px; height:17px;}
   .title-chip.rep-sel{appearance:none; -webkit-appearance:none; background:var(--panel); text-align:center; text-align-last:center;}   /* (the colour: White, Black or Both, no arrow) */ .title-chip + .title-chip.rep-sel{margin-left:8px;}   /* (Comment, Marks, Show move: on, in yellow) */
 
@@ -7988,6 +7990,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Reset game": "Réinitialiser la partie",
 "Load a game": "Charger une partie",
 "How it works": "Comment ça marche",
+"No games recorded here": "Aucune partie enregistrée ici",
 "Menu": "Menu",
 "Home": "Accueil",
 "Language": "Langue",
@@ -8722,6 +8725,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Reset game": "Partie zurücksetzen",
 "Load a game": "Partie laden",
 "How it works": "So funktioniert es",
+"No games recorded here": "Hier keine Partien gespeichert",
 "Menu": "Menü",
 "Home": "Startseite",
 "Language": "Sprache",
@@ -9346,6 +9350,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Reset game": "Restablecer partida",
 "Load a game": "Cargar una partida",
 "How it works": "Cómo funciona",
+"No games recorded here": "No hay partidas registradas aquí",
 "Menu": "Menú",
 "Home": "Inicio",
 "Language": "Idioma",
@@ -9970,6 +9975,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Reset game": "Reimposta partita",
 "Load a game": "Carica una partita",
 "How it works": "Come funziona",
+"No games recorded here": "Nessuna partita registrata qui",
 "Menu": "Menu",
 "Home": "Home",
 "Language": "Lingua",
@@ -11480,9 +11486,16 @@ const FLIP_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.5v1
 // Most played moves (everyone on Lichess, as on the line screens): on, their 3 arrows with their share
 // replace the engine's; remembered on this device; only when signed in with Lichess (the numbers need it)
 const xpPopOk = ()=>!!(lichessAuth && lichessAuth.token);
+// The popularity button's state, when on: still asking Lichess (it pulses), or no games recorded from the position
+// (faded, a small 0, its tooltip saying so); otherwise as usual
+const popBtnState = (on, fen)=>{ if(!on || !xpPopOk()) return { cls:'', badge:'', label:'Most played moves' };
+  const pop = movePopularity(fen);
+  return !pop ? { cls:' pop-wait', badge:'', label:'Most played moves' }
+    : !pop.total || !pop.top.length ? { cls:' rep-tg rep-none', badge:'<span class="pop-zero" aria-hidden="true">0</span>', label:'No games recorded here' }
+    : { cls:'', badge:'', label:'Most played moves' }; };
 function explorerNavHtml(x, depth){
   return `<div class="actions-row xp-nav">
-      <a class="btn secondary lichess-open icon-only xp-li" href="${explorerLichessUrl(x)}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>      <span class="xp-depth"><button class="icon-btn" id="xpFlip" aria-label="Switch sides">${FLIP_ICON}</button>${xpPopOk() ? `<button class="icon-btn rep-pop${x.popOn ? ' on' : ''}" id="xpPop" aria-pressed="${!!x.popOn}" aria-label="Most played moves" title="Most played moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>` : ''}${depth || ''}</span>
+      <a class="btn secondary lichess-open icon-only xp-li" href="${explorerLichessUrl(x)}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>      <span class="xp-depth"><button class="icon-btn" id="xpFlip" aria-label="Switch sides">${FLIP_ICON}</button>${xpPopOk() ? `${(ps=>`<button class="icon-btn rep-pop${x.popOn ? ' on' : ''}${ps.cls}" id="xpPop" aria-pressed="${!!x.popOn}" aria-label="${ps.label}" title="${ps.label}">${ps.badge}`)(popBtnState(x.popOn, explorerPos().fen))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>` : ''}${depth || ''}</span>
       <span class="xp-steps"><button class="icon-btn" id="xpBack" aria-label="Previous move" ${x.at ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="xpFwd" aria-label="Next move" ${x.at < x.fens.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
 
     </div>`;
@@ -13536,7 +13549,7 @@ function renderRepLine(){
       ${repMvIn(repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1)))}
       ${repTxtHtml(String(promptHtml).split('<br>').concat(noteHtml ? [`<span class="rep-q">${noteHtml}</span>`] : []), lv.open)}
       <div class="actions-row xp-nav">
-        <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>${opn ? `<button class="icon-btn" id="repLineFlip" aria-label="Add it for the other side" title="Add it for the other side">${FLIP_ICON}</button>` : `<button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>`}<button class="icon-btn rep-pop${popOn ? ' on' : ''}" id="repPop" aria-pressed="${popOn}" aria-label="Most played moves" title="Most played moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+        <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>${opn ? `<button class="icon-btn" id="repLineFlip" aria-label="Add it for the other side" title="Add it for the other side">${FLIP_ICON}</button>` : `<button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>`}${(ps=>`<button class="icon-btn rep-pop${popOn ? ' on' : ''}${ps.cls}" id="repPop" aria-pressed="${popOn}" aria-label="${ps.label}" title="${ps.label}">${ps.badge}`)(popBtnState(popOn, fen))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <span class="xp-steps"><button class="icon-btn" id="repCut" aria-label="Remove the last move" title="Remove the last move" ${canCut ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12 9l6 6 M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="icon-btn" id="repPrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repNextMv" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
       </div>`, [])}`;
   repTxtWire(lv);
