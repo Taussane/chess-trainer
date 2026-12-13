@@ -13685,16 +13685,6 @@ function repStarterCount(c, base){
   walk(base.length);
   n = Math.min(n, REP_STARTER_MAX); repStarterN.set(key, n); return n;
 }
-// (an opening's main line, to show: its most played moves on through the named lines, up to 6 moves)
-const repMainMemo = new Map();
-function repMainLine(base){
-  const key = base.join(' '); if(repMainMemo.has(key)) return repMainMemo.get(key);
-  const nodes = repNamedGraph(), g = new Chess(), out = base.slice(); base.forEach(m=>g.move(m));
-  while(out.length < 12){ const next = repNamedMoves(nodes, g.fen()).kids[0]; if(!next || !g.move(next)) break; out.push(next); }
-  repMainMemo.set(key, out); return out;
-}
-// (a card's line: the starter's most reached line when worked out, up to 6 moves; otherwise the named lines' main one)
-function repCardLine(c, sans){ const pre = repStarters && repStarters[c + '|' + sans.join(' ')]; return pre && pre.length ? pre[0].split(' ').slice(0, 12) : repMainLine(sans); }
 const repSansText = sans=>sans.map((m, i)=>(i % 2 ? '' : (i / 2 + 1) + '. ') + m).join(' ');
 // (a progress bar: 0 to 1)
 const repProgHtml = (f, label)=>`<div class="rep-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(f * 100)}"><span style="width:${Math.max(2, Math.round(f * 100))}%"></span></div><p class="rep-sub">${escHtml(label)}</p>`;
@@ -13725,7 +13715,7 @@ function renderRepWizard(){
   const cat = openingCatalog(), first = REP_WIZ_STEPS[wz.i]==='w' ? null : REP_WIZ_STEPS[wz.i], picked = wz.pick[REP_WIZ_STEPS[wz.i]];
   const games = sans=>{ const g = new Chess(); sans.slice(0, -1).forEach(m=>g.move(m)); const d = repPopAt(g.fen()); return d ? d[sans[sans.length - 1]] || 0 : 0; };
   const card = (name, sans, bs)=>{ const sel = picked && picked.sans.join(' ')===sans.join(' ');
-    return `<button class="card rep-wcard rep-wiz-op${sel ? ' picked' : ''}" data-wz="${escHtml(name)}" data-sans="${escHtml(sans.join(' '))}"${sel ? ' aria-current="true"' : ''}><span><span class="card-title">${escHtml(name)}${sel ? '<span class="rep-wiz-yours">Your pick</span>' : ''}</span>${repBadges(bs)}<span class="card-desc">${escHtml(repSansText(repCardLine(step.c, sans)))}</span></span></button>`; };
+    return `<button class="card rep-wcard rep-wiz-op${sel ? ' picked' : ''}" data-wz="${escHtml(name)}" data-sans="${escHtml(sans.join(' '))}"${sel ? ' aria-current="true"' : ''}><span><span class="card-title">${escHtml(name)}${sel ? '<span class="rep-wiz-yours">Your pick</span>' : ''}</span>${repBadges(bs)}<span class="card-desc">${escHtml(repSansText(sans))}</span></span></button>`; };
   let body;
   if(wz.more){   // (any opening of the list this side chooses, the most played first; a search)
     const words = repFold(wz.q.trim()).split(/\s+/).filter(Boolean);
