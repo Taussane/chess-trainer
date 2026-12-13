@@ -5633,7 +5633,8 @@ function profileMoreSection(){
     if(cn.total) out += `<h2 class="pf-h">Opening trainer</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table pf-rep">
       <thead><tr><th scope="col">Lines</th><th scope="col">Checked today</th><th scope="col">Due</th></tr></thead><tbody><tr><td>${cn.total}</td><td>${cn.today}</td><td>${cn.due}</td></tr></tbody></table></div></section>`; }
   if(BETA && isOwner()) out += `<h2 class="pf-h">Beta <span class="title-badge">Owner</span></h2><section class="pf-card"><div class="set-row"><span class="set-label">Classic home: Rush, routine, Imbalance reading</span>
-      <button class="set-toggle${classicHome ? ' on' : ''}" id="pfClassic" role="switch" aria-checked="${classicHome}" aria-label="Classic home"><span></span></button></div></section>`;   // (the old activities, kept reachable)
+      <button class="set-toggle${classicHome ? ' on' : ''}" id="pfClassic" role="switch" aria-checked="${classicHome}" aria-label="Classic home"><span></span></button></div>
+      <div class="set-row"><span class="set-label">Starter lines, from Lichess's games</span><button class="btn secondary" id="pfStb">Build</button></div></section>`;   // (the old activities, kept reachable)
   return out;
 }
 function renderAccount(){
@@ -5675,6 +5676,7 @@ function renderAccount(){
   on('lichessLogin', ()=>lichessLogin()); on('googleLogin', ()=>googleLogin());
   on('pfLogout', logout);
   on('pfClassic', ()=>{ setClassicHome(!classicHome); render(); });
+  on('pfStb', ()=>{ screen = 'repertoire'; repLoad(); rep = rep || { c:repStore.c, drill:null, view:'train' }; rep.view = 'stbuild'; render(); window.scrollTo(0, 0); });
   on('pfDelete', ()=>{ pfConfirmDelete = true; render(); }); on('pfDeleteNo', ()=>{ pfConfirmDelete = false; render(); }); on('pfDeleteYes', deleteMyAccount);
   prog.wire(); wireGames(); if(isOwner()) wireTiming();
 }
@@ -12576,6 +12578,7 @@ function renderRepertoire(){
   if(rep.view==='import') return renderRepImport();
   const empty = !repChunks('w').length && !repChunks('b').length;
   if(empty && BETA && rep.view==='train'){ rep.view = 'wizard'; rep.wz = null; }   // (the beta: nothing yet, the starter's first step at once)
+  if(rep.view==='stbuild') return renderRepStarterBuild();
   if(rep.view==='wizard') return renderRepWizard();
   if(empty) return renderRepWelcome();
   // (the drill shown: one of your lines still; one removed or skipped meanwhile: another)
@@ -13443,7 +13446,9 @@ function repNamedMoves(nodes, fen){
   const per = known.length ? known.reduce((a, m)=>a + pop[m], 0) / Math.max(1, known.reduce((a, m)=>a + w(m), 0)) : 1, sc = m=>pop[m] || per * w(m);
   return { kids:kids.sort((a, b)=>sc(b) - sc(a)), sc };
 }
-async function repStarterLines(c, base, onStep){
+// (signed in with Lichess: every move as played there (repStarterLinesX); otherwise the named lines)
+async function repStarterLines(c, base, onStep){ return lichessAuth && lichessAuth.token ? repStarterLinesX(c, base, onStep) : repStarterLinesNamed(c, base, onStep); }
+async function repStarterLinesNamed(c, base, onStep){
   const nodes = repNamedGraph(), out = [], g = new Chess(), on = new Set(); let asked = 0, done = 0;   // (done: how much of the tree is walked, 0 to 1, for a progress bar)
   const push = x=>{ out.push(x); done += x.reach; };
   const walk = async (sans, reach)=>{
@@ -13466,6 +13471,103 @@ async function repStarterLines(c, base, onStep){
   for(const m of base){ if(!g.move(m)) return []; } g.reset();
   await walk([], 1);
   return out.sort((a, b)=>b.reach - a.reach).slice(0, REP_STARTER_MAX).map(x=>x.sans);
+}
+// The same from Lichess's games, every move (not only the named ones): blitz, rapid and classical games from the
+// position, asked one at a time (a pause when Lichess asks for one), kept (cst.stpop) so a build can go on where it
+// stopped. At their turn: their most played replies, up to 4, each played in 8% of the games there or more and a
+// tenth of the first's; at yours: the most played of the engine's top 5 within 0.8 of a pawn of its best (none of
+// them played: its best). A line ends 12 moves deep, or when under 1% of the opening's games (or 200 games) get there;
+// on their move, your answer added. At most 30 lines, the most often reached first.
+const REP_X_MIN = 0.01, REP_X_GAMES = 200, REP_X_SHARE = 0.08;
+let repXPop = null, repXPause = 0;
+function repXLoad(){ if(!repXPop){ repXPop = new Map(); try{ for(const [k, v] of Object.entries(JSON.parse(localStorage.getItem('cst.stpop') || '{}'))) repXPop.set(k, v); }catch(e){} } return repXPop; }
+let repXSaveT = 0;
+const repXSave = ()=>{ clearTimeout(repXSaveT); repXSaveT = setTimeout(()=>{ try{ localStorage.setItem('cst.stpop', JSON.stringify(Object.fromEntries(repXPop))); }catch(e){} }, 1000); };
+async function repXMoves(fen, onWait){   // (its moves, the most played first: [san, games]; null: Lichess not reached)
+  const P = repXLoad(), k = fen.split(' ').slice(0, 4).join(' ');
+  if(P.has(k)) return P.get(k);
+  for(let tries = 0; tries < 6; tries++){
+    const wait = repXPause - Date.now(); if(wait > 0){ onWait && onWait(Math.ceil(wait / 1000)); await new Promise(r=>setTimeout(r, wait)); }
+    try{
+      const r = await fetch(`https://explorer.lichess.ovh/lichess?variant=standard&fen=${encodeURIComponent(fen)}&speeds=blitz,rapid,classical&moves=12&topGames=0&recentGames=0`, { headers:{ Authorization:'Bearer ' + lichessAuth.token } });
+      if(r.status===429){ repXPause = Date.now() + 61000; continue; }
+      if(!r.ok){ await new Promise(r=>setTimeout(r, 3000)); continue; }
+      const d = await r.json(), mv = (d.moves || []).filter(m=>m.san).map(m=>[m.san, (m.white || 0) + (m.draws || 0) + (m.black || 0)]).sort((a, b)=>b[1] - a[1]);
+      P.set(k, mv); repXSave(); return mv;
+    }catch(e){ await new Promise(r=>setTimeout(r, 3000)); }
+  }
+  return null;
+}
+let repXBlank = false;   // (the owner's builder: an empty repertoire's terms, none of your own moves)
+async function repStarterLinesX(c, base, onStep, onWait){
+  const out = [], g = new Chess(), on = new Set(); let asked = 0, done = 0;
+  const push = x=>{ out.push(x); done += x.reach; };
+  const ownAt = k=>repXBlank ? null : repMain(c, k);
+  const walk = async (sans, reach, games)=>{
+    const fen = g.fen(), k = repKey(fen), mine = g.turn()===c;
+    const mv = sans.length >= 24 || on.has(k) || reach < REP_X_MIN || games < REP_X_GAMES ? [] : await repXMoves(fen, onWait);
+    if(mv===null) throw new Error('Lichess not reached');
+    const total = mv.reduce((a, m)=>a + m[1], 0);
+    if(!total){ if(mine){ const own = ownAt(k); let ans = own ? own[0] : null; if(!ans){ onStep && onStep(++asked, done); ans = (await repEngineTop(fen, 1))[0]; } if(ans) sans = sans.concat(ans); } push({ sans, reach }); return; }
+    on.add(k);
+    if(mine){
+      const own = ownAt(k); let pick = own ? own[0] : null;
+      if(!pick){ onStep && onStep(++asked, done); const top = await repEngineTop(fen, 5, true); pick = (mv.find(m=>top.includes(m[0])) || [])[0] || top[0] || mv[0][0]; }
+      const n = (mv.find(m=>m[0]===pick) || [0, 0])[1];
+      if(!g.move(pick)){ on.delete(k); push({ sans, reach }); return; }
+      await walk(sans.concat(pick), reach, n); g.undo(); on.delete(k); return; }
+    const keep = mv.filter((m, i)=>i===0 || i < 4 && m[1] >= total * REP_X_SHARE && m[1] * 10 >= mv[0][1]);
+    for(const [m, n] of keep){ if(!g.move(m)) continue; await walk(sans.concat(m), reach * n / total, n); g.undo(); }
+    on.delete(k);
+  };
+  for(const m of base) if(!g.move(m)) return [];
+  await walk(base.slice(), 1, Infinity);
+  return out.sort((a, b)=>b.reach - a.reach).slice(0, REP_STARTER_MAX).map(x=>x.sans);
+}
+// The owner's builder (Profile › Beta): the starter's lines for every opening of the wizard, from Lichess's games, in
+// this browser (signed in with Lichess), on an empty repertoire's terms; saved as it goes (cst.stbuild), so it goes on
+// where it stopped; then downloaded (rep-starters.json, for the site) and used here at once.
+let stb = null;
+function stbLoad(){ if(!stb){ stb = { lines:{}, run:false, now:'', prog:0, err:'' }; try{ stb.lines = JSON.parse(localStorage.getItem('cst.stbuild') || '{}'); }catch(e){} } return stb; }
+const stbList = ()=>REP_WIZ_STEPS.flatMap(k=>REP_WIZ[k].list.map(([name, sans])=>({ name, c:REP_WIZ[k].c, key:REP_WIZ[k].c + '|' + sans, sans:sans.split(' ') })));
+async function stbRun(){
+  const S = stbLoad(); if(S.run) return; S.run = true; S.err = ''; keepAwake(true, true); render();
+  repXBlank = true;
+  const draw = ()=>{ if(screen==='repertoire' && rep && rep.view==='stbuild') render(); };
+  try{
+    const L = stbList();
+    for(let j = 0; j < L.length && S.run; j++){ const o = L[j]; if(S.lines[o.key]) continue;
+      S.now = o.name; S.prog = 0; draw();
+      const ls = await repStarterLinesX(o.c, o.sans, (i, f)=>{ S.now = `${o.name} · engine (${i})`; S.prog = f || 0; draw(); }, sec=>{ S.now = `${o.name} · Lichess asks for a pause (${sec} s)`; draw(); });
+      S.lines[o.key] = ls.map(l=>l.join(' ')); try{ localStorage.setItem('cst.stbuild', JSON.stringify(S.lines)); }catch(e){}
+    }
+  }catch(e){ S.err = e.message; }
+  repXBlank = false;
+  S.run = false; S.now = ''; keepAwake(false);
+  if(Object.keys(S.lines).length===stbList().length){ repStarters = Object.assign({}, repStarters || {}, S.lines); repStarterN.clear(); }   // (used here at once)
+  draw();
+}
+function stbDownload(){
+  const S = stbLoad(), url = URL.createObjectURL(new Blob([JSON.stringify({ v:2, src:'lichess', at:new Date().toISOString().slice(0, 10), lines:S.lines })], { type:'application/json' })), l = document.createElement('a');
+  l.href = url; l.download = 'rep-starters.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url), 5000);
+}
+function renderRepStarterBuild(){
+  const app = document.getElementById('app'), S = stbLoad(), L = stbList(), n = L.filter(o=>S.lines[o.key]).length, signed = lichessAuth && lichessAuth.token;
+  app.innerHTML = `<div class="title-row"><button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button><h1>Starter lines</h1></div>
+    <div class="rep-review rep-wiz">
+      <p class="rep-sub">The starter's lines for the ${L.length} openings of the wizard, from Lichess's games (blitz, rapid, classical) and the engine, built in this browser. About an hour; it goes on where it stopped. Keep this page open.</p>
+      ${S.run ? repProgHtml((n + S.prog) / L.length, S.now) : `<p class="rep-sub">${n} of ${L.length} done.${S.err ? ' Stopped: ' + escHtml(S.err) : ''}</p>`}
+      <div class="actions-row">${!signed ? `<button class="btn" id="stbSign">Sign in with Lichess</button>` : S.run ? `<button class="btn secondary" id="stbStop">Pause</button>` : n < L.length ? `<button class="btn" id="stbGo">${n ? 'Go on' : 'Build'}</button>` : ''}
+        ${n===L.length && !S.run ? `<button class="btn" id="stbDl">Download rep-starters.json</button><button class="btn secondary" id="stbRedo">Build again</button>` : ''}</div>
+      <div class="cards">${L.map(o=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(o.name)}</span><span class="card-desc">${S.lines[o.key] ? S.lines[o.key].length + ' lines' : S.run && S.now.startsWith(o.name) ? 'Building…' : 'To do'}</span></span></div>`).join('')}</div>
+    </div>`;
+  const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
+  on('repBack', ()=>{ screen = 'account'; rep.view = 'train'; render(); });
+  on('stbSign', ()=>lichessLogin(!!googleAuth));
+  on('stbGo', stbRun);
+  on('stbStop', ()=>{ S.run = false; render(); });   // (stops after the opening being built)
+  on('stbDl', stbDownload);
+  on('stbRedo', ()=>{ S.lines = {}; try{ localStorage.removeItem('cst.stbuild'); }catch(e){} stbRun(); });
 }
 // The lines into your repertoire, as Add does from the openings list (each in its opening's chapter; into your
 // Lichess study too). How many were new.

@@ -48,6 +48,20 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.click('#raCommon'); await p.waitForFunction(() => rep.view === 'import', null, { timeout: 120000 });
   const ss = await p.evaluate(() => repChunks('b').map(x => x.key));
   check('Import: the Semi-Slav\'s common lines, for Black', ss.length >= 3 && ss.every(k => k.startsWith('d4 d5 c4 c6 Nf3 Nf6 Nc3 e6')), ss.length);
+  // From Lichess's games (signed in): every move, not only the named ones (the explorer stubbed: two replies to 1. d4
+  // d5 2. Bf4, then the engine's pick among the most played)
+  const x = await p.evaluate(async () => {
+    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 6000], ['c5', 3000], ['e6', 200]],
+      'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -': [['e3', 5000], ['Nf3', 900]],
+      'rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq c6': [['e3', 2500], ['c3', 400]] };
+    repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
+    repEngineTop = async () => ['Nf3', 'e3'];
+    repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
+    return ls.map(l => l.join(' '));
+  });
+  check('from Lichess: both main replies, the most played sound move of yours (e3), a reply under 8% left out', x.length === 2 && x.includes('d4 d5 Bf4 Nf6 e3') && x.includes('d4 d5 Bf4 c5 e3'), x);
+  await p.evaluate(() => { rep.view = 'stbuild'; render(); });
+  check("the owner's builder: the wizard's 24 openings", await p.evaluate(() => document.querySelectorAll('.rep-wiz .card').length === 24), null);
   // Reset
   await p.evaluate(() => { rep.view = 'review'; render(); }); await p.click('#repReset');
   const ask = await p.evaluate(() => [repChunks('w').length, document.getElementById('repReset').textContent]);
