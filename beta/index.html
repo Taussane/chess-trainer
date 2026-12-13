@@ -13065,7 +13065,7 @@ async function repSyncStudy(force){
   if(!st.study || !tok || repSyncing || (!force && Date.now() - (st.studyAt || 0) < 120000)) return;
   repSyncing = true;
   try{
-    const get = id=>fetch(LICHESS + `/api/study/${id}.pgn?comments=true&variations=true&clocks=false&orientation=true`, { headers:{ Authorization:'Bearer ' + tok } });
+    const get = id=>fetch(LICHESS + `/api/study/${id}.pgn?comments=true&variations=true&clocks=false&orientation=true`, { headers:{ Authorization:'Bearer ' + tok }, cache:'no-store' });
     const r = await get(st.study);
     if(r.status===404){ st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; repStudyNote = 'Your repertoire study was deleted on Lichess.'; repSave(); repStudySave(null); return; }
     if(!r.ok) return;
@@ -13117,12 +13117,15 @@ async function repPushChapter(c, chIdx, opt = {}){
   const H = { Authorization:'Bearer ' + tok }, name = opt.newName || REPERTOIRE[c].ch[chIdx], shown = name.split(': ').join(' · '), sid = repSid(c); let ok = false;
   try{
     await repSyncStudy(true);
-    const ex = repPgnOf(c) || await (await fetch(LICHESS + `/api/study/${sid}.pgn`, { headers:H })).text();
+    const ex = repPgnOf(c) || await (await fetch(LICHESS + `/api/study/${sid}.pgn`, { headers:H, cache:'no-store' })).text();
     let chId = null; if(!opt.newName) for(const g of ex.split(/\n\s*\n(?=\[Event )/)){ const nm = (g.match(/\[ChapterName "([^"]*)"\]/) || [])[1], u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1]; if(u && (nm===shown || nm===name)){ chId = u; break; } }
     if(!chId && repStudyChCount(c) >= REP_MAX_CH){ repStudyNote = REP_FULL; repRoomOpen = true; if(screen==='repertoire') render(); return false; }   // (a new chapter, the study full: room to make)
     const pgn = repChapterPgn(c, chIdx, opt.keep);
-    const r = chId ? await fetch(LICHESS + `/api/study/${sid}/${chId}/moves`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn }) })
+    let r = chId ? await fetch(LICHESS + `/api/study/${sid}/${chId}/moves`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn }) })
       : await fetch(LICHESS + `/api/study/${sid}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn, name:shown, orientation:c==='w' ? 'white' : 'black', variant:'standard' }) });
+    if(chId && r.status===400){   // (the chapter gone meanwhile, deleted on Lichess or by a reset: a new one)
+      st.studyPgn = null; if(st.studyB) st.studyPgnB = null;
+      r = await fetch(LICHESS + `/api/study/${sid}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn, name:shown, orientation:c==='w' ? 'white' : 'black', variant:'standard' }) }); }
     repStudyNote = r.ok ? '' : `Not updated in your Lichess study: ${r.status} ${(await r.text()).slice(0, 300)}`;
     if(r.ok && (st.blank || []).includes(sid)){ st.blank = st.blank.filter(x=>x!==sid); await repDropBlank(sid, H); }   // (after a reset: the empty chapter kept for Lichess, gone now)
     ok = r.ok; st.studyAt = 0; repSave(); if(r.ok && !opt.quiet) repSyncStudy(true);
@@ -13776,11 +13779,11 @@ async function repResetStudy(st){
   const H = { Authorization:'Bearer ' + tok }, F = Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H);
   try{
     for(const [sid, c] of [[st.study, 'w'], [st.studyB, 'b']]){ if(!sid) continue;
-      const r = await fetch(LICHESS + `/api/study/${sid}.pgn`, { headers:H }); if(!r.ok) return false;
+      const r = await fetch(LICHESS + `/api/study/${sid}.pgn`, { headers:H, cache:'no-store' }); if(!r.ok) return false;
       const ids = [...(await r.text()).matchAll(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/g)].map(m=>m[1]);
       const im = await fetch(LICHESS + `/api/study/${sid}/import-pgn`, { method:'POST', headers:F, body:new URLSearchParams({ pgn:'[Event "Empty"]\n\n*', name:'Empty', orientation:c==='b' ? 'black' : 'white', variant:'standard' }) });
       if(!im.ok) return false;
-      let k = 0; for(const id of ids){ rep.resetBusy = `Deleting your study's chapters… ${++k} of ${ids.length}`; render(); await fetch(LICHESS + `/api/study/${sid}/${id}`, { method:'DELETE', headers:H }); } }
+      let k = 0; for(const id of ids){ rep.resetBusy = `Deleting your study's chapters… ${++k} of ${ids.length}`; render(); const d = await fetch(LICHESS + `/api/study/${sid}/${id}`, { method:'DELETE', headers:H }); if(!d.ok) return false; } }
     return true;
   }catch(e){ return false; }
 }
