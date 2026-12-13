@@ -13655,16 +13655,19 @@ const REP_BADGE_EASY = new Set(['Good for beginners', 'Less theory']), REP_BADGE
 const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<span class="rep-badge${REP_BADGE_EASY.has(b) ? ' easy' : REP_BADGE_HARD.has(b) ? ' hard' : ''}">${escHtml(b)}</span>`).join('')}</span>` : '';
 // The starter's lines worked out ahead (scripts/rep-starters.js, for an empty repertoire): colour|first moves -> its
 // lines; used when your repertoire agrees with them (your own move kept wherever you have one), otherwise worked out here
-let repStarters = null, repStartersAsked = false;
-function repStartersLoad(){
-  if(repStartersAsked) return; repStartersAsked = true;
-  fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ repStarters = d && d.lines || null; if(repStarters && screen==='repertoire' && rep && rep.view==='wizard') render(); }).catch(()=>{});
+let repStarters = null;
+let repStartersP = null;
+function repStartersLoad(){   // (a promise: the lines, or null)
+  return repStartersP = repStartersP || fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ repStarters = Object.assign(d && d.lines || {}, repStarters || {}); if(screen==='repertoire' && rep && rep.view==='wizard') render(); return repStarters; }).catch(()=>repStarters);
 }
+// (the lines worked out ahead for these first moves: those that agree with your repertoire past them, your own move
+// kept wherever you have one; none left, or none worked out: null, to work them out here)
 function repStarterReady(c, base){
   const pre = repStarters && repStarters[c + '|' + base.join(' ')]; if(!pre) return null;
-  const lines = pre.map(l=>l.split(' '));
-  for(const l of lines){ const g = new Chess(); for(const m of l){ if(g.turn()===c){ const own = repMain(c, repKey(g.fen())); if(own && own[0]!==m) return null; } if(!g.move(m)) return null; } }
-  return lines;
+  const lines = pre.map(l=>l.split(' ')).filter(l=>{ const g = new Chess();
+    for(let i = 0; i < l.length; i++){ const m = l[i]; if(i >= base.length && g.turn()===c){ const own = repMain(c, repKey(g.fen())); if(own && own[0]!==m) return false; } if(!g.move(m)) return false; }
+    return true; });
+  return lines.length ? lines : null;
 }
 // (how many lines adding an opening's common lines would give, about: its named lines walked without the engine)
 const repStarterN = new Map();
@@ -13746,6 +13749,7 @@ function renderRepWizardBusy(app, wz){
 }
 async function repWizardBuild(wz){
   repLoad(); let n = 0;
+  wz.busy = '…'; wz.prog = 0; render(); await Promise.race([repStartersLoad(), new Promise(r=>setTimeout(r, 8000))]);   // (the lines worked out ahead: waited for, a few seconds at most)
   const picks = REP_WIZ_STEPS.filter(k=>wz.pick[k]);
   for(let j = 0; j < picks.length; j++){ const pk = wz.pick[picks[j]], c = REP_WIZ[picks[j]].c;
     wz.busy = pk.name; wz.prog = j / picks.length; render();
@@ -13756,6 +13760,7 @@ async function repWizardBuild(wz){
 }
 // An opening's common lines at once (Import › Openings, a line's Add: "With its common lines"), from the line shown
 async function repCommonAdd(c, sans, lv){
+  await Promise.race([repStartersLoad(), new Promise(r=>setTimeout(r, 8000))]);
   const name = (openingOf(sans) || 'Openings').replace(': ', ' · ');
   lv.busy = name; lv.prog = 0; render();
   const lines = repStarterReady(c, sans) || await repStarterLines(c, sans, (i, f)=>{ lv.busy = `${name} · checking with the engine (${i})`; lv.prog = f || 0; if(screen==='repertoire' && rep && rep.lv===lv) render(); });
