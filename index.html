@@ -13531,19 +13531,20 @@ async function repXMoves(fen, onWait){   // (its moves, the most played first: [
 }
 let repXBlank = false;   // (the owner's builder: an empty repertoire's terms, none of your own moves)
 async function repStarterLinesX(c, base, onStep, onWait){
-  const out = [], g = new Chess(), on = new Set(); let asked = 0, done = 0;
+  const out = [], g = new Chess(), on = new Set(), chosen = new Map(); let asked = 0, done = 0;   // (chosen: your move per position, the same whatever the order of moves that reached it)
   const push = x=>{ out.push(x); done += x.reach; };
-  const ownAt = k=>repXBlank ? null : repMain(c, k);
+  const ownAt = k=>chosen.has(k) ? [chosen.get(k)] : repXBlank ? null : repMain(c, k);
   const walk = async (sans, reach, games)=>{
     const fen = g.fen(), k = repKey(fen), mine = g.turn()===c;
     const mv = sans.length >= 24 || on.has(k) || reach < REP_X_MIN || games < REP_X_GAMES ? [] : await repXMoves(fen, onWait);
     if(mv===null) throw new Error('Lichess not reached');
     const total = mv.reduce((a, m)=>a + m[1], 0);
-    if(!total){ if(mine){ const own = ownAt(k); let ans = own ? own[0] : null; if(!ans){ onStep && onStep(++asked, done); ans = (await repEngineTop(fen, 1))[0]; } if(ans) sans = sans.concat(ans); } push({ sans, reach }); return; }
+    if(!total){ if(mine){ const own = ownAt(k); let ans = own ? own[0] : null; if(!ans){ onStep && onStep(++asked, done); ans = (await repEngineTop(fen, 1))[0]; if(ans) chosen.set(k, ans); } if(ans) sans = sans.concat(ans); } push({ sans, reach }); return; }
     on.add(k);
     if(mine){
       const own = ownAt(k); let pick = own ? own[0] : null;
       if(!pick){ onStep && onStep(++asked, done); const top = await repEngineTop(fen, 5, true); pick = (mv.find(m=>top.includes(m[0])) || [])[0] || top[0] || mv[0][0]; }
+      chosen.set(k, pick);
       const n = (mv.find(m=>m[0]===pick) || [0, 0])[1];
       if(!g.move(pick)){ on.delete(k); push({ sans, reach }); return; }
       await walk(sans.concat(pick), reach, n); g.undo(); on.delete(k); return; }
