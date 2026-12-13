@@ -51,6 +51,12 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
     check('a line added: still not proposed after a reload', again === false, again);
   } else console.log('(no proposal in the built-in repertoire: the added-line case is in repertoire_popular.js)');
 
+  // Comment and marks: hidden on a line with none anywhere along it
+  const nt = await p.evaluate(() => { const c = REPERTOIRE.w.c.length ? 'w' : 'b', L = repChunks(c), withN = L.find(x => repLineHasNotes(c, x.key.split(' ')));
+    const mk = REPERTOIRE[c].mk; REPERTOIRE[c].mk = {}; const none = repLineHasNotes(c, ['h4', 'h5', 'Rh3']); REPERTOIRE[c].mk = mk;   // (no marks: the start's might have some)
+    return { c, some: !!withN, none }; });
+  check('Comment and marks: a commented line keeps it, a line with no comment or mark has none', nt.some && nt.none === false, nt);
+
   // Lichess's numbers kept on the device
   const pk = await p.evaluate(() => { const g = new Chess(); g.move('e4'); const k = g.fen().split(' ').slice(0, 4).join(' '), old = 'old position';
     popCache.set(k, { t: Date.now(), total: 1000, pct: { c5: 30, e5: 28 }, top: ['c5', 'e5'] }); popCache.set(old, { t: Date.now() - 31 * 864e5, total: 10, pct: {}, top: [] }); popSave(); return k; });

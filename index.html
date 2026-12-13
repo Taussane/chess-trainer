@@ -12527,6 +12527,17 @@ const repFlip = ()=>{ if(rep && rep.view==='see') return !!rep.vw && rep.vw.c===
 // 4th arrow colours of Settings (the same by default)
 const REP_MARK = { G:'var(--pick1)', R:'var(--pick2)', B:'var(--pick3)', Y:'var(--system)' };
 const repMarks = (c, fen)=>(REPERTOIRE[c].mk || {})[repKey(fen)] || [];
+// A line with no comment and no marks anywhere along it (a study never commented, lines from your games): its
+// Comment and marks button is hidden, its place kept (remembered for the data's version)
+const repNotesMemo = new Map();
+function repLineHasNotes(c, sans){
+  const R = REPERTOIRE[c], k = c + '|' + repDataVer + '|' + R.c.length + '|' + Object.keys(R.mk || {}).length + '|' + sans.join(' '); if(repNotesMemo.has(k)) return repNotesMemo.get(k);
+  const g = new Chess(); let has = false;
+  for(const san of sans){ const f = g.fen(), row = repMoves(c, repKey(f)).find(m=>m[0]===san);
+    if(repMarks(c, f).length || row && row[2] >= 0){ has = true; break; } if(!g.move(san)) break; }
+  if(!has && repMarks(c, g.fen()).length) has = true;
+  if(repNotesMemo.size > 500) repNotesMemo.clear(); repNotesMemo.set(k, has); return has;
+}
 // Above the board, as an exercise: the study and its chapter, then who is to play; beside it, White and Black with
 // the material difference (the drill's colour at the bottom)
 function repSource(d){
@@ -12599,13 +12610,14 @@ function renderRepertoire(){
   // is wrong, their places kept empty while you play; Comment and marks, always third), then Next line, Try again or
   // Show move
   const gap = '<span class="btn secondary icon-only rep-gap" aria-hidden="true"></span>';
-  const comment = tg('repComment', 'comment', o.comment, !note && !marks.length, 'Comment and marks');
+  const notes = !d || repLineHasNotes(d.c, d.chunk && d.chunk.key ? d.chunk.key.split(' ') : d.sans);
+  const comment = notes ? tg('repComment', 'comment', o.comment, !note && !marks.length, 'Comment and marks') : '<span class="btn secondary icon-only rep-gap" aria-hidden="true"></span>';
   // (while you play: the row as Your line's, Comment third, then Show move beside ◀ ▶ on the right to look back
   // over the line, then back to your move)
   const viewing = d && d.at!=null, steps = d && !d.done && !d.wrong;
   const itg = (id, k, on, off, label)=>`<button class="icon-btn rep-pop rep-tg${on ? ' on' : ''}${off ? ' rep-none' : ''}" id="${id}" aria-pressed="${!!on}"${off==='wait' ? ' disabled' : ''} aria-label="${label}" title="${label}">${REP_ICONS[k]}</button>`;
   const stepBtn = (id, label, path, off)=>`<button class="icon-btn" id="${id}" aria-label="${label}" title="${label}"${off ? ' disabled' : ''}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}" fill="currentColor"/></svg></button>`;
-  const actions = !d ? '' : steps ? '<span class="icon-btn rep-gap" aria-hidden="true"></span>'.repeat(2) + itg('repComment', 'comment', o.comment, !note && !marks.length, 'Comment and marks')
+  const actions = !d ? '' : steps ? '<span class="icon-btn rep-gap" aria-hidden="true"></span>'.repeat(2) + (notes ? itg('repComment', 'comment', o.comment, !note && !marks.length, 'Comment and marks') : '<span class="icon-btn rep-gap" aria-hidden="true"></span>')
       + `<span class="xp-steps">${itg('repShow', 'show', d.showOn, d.wait || viewing ? 'wait' : false, 'Show move')}${stepBtn('repPrev', 'Previous move', 'M11 3L5 8l6 5z', (viewing ? d.at : d.fens.length - 1) <= 0)}${stepBtn('repFwd', 'Next move', 'M5 3l6 5-6 5z', !viewing)}</span>`
     : (d.done || d.wrong ? repLinks(d) : gap + gap) + comment
     + (d.done ? '<button class="btn" id="repNext">Next line</button>'
@@ -14044,7 +14056,7 @@ function renderRepSee(){
   const prompt = opening ? escHtml(opening.replace(': ', ' · ')) : ply ? '' : 'Starting position';
 
   const lichess = `https://lichess.org/analysis/pgn/${line.slice(0, ply).map(m=>encodeURIComponent(m.replace(/[+#]/g, ''))).join('_')}?color=${c==='b' ? 'black' : 'white'}#${ply}`;
-  const none = !note && !marks.length;
+  const none = !note && !marks.length, notes = repLineHasNotes(c, line);
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repSeeBack" aria-label="Back">${BACK_ARROW}</button>
@@ -14058,7 +14070,7 @@ function renderRepSee(){
       ${repMvIn(repMoveHtml(line, 0, ply - 1, vw.from || 0))}
       ${repTxtHtml([prompt].concat(o.comment && note ? [`<span class="rep-q">${escHtml(note)}</span>`] : []), vw.open)}
       <div class="actions-row xp-nav">
-        <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a><button class="icon-btn" id="repSeeXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button><button class="icon-btn rep-pop rep-tg${o.comment ? ' on' : ''}${none ? ' rep-none' : ''}" id="repSeeCm" aria-pressed="${!!o.comment}" aria-label="Comment and marks" title="Comment and marks">${REP_ICONS.comment}</button>
+        <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a><button class="icon-btn" id="repSeeXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>${notes ? `<button class="icon-btn rep-pop rep-tg${o.comment ? ' on' : ''}${none ? ' rep-none' : ''}" id="repSeeCm" aria-pressed="${!!o.comment}" aria-label="Comment and marks" title="Comment and marks">${REP_ICONS.comment}</button>` : '<span class="icon-btn rep-gap" aria-hidden="true"></span>'}
         <span class="xp-steps"><span class="icon-btn rep-gap" aria-hidden="true"></span><button class="icon-btn" id="repSeePrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repSeeNext" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
       </div>`, [])}`;
   renderBoard(document.getElementById('board'), boardObjFromGame(g), last ? { squares:[last.from, last.to] } : null, {});
