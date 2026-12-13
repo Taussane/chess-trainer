@@ -107,7 +107,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
     const cat = openingCatalog(), nm = "Bishop's Opening: Vienna Hybrid", sans = cat.best.get(nm), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
     const op = { id: 'o|w|' + nm, kind: 'open', c: 'w', name: nm, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
     screen = 'repertoire'; rep = { c: 'w', view: 'line', lv: { id: op.id, op, ply: sans.length } }; repLoad().prop[op.id] = { line: sans.slice(), auto: false }; render();
-    document.getElementById('repAddLine').click();
+    document.getElementById('repAddLine').click(); { const one = document.getElementById('raOne'); if (one) one.click(); }   // (the beta: just this line)
     for (let i = 0; i < 100 && !repRoomOpen; i++) await new Promise(r => setTimeout(r, 50));
     const modal = document.querySelector('.modal-box'), btns = modal ? [...modal.querySelectorAll('[data-room]')].map(x => x.textContent) : [];
     window._pause = null; if (window._snap) await window._snap2();

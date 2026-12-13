@@ -39,7 +39,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
       const sans = cat.best.get(nm), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
       const op = { id: 'o|w|' + nm, kind: 'open', c: 'w', name: nm, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
       repLoad().prop[op.id] = { line: sans.slice(), auto: false }; rep.c = 'w'; rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length }; render();
-      const a = document.getElementById('repAddLine'); if (a && !a.disabled) a.click();
+      const a = document.getElementById('repAddLine'); if (a && !a.disabled) a.click(); const one = document.getElementById('raOne'); if (one) one.click();   // (the beta: just this line)
       await new Promise(r => setTimeout(r, 250)); for (let i = 0; i < 100 && repSyncing; i++) await new Promise(r => setTimeout(r, 50));
     }
     await new Promise(r => setTimeout(r, 1500)); await repSyncStudy(true);
@@ -50,7 +50,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
     // (one line of a new opening, its own chapter; skipped and removed: the chapter goes)
     { const nm = "Bishop's Opening: Vienna Hybrid", sans = cat.best.get(nm), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
       const op = { id: 'o|w|' + nm, kind: 'open', c: 'w', name: nm, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
-      repLoad().prop[op.id] = { line: sans.slice(), auto: false }; rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length }; render(); document.getElementById('repAddLine').click(); await new Promise(r => setTimeout(r, 1500)); }
+      repLoad().prop[op.id] = { line: sans.slice(), auto: false }; rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length }; render(); document.getElementById('repAddLine').click(); const one = document.getElementById('raOne'); if (one) one.click(); await new Promise(r => setTimeout(r, 1500)); }
     out.bishop = fake.filter(x => /^Bishop/.test(x.name)).map(x => x.name + '=' + leaves(x));
     rep.c = 'w'; rep.view = 'review'; render(); const row = [...document.querySelectorAll('.rep-view')].find(x => /^Bishop/.test(repViewLines[+x.dataset.vline].ch));
     out.lastRow = !!row;
