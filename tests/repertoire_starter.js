@@ -1,9 +1,11 @@
 // tests/repertoire_starter.js (node; needs playwright): the Opening trainer's starter repertoire (beta), the engine's
 // checks stubbed (the most played kept):
-//  - an empty repertoire: the welcome offers the starter; its steps (White, Black against 1. e4, against 1. d4), each
-//    skippable; one opening picked: its common lines added, all from its first moves, one move of yours per position;
-//  - Import › Openings, an opening's page: "Add its common lines" adds them for the colour that chooses it;
-//  - Reset: a second tap empties it (still empty after a reload), the welcome again.
+//  - an empty repertoire: the starter's first step at once (8 openings, with badges; the other ways to start below);
+//    its steps (White, Black against 1. e4, against 1. d4), each skippable; the back button: a step back, the pick
+//    shown; More as White: White's own openings only; one opening picked: its common lines added, all from its first
+//    moves, one move of yours per position;
+//  - Import › Openings, a line's Add: "With its common lines" adds them for the colour that chooses it;
+//  - Reset: a second tap empties it (still empty after a reload), the starter again.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
 const PORT = 8771, ROOT = path.join(__dirname, '..');
@@ -18,29 +20,41 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   const open = async () => { await p.goto(`http://localhost:${PORT}/beta/`); await p.waitForFunction(() => typeof progressLoaded !== 'undefined' && progressLoaded, null, { timeout: 60000 });
     await p.evaluate(() => { repEngineTop = async () => []; screen = 'repertoire'; rep = null; render(); }); await p.waitForTimeout(500); };
   await open();
-  check('an empty repertoire: the starter offered', await p.evaluate(() => !!document.getElementById('repWWiz')), null);
-  await p.click('#repWWiz');
-  const s1 = await p.evaluate(() => [document.querySelector('.rep-wiz-q').textContent, document.querySelectorAll('[data-wz]').length]);
-  check('step 1: as White, the openings to pick', s1[0] === 'As White, what do you play?' && s1[1] >= 8, s1);
-  await p.click('[data-wz="Scotch Game"]'); await p.click('#wzSkip'); await p.click('#wzSkip');
+  const s1 = await p.evaluate(() => [document.querySelector('.rep-wiz-q') && document.querySelector('.rep-wiz-q').textContent, document.querySelectorAll('[data-wz]').length, document.querySelectorAll('.rep-badge').length, !!document.getElementById('repWBook')]);
+  check('an empty repertoire: step 1 at once, 8 openings with badges, the other ways below', s1[0] === 'As White, what do you play?' && s1[1] === 8 && s1[2] >= 8 && s1[3], s1);
+  await p.click('[data-wz="Scotch Game"]');
+  check('step 2: against 1. e4', await p.evaluate(() => document.querySelector('.rep-wiz-q').textContent === 'As Black, against 1. e4?'), null);
+  await p.goBack(); await p.waitForTimeout(300);
+  const bk = await p.evaluate(() => [screen, document.querySelector('.rep-wiz-q') && document.querySelector('.rep-wiz-q').textContent, [...document.querySelectorAll('.rep-wiz-op.picked')].map(b => b.dataset.wz)]);
+  check('the back button: step 1 again, the Scotch shown as picked', bk[0] === 'repertoire' && bk[1] === 'As White, what do you play?' && bk[2].join() === 'Scotch Game', bk);
+  await p.click('#wzMore');
+  const more = await p.evaluate(() => [...document.querySelectorAll('[data-wz]')].map(b => b.dataset.wz));
+  check("More as White: White's own openings, no answer inside a defence", more.length > 10 && !more.some(n => /^(Sicilian|French|Caro-Kann|Scandinavian|Pirc|Alekhine)/.test(n)), more.filter(n => /^(Sicilian|French|Caro)/.test(n)).slice(0, 3));
+  await p.goBack(); await p.waitForTimeout(300);
+  check('the back button from More: the step', await p.evaluate(() => !rep.wz.more && rep.wz.i === 0), null);
+  await p.click('#wzSkip'); await p.click('#wzSkip'); await p.click('#wzSkip');
   check('the summary: the Scotch only', await p.evaluate(() => document.querySelectorAll('.rep-wiz .card-title').length === 1 && !!document.getElementById('wzBuild')), null);
   await p.click('#wzBuild'); await p.waitForFunction(() => rep && rep.view !== 'wizard', null, { timeout: 120000 });
   const w = await p.evaluate(() => { const L = repChunks('w').map(x => x.key.split(' ')), own = new Map(); let clash = 0;
     for (const l of L) { const g = new Chess(); l.forEach((m, i) => { const k = repKey(g.fen()); if (i % 2 === 0) { if (own.has(k) && own.get(k) !== m) clash++; own.set(k, m); } g.move(m); }); }
     return { n: L.length, scotch: L.every(l => l.slice(0, 5).join(' ') === 'e4 e5 Nf3 Nc6 d4'), clash, black: repChunks('b').length }; });
   check('the Scotch added: its lines, from its moves, one move of yours per position', w.n >= 2 && w.scotch && !w.clash && !w.black, w);
-  // Import: an opening's common lines at once
-  await p.evaluate(() => { const cat = openingCatalog(), path = []; for (let x = cat.byName.get('Semi-Slav Defense'); x; x = x.up) path.unshift(x.name); rep.view = 'import'; rep.im = { path, q: '', src: 'open' }; render(); });
-  await p.click('#repFamAdd'); await p.waitForFunction(() => !rep.im.busy, null, { timeout: 120000 });
+  // Import: a line's Add, with its common lines
+  await p.evaluate(() => { const cat = openingCatalog(), name = 'Semi-Slav Defense', sans = cat.best.get(name), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
+    const op = { id: 'o|b|' + name, kind: 'open', c: 'b', name, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
+    rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length, from: 'import' }; rep.im = { path: [], q: '', src: 'open' }; render(); });
+  await p.click('#repAddLine');
+  check('Add: the choice, just this line or with its common lines', await p.evaluate(() => !!document.getElementById('raOne') && /About \d+ lines/.test(document.getElementById('raCommon').textContent)), null);
+  await p.click('#raCommon'); await p.waitForFunction(() => rep.view === 'import', null, { timeout: 120000 });
   const ss = await p.evaluate(() => repChunks('b').map(x => x.key));
   check('Import: the Semi-Slav\'s common lines, for Black', ss.length >= 3 && ss.every(k => k.startsWith('d4 d5 c4 c6 Nf3 Nf6 Nc3 e6')), ss.length);
   // Reset
   await p.evaluate(() => { rep.view = 'review'; render(); }); await p.click('#repReset');
   const ask = await p.evaluate(() => [repChunks('w').length, document.getElementById('repReset').textContent]);
   check('Reset: a first tap asks', ask[0] > 0 && /Tap again/.test(ask[1]), ask);
-  await p.click('#repReset'); await p.waitForTimeout(400);
-  const rs = await p.evaluate(() => [repChunks('w').length, repChunks('b').length, !!document.getElementById('repWWiz'), rep.view, document.querySelector('h1') && document.querySelector('h1').textContent]);
-  check('Reset: emptied, the welcome again', !rs[0] && !rs[1] && rs[2], rs);
+  await p.click('#repReset'); await p.waitForTimeout(800);
+  const rs = await p.evaluate(() => [repChunks('w').length, repChunks('b').length, !!document.querySelector('.rep-wiz-q'), rep.view]);
+  check('Reset: emptied, the starter again', !rs[0] && !rs[1] && rs[2], rs);
   await open();
   check('Reset: still empty after a reload', await p.evaluate(() => !repChunks('w').length && !repChunks('b').length), null);
   await b.close(); server.kill();
