@@ -739,6 +739,8 @@
   .rep-item-top{display:flex; align-items:center; gap:8px;} .rep-n{margin-left:auto; color:var(--text-mute); font-size:0.82rem;}
   .rep-tag{font-size:0.74rem; font-weight:600; border:1px solid var(--border); border-radius:10px; padding:1px 8px;}
   .rep-moves{margin:0; font-size:0.92rem;} .rep-sub{margin:0; font-size:0.84rem; color:var(--text-mute);}
+  .rep-wiz .cards{gap:8px;} .rep-wiz-op{text-align:left; width:100%;} .rep-wiz-step{margin:4px 0 0; color:var(--text-mute); font-size:.85rem;} .rep-wiz-q{margin:2px 0 12px;}
+  .rep-wiz-more{margin-top:10px;} .rep-reset{margin:28px 0 8px; text-align:center;} .rep-fam-add{display:flex; flex-direction:column; gap:6px; margin:4px 0 12px;}
   .rep-wintro{margin:8px 0 14px; color:var(--text-mute);} .rep-wcards{margin-bottom:12px;} .card.rep-wcard{display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:default;} .card.rep-wcard .btn{flex:none;}   /* (the trainer's welcome) */ .posbar.rep-pb{align-items:flex-start; flex-wrap:nowrap; gap:12px;} .posbar.rep-pb > .pos-title{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;} .posbar.rep-pb > #repColour{flex:none;}   /* (a long source: it wraps, the colour stays on the right) */ .posbar.rep-pb > #repColour{margin-top:6px;}   /* (the colour clear of the button above it) */   /* (Opening trainer, Repertoire: the count and the colour at the same height on both) */
   .rep-lines{display:flex; flex-direction:column; gap:4px;} .rep-lines > .rep-moves{line-height:1.45;}
   .rep-branch{margin-left:calc(min(var(--d), 6) * 14px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
@@ -12082,7 +12084,7 @@ const REPERTOIRE = /*REPERTOIRE*/{"w":{"n":{"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/
 const repOn = ()=>true;
 // The repertoire built into the app is the owner's (and the tests'): anyone else starts with none, theirs to build
 const REP_BUILTIN = JSON.parse(JSON.stringify(REPERTOIRE));
-const repBuiltinOn = ()=>isOwner() || (()=>{ try{ return localStorage.getItem('cst.repBuiltin')==='1'; }catch(e){ return false; } })();
+const repBuiltinOn = ()=>!(repStore && repStore.nb) && (isOwner() || (()=>{ try{ return localStorage.getItem('cst.repBuiltin')==='1'; }catch(e){ return false; } })());   // (nb: reset, the built-in one gone too)
 const REP_LADDER = [1, 3, 7, 14, 30, 60, 150], REP_DAY = 864e5;   // days checked by box (1 on)
 // The gaps for this repertoire: up to a fifth of a day per position (14 to 150 days: about 3 weeks for 100 positions)
 function repGaps(){
@@ -12125,7 +12127,7 @@ function repSave(){ repStamp(); try{ localStorage.setItem('cst.rep', JSON.string
 // makes its own) and the study as last read (Lichess has it).
 const REP_SYNC_LISTS = { skip:x=>typeof x==='string' ? x : x.id,   // (a skip from before November: its id alone)
   skipL:x=>x.c + '|' + x.p, rm:x=>x.c + '|' + x.k + '|' + x.san, add:x=>x.c + '|' + x.k + '|' + x.san, lines:x=>x.c + '|' + x.line.join(' '), newCh:x=>x.c + '|' + x.name };
-const REP_SYNC_MAPS = ['alt', 'prop'], REP_SYNC_ONE = ['c', 'o', 'r'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
+const REP_SYNC_MAPS = ['alt', 'prop'], REP_SYNC_ONE = ['c', 'o', 'r', 'nb'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
 let repSnap = null, repPushTimer = null, repPullAt = 0, repPulling = null;
 function repItems(st){   // every stamped item: key -> its value as text
   const m = new Map();
@@ -12564,6 +12566,7 @@ function renderRepWelcome(){
     </div>
     <p class="rep-wintro">No repertoire yet. Start from your studies, your games or the book.</p>
     <div class="cards rep-wcards">
+      ${BETA ? card('repWWiz', 'A starter repertoire', 'In a few taps: your openings as White and Black, with their most common lines. Complete it later.', 'Start') : ''}
       ${card('repWStudy', 'Your Lichess studies', 'Import your studies. Your repertoire is kept in a study of its own, in sync both ways.',
         !lichessAuth ? 'Sign in with Lichess' : st.study ? 'Import' : 'Create my study')}
       ${card('repWGames', 'Your games', myGames.length ? 'The openings you play most, from your games, ready to add.' : 'Connect your Lichess or Chess.com account: the openings you play most, ready to add.',
@@ -12573,6 +12576,7 @@ function renderRepWelcome(){
     ${repStudyNote ? `<p class="rep-sub">${escHtml(repStudyNote)}</p>` : ''}`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('homeBtn', ()=>{ screen = 'home'; render(); });
+  on('repWWiz', ()=>{ rep.wz = null; rep.view = 'wizard'; render(); window.scrollTo(0, 0); });
   on('repWStudy', async ()=>{
     if(!tok){ lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; }
     if(!st.study) await repCreateStudy();
@@ -12590,6 +12594,7 @@ function renderRepertoire(){
   if(rep.view==='line') return renderRepLine();
   if(rep.view==='see') return renderRepSee();
   if(rep.view==='import') return renderRepImport();
+  if(rep.view==='wizard') return renderRepWizard();
   if(!repChunks('w').length && !repChunks('b').length) return renderRepWelcome();
   // (the drill shown: one of your lines still; one removed or skipped meanwhile: another)
   if(rep.drill && rep.drill.chunk && !repDrillChunks(rep.drill.c).some(x=>x.key===rep.drill.chunk.key)) rep.drill = null;
@@ -13304,10 +13309,12 @@ function renderRepReview(){
       ${loose.length ? `<h2>Other</h2><div class="rep-lines">${loose.map(propRow).join('')}</div>` : ''}
       ${repRoomHtml(false)}
       ${lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study && !lichessAuth.studyToken ? 'Allow studies to keep your repertoire study in sync' : st.study ? 'Your repertoire study synced on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study && lichessAuth.studyToken ? (st.studyB ? `<span class="rep-room-links"><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">White</a><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.studyB)}" target="_blank" rel="noopener">Black</a></span>` : `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</a>`) : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}
+      ${BETA ? `<div class="rep-reset"><button class="link-inline" id="repReset">${rep.resetAsk ? 'Tap again to empty your repertoire: every line and your progress' : 'Reset my repertoire'}</button></div>` : ''}
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
-  on('repBack', ()=>{ rep.view = 'train'; render(); });
+  on('repBack', ()=>{ rep.resetAsk = false; rep.view = 'train'; render(); });
   on('repImport', ()=>{ rep.view = 'import'; rep.im = rep.im || { path:[], q:'' }; render(); window.scrollTo(0, 0); });
+  on('repReset', ()=>{ if(!rep.resetAsk){ rep.resetAsk = true; render(); return; } repReset(); });   // (a second tap to confirm)
   on('repStudy', ()=>repCreateStudy());   // (no study access yet: asked first)
   const sel = document.getElementById('repColour'); if(sel) sel.onchange = ()=>{ rep.c = repStore.c = sel.value; repSave(); repStart(); render(); };
   app.querySelectorAll('.rep-view').forEach(b=>b.onclick = ()=>{ const v = repViewLines[+b.dataset.vline]; if(!v) return;   // (a row: one button, its line from where the row starts)
@@ -13413,6 +13420,178 @@ function repEnsureCh(c, name){
   const st = repLoad(); if(!st.newCh.some(x=>x.c===c && x.name===name)) st.newCh.push({ c, name });
   let i = REPERTOIRE[c].ch.indexOf(name); if(i < 0){ REPERTOIRE[c].ch.push(name); i = REPERTOIRE[c].ch.length - 1; }
   return i;
+}
+// ---- A starter repertoire (the beta): the lines of one opening at once, from the openings list's named lines. How
+// often a move is played: Lichess's games, shipped for the moves that start a name; for the others (often the main
+// move: 2. d4 after 1. e4 c6), as many games per named line through it as the moves known there have. From its first
+// moves: at their turn, their most played replies (up to 4, each a tenth of the first's games or more); at yours, one
+// move: the one your repertoire has, otherwise the most played of the named ones that's sound (the engine's top 5,
+// within 0.8 of a pawn of its best; none: the most played); a line ending on their move, your answer (yours, or the engine's best). Up to 12
+// moves deep, at most 30 lines, the most often reached first.
+const REP_STARTER_MAX = 30;
+const repPopAt = fen=>opPop.get(fen.split(' ').slice(0, 4).join(' ')) || null;
+// (the engine's top moves, a short search; with sound = true, those within 0.8 of a pawn of its best: a short search
+// ranks theory's main moves close together)
+async function repEngineTop(fen, n, sound){
+  if(sfState==='error') return [];
+  if(sfState!=='ready') await repWait(()=>sfState==='ready' || sfState==='error' ? true : null, 30000);
+  const r = await repEval(fen, { multipv:n, movetime:1500, depth:LIVE_DEPTH });
+  if(evalFailed(r) || !r.lines || !r.lines.length) return [];
+  const v = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp, best = v(r.lines[0]);
+  return r.lines.slice(0, n).filter(l=>!sound || best - v(l) <= 80).map(l=>{ const m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined }); return m && m.san; }).filter(Boolean);
+}
+// (the named lines from its first moves, by position: two move orders to the same place, one node (3. Nd2 and 3. Nc3
+// both reach the Classical's 4... Bf5); each node: its moves on, and how many named lines go through it)
+let repGraphAll = null;
+function repNamedGraph(){   // (all of them, once: any opening's moves found from its position, whatever the move order)
+  if(repGraphAll) return repGraphAll;
+  const cat = openingCatalog(), nodes = new Map(), node = k=>{ if(!nodes.has(k)) nodes.set(k, { k:new Map(), w:0 }); return nodes.get(k); };
+  for(const sans of cat.best.values()){
+    const g = new Chess(), seen = new Set();
+    for(const m of sans){ const a = repKey(g.fen()); if(!g.move(m)) break; const b = repKey(g.fen()), n = node(a); n.k.set(m, b); if(!seen.has(a)){ n.w++; seen.add(a); } }
+    const e = repKey(g.fen()); if(!seen.has(e)) node(e).w++; }
+  return repGraphAll = nodes;
+}
+// (a position's moves on through the named lines, the most played first, with their games: Lichess's, or as many per
+// named line as the known moves here)
+function repNamedMoves(nodes, fen){
+  const n = nodes.get(repKey(fen)) || { k:new Map(), w:0 }, w = m=>{ const x = nodes.get(n.k.get(m)); return x ? x.w : 0; };
+  const kids = [...n.k.keys()], pop = repPopAt(fen) || {}, known = kids.filter(m=>pop[m]);
+  const per = known.length ? known.reduce((a, m)=>a + pop[m], 0) / Math.max(1, known.reduce((a, m)=>a + w(m), 0)) : 1, sc = m=>pop[m] || per * w(m);
+  return { kids:kids.sort((a, b)=>sc(b) - sc(a)), sc };
+}
+async function repStarterLines(c, base, onStep){
+  const nodes = repNamedGraph(), out = [], g = new Chess(), on = new Set(); let asked = 0;
+  const walk = async (sans, reach)=>{
+    const fen = g.fen(), k = repKey(fen), mine = g.turn()===c, nm = repNamedMoves(nodes, fen), sc = nm.sc;
+    let kids = sans.length < base.length ? [base[sans.length]] : sans.length >= 24 || on.has(k) ? [] : nm.kids;
+    if(!kids.length){   // (the line's end: on their move, your answer)
+      if(mine){ const own = repMain(c, k), ans = own ? own[0] : (onStep && onStep(++asked), (await repEngineTop(fen, 1))[0]); if(ans) sans = sans.concat(ans); }
+      out.push({ sans, reach }); return; }
+    on.add(k);
+    if(mine){
+      const own = repMain(c, k);
+      if(own && sans.length >= base.length && !kids.includes(own[0])){ out.push({ sans:sans.concat(own[0]), reach }); on.delete(k); return; }   // (yours, off the named lines: the line stops there)
+      let pick = own ? own[0] : kids[0];
+      if(!own && kids.length > 1){ onStep && onStep(++asked); const top = await repEngineTop(fen, 5, true); pick = kids.find(m=>top.includes(m)) || kids[0]; }   // (the most played that's sound: among the engine's top 5, within 0.8 of a pawn of its best)
+      g.move(pick); await walk(sans.concat(pick), reach); g.undo(); on.delete(k); return; }
+    const keep = kids.filter((m, i)=>i===0 || i < 4 && sc(m) * 10 >= sc(kids[0])), total = keep.reduce((a, m)=>a + sc(m), 0) || 1;
+    for(const m of keep){ g.move(m); await walk(sans.concat(m), reach * (sc(m) || 1) / total); g.undo(); }
+    on.delete(k);
+  };
+  for(const m of base){ if(!g.move(m)) return []; } g.reset();
+  await walk([], 1);
+  return out.sort((a, b)=>b.reach - a.reach).slice(0, REP_STARTER_MAX).map(x=>x.sans);
+}
+// The lines into your repertoire, as Add does from the openings list (each in its opening's chapter; into your
+// Lichess study too). How many were new.
+function repAddLinesBulk(c, lines){
+  const st = repLoad(), chs = new Set(); let n = 0;
+  for(const line of lines){
+    const g = new Chess(); let firstNew = -1;
+    line.forEach((m, i)=>{ if(firstNew < 0 && !repMoves(c, repKey(g.fen())).some(a=>a[0]===m)) firstNew = i; g.move(m); });
+    if(firstNew < 0) continue;
+    const x = { c, kind:'open', name:openingOf(line) || openingOf(line.slice(0, firstNew + 1)) || 'Openings' };
+    const pl = repOpenPlace(x, line, firstNew), chI = pl.i >= 0 ? pl.i : pl.name ? repEnsureCh(c, pl.name) : -1, g2 = new Chess();
+    line.forEach((m, i)=>{ const k = repKey(g2.fen()), side = g2.turn(); g2.move(m);
+      if(!repMoves(c, k).some(a=>a[0]===m)) st.add.push({ c, k, san:m, flag:side===c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });
+    st.lines.push({ c, line:line.slice(), src:'open' }); if(chI >= 0) chs.add(chI); n++;
+  }
+  repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; repPopMemo = null;
+  repSave(); stat('rep', { a:'add', src:'new' });
+  if(st.study) (async()=>{ for(const i of chs) if(await repPushChapter(c, i)) await repSplitCheck(c, i); })();
+  return n;
+}
+// The starter wizard's openings: a few of the most played for each step (then any from the openings list)
+const REP_WIZ = {
+  w:{ title:'As White, what do you play?', c:'w', list:[["Italian Game", 'e4 e5 Nf3 Nc6 Bc4'], ['Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5'], ['Scotch Game', 'e4 e5 Nf3 Nc6 d4'],
+    ['Vienna Game', 'e4 e5 Nc3'], ["Queen's Gambit", 'd4 d5 c4'], ['London System', 'd4 d5 Bf4'], ['English Opening', 'c4'], ['Catalan Opening', 'd4 Nf6 c4 e6 g3'],
+    ['Réti Opening', 'Nf3 d5 c4'], ["King's Gambit", 'e4 e5 f4']] },
+  e4:{ title:'As Black, against 1. e4?', c:'b', list:[['Sicilian Defense', 'e4 c5'], ['French Defense', 'e4 e6'], ['Caro-Kann Defense', 'e4 c6'], ['1… e5', 'e4 e5'],
+    ['Scandinavian Defense', 'e4 d5'], ['Pirc Defense', 'e4 d6'], ['Alekhine Defense', 'e4 Nf6'], ['Modern Defense', 'e4 g6']] },
+  d4:{ title:'As Black, against 1. d4?', c:'b', list:[["Queen's Gambit Declined", 'd4 d5 c4 e6'], ['Slav Defense', 'd4 d5 c4 c6'], ['Semi-Slav Defense', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6'],
+    ["Queen's Gambit Accepted", 'd4 d5 c4 dxc4'], ["King's Indian Defense", 'd4 Nf6 c4 g6 Nc3 Bg7'], ['Nimzo-Indian Defense', 'd4 Nf6 c4 e6 Nc3 Bb4'],
+    ['Grünfeld Defense', 'd4 Nf6 c4 g6 Nc3 d5'], ['Dutch Defense', 'd4 f5'], ['Benoni Defense', 'd4 Nf6 c4 c5']] } };
+const REP_WIZ_STEPS = ['w', 'e4', 'd4'];
+// (an opening's main line, to show: its most played moves on through the named lines, up to 6 moves)
+const repMainMemo = new Map();
+function repMainLine(base){
+  const key = base.join(' '); if(repMainMemo.has(key)) return repMainMemo.get(key);
+  const nodes = repNamedGraph(), g = new Chess(), out = base.slice(); base.forEach(m=>g.move(m));
+  while(out.length < 12){ const next = repNamedMoves(nodes, g.fen()).kids[0]; if(!next || !g.move(next)) break; out.push(next); }
+  repMainMemo.set(key, out); return out;
+}
+const repSansText = sans=>sans.map((m, i)=>(i % 2 ? '' : (i / 2 + 1) + '. ') + m).join(' ');
+function renderRepWizard(){
+  const app = document.getElementById('app'), wz = rep.wz = rep.wz || { i:0, pick:{}, q:'', more:false };
+  if(wz.busy) return renderRepWizardBusy(app, wz);
+  const done = wz.i >= REP_WIZ_STEPS.length, step = REP_WIZ[REP_WIZ_STEPS[wz.i]];
+  const head = `<div class="title-row"><button class="icon-btn back keep" id="wzBack" aria-label="Back">${BACK_ARROW}</button><h1>${done ? 'Your starter repertoire' : 'Starter repertoire'}</h1></div>`;
+  const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
+  if(done){
+    const picks = REP_WIZ_STEPS.filter(k=>wz.pick[k]);
+    app.innerHTML = `${head}<div class="rep-review rep-wiz">
+      ${picks.length ? `<div class="cards">${picks.map(k=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(wz.pick[k].name)}</span><span class="card-desc">${k==='w' ? 'As White' : k==='e4' ? 'As Black, against 1. e4' : 'As Black, against 1. d4'}</span></span></div>`).join('')}</div>
+      <p class="rep-sub">Its most common lines, up to ${REP_STARTER_MAX} for each: their most played replies, your soundest moves. You can complete it later, from Import or from your games.</p>
+      <div class="actions-row"><button class="btn" id="wzBuild">Create my repertoire</button></div>` : `<p class="rep-sub">Nothing picked yet.</p>`}
+    </div>`;
+    on('wzBack', ()=>{ wz.i--; render(); });
+    on('wzBuild', ()=>repWizardBuild(wz));
+    return;
+  }
+  const cat = openingCatalog(), first = REP_WIZ_STEPS[wz.i]==='w' ? null : REP_WIZ_STEPS[wz.i];
+  const games = sans=>{ const g = new Chess(); sans.slice(0, -1).forEach(m=>g.move(m)); const d = repPopAt(g.fen()); return d ? d[sans[sans.length - 1]] || 0 : 0; };
+  const card = (name, sans)=>`<button class="card rep-wcard rep-wiz-op" data-wz="${escHtml(name)}" data-sans="${escHtml(sans.join(' '))}"><span><span class="card-title">${escHtml(name)}</span><span class="card-desc">${escHtml(repSansText(repMainLine(sans)))}</span></span></button>`;
+  let body;
+  if(wz.more){   // (any opening of the list for this step, the most played first; a search)
+    const words = repFold(wz.q.trim()).split(/\s+/).filter(Boolean);
+    const all = [...cat.byName.values()].filter(n=>n.sans && n.side===step.c && (!first || n.sans[0]===first) && (!words.length || words.every(w=>repFold(n.name).includes(w))))
+      .map(n=>[n, games(n.sans)]).sort((a, b)=>b[1] - a[1]).slice(0, 60);
+    body = `<input class="cc-field rep-op-q" id="wzQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search openings" aria-label="Search openings" value="${escHtml(wz.q)}">
+      <div class="cards">${all.map(([n])=>card(n.name, n.sans)).join('') || '<p class="rep-sub">No opening of that name here.</p>'}</div>`;
+  } else body = `<div class="cards">${step.list.map(([name, sans])=>card(name, sans.split(' '))).join('')}</div>
+      <div class="actions-row rep-wiz-more"><button class="btn secondary" id="wzMore">More openings</button></div>`;
+  app.innerHTML = `${head}<div class="rep-review rep-wiz">
+    <p class="rep-wiz-step">${wz.i + 1} / ${REP_WIZ_STEPS.length}</p><h2 class="rep-wiz-q">${step.title}</h2>
+    ${body}
+    <div class="actions-row"><button class="btn secondary" id="wzSkip">${wz.pick[REP_WIZ_STEPS[wz.i]] ? 'Keep ' + escHtml(wz.pick[REP_WIZ_STEPS[wz.i]].name) : 'Skip for now'}</button></div>
+    <p class="rep-sub">Your repertoire can be completed later, opening by opening.</p></div>`;
+  on('wzBack', ()=>{ if(wz.more){ wz.more = false; wz.q = ''; render(); return; } if(wz.i){ wz.i--; render(); return; } rep.wz = null; rep.view = 'train'; render(); });
+  on('wzMore', ()=>{ wz.more = true; render(); window.scrollTo(0, 0); });
+  on('wzSkip', ()=>{ wz.i++; wz.more = false; wz.q = ''; render(); window.scrollTo(0, 0); });
+  const q = document.getElementById('wzQ'); if(q){ q.oninput = ()=>{ wz.q = q.value; const pos = q.selectionStart; render(); const q2 = document.getElementById('wzQ'); if(q2){ q2.focus(); q2.setSelectionRange(pos, pos); } }; }
+  app.querySelectorAll('[data-wz]').forEach(b=>b.onclick = ()=>{ wz.pick[REP_WIZ_STEPS[wz.i]] = { name:b.dataset.wz, sans:b.dataset.sans.split(' ') }; wz.i++; wz.more = false; wz.q = ''; render(); window.scrollTo(0, 0); });
+}
+function renderRepWizardBusy(app, wz){
+  app.innerHTML = `<div class="title-row"><h1>Your starter repertoire</h1></div><div class="rep-review rep-wiz"><p class="rep-sub">Preparing your lines… ${escHtml(wz.busy)}</p></div>`;
+}
+async function repWizardBuild(wz){
+  const st = repLoad(); let n = 0;
+  for(const k of REP_WIZ_STEPS){ const pk = wz.pick[k]; if(!pk) continue;
+    const c = REP_WIZ[k].c; wz.busy = pk.name; render();
+    const lines = await repStarterLines(c, pk.sans, i=>{ wz.busy = `${pk.name} · checking with the engine (${i})`; if(screen==='repertoire' && rep && rep.view==='wizard') render(); });
+    n += repAddLinesBulk(c, lines); }
+  stat('rep', { a:'import', src:'starter' });
+  rep.wz = null; rep.view = 'train'; rep.drill = null; render(); flashNote(`${n} ${n===1 ? 'line' : 'lines'} in your repertoire`);
+}
+// An opening's common lines from Import's list, all at once (its page: "Add its common lines")
+async function repFamilyAdd(node, im){
+  const cat = openingCatalog(), name = node.name || node.full || node.label, sans = node.sans || node.first; if(!sans) return;
+  const fam = cat.root.kids.get(openingFam(name)), c = (fam && fam.side) || node.side || 'w';
+  im.busy = `${name}…`; render();
+  const lines = await repStarterLines(c, sans, i=>{ im.busy = `${name} · checking with the engine (${i})`; if(screen==='repertoire' && rep && rep.view==='import') render(); });
+  const n = repAddLinesBulk(c, lines); im.busy = null; render();
+  flashNote(n ? `${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
+}
+// Reset: your repertoire emptied (lines, progress, skips; your Lichess study, unlinked here but left as it is)
+function repReset(){
+  const st = repLoad();
+  for(const f of ['add', 'skip', 'skipL', 'rm', 'newCh', 'lines']) st[f] = [];
+  for(const f of ['s', 'l', 'alt', 'prop', 'chk', 'eng', 'vg']) st[f] = {};
+  st.study = null; st.studyPgn = null; st.nb = 1;   // (nb: no built-in repertoire, the owner's own studies)
+  try{ localStorage.setItem('cst.rep', JSON.stringify(st)); }catch(e){}
+  repStore = null; repLoad(); repSave();   // (loaded again: the repertoire rebuilt without them)
+  rep = { c:repStore.c, drill:null, view:'train' }; render();
 }
 // The chapter a proposal belongs to: the one your study's own moves take from its position (3. c5 after 1. d4 c6 2. c4
 // d5: the Slav's Main Line, where 3. Nc3 and 3. Nf3 are); otherwise the first line of yours through it. Its index in
@@ -13854,10 +14033,12 @@ function renderRepImport(){
       ${repImTabs(im)}
       <input class="cc-field rep-op-q" id="repOpQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search openings" aria-label="Search openings" value="${escHtml(im.q)}">
       ${crumbs}
+      ${BETA && im.path.length && !hits && (node.sans || node.first) ? `<div class="rep-fam-add">${im.busy ? `<p class="rep-sub">Preparing… ${escHtml(im.busy)}</p>` : `<button class="btn secondary" id="repFamAdd">Add its common lines</button><span class="rep-sub">Up to ${REP_STARTER_MAX} lines at once: their most played replies, your soundest moves</span>`}</div>` : ''}
       <div class="rep-op-list">${list}</div>
       ${repOpPopTool()}
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
+  on('repFamAdd', ()=>repFamilyAdd(node, im));
   on('repImBack', ()=>{ if(im.path.length && !im.q){ im.path.pop(); render(); return; } im.q = ''; rep.view = 'review'; render(); });   // (a level up; from a search or the families: Review)
   repImWire(app, im); repOpPopWire(); repImScroll(im);
   const inp = document.getElementById('repOpQ');

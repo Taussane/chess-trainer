@@ -16,6 +16,7 @@ TESTS=(
   tests/repertoire_popular.js
   tests/repertoire_state.js
   tests/beta_home.js
+  tests/repertoire_starter.js
   tests/explorer_engine.js
   tests/docs.js
   tests/website.py
