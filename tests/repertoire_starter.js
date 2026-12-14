@@ -68,6 +68,15 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     return ls.map(l => l.join(' '));
   });
   check('staying in the opening picked: the Slav, 4… dxc4 (not 4… e6, the Semi-Slav)', slav.length === 1 && slav[0].endsWith('Nc3 dxc4'), slav);
+  const ends = await p.evaluate(async () => {
+    const dev = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NPBN2/PPP2PPP/R2Q1RK1 b kq - 0 6'), notYet = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 5');
+    // (no consensus: their most played reply under 30%, the line ends there)
+    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 900], ['c5', 800], ['e6', 700], ['Bf5', 700]] };
+    repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
+    repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
+    return [repDevDone(dev, 'w'), repDevDone(notYet, 'w'), ls.map(l => l.join(' '))];
+  });
+  check('where a line ends: the opening over (castled, knights and bishops out), not before; no consensus: there', ends[0] && !ends[1] && ends[2].length === 1 && ends[2][0] === 'd4 d5 Bf4', ends);
   await p.evaluate(() => { rep.view = 'stbuild'; render(); });
   check("the owner's builder: the wizard's 24 openings", await p.evaluate(() => document.querySelectorAll('.rep-wiz .card').length === 24), null);
   // A reset and your account: what another device still has from before is gone there too (nothing comes back)

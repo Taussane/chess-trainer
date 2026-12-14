@@ -13453,9 +13453,18 @@ function repEnsureCh(c, name){
 // within 0.8 of a pawn of its best; none: the most played); a line ending on their move, your answer (yours, or the engine's best). Up to 12
 // moves deep, at most 30 lines, the most often reached first.
 const REP_STARTER_MAX = 20;
-// (how deep: the main line, their most played reply every time, to about 10 moves; the other lines to about 5;
-// both a few moves past the opening's own first moves when those are long)
-const repDepthMax = (base, main)=>main ? Math.max(20, base.length + 8) : Math.max(10, base.length + 4);
+// (where a line ends, the same rules for every opening: the opening over, you castled and your knights and bishops off
+// the back rank; theory run out, under 200 games or their most played reply under 30% of them; a side line rarer than
+// 3% of the opening's games; never on a capture or a check; 12 moves at most)
+const REP_END_GAMES = 200, REP_END_TOP = 0.3, REP_END_SIDE = 0.03, REP_END_PLY = 24;
+function repDevDone(g, c){
+  const r = c==='w' ? '1' : '8', k = c==='w' ? ['g1', 'c1', 'b1', 'h1'] : ['g8', 'c8', 'b8', 'h8'];
+  if(!k.some(q=>{ const p = g.get(q); return p && p.type==='k' && p.color===c; })) return false;
+  for(const f of 'abcdefgh'){ const p = g.get(f + r); if(p && p.color===c && (p.type==='n' || p.type==='b')) return false; }
+  return true;
+}
+const repLoud = sans=>sans.length && /[x+#]/.test(sans[sans.length - 1]);   // (the last move a capture or a check: not a place to stop)
+const repDepthMax = (base, main)=>main ? REP_END_PLY : Math.max(10, base.length + 4);   // (the named lines, no game counts: side lines about 5 moves)
 const repPopAt = fen=>opPop.get(fen.split(' ').slice(0, 4).join(' ')) || null;
 // (the engine's top moves, a short search; with sound = true, those within 0.8 of a pawn of its best: a short search
 // ranks theory's main moves close together)
@@ -13494,7 +13503,7 @@ async function repStarterLinesNamed(c, base, onStep){
   const push = x=>{ out.push(x); done += x.reach; };
   const walk = async (sans, reach, main = true)=>{
     const fen = g.fen(), k = repKey(fen), mine = g.turn()===c, nm = repNamedMoves(nodes, fen), sc = nm.sc;
-    let kids = sans.length < base.length ? [base[sans.length]] : sans.length >= repDepthMax(base, main) || on.has(k) ? [] : nm.kids;
+    let kids = sans.length < base.length ? [base[sans.length]] : sans.length >= REP_END_PLY || on.has(k) || !repLoud(sans) && (sans.length >= repDepthMax(base, main) || repDevDone(g, c)) ? [] : nm.kids;
     if(!kids.length){   // (the line's end: on their move, your answer)
       if(mine){ const own = repMain(c, k), ans = own ? own[0] : (onStep && onStep(++asked, done), (await repEngineTop(fen, 1))[0]); if(ans) sans = sans.concat(ans); }
       push({ sans, reach }); return; }
@@ -13517,10 +13526,9 @@ async function repStarterLinesNamed(c, base, onStep){
 // position, asked one at a time (a pause when Lichess asks for one), kept (cst.stpop) so a build can go on where it
 // stopped. At their turn: their most played replies, up to 4, each played in 8% of the games there or more and a
 // tenth of the first's; at yours: the most played of the engine's top 5 within 0.8 of a pawn of its best (none of
-// them played: its best). A line ends at its depth (repDepthMax: the main line about 10 moves, the others about 5), or
-// when under 1% of the opening's games get there (not the main line) or 200 games; on their move, your answer added. At most 20 lines,
-// the most often reached first.
-const REP_X_MIN = 0.01, REP_X_GAMES = 200, REP_X_SHARE = 0.08;
+// them played: its best). Where a line ends: REP_END_* above; on their move, your answer added. At most 20 lines, the
+// most often reached first.
+const REP_X_SHARE = 0.08;
 let repXPop = null, repXPause = 0;
 function repXLoad(){ if(!repXPop){ repXPop = new Map(); try{ for(const [k, v] of Object.entries(JSON.parse(localStorage.getItem('cst.stpop') || '{}'))) repXPop.set(k, v); }catch(e){} } return repXPop; }
 let repXSaveT = 0;
@@ -13555,9 +13563,12 @@ async function repStarterLinesX(c, base, onStep, onWait){
   const ownAt = k=>chosen.has(k) ? [chosen.get(k)] : repXBlank ? null : repMain(c, k);
   const walk = async (sans, reach, games, main = true)=>{
     const fen = g.fen(), k = repKey(fen), mine = g.turn()===c;
-    const mv = sans.length >= repDepthMax(base, main) || on.has(k) || !main && reach < REP_X_MIN || games < REP_X_GAMES ? [] : await repXMoves(fen, onWait);
+    const quiet = !repLoud(sans);
+    const stop = sans.length >= REP_END_PLY || on.has(k) || quiet && (repDevDone(g, c) || games < REP_END_GAMES || !main && reach < REP_END_SIDE);
+    const mv = stop ? [] : await repXMoves(fen, onWait);
     if(mv===null) throw new Error('Lichess not reached');
-    const total = mv.reduce((a, m)=>a + m[1], 0);
+    let total = mv.reduce((a, m)=>a + m[1], 0);
+    if(total && quiet && !mine && (total < REP_END_GAMES || mv[0][1] < total * REP_END_TOP)) total = 0;   // (theory run out: rare, or no reply most played)
     if(!total){ if(mine){ const own = ownAt(k); let ans = own ? own[0] : null; if(!ans){ onStep && onStep(++asked, done); ans = (await repEngineTop(fen, 1))[0]; if(ans) chosen.set(k, ans); } if(ans) sans = sans.concat(ans); } push({ sans, reach }); return; }
     on.add(k);
     if(mine){
