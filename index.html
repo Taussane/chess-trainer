@@ -13614,6 +13614,24 @@ async function stbRun(){
   if(Object.keys(S.lines).length===stbList().length){ repStarters = Object.assign({}, repStarters || {}, S.lines); repStarterN.clear(); }   // (used here at once)
   draw();
 }
+// (measuring the owner's own studies: Lichess's counts at each of their positions, rep-measure.json, downloaded, to
+// set the starter's rules from them)
+async function stbMeasure(){
+  const S = stbLoad(); if(S.run) return; S.run = true; S.err = ''; keepAwake(true, true);
+  const draw = ()=>{ if(screen==='repertoire' && rep && rep.view==='stbuild') render(); };
+  try{
+    const d = await (await fetch('rep-measure.json', { cache:'no-store' })).json(), out = {};
+    for(let i = 0; i < d.fens.length && S.run; i++){ S.now = `Your studies · ${i + 1} of ${d.fens.length}`; S.prog = i / d.fens.length; draw();
+      const mv = await repXMoves(d.fens[i], sec=>{ S.now = `Your studies · Lichess asks for a pause (${sec} s)`; draw(); }); if(mv===null) throw new Error('Lichess not reached');
+      out[d.fens[i].split(' ').slice(0, 4).join(' ')] = mv; }
+    if(S.run) stbSave('rep-measure-counts.json', { v:1, at:new Date().toISOString().slice(0, 10), counts:out });
+  }catch(e){ S.err = e.message; }
+  S.run = false; S.now = ''; keepAwake(false); draw();
+}
+function stbSave(name, data){
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' })), l = document.createElement('a');
+  l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url), 5000);
+}
 function stbDownload(){
   const S = stbLoad(), url = URL.createObjectURL(new Blob([JSON.stringify({ v:2, src:'lichess', at:new Date().toISOString().slice(0, 10), lines:S.lines })], { type:'application/json' })), l = document.createElement('a');
   l.href = url; l.download = 'rep-starters.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url), 5000);
@@ -13625,6 +13643,7 @@ function renderRepStarterBuild(){
       <p class="rep-sub">The starter's lines for the ${L.length} openings of the wizard, from Lichess's games (blitz, rapid, classical) and the engine, built in this browser. About an hour; it goes on where it stopped. Keep this page open.</p>
       ${S.run ? repProgHtml((n + S.prog) / L.length, S.now) : `<p class="rep-sub">${n} of ${L.length} done.${S.err ? ' Stopped: ' + escHtml(S.err) : ''}</p>`}
       <div class="actions-row">${!signed ? `<button class="btn" id="stbSign">Sign in with Lichess</button>` : S.run ? `<button class="btn secondary" id="stbStop">Pause</button>` : n < L.length ? `<button class="btn" id="stbGo">${n ? 'Go on' : 'Build'}</button>` : ''}
+        ${signed && !S.run ? `<button class="btn secondary" id="stbMeasure">Measure my studies</button>` : ''}
         ${n===L.length && !S.run ? `<button class="btn" id="stbDl">Download rep-starters.json</button><button class="btn secondary" id="stbRedo">Build again</button>` : ''}</div>
       <div class="cards">${L.map(o=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(o.name)}</span><span class="card-desc">${S.lines[o.key] ? S.lines[o.key].length + ' lines' : S.run && S.now.startsWith(o.name) ? 'Building…' : 'To do'}</span></span>${S.lines[o.key] && !S.run ? `<button class="btn secondary" data-stb-redo="${escHtml(o.key)}">Again</button>` : ''}</div>`).join('')}</div>
     </div>`;
@@ -13634,6 +13653,7 @@ function renderRepStarterBuild(){
   on('stbGo', stbRun);
   on('stbStop', ()=>{ S.run = false; render(); });   // (stops after the opening being built)
   on('stbDl', stbDownload);
+  on('stbMeasure', stbMeasure);
   app.querySelectorAll('[data-stb-redo]').forEach(b=>b.onclick = ()=>{ delete S.lines[b.dataset.stbRedo]; try{ localStorage.setItem('cst.stbuild', JSON.stringify(S.lines)); }catch(e){} stbRun(); });   // (one opening again)
   on('stbRedo', ()=>{ S.lines = {}; try{ localStorage.removeItem('cst.stbuild'); }catch(e){} stbRun(); });
 }
