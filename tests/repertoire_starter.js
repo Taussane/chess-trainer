@@ -82,7 +82,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   // Reset
   await p.evaluate(() => { rep.view = 'review'; render(); }); await p.click('#repReset');
   const ask = await p.evaluate(() => [repChunks('w').length, document.getElementById('repReset').textContent]);
-  check('Reset: a first tap asks', ask[0] > 0 && /Tap again/.test(ask[1]), ask);
+  check('Reset: a first tap asks', ask[0] > 0 && ask[1] === 'Confirm', ask);
   await p.click('#repReset'); await p.waitForTimeout(800);
   const rs = await p.evaluate(() => [repChunks('w').length, repChunks('b').length, !!document.querySelector('.rep-wiz-q'), rep.view]);
   check('Reset: emptied, the starter again', !rs[0] && !rs[1] && rs[2], rs);

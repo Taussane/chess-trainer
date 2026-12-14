@@ -718,7 +718,7 @@
   .ra-box .ra-opt{display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:2px; width:100%; margin:0 0 8px; height:auto; padding:10px 14px;} .ra-t{font-weight:600;} .ra-d{font-size:.82rem; font-weight:400; opacity:.85;}
   .rep-wintro{margin:8px 0 14px; color:var(--text-mute);} .rep-wcards{margin-bottom:12px;} .card.rep-wcard{display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:default;} .card.rep-wcard .btn{flex:none;}   /* (the trainer's welcome) */ .posbar.rep-pb{align-items:flex-start; flex-wrap:nowrap; gap:12px;} .posbar.rep-pb > .pos-title{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;} .posbar.rep-pb > #repColour{flex:none;}   /* (a long source: it wraps, the colour stays on the right) */ .posbar.rep-pb > #repColour{margin-top:6px;}   /* (the colour clear of the button above it) */   /* (Opening trainer, Repertoire: the count and the colour at the same height on both) */
   .rep-lines{display:flex; flex-direction:column; gap:4px;} .rep-lines > .rep-moves{line-height:1.45;}
-  .rep-branch{margin-left:calc(min(var(--d), 6) * 14px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
+  .rep-branch{margin-left:calc(min(var(--d), 4) * 14px + max(var(--d) - 4, 0) * 7px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
   .rep-im-tabs{display:flex; gap:8px; margin:6px 0 4px; flex-wrap:wrap;} .rep-im-tabs .title-chip{margin-left:0;} .rep-im-tabs .title-chip.on{background:var(--accent); border-color:var(--accent); color:#1b1b1b;}
   .rep-im-link{display:flex; gap:8px; align-items:center; margin:10px 0;} .rep-im-link .cc-field{flex:1; min-width:0; margin:0;} .rep-im-link .title-chip{margin-left:0;}
   .rep-im-pgn{display:block; width:100%; box-sizing:border-box; min-height:150px; margin:10px 0; font-family:ui-monospace, monospace; font-size:0.8rem; resize:vertical;} .rep-im-go{margin-top:12px;}
@@ -13302,7 +13302,7 @@ function renderRepReview(){
       ${loose.length ? `<h2>Other</h2><div class="rep-lines">${loose.map(propRow).join('')}</div>` : ''}
       ${repRoomHtml(false)}
       ${lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study && !lichessAuth.studyToken ? 'Allow studies to keep your repertoire study in sync' : st.study ? 'Your repertoire study synced on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study && lichessAuth.studyToken ? (st.studyB ? `<span class="rep-room-links"><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">White</a><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.studyB)}" target="_blank" rel="noopener">Black</a></span>` : `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</a>`) : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}
-      ${BETA ? `<div class="rep-reset">${rep.resetBusy ? `<p class="rep-sub">${escHtml(rep.resetBusy)}</p>` : `<button class="link-inline" id="repReset">${rep.resetAsk ? (st.study && lichessAuth && lichessAuth.studyToken ? 'Tap again to empty your repertoire: every line, your progress and your Lichess study\'s chapters (the study stays, for the new ones)' : 'Tap again to empty your repertoire: every line and your progress') : 'Reset my repertoire'}</button>`}</div>` : ''}
+      ${BETA ? `<div class="rep-reset">${rep.resetBusy ? `<p class="rep-sub">${escHtml(rep.resetBusy)}</p>` : `<button class="btn small danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>${rep.resetAsk ? `<p class="rep-sub">Every line and your progress${st.study && lichessAuth && lichessAuth.studyToken ? ', and your Lichess study\'s chapters' : ''}.</p>` : ''}`}</div>` : ''}
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repBack', ()=>{ rep.resetAsk = false; rep.view = 'train'; render(); });
@@ -13421,7 +13421,10 @@ function repEnsureCh(c, name){
 // move: the one your repertoire has, otherwise the most played of the named ones that's sound (the engine's top 5,
 // within 0.8 of a pawn of its best; none: the most played); a line ending on their move, your answer (yours, or the engine's best). Up to 12
 // moves deep, at most 30 lines, the most often reached first.
-const REP_STARTER_MAX = 30;
+const REP_STARTER_MAX = 20;
+// (how deep: the main line, their most played reply every time, to about 10 moves; the other lines to about 5;
+// both a few moves past the opening's own first moves when those are long)
+const repDepthMax = (base, main)=>main ? Math.max(20, base.length + 8) : Math.max(10, base.length + 4);
 const repPopAt = fen=>opPop.get(fen.split(' ').slice(0, 4).join(' ')) || null;
 // (the engine's top moves, a short search; with sound = true, those within 0.8 of a pawn of its best: a short search
 // ranks theory's main moves close together)
@@ -13458,9 +13461,9 @@ async function repStarterLines(c, base, onStep){ return lichessAuth && lichessAu
 async function repStarterLinesNamed(c, base, onStep){
   const nodes = repNamedGraph(), out = [], g = new Chess(), on = new Set(); let asked = 0, done = 0;   // (done: how much of the tree is walked, 0 to 1, for a progress bar)
   const push = x=>{ out.push(x); done += x.reach; };
-  const walk = async (sans, reach)=>{
+  const walk = async (sans, reach, main = true)=>{
     const fen = g.fen(), k = repKey(fen), mine = g.turn()===c, nm = repNamedMoves(nodes, fen), sc = nm.sc;
-    let kids = sans.length < base.length ? [base[sans.length]] : sans.length >= 24 || on.has(k) ? [] : nm.kids;
+    let kids = sans.length < base.length ? [base[sans.length]] : sans.length >= repDepthMax(base, main) || on.has(k) ? [] : nm.kids;
     if(!kids.length){   // (the line's end: on their move, your answer)
       if(mine){ const own = repMain(c, k), ans = own ? own[0] : (onStep && onStep(++asked, done), (await repEngineTop(fen, 1))[0]); if(ans) sans = sans.concat(ans); }
       push({ sans, reach }); return; }
@@ -13470,9 +13473,9 @@ async function repStarterLinesNamed(c, base, onStep){
       if(own && sans.length >= base.length && !kids.includes(own[0])){ push({ sans:sans.concat(own[0]), reach }); on.delete(k); return; }   // (yours, off the named lines: the line stops there)
       let pick = own ? own[0] : kids[0];
       if(!own && kids.length > 1){ onStep && onStep(++asked, done); const top = await repEngineTop(fen, 5, true); pick = kids.find(m=>top.includes(m)) || kids[0]; }   // (the most played that's sound: among the engine's top 5, within 0.8 of a pawn of its best)
-      g.move(pick); await walk(sans.concat(pick), reach); g.undo(); on.delete(k); return; }
+      g.move(pick); await walk(sans.concat(pick), reach, main); g.undo(); on.delete(k); return; }
     const keep = kids.filter((m, i)=>i===0 || i < 4 && sc(m) * 10 >= sc(kids[0])), total = keep.reduce((a, m)=>a + sc(m), 0) || 1;
-    for(const m of keep){ g.move(m); await walk(sans.concat(m), reach * (sc(m) || 1) / total); g.undo(); }
+    for(const [i, m] of keep.entries()){ g.move(m); await walk(sans.concat(m), reach * (sc(m) || 1) / total, main && (i===0 || sans.length < base.length)); g.undo(); }
     on.delete(k);
   };
   for(const m of base){ if(!g.move(m)) return []; } g.reset();
@@ -13483,8 +13486,9 @@ async function repStarterLinesNamed(c, base, onStep){
 // position, asked one at a time (a pause when Lichess asks for one), kept (cst.stpop) so a build can go on where it
 // stopped. At their turn: their most played replies, up to 4, each played in 8% of the games there or more and a
 // tenth of the first's; at yours: the most played of the engine's top 5 within 0.8 of a pawn of its best (none of
-// them played: its best). A line ends 12 moves deep, or when under 1% of the opening's games (or 200 games) get there;
-// on their move, your answer added. At most 30 lines, the most often reached first.
+// them played: its best). A line ends at its depth (repDepthMax: the main line about 10 moves, the others about 5), or
+// when under 1% of the opening's games get there (not the main line) or 200 games; on their move, your answer added. At most 20 lines,
+// the most often reached first.
 const REP_X_MIN = 0.01, REP_X_GAMES = 200, REP_X_SHARE = 0.08;
 let repXPop = null, repXPause = 0;
 function repXLoad(){ if(!repXPop){ repXPop = new Map(); try{ for(const [k, v] of Object.entries(JSON.parse(localStorage.getItem('cst.stpop') || '{}'))) repXPop.set(k, v); }catch(e){} } return repXPop; }
@@ -13518,9 +13522,9 @@ async function repStarterLinesX(c, base, onStep, onWait){
   const out = [], g = new Chess(), on = new Set(), chosen = new Map(); let asked = 0, done = 0;   // (chosen: your move per position, the same whatever the order of moves that reached it)
   const push = x=>{ out.push(x); done += x.reach; };
   const ownAt = k=>chosen.has(k) ? [chosen.get(k)] : repXBlank ? null : repMain(c, k);
-  const walk = async (sans, reach, games)=>{
+  const walk = async (sans, reach, games, main = true)=>{
     const fen = g.fen(), k = repKey(fen), mine = g.turn()===c;
-    const mv = sans.length >= 24 || on.has(k) || reach < REP_X_MIN || games < REP_X_GAMES ? [] : await repXMoves(fen, onWait);
+    const mv = sans.length >= repDepthMax(base, main) || on.has(k) || !main && reach < REP_X_MIN || games < REP_X_GAMES ? [] : await repXMoves(fen, onWait);
     if(mv===null) throw new Error('Lichess not reached');
     const total = mv.reduce((a, m)=>a + m[1], 0);
     if(!total){ if(mine){ const own = ownAt(k); let ans = own ? own[0] : null; if(!ans){ onStep && onStep(++asked, done); ans = (await repEngineTop(fen, 1))[0]; if(ans) chosen.set(k, ans); } if(ans) sans = sans.concat(ans); } push({ sans, reach }); return; }
@@ -13535,9 +13539,9 @@ async function repStarterLinesX(c, base, onStep, onWait){
       chosen.set(k, pick);
       const n = (mv.find(m=>m[0]===pick) || [0, 0])[1];
       if(!g.move(pick)){ on.delete(k); push({ sans, reach }); return; }
-      await walk(sans.concat(pick), reach, n); g.undo(); on.delete(k); return; }
+      await walk(sans.concat(pick), reach, n, main); g.undo(); on.delete(k); return; }
     const keep = mv.filter((m, i)=>i===0 || i < 4 && m[1] >= total * REP_X_SHARE && m[1] * 10 >= mv[0][1]);
-    for(const [m, n] of keep){ if(!g.move(m)) continue; await walk(sans.concat(m), reach * n / total, n); g.undo(); }
+    for(const [i, [m, n]] of keep.entries()){ if(!g.move(m)) continue; await walk(sans.concat(m), reach * n / total, n, main && i===0); g.undo(); }
     on.delete(k);
   };
   for(const m of base) if(!g.move(m)) return [];
@@ -13682,7 +13686,7 @@ function renderRepWizard(){
     const picks = REP_WIZ_STEPS.filter(k=>wz.pick[k]);
     app.innerHTML = `${head}<div class="rep-review rep-wiz">
       ${picks.length ? `<div class="cards">${picks.map(k=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(wz.pick[k].name)}</span><span class="card-desc">${k==='w' ? 'As White' : k==='e4' ? 'As Black, against 1. e4' : 'As Black, against 1. d4'}</span></span></div>`).join('')}</div>
-      <p class="rep-sub">Its most common lines, up to ${REP_STARTER_MAX} for each: their most played replies, your soundest moves. You can complete it later, from Import or from your games.</p>
+      <p class="rep-sub">Its most common lines, up to ${REP_STARTER_MAX} for each. You can complete it later, from Import or from your games.</p>
       <div class="actions-row"><button class="btn" id="wzBuild">Create my repertoire</button></div>` : `<p class="rep-sub">Nothing picked yet.</p>`}
     </div>`;
     on('wzBack', back);
@@ -14058,7 +14062,7 @@ function repAddChoice(n, hasNew, one, common){
   const close = ()=>div.remove();
   div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box ra-box" role="dialog" aria-label="Add"><h3>Add</h3>
     <button class="btn secondary ra-opt" id="raOne" ${hasNew ? '' : 'disabled'}><span class="ra-t">Just this line</span><span class="ra-d">${hasNew ? 'The moves shown, as they are.' : 'In your repertoire already.'}</span></button>
-    <button class="btn ra-opt" id="raCommon"><span class="ra-t">With its common lines</span><span class="ra-d">About ${n} lines from here: their most played replies, your soundest moves.</span></button>
+    <button class="btn ra-opt" id="raCommon"><span class="ra-t">With its common lines</span><span class="ra-d">About ${n} lines from here.</span></button>
     <div class="modal-actions"><button class="btn secondary" id="raClose">Cancel</button></div></div></div>`;
   document.body.appendChild(div);
   document.getElementById('raClose').onclick = close;
