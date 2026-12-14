@@ -13422,17 +13422,23 @@ function repEnsureCh(c, name){
 // within 0.8 of a pawn of its best; none: the most played); a line ending on their move, your answer (yours, or the engine's best). Up to 12
 // moves deep, at most 30 lines, the most often reached first.
 const REP_STARTER_MAX = 20;
-// (where a line ends, the same rules for every opening: the opening over, you castled and your knights and bishops off
-// the back rank; theory run out, under 200 games or their most played reply under 30% of them; a side line rarer than
-// 3% of the opening's games; never on a capture or a check; 12 moves at most)
-const REP_END_GAMES = 200, REP_END_TOP = 0.3, REP_END_SIDE = 0.03, REP_END_PLY = 24;
-function repDevDone(g, c){
-  const r = c==='w' ? '1' : '8', k = c==='w' ? ['g1', 'c1', 'b1', 'h1'] : ['g8', 'c8', 'b8', 'h8'];
-  if(!k.some(q=>{ const p = g.get(q); return p && p.type==='k' && p.color===c; })) return false;
-  for(const f of 'abcdefgh'){ const p = g.get(f + r); if(p && p.color===c && (p.type==='n' || p.type==='b')) return false; }
-  return true;
+// (the starter's rules, set from the owner's six studies against Lichess's games. A line's weight: how often games of
+// the opening reach the reply it starts from (the main line 1). Layers by weight: REP_LAYERS (the default, the 3rd:
+// the replies met in 3% of games or more, as in those studies). A line goes on through their most played reply and
+// ends: you castled; under 0.5% of the opening's games there, or 200 games; their most played reply under 25%; never
+// in an exchange not finished or on a check; 12 moves at most)
+const REP_LAYERS = [0.1, 0.05, 0.03, 0.015], REP_LAYER_DEF = 2;
+const REP_END_GAMES = 200, REP_END_TOP = 0.25, REP_END_REACH = 0.005, REP_END_PLY = 24;
+function repDevDone(g, c){   // (castled: the king on its castled square)
+  const k = c==='w' ? ['g1', 'c1', 'b1', 'h1'] : ['g8', 'c8', 'b8', 'h8'];
+  return k.some(q=>{ const p = g.get(q); return p && p.type==='k' && p.color===c; });
 }
-const repLoud = sans=>sans.length && /[x+#]/.test(sans[sans.length - 1]);   // (the last move a capture or a check: not a place to stop)
+function repLoud(sans, g){   // (a check, or a capture that can be taken back at once: not a place to stop)
+  const last = sans.length && sans[sans.length - 1]; if(!last) return false;
+  if(/[+#]/.test(last)) return true;
+  const to = (last.match(/x([a-h][1-8])/) || [])[1]; if(!to || !g) return !!to;
+  return g.moves({ verbose:true }).some(m=>m.to===to && m.captured);
+}
 const repDepthMax = (base, main)=>main ? REP_END_PLY : Math.max(10, base.length + 4);   // (the named lines, no game counts: side lines about 5 moves)
 const repPopAt = fen=>opPop.get(fen.split(' ').slice(0, 4).join(' ')) || null;
 // (the engine's top moves, a short search; with sound = true, those within 0.8 of a pawn of its best: a short search
@@ -13472,7 +13478,7 @@ async function repStarterLinesNamed(c, base, onStep){
   const push = x=>{ out.push(x); done += x.reach; };
   const walk = async (sans, reach, main = true)=>{
     const fen = g.fen(), k = repKey(fen), mine = g.turn()===c, nm = repNamedMoves(nodes, fen), sc = nm.sc;
-    let kids = sans.length < base.length ? [base[sans.length]] : sans.length >= REP_END_PLY || on.has(k) || !repLoud(sans) && (sans.length >= repDepthMax(base, main) || repDevDone(g, c)) ? [] : nm.kids;
+    let kids = sans.length < base.length ? [base[sans.length]] : sans.length >= REP_END_PLY || on.has(k) || !repLoud(sans, g) && (sans.length >= repDepthMax(base, main) || repDevDone(g, c)) ? [] : nm.kids;
     if(!kids.length){   // (the line's end: on their move, your answer)
       if(mine){ const own = repMain(c, k), ans = own ? own[0] : (onStep && onStep(++asked, done), (await repEngineTop(fen, 1))[0]); if(ans) sans = sans.concat(ans); }
       push({ sans, reach }); return; }
@@ -13497,7 +13503,6 @@ async function repStarterLinesNamed(c, base, onStep){
 // tenth of the first's; at yours: the most played of the engine's top 5 within 0.8 of a pawn of its best (none of
 // them played: its best). Where a line ends: REP_END_* above; on their move, your answer added. At most 20 lines, the
 // most often reached first.
-const REP_X_SHARE = 0.08;
 let repXPop = null, repXPause = 0;
 function repXLoad(){ if(!repXPop){ repXPop = new Map(); try{ for(const [k, v] of Object.entries(JSON.parse(localStorage.getItem('cst.stpop') || '{}'))) repXPop.set(k, v); }catch(e){} } return repXPop; }
 let repXSaveT = 0;
@@ -13526,19 +13531,19 @@ function repNameAtPos(fen){
   return repPosNames.get(repKey(fen)) || null;
 }
 let repXBlank = false;   // (the owner's builder: an empty repertoire's terms, none of your own moves)
-async function repStarterLinesX(c, base, onStep, onWait){
+async function repStarterLinesX(c, base, onStep, onWait, minW = REP_LAYERS[REP_LAYER_DEF]){
   const out = [], g = new Chess(), on = new Set(), chosen = new Map(); let asked = 0, done = 0;   // (chosen: your move per position, the same whatever the order of moves that reached it)
-  const push = x=>{ out.push(x); done += x.reach; };
+  const push = x=>{ out.push(x); done += x.w * x.reach; };
   const ownAt = k=>chosen.has(k) ? [chosen.get(k)] : repXBlank ? null : repMain(c, k);
-  const walk = async (sans, reach, games, main = true)=>{
+  const walk = async (sans, reach, games, w)=>{
     const fen = g.fen(), k = repKey(fen), mine = g.turn()===c;
-    const quiet = !repLoud(sans);
-    const stop = sans.length >= REP_END_PLY || on.has(k) || quiet && (repDevDone(g, c) || games < REP_END_GAMES || !main && reach < REP_END_SIDE);
+    const quiet = !repLoud(sans, g);
+    const stop = sans.length >= REP_END_PLY || on.has(k) || quiet && (repDevDone(g, c) || games < REP_END_GAMES || reach < REP_END_REACH);
     const mv = stop ? [] : await repXMoves(fen, onWait);
     if(mv===null) throw new Error('Lichess not reached');
     let total = mv.reduce((a, m)=>a + m[1], 0);
     if(total && quiet && !mine && (total < REP_END_GAMES || mv[0][1] < total * REP_END_TOP)) total = 0;   // (theory run out: rare, or no reply most played)
-    if(!total){ if(mine){ const own = ownAt(k); let ans = own ? own[0] : null; if(!ans){ onStep && onStep(++asked, done); ans = (await repEngineTop(fen, 1))[0]; if(ans) chosen.set(k, ans); } if(ans) sans = sans.concat(ans); } push({ sans, reach }); return; }
+    if(!total){ if(mine){ const own = ownAt(k); let ans = own ? own[0] : null; if(!ans){ onStep && onStep(++asked, done); ans = (await repEngineTop(fen, 1))[0]; if(ans) chosen.set(k, ans); } if(ans) sans = sans.concat(ans); } push({ sans, reach, w }); return; }
     on.add(k);
     if(mine){
       const own = ownAt(k); let pick = own ? own[0] : null;
@@ -13549,16 +13554,17 @@ async function repStarterLinesX(c, base, onStep, onWait){
         pick = (mv.find(m=>sound.includes(m[0])) || [])[0] || sound[0] || mv[0][0]; }
       chosen.set(k, pick);
       const n = (mv.find(m=>m[0]===pick) || [0, 0])[1];
-      if(!g.move(pick)){ on.delete(k); push({ sans, reach }); return; }
-      await walk(sans.concat(pick), reach, n, main); g.undo(); on.delete(k); return; }
-    const keep = mv.filter((m, i)=>i===0 || i < 4 && m[1] >= total * REP_X_SHARE && m[1] * 10 >= mv[0][1]);
-    for(const [i, [m, n]] of keep.entries()){ if(!g.move(m)) continue; await walk(sans.concat(m), reach * n / total, n, main && i===0); g.undo(); }
+      if(!g.move(pick)){ on.delete(k); push({ sans, reach, w }); return; }
+      await walk(sans.concat(pick), reach, n, w); g.undo(); on.delete(k); return; }
+    // (their replies: the most played one, the line going on; the others met often enough for the layers asked)
+    const keep = mv.filter((m, i)=>i===0 || i < 6 && reach * m[1] / total >= minW);
+    for(const [i, [m, n]] of keep.entries()){ if(!g.move(m)) continue; const r = reach * n / total; await walk(sans.concat(m), r, n, i===0 ? w : r); g.undo(); }
     on.delete(k);
   };
   for(const m of base) if(!g.move(m)) return [];
   const fam = (()=>{ const nm = repNameAtPos(g.fen()) || openingOf(base); return nm ? openingFam(nm) : null; })();
-  await walk(base.slice(), 1, Infinity);
-  return out.sort((a, b)=>b.reach - a.reach).slice(0, REP_STARTER_MAX).map(x=>x.sans);
+  await walk(base.slice(), 1, Infinity, 1);
+  return out.sort((a, b)=>b.w - a.w || b.reach - a.reach).map(x=>Object.assign(x.sans, { w:x.w }));   // (each line with its weight)
 }
 // The owner's builder (Profile › Beta): the starter's lines for every opening of the wizard, from Lichess's games, in
 // this browser (signed in with Lichess), on an empty repertoire's terms; saved as it goes (cst.stbuild), so it goes on
@@ -13574,8 +13580,9 @@ async function stbRun(){
     const L = stbList();
     for(let j = 0; j < L.length && S.run; j++){ const o = L[j]; if(S.lines[o.key]) continue;
       S.now = o.name; S.prog = 0; draw();
-      const ls = await repStarterLinesX(o.c, o.sans, (i, f)=>{ S.now = `${o.name} · engine (${i})`; S.prog = f || 0; draw(); }, sec=>{ S.now = `${o.name} · Lichess asks for a pause (${sec} s)`; draw(); });
-      S.lines[o.key] = ls.map(l=>l.join(' ')); try{ localStorage.setItem('cst.stbuild', JSON.stringify(S.lines)); }catch(e){}
+      // (every layer, each line with its weight)
+      const ls = await repStarterLinesX(o.c, o.sans, (i, f)=>{ S.now = `${o.name} · engine (${i})`; S.prog = f || 0; draw(); }, sec=>{ S.now = `${o.name} · Lichess asks for a pause (${sec} s)`; draw(); }, REP_LAYERS[REP_LAYERS.length - 1]);
+      S.lines[o.key] = ls.map(l=>[l.join(' '), Math.round(l.w * 10000) / 10000]); try{ localStorage.setItem('cst.stbuild', JSON.stringify(S.lines)); }catch(e){}
     }
   }catch(e){ S.err = e.message; }
   repXBlank = false;
@@ -13614,7 +13621,7 @@ function renderRepStarterBuild(){
       <div class="actions-row">${!signed ? `<button class="btn" id="stbSign">Sign in with Lichess</button>` : S.run ? `<button class="btn secondary" id="stbStop">Pause</button>` : n < L.length ? `<button class="btn" id="stbGo">${n ? 'Go on' : 'Build'}</button>` : ''}
         ${signed && !S.run ? `<button class="btn secondary" id="stbMeasure">Measure my studies</button>` : ''}
         ${n===L.length && !S.run ? `<button class="btn" id="stbDl">Download rep-starters.json</button><button class="btn secondary" id="stbRedo">Build again</button>` : ''}</div>
-      <div class="cards">${L.map(o=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(o.name)}</span><span class="card-desc">${S.lines[o.key] ? S.lines[o.key].length + ' lines' : S.run && S.now.startsWith(o.name) ? 'Building…' : 'To do'}</span></span>${S.lines[o.key] && !S.run ? `<button class="btn secondary" data-stb-redo="${escHtml(o.key)}">Again</button>` : ''}</div>`).join('')}</div>
+      <div class="cards">${L.map(o=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(o.name)}</span><span class="card-desc">${S.lines[o.key] ? REP_LAYERS.map((x, i)=>repStarterLayer(S.lines[o.key], i).length).join(' / ') + ' lines' : S.run && S.now.startsWith(o.name) ? 'Building…' : 'To do'}</span></span>${S.lines[o.key] && !S.run ? `<button class="btn secondary" data-stb-redo="${escHtml(o.key)}">Again</button>` : ''}</div>`).join('')}</div>
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repBack', ()=>{ screen = 'account'; rep.view = 'train'; render(); });
@@ -13673,16 +13680,18 @@ function repStartersLoad(){   // (a promise: the lines, or null)
 // kept wherever you have one; none left, or none worked out: null, to work them out here)
 function repStarterReady(c, base){
   const pre = repStarters && repStarters[c + '|' + base.join(' ')]; if(!pre) return null;
-  const lines = pre.map(l=>l.split(' ')).filter(l=>{ const g = new Chess();
+  const lines = repStarterLayer(pre).filter(l=>{ const g = new Chess();
     for(let i = 0; i < l.length; i++){ const m = l[i]; if(i >= base.length && g.turn()===c){ const own = repMain(c, repKey(g.fen())); if(own && own[0]!==m) return false; } if(!g.move(m)) return false; }
     return true; });
   return lines.length ? lines : null;
 }
+// (the lines of the layers asked, the default one first: a line as text, or [text, weight])
+function repStarterLayer(pre, layer = REP_LAYER_DEF){ return pre.filter(l=>typeof l==='string' || l[1] >= REP_LAYERS[layer] - 1e-9).map(l=>(typeof l==='string' ? l : l[0]).split(' ')); }
 // (how many lines adding an opening's common lines would give, about: its named lines walked without the engine)
 const repStarterN = new Map();
 function repStarterCount(c, base){
   const key = c + '|' + base.join(' '); if(repStarterN.has(key)) return repStarterN.get(key);
-  const pre = repStarters && repStarters[key]; if(pre){ repStarterN.set(key, pre.length); return pre.length; }
+  const pre = repStarters && repStarters[key]; if(pre){ const n = repStarterLayer(pre).length; repStarterN.set(key, n); return n; }
   const nodes = repNamedGraph(), g = new Chess(), on = new Set(); let n = 0;
   for(const m of base) if(!g.move(m)) return 0;
   const walk = depth=>{

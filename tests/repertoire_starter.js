@@ -69,14 +69,23 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   });
   check('staying in the opening picked: the Slav, 4… dxc4 (not 4… e6, the Semi-Slav)', slav.length === 1 && slav[0].endsWith('Nc3 dxc4'), slav);
   const ends = await p.evaluate(async () => {
-    const dev = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NPBN2/PPP2PPP/R2Q1RK1 b kq - 0 6'), notYet = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b kq - 0 5');
+    const dev = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NPBN2/PPP2PPP/R2Q1RK1 b kq - 0 6'), notYet = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 5');
     // (no consensus: their most played reply under 30%, the line ends there)
-    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 900], ['c5', 800], ['e6', 700], ['Bf5', 700]] };
+    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 700], ['c5', 700], ['e6', 700], ['Bf5', 700], ['a6', 600]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
     repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
     return [repDevDone(dev, 'w'), repDevDone(notYet, 'w'), ls.map(l => l.join(' '))];
   });
-  check('where a line ends: the opening over (castled, knights and bishops out), not before; no consensus: there', ends[0] && !ends[1] && ends[2].length === 1 && ends[2][0] === 'd4 d5 Bf4', ends);
+  check('where a line ends: castled, not before; no consensus (their most played under 25%): there', ends[0] && !ends[1] && ends[2].length === 1 && ends[2][0] === 'd4 d5 Bf4', ends);
+  const wt = await p.evaluate(async () => {   // (weights: the main line 1, a reply its share of the games; under the layer asked, left out)
+    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 6000], ['c5', 3000], ['e6', 200]] };
+    repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
+    repEngineTop = async () => ['e3'];
+    repXBlank = true; const a = await repStarterLinesX('w', ['d4', 'd5', 'Bf4'], null, null, 0.015), b = await repStarterLinesX('w', ['d4', 'd5', 'Bf4'], null, null, 0.4); repXBlank = false;
+    return [a.map(l => l.w.toFixed(3)), b.length];
+  });
+  check('weights: the main line 1, a reply its share; a higher layer, fewer lines', wt[0].join() === '1.000,0.326,0.022' && wt[1] === 1, wt);
+  check('the layer asked: lines from the stored ones', await p.evaluate(() => repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]]).length === 2 && repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]], 3).length === 3), null);
   await p.evaluate(() => { rep.view = 'stbuild'; render(); });
   check("the owner's builder: the wizard's 24 openings", await p.evaluate(() => document.querySelectorAll('.rep-wiz .card').length === 24), null);
   // A reset and your account: what another device still has from before is gone there too (nothing comes back)
