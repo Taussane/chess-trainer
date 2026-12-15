@@ -13712,8 +13712,8 @@ function repStarterReady(c, base, layer = REP_LAYER_DEF){
 // (an opening's line count per layer, from the lines worked out ahead with their weights; null: none, or no weights)
 function repStarterCounts(c, base){ const pre = repStarters && repStarters[c + '|' + base.join(' ')]; return pre && pre.length && Array.isArray(pre[0]) ? repLayerSizes(pre.length) : null; }
 // (the depths: an opening's lines worked out ahead, the most often met first, cut in three, Core, Solid, Complete; in
-// two when they're under 12, Core and Solid, the King's Gambit)
-function repLayerSizes(n){ return n >= 12 ? [Math.round(n / 3), Math.round(n * 2 / 3), n] : [Math.round(n / 2), n, n]; }
+// two when they're under 15, Core and Solid, the Ruy Lopez's 12)
+function repLayerSizes(n){ return n >= 15 ? [Math.round(n / 3), Math.round(n * 2 / 3), n] : [Math.round(n / 2), n, n]; }
 function repStarterLayer(pre, layer = REP_LAYER_DEF){
   const ls = pre.map(l=>typeof l==='string' ? [l, 1] : l).sort((a, b)=>b[1] - a[1]);
   const n = pre.length && typeof pre[0]==='string' ? ls.length : repLayerSizes(ls.length)[layer];

@@ -96,7 +96,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     return [a.map(l => l.w.toFixed(3)), b.length];
   });
   check('weights: the main line 1, a reply its share; a higher layer, fewer lines', wt[0].join() === '1.000,0.326,0.022' && wt[1] === 1, wt);
-  check('the depths: the lines in thirds (12: 4, 8, 12), in two under 12 (8: 4, 8)', await p.evaluate(() => repLayerSizes(12).join() === '4,8,12' && repLayerSizes(8).join() === '4,8,8'), null);
+  check('the depths: the lines in thirds (15: 5, 10, 15), in two under 15 (12: 6, 12)', await p.evaluate(() => repLayerSizes(15).join() === '5,10,15' && repLayerSizes(12).join() === '6,12,12'), null);
   check('the layer asked: lines from the stored ones', await p.evaluate(() => repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]]).length === 3 && repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]], 0).length === 2), null);
   const nz = await p.evaluate(async () => {   // (the opening's own position, many replies none most played: each line still there; a depth cap)
     const g = new Chess(); ['d4', 'd5', 'Bf4'].forEach(m => g.move(m));
