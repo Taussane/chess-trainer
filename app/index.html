@@ -711,7 +711,7 @@
   .rep-wiz .cards{gap:8px;} .rep-wiz-op{text-align:left; width:100%;} .rep-wiz-step{margin:4px 0 0; color:var(--text-mute); font-size:.85rem;} .rep-wiz-q{margin:2px 0 12px;}
   .rep-wiz-more{margin-top:10px;} .rep-reset{margin:28px 0 8px; text-align:center;} .rep-add-busy{margin:4px 0 8px;}
   .rep-wiz-sum .card-desc{display:block; margin-top:2px;} .rep-wiz > .cards:first-child{margin-top:12px;} .rep-layers{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;} .rep-layer{font:inherit; font-size:.8rem; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer;} .rep-layer b{color:var(--text); font-weight:600; margin-left:2px;} .rep-layer.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); color:var(--text);}
-  .rep-depth-h{font-size:1rem; margin:14px 0 10px;} .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
+  .rep-depth-h{font-size:1rem; margin:14px 0 10px;} .rep-depth .rep-wcard > span{flex:1; min-width:0;} .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--text-dim);}
   .rep-badge.easy{border-color:color-mix(in srgb, var(--good) 60%, transparent); color:var(--good);} .rep-badge.hard{border-color:color-mix(in srgb, var(--mistake) 60%, transparent); color:var(--mistake);}
   .card.rep-wiz-op{cursor:pointer;} .rep-wiz-more{justify-content:space-between;} .card.rep-wiz-op.picked{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);} .rep-wiz-yours{margin-left:8px; font-size:.75rem; font-weight:600; color:var(--accent);}
@@ -13680,7 +13680,8 @@ function repGroupNames(lines){
   const base = fam0 ? fam0[0] : null;
   const raw = lines.map(l=>{ const n = openingOf(l); if(!n) return null; const v = lv(n); return v[0]!==base ? v[0] : v.length > 1 ? v[0] + ': ' + v[1] : null; });
   const cnt = new Map(); raw.forEach(r=>{ if(r) cnt.set(r, (cnt.get(r) || 0) + 1); });
-  return raw.map(r=>r && cnt.get(r) >= 2 ? r : base);
+  const named = raw.map(r=>r && cnt.get(r) >= 2 ? r : null), rest = named.some(Boolean) ? base + ': Other lines' : base;   // (with variations: the rest under a heading of its own too)
+  return named.map(r=>r || rest);
 }
 function repAddLinesBulk(c, lines, group = false){
   const st = repLoad(), chs = new Set(); let n = 0;
