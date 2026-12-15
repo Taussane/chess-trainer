@@ -710,6 +710,8 @@
   .rep-moves{margin:0; font-size:0.92rem;} .rep-sub{margin:0; font-size:0.84rem; color:var(--text-mute);}
   .rep-wiz .cards{gap:8px;} .rep-wiz-op{text-align:left; width:100%;} .rep-wiz-step{margin:4px 0 0; color:var(--text-mute); font-size:.85rem;} .rep-wiz-q{margin:2px 0 12px;}
   .rep-wiz-more{margin-top:10px;} .rep-reset{margin:28px 0 8px; text-align:center;} .rep-add-busy{margin:4px 0 8px;}
+  .rep-layers{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;} .rep-layer{font:inherit; font-size:.8rem; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer;} .rep-layer b{color:var(--text); font-weight:600; margin-left:2px;} .rep-layer.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); color:var(--text);}
+  .rep-deeper{display:flex; flex-direction:column; gap:8px; margin-bottom:12px;} .rep-deeper-row{display:flex; align-items:center; justify-content:space-between; gap:10px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--text-dim);}
   .rep-badge.easy{border-color:color-mix(in srgb, var(--good) 60%, transparent); color:var(--good);} .rep-badge.hard{border-color:color-mix(in srgb, var(--mistake) 60%, transparent); color:var(--mistake);}
   .card.rep-wiz-op{cursor:pointer;} .card.rep-wiz-op.picked{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);} .rep-wiz-yours{margin-left:8px; font-size:.75rem; font-weight:600; color:var(--accent);}
@@ -12104,7 +12106,7 @@ function repSave(){ repStamp(); try{ localStorage.setItem('cst.rep', JSON.string
 // makes its own) and the study as last read (Lichess has it).
 const REP_SYNC_LISTS = { skip:x=>typeof x==='string' ? x : x.id,   // (a skip from before November: its id alone)
   skipL:x=>x.c + '|' + x.p, rm:x=>x.c + '|' + x.k + '|' + x.san, add:x=>x.c + '|' + x.k + '|' + x.san, lines:x=>x.c + '|' + x.line.join(' '), newCh:x=>x.c + '|' + x.name };
-const REP_SYNC_MAPS = ['alt', 'prop'], REP_SYNC_ONE = ['c', 'o', 'r', 'nb', 'rz'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
+const REP_SYNC_MAPS = ['alt', 'prop', 'sto'], REP_SYNC_ONE = ['c', 'o', 'r', 'nb', 'rz'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
 let repSnap = null, repPushTimer = null, repPullAt = 0, repPulling = null;
 function repItems(st){   // every stamped item: key -> its value as text
   const m = new Map();
@@ -13302,9 +13304,11 @@ function renderRepReview(){
       ${loose.length ? `<h2>Other</h2><div class="rep-lines">${loose.map(propRow).join('')}</div>` : ''}
       ${repRoomHtml(false)}
       ${lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study && !lichessAuth.studyToken ? 'Allow studies to keep your repertoire study in sync' : st.study ? 'Your repertoire study synced on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study && lichessAuth.studyToken ? (st.studyB ? `<span class="rep-room-links"><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">White</a><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.studyB)}" target="_blank" rel="noopener">Black</a></span>` : `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</a>`) : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}
+      ${BETA ? repDeeperHtml(st) : ''}
       ${BETA ? `<div class="rep-reset">${rep.resetBusy ? `<p class="rep-sub">${escHtml(rep.resetBusy)}</p>` : `<button class="btn small danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>${rep.resetAsk ? `<p class="rep-sub">Every line and your progress${st.study && lichessAuth && lichessAuth.studyToken ? ', and your Lichess study\'s chapters' : ''}.</p>` : ''}`}</div>` : ''}
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
+  document.querySelectorAll('[data-rep-deeper]').forEach(b=>b.onclick = ()=>repGoDeeper(b.dataset.repDeeper));
   on('repBack', ()=>{ rep.resetAsk = false; rep.view = 'train'; render(); });
   on('repImport', ()=>{ rep.view = 'import'; rep.im = rep.im || { path:[], q:'' }; render(); window.scrollTo(0, 0); });
   on('repReset', ()=>{ if(!rep.resetAsk){ rep.resetAsk = true; render(); return; } repReset(); });   // (a second tap to confirm)
@@ -13427,7 +13431,7 @@ const REP_STARTER_MAX = 20;
 // the replies met in 3% of games or more, as in those studies). A line goes on through their most played reply and
 // ends: you castled; under 0.5% of the opening's games there, or 200 games; their most played reply under 25%; the main
 // line 8 moves, the others 6 (repEndAt); never in an exchange not finished or on a check; 12 moves at most)
-const REP_LAYERS = [0.1, 0.05, 0.03, 0.015], REP_LAYER_DEF = 2;
+const REP_LAYERS = [0.1, 0.05, 0.03, 0.015], REP_LAYER_DEF = 2, REP_LAYER_NAMES = ['Essentials', 'Core', 'Solid', 'Complete'];
 const REP_END_GAMES = 200, REP_END_TOP = 0.25, REP_END_REACH = 0.005, REP_END_PLY = 24;
 // (how deep at most, as in those studies: the main line 8 moves, the others 6; a few moves past an opening's own first
 // moves when they're long; past it, only to finish an exchange or answer a check)
@@ -13475,7 +13479,7 @@ function repNamedMoves(nodes, fen){
   return { kids:kids.sort((a, b)=>sc(b) - sc(a)), sc };
 }
 // (signed in with Lichess: every move as played there (repStarterLinesX); otherwise the named lines)
-async function repStarterLines(c, base, onStep){ return lichessAuth && lichessAuth.token ? repStarterLinesX(c, base, onStep) : repStarterLinesNamed(c, base, onStep); }
+async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){ return lichessAuth && lichessAuth.token ? repStarterLinesX(c, base, onStep, null, REP_LAYERS[layer]) : repStarterLinesNamed(c, base, onStep); }
 async function repStarterLinesNamed(c, base, onStep){
   const nodes = repNamedGraph(), out = [], g = new Chess(), on = new Set(); let asked = 0, done = 0;   // (done: how much of the tree is walked, 0 to 1, for a progress bar)
   const push = x=>{ out.push(x); done += x.reach; };
@@ -13636,6 +13640,21 @@ function renderRepStarterBuild(){
   app.querySelectorAll('[data-stb-redo]').forEach(b=>b.onclick = ()=>{ delete S.lines[b.dataset.stbRedo]; try{ localStorage.setItem('cst.stbuild', JSON.stringify(S.lines)); }catch(e){} stbRun(); });   // (one opening again)
   on('stbRedo', ()=>{ S.lines = {}; try{ localStorage.removeItem('cst.stbuild'); }catch(e){} stbRun(); });
 }
+// (an opening added with its common lines, and how deep: for Go deeper, in your repertoire)
+function repStarterNote(c, sans, name, layer){ const st = repLoad(); st.sto = st.sto || {}; const k = c + '|' + sans.join(' '); st.sto[k] = { n:name, l:Math.max(layer, (st.sto[k] || {}).l ?? -1) }; }
+// (Go deeper: each opening added with its common lines, its next layer when worked out ahead: its lines not in yet)
+function repDeeperHtml(st){
+  const rows = Object.entries(st.sto || {}).map(([k, v])=>{ const [c, b] = k.split('|'), base = b.split(' '), n = repStarterCounts(c, base);
+    if(!n || v.l >= REP_LAYERS.length - 1) return '';
+    const more = n[v.l + 1] - n[v.l]; if(more <= 0) return '';
+    return `<div class="rep-deeper-row"><span><b>${escHtml(v.n)}</b> <span class="rep-sub">${REP_LAYER_NAMES[v.l]} → ${REP_LAYER_NAMES[v.l + 1]}</span></span><button class="btn small secondary" data-rep-deeper="${escHtml(k)}">${more} more ${more===1 ? 'line' : 'lines'}</button></div>`; }).join('');
+  return rows ? `<h2>Go deeper</h2><div class="rep-deeper">${rows}</div>` : '';
+}
+function repGoDeeper(k){
+  const st = repLoad(), v = (st.sto || {})[k]; if(!v) return;
+  const [c, b] = k.split('|'), base = b.split(' '), lines = repStarterReady(c, base, v.l + 1); if(!lines) return;
+  v.l++; const n = repAddLinesBulk(c, lines); render(); flashNote(n ? `${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
+}
 // The lines into your repertoire, as Add does from the openings list (each in its opening's chapter; into your
 // Lichess study too). How many were new.
 function repAddLinesBulk(c, lines){
@@ -13681,14 +13700,16 @@ function repStartersLoad(){   // (a promise: the lines, or null)
 }
 // (the lines worked out ahead for these first moves: those that agree with your repertoire past them, your own move
 // kept wherever you have one; none left, or none worked out: null, to work them out here)
-function repStarterReady(c, base){
+function repStarterReady(c, base, layer = REP_LAYER_DEF){
   const pre = repStarters && repStarters[c + '|' + base.join(' ')]; if(!pre) return null;
-  const lines = repStarterLayer(pre).filter(l=>{ const g = new Chess();
+  const lines = repStarterLayer(pre, layer).filter(l=>{ const g = new Chess();
     for(let i = 0; i < l.length; i++){ const m = l[i]; if(i >= base.length && g.turn()===c){ const own = repMain(c, repKey(g.fen())); if(own && own[0]!==m) return false; } if(!g.move(m)) return false; }
     return true; });
   return lines.length ? lines : null;
 }
 // (the lines of the layers asked, the default one first: a line as text, or [text, weight])
+// (an opening's line count per layer, from the lines worked out ahead with their weights; null: none, or no weights)
+function repStarterCounts(c, base){ const pre = repStarters && repStarters[c + '|' + base.join(' ')]; return pre && pre.length && Array.isArray(pre[0]) ? REP_LAYERS.map((x, i)=>repStarterLayer(pre, i).length) : null; }
 function repStarterLayer(pre, layer = REP_LAYER_DEF){ return pre.filter(l=>typeof l==='string' || l[1] >= REP_LAYERS[layer] - 1e-9).map(l=>(typeof l==='string' ? l : l[0]).split(' ')); }
 // (how many lines adding an opening's common lines would give, about: its named lines walked without the engine)
 const repStarterN = new Map();
@@ -13717,7 +13738,7 @@ const repProgHtml = (f, label)=>`<div class="rep-prog" role="progressbar" aria-v
 // defence, the Sicilian's Alapin, which depend on what Black plays; as Black, Black's own defences). The back button and
 // the arrow: a step back, your pick shown. On the beta, an empty repertoire opens on it, the other ways to start below.
 function renderRepWizard(){
-  const app = document.getElementById('app'), wz = rep.wz = rep.wz || { i:0, pick:{}, q:'', more:false };
+  const app = document.getElementById('app'), wz = rep.wz = rep.wz || { i:0, pick:{}, layer:{}, q:'', more:false }; wz.layer = wz.layer || {};
   repStartersLoad();
   if(wz.busy) return renderRepWizardBusy(app, wz);
   const empty = !repChunks('w').length && !repChunks('b').length, home = empty && wz.i===0 && !wz.more;
@@ -13728,12 +13749,15 @@ function renderRepWizard(){
   if(done){
     const picks = REP_WIZ_STEPS.filter(k=>wz.pick[k]);
     app.innerHTML = `${head}<div class="rep-review rep-wiz">
-      ${picks.length ? `<div class="cards">${picks.map(k=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(wz.pick[k].name)}</span><span class="card-desc">${k==='w' ? 'As White' : k==='e4' ? 'As Black, against 1. e4' : 'As Black, against 1. d4'}</span></span></div>`).join('')}</div>
-      <p class="rep-sub">Its most common lines, up to ${REP_STARTER_MAX} for each. You can complete it later, from Import or from your games.</p>
+      ${picks.length ? `<div class="cards">${picks.map(k=>{ const pk = wz.pick[k], n = repStarterCounts(REP_WIZ[k].c, pk.sans), lay = wz.layer[k] ?? REP_LAYER_DEF;
+        return `<div class="card rep-wcard rep-wiz-sum"><span><span class="card-title">${escHtml(pk.name)}</span><span class="card-desc">${k==='w' ? 'As White' : k==='e4' ? 'As Black, against 1. e4' : 'As Black, against 1. d4'}</span>
+          ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>`<button class="rep-layer${i===lay ? ' on' : ''}" data-wz-layer="${k}|${i}" aria-pressed="${i===lay}">${nm} <b>${n[i]}</b></button>`).join('')}</span>` : ''}</span></div>`; }).join('')}</div>
+      <p class="rep-sub">How deep for each: Essentials, the lines to play it at all; Solid, those met in 3% of games or more. You can go deeper later, from your repertoire.</p>
       <div class="actions-row"><button class="btn" id="wzBuild">Create my repertoire</button></div>` : `<p class="rep-sub">Nothing picked yet.</p>`}
     </div>`;
     on('wzBack', back);
     on('wzBuild', ()=>repWizardBuild(wz));
+    app.querySelectorAll('[data-wz-layer]').forEach(b=>b.onclick = ()=>{ const [k, i] = b.dataset.wzLayer.split('|'); wz.layer[k] = +i; render(); });
     return;
   }
   const cat = openingCatalog(), first = REP_WIZ_STEPS[wz.i]==='w' ? null : REP_WIZ_STEPS[wz.i], picked = wz.pick[REP_WIZ_STEPS[wz.i]];
@@ -13774,8 +13798,9 @@ async function repWizardBuild(wz){
   const picks = REP_WIZ_STEPS.filter(k=>wz.pick[k]);
   for(let j = 0; j < picks.length; j++){ const pk = wz.pick[picks[j]], c = REP_WIZ[picks[j]].c;
     wz.busy = pk.name; wz.prog = j / picks.length; render();
-    const lines = repStarterReady(c, pk.sans) || await repStarterLines(c, pk.sans, (i, f)=>{ wz.busy = `${pk.name} · checking with the engine (${i})`; wz.prog = (j + (f || 0)) / picks.length; if(screen==='repertoire' && rep && rep.view==='wizard') render(); });
-    n += repAddLinesBulk(c, lines); }
+    const lay = wz.layer[picks[j]] ?? REP_LAYER_DEF;
+    const lines = repStarterReady(c, pk.sans, lay) || await repStarterLines(c, pk.sans, (i, f)=>{ wz.busy = `${pk.name} · checking with the engine (${i})`; wz.prog = (j + (f || 0)) / picks.length; if(screen==='repertoire' && rep && rep.view==='wizard') render(); }, lay);
+    repStarterNote(c, pk.sans, pk.name, lay); n += repAddLinesBulk(c, lines); }
   stat('rep', { a:'import', src:'starter' });
   rep.wz = null; rep.view = 'train'; rep.drill = null; render(); flashNote(`${n} ${n===1 ? 'line' : 'lines'} in your repertoire`);
 }
@@ -13785,7 +13810,7 @@ async function repCommonAdd(c, sans, lv){
   const name = (openingOf(sans) || 'Openings').replace(': ', ' · ');
   lv.busy = name; lv.prog = 0; render();
   const lines = repStarterReady(c, sans) || await repStarterLines(c, sans, (i, f)=>{ lv.busy = `${name} · checking with the engine (${i})`; lv.prog = f || 0; if(screen==='repertoire' && rep && rep.lv===lv) render(); });
-  const n = repAddLinesBulk(c, lines); lv.busy = null; lv.addAsk = false;
+  repStarterNote(c, sans, name, REP_LAYER_DEF); const n = repAddLinesBulk(c, lines); lv.busy = null; lv.addAsk = false;
   if(rep && rep.lv===lv){ rep.view = 'import'; render(); }
   flashNote(n ? `${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
 }
@@ -13810,7 +13835,7 @@ async function repReset(){
   rep.resetAsk = false; rep.resetBusy = st.study ? 'Emptying your Lichess study…' : 'Emptying…'; render();
   const kept = await repResetStudy(st);
   for(const f of ['add', 'skip', 'skipL', 'rm', 'newCh', 'lines']) st[f] = [];
-  for(const f of ['s', 'l', 'alt', 'prop', 'chk', 'eng', 'vg']) st[f] = {};
+  for(const f of ['s', 'l', 'alt', 'prop', 'chk', 'eng', 'vg', 'sto']) st[f] = {};
   st.rz = Date.now();   // (the reset, for your other devices: what they have from before is gone too)
   if(kept){ st.studyPgn = ''; if(st.studyB) st.studyPgnB = ''; st.studyAt = Date.now(); st.blank = [st.study, st.studyB].filter(Boolean); }   // (blank: the studies with their empty chapter, removed once a new one is in)
   else { st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; }

@@ -34,11 +34,22 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('the back button from More: the step', await p.evaluate(() => !rep.wz.more && rep.wz.i === 0), null);
   await p.click('#wzSkip'); await p.click('#wzSkip'); await p.click('#wzSkip');
   check('the summary: the Scotch only', await p.evaluate(() => document.querySelectorAll('.rep-wiz .card-title').length === 1 && !!document.getElementById('wzBuild')), null);
+  await p.waitForFunction(() => document.querySelectorAll('.rep-layer').length === 4, null, { timeout: 10000 }).catch(() => {});
+  const lay = await p.evaluate(() => [...document.querySelectorAll('.rep-layer')].map(b => b.textContent.trim() + (b.classList.contains('on') ? '*' : '')));
+  check('the summary: how deep, 4 layers with their line counts, Solid by default', lay.length === 4 && /^Solid \d+\*$/.test(lay[2]), lay);
+  await p.click('[data-wz-layer="w|0"]');
+  const ess = await p.evaluate(() => repStarterCounts('w', 'e4 e5 Nf3 Nc6 d4'.split(' ')));
   await p.click('#wzBuild'); await p.waitForFunction(() => rep && rep.view !== 'wizard', null, { timeout: 120000 });
   const w = await p.evaluate(() => { const L = repChunks('w').map(x => x.key.split(' ')), own = new Map(); let clash = 0;
     for (const l of L) { const g = new Chess(); l.forEach((m, i) => { const k = repKey(g.fen()); if (i % 2 === 0) { if (own.has(k) && own.get(k) !== m) clash++; own.set(k, m); } g.move(m); }); }
     return { n: L.length, scotch: L.every(l => l.slice(0, 5).join(' ') === 'e4 e5 Nf3 Nc6 d4'), clash, black: repChunks('b').length }; });
-  check('the Scotch added: its lines, from its moves, one move of yours per position', w.n >= 2 && w.scotch && !w.clash && !w.black, w);
+  check('the Scotch added: its Essentials lines, from its moves, one move of yours per position', w.n === ess[0] && w.scotch && !w.clash && !w.black, [w, ess]);
+  await p.evaluate(() => { rep.view = 'review'; render(); });
+  const dp = await p.evaluate(() => { const b = document.querySelector('[data-rep-deeper]'); return b && b.textContent; });
+  check('Go deeper: the Scotch, Essentials → Core, its next lines', dp === `${ess[1] - ess[0]} more ${ess[1] - ess[0] === 1 ? 'line' : 'lines'}`, dp);
+  await p.click('[data-rep-deeper]'); await p.waitForTimeout(300);
+  const w2 = await p.evaluate(() => [repChunks('w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l]);
+  check('Go deeper: Core added', w2[0] === ess[1] && w2[1] === 1, w2);
   // Import: a line's Add, with its common lines
   await p.evaluate(() => { const cat = openingCatalog(), name = 'Semi-Slav Defense', sans = cat.best.get(name), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
     const op = { id: 'o|b|' + name, kind: 'open', c: 'b', name, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
