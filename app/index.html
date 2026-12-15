@@ -13427,11 +13427,11 @@ function repEnsureCh(c, name){
 // moves deep, at most 30 lines, the most often reached first.
 const REP_STARTER_MAX = 20;
 // (the starter's rules, set from the owner's six studies against Lichess's games. A line's weight: how often games of
-// the opening reach the reply it starts from (the main line 1). Layers by weight: REP_LAYERS (Core, the replies met
-// in 5% of games or more; Solid, the default, 2%; Complete, 1.5%). A line goes on through their most played reply and
+// the opening reach the reply it starts from (the main line 1). The lines kept: their reply met in 1.5% of
+// games or more (worked out live: 2%, Solid's); the depths, those lines in thirds (repLayerSizes). A line goes on through their most played reply and
 // ends: you castled; under 0.5% of the opening's games there, or 200 games; their most played reply under 25%; the main
 // line 8 moves, the others 6 (repEndAt); never in an exchange not finished or on a check; 12 moves at most)
-const REP_LAYERS = [0.05, 0.02, 0.015], REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Complete'];   // (about: under 10 lines, 15, 20 or more)
+const REP_LAYERS = [0.05, 0.02, 0.015], REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Complete'];   // (REP_LAYERS: for lines worked out live, Solid's; the builder keeps all to Complete's)
 const REP_END_GAMES = 200, REP_END_TOP = 0.25, REP_END_REACH = 0.005, REP_END_PLY = 24;
 // (how deep at most, as in those studies: the main line 8 moves, the others 6; a few moves past an opening's own first
 // moves when they're long; past it, only to finish an exchange or answer a check)
@@ -13710,13 +13710,14 @@ function repStarterReady(c, base, layer = REP_LAYER_DEF){
 }
 // (the lines of the layers asked, the default one first: a line as text, or [text, weight])
 // (an opening's line count per layer, from the lines worked out ahead with their weights; null: none, or no weights)
-function repStarterCounts(c, base){ const pre = repStarters && repStarters[c + '|' + base.join(' ')]; return pre && pre.length && Array.isArray(pre[0]) ? REP_LAYERS.map((x, i)=>repStarterLayer(pre, i).length) : null; }
-const repLayerRaw = (pre, i)=>pre.filter(l=>typeof l==='string' || l[1] >= REP_LAYERS[i] - 1e-9);
-// (Complete adding fewer than 4 lines to Solid: Solid takes them, no Complete, the Ruy Lopez's 10 and 12 lines)
+function repStarterCounts(c, base){ const pre = repStarters && repStarters[c + '|' + base.join(' ')]; return pre && pre.length && Array.isArray(pre[0]) ? repLayerSizes(pre.length) : null; }
+// (the depths: an opening's lines worked out ahead, the most often met first, cut in three, Core, Solid, Complete; in
+// two when they're under 12, Core and Solid, the King's Gambit)
+function repLayerSizes(n){ return n >= 12 ? [Math.round(n / 3), Math.round(n * 2 / 3), n] : [Math.round(n / 2), n, n]; }
 function repStarterLayer(pre, layer = REP_LAYER_DEF){
-  const last = REP_LAYERS.length - 1;
-  if(layer===last - 1 && repLayerRaw(pre, last).length - repLayerRaw(pre, layer).length < 4) layer = last;
-  return repLayerRaw(pre, layer).map(l=>(typeof l==='string' ? l : l[0]).split(' '));
+  const ls = pre.map(l=>typeof l==='string' ? [l, 1] : l).sort((a, b)=>b[1] - a[1]);
+  const n = pre.length && typeof pre[0]==='string' ? ls.length : repLayerSizes(ls.length)[layer];
+  return ls.slice(0, n).map(l=>l[0].split(' '));
 }
 // (how many lines adding an opening's common lines would give, about: its named lines walked without the engine)
 const repStarterN = new Map();
