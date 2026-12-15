@@ -710,8 +710,8 @@
   .rep-moves{margin:0; font-size:0.92rem;} .rep-sub{margin:0; font-size:0.84rem; color:var(--text-mute);}
   .rep-wiz .cards{gap:8px;} .rep-wiz-op{text-align:left; width:100%;} .rep-wiz-step{margin:4px 0 0; color:var(--text-mute); font-size:.85rem;} .rep-wiz-q{margin:2px 0 12px;}
   .rep-wiz-more{margin-top:10px;} .rep-reset{margin:28px 0 8px; text-align:center;} .rep-add-busy{margin:4px 0 8px;}
-  .rep-layers{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;} .rep-layer{font:inherit; font-size:.8rem; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer;} .rep-layer b{color:var(--text); font-weight:600; margin-left:2px;} .rep-layer.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); color:var(--text);}
-  .rep-deeper{display:flex; flex-direction:column; gap:8px; margin-bottom:12px;} .rep-deeper-row{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .rep-wiz-sum .card-desc{display:block; margin-top:2px;} .rep-wiz > .cards:first-child{margin-top:12px;} .rep-layers{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;} .rep-layer{font:inherit; font-size:.8rem; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer;} .rep-layer b{color:var(--text); font-weight:600; margin-left:2px;} .rep-layer.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); color:var(--text);}
+  .rep-depth-h{font-size:1rem; margin:14px 0 10px;} .rep-depth{margin-bottom:6px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--text-dim);}
   .rep-badge.easy{border-color:color-mix(in srgb, var(--good) 60%, transparent); color:var(--good);} .rep-badge.hard{border-color:color-mix(in srgb, var(--mistake) 60%, transparent); color:var(--mistake);}
   .card.rep-wiz-op{cursor:pointer;} .card.rep-wiz-op.picked{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);} .rep-wiz-yours{margin-left:8px; font-size:.75rem; font-weight:600; color:var(--accent);}
@@ -2420,12 +2420,12 @@ function fenEvalEntry(fen){
   if(!entry){
     entry = { status:'pending', data:null };
     fenEvalStore[fen] = entry;
-    entry.promise = engineEval(fen).then(data=>{ entry.status='done'; entry.data=data; render(); if(screen==='candidates') prefetchAfterOpen(fen); return data; });
+    entry.promise = engineEval(fen).then(data=>{ entry.status='done'; entry.data=data; if(entry.scr===screen) render(); if(screen==='candidates') prefetchAfterOpen(fen); return data; });   // (redrawn only on the page that read it: a prefetch done in the background, no redraw elsewhere, a scroll not cut)
   } else if(entry.status==='pending') bumpJob(fen);
   return entry;
 }
 function fenEval(fen){
-  const entry = fenEvalEntry(fen);
+  const entry = fenEvalEntry(fen); entry.scr = screen;
   return entry.status==='done' ? entry.data : null;
 }
 // One combined search over an exact SET of candidate moves, restricted via UCI's own
@@ -2445,10 +2445,10 @@ function poolEval(baseFen, ucis, four){
   const key = baseFen+'|pool:'+ucis.slice().sort().join(',');
   let entry = poolEvalStore[key];
   if(!entry){
-    entry = { status:'pending', data:null, sm: ucis.join(' ') };
+    entry = { status:'pending', data:null, sm: ucis.join(' '), scr:screen };
     poolEvalStore[key] = entry;
-    engineEval(baseFen, entry.sm, four).then(data=>{ entry.status='done'; entry.data=data; render(); if(four && screen==='final') prefetchAfterOpen(baseFen); });
-  } else if(entry.status==='pending') bumpJob(baseFen, entry.sm);
+    engineEval(baseFen, entry.sm, four).then(data=>{ entry.status='done'; entry.data=data; if(entry.scr===screen) render(); if(four && screen==='final') prefetchAfterOpen(baseFen); });   // (redrawn only on the page that asked)
+  } else if(entry.status==='pending'){ bumpJob(baseFen, entry.sm); entry.scr = screen; }
   return entry.status==='done' ? entry.data : null;
 }
 
@@ -13304,11 +13304,9 @@ function renderRepReview(){
       ${loose.length ? `<h2>Other</h2><div class="rep-lines">${loose.map(propRow).join('')}</div>` : ''}
       ${repRoomHtml(false)}
       ${lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study && !lichessAuth.studyToken ? 'Allow studies to keep your repertoire study in sync' : st.study ? 'Your repertoire study synced on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study && lichessAuth.studyToken ? (st.studyB ? `<span class="rep-room-links"><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">White</a><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.studyB)}" target="_blank" rel="noopener">Black</a></span>` : `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</a>`) : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}
-      ${BETA ? repDeeperHtml(st) : ''}
-      ${BETA ? `<div class="rep-reset">${rep.resetBusy ? `<p class="rep-sub">${escHtml(rep.resetBusy)}</p>` : `<button class="btn small danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>${rep.resetAsk ? `<p class="rep-sub">Every line and your progress${st.study && lichessAuth && lichessAuth.studyToken ? ', and your Lichess study\'s chapters' : ''}.</p>` : ''}`}</div>` : ''}
+      ${BETA ? `<div class="rep-reset">${rep.resetBusy ? `<p class="rep-sub">${escHtml(rep.resetBusy)}</p>` : `<button class="btn small danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>`}</div>` : ''}
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
-  document.querySelectorAll('[data-rep-deeper]').forEach(b=>b.onclick = ()=>repGoDeeper(b.dataset.repDeeper));
   on('repBack', ()=>{ rep.resetAsk = false; rep.view = 'train'; render(); });
   on('repImport', ()=>{ rep.view = 'import'; rep.im = rep.im || { path:[], q:'' }; render(); window.scrollTo(0, 0); });
   on('repReset', ()=>{ if(!rep.resetAsk){ rep.resetAsk = true; render(); return; } repReset(); });   // (a second tap to confirm)
@@ -13397,7 +13395,7 @@ async function repSplitCheck(c, chI){
     if(!await repPushChapter(c, chI, { keep:x=>!keys.has(x.key), quiet:true })) break;
     st.newCh.push({ c, name:g }); repSave(); made.push(g.split(': ').join(' · '));
     try{ await repSyncStudy(true); }catch(e){} }
-  if(made.length){ await repDropEmptyChapter(c, name); repStudyNote = `${name.split(': ').join(' · ')} had more than 10 lines: split into ${made.join(', ')}.`; if(screen==='repertoire') render(); }
+  if(made.length){ await repDropEmptyChapter(c, name); if(screen==='repertoire') render(); }   // (split without a word)
 }
 // (a chapter the app made, left with no line: deleted in your Lichess study, and from the chapters)
 async function repDropEmptyChapter(c, name){
@@ -13642,19 +13640,31 @@ function renderRepStarterBuild(){
 }
 // (an opening added with its common lines, and how deep: for Go deeper, in your repertoire)
 function repStarterNote(c, sans, name, layer){ const st = repLoad(); st.sto = st.sto || {}; const k = c + '|' + sans.join(' '); st.sto[k] = { n:name, l:Math.max(layer, (st.sto[k] || {}).l ?? -1) }; }
-// (Go deeper: each opening added with its common lines, its next layer when worked out ahead: its lines not in yet)
-function repDeeperHtml(st){
-  const rows = Object.entries(st.sto || {}).map(([k, v])=>{ const [c, b] = k.split('|'), base = b.split(' '), n = repStarterCounts(c, base);
-    const l = Math.min(v.l, REP_LAYERS.length - 1), nx = n ? n.findIndex((x, i)=>i > l && x > n[l]) : -1; if(nx < 0) return '';
-    const more = n[nx] - n[l];
-    return `<div class="rep-deeper-row"><span><b>${escHtml(v.n)}</b> <span class="rep-sub">${REP_LAYER_NAMES[l]} → ${REP_LAYER_NAMES[nx]}</span></span><button class="btn small secondary" data-rep-deeper="${escHtml(k)}">${more} more ${more===1 ? 'line' : 'lines'}</button></div>`; }).join('');
-  return rows ? `<h2>Go deeper</h2><div class="rep-deeper">${rows}</div>` : '';
+// (Import › Openings, on the beta: each opening added with its common lines, and how deep, as when picked: another
+// depth, its lines added, or the ones past it taken out)
+function repDepthHtml(){
+  const st = repLoad(), rows = Object.entries(st.sto || {}).map(([k, v])=>{ const [c, b] = k.split('|'), n = repStarterCounts(c, b.split(' ')); if(!n) return '';
+    const l = Math.min(v.l, REP_LAYERS.length - 1);
+    return `<div class="card rep-wcard rep-wiz-sum"><span><span class="card-title">${escHtml(v.n)}</span><span class="card-desc">${c==='w' ? 'As White' : 'As Black'}</span>
+      <span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}">${nm} <b>${n[i]}</b></button>`).join('')}</span></span></div>`; }).join('');
+  return rows ? `<h2 class="rep-depth-h">Your openings</h2><div class="cards rep-depth">${rows}</div>` : '';
 }
-function repGoDeeper(k){
+function repSetDepth(k, to){
   const st = repLoad(), v = (st.sto || {})[k]; if(!v) return;
-  const [c, b] = k.split('|'), base = b.split(' '), n = repStarterCounts(c, base), l = Math.min(v.l, REP_LAYERS.length - 1), nx = n ? n.findIndex((x, i)=>i > l && x > n[l]) : -1;
-  const lines = nx < 0 ? null : repStarterReady(c, base, nx); if(!lines) return;
-  v.l = nx; const added = repAddLinesBulk(c, lines); render(); flashNote(added ? `${added} ${added===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
+  const [c, b] = k.split('|'), base = b.split(' '), from = Math.min(v.l, REP_LAYERS.length - 1); if(to===from) return;
+  const pre = repStarters && repStarters[k]; if(!pre) return;
+  if(to > from){ const lines = repStarterReady(c, base, to); if(!lines) return; v.l = to; const n = repAddLinesBulk(c, lines); render(); flashNote(n ? `${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire'); return; }
+  // (less deep: the lines past it out, each move only some other line of yours doesn't use)
+  const keepT = new Set(repStarterLayer(pre, to).map(l=>l.join(' '))), drop = repStarterLayer(pre, from).filter(l=>!keepT.has(l.join(' ')));
+  const dropT = new Set(drop.map(l=>l.join(' '))), used = new Set();
+  for(const ch of repChunks(c)){ const l = ch.key.split(' '); if(dropT.has(ch.key)) continue; const g = new Chess(); for(const m of l){ used.add(repKey(g.fen()) + ' ' + m); if(!g.move(m)) break; } }
+  const nCh = REPERTOIRE[c].ch.length, before = Array.from({ length:nCh }, (_, i)=>repChapterPgn(c, i));
+  for(const l of drop){ const g = new Chess(); for(const m of l){ const pk = repKey(g.fen()); if(!g.move(m)) break; if(!used.has(pk + ' ' + m)) repDropMove(st, c, pk, m); } }
+  st.lines = (st.lines || []).filter(x=>!(x.c===c && dropT.has(x.line.join(' '))));
+  v.l = to; repSave(); repGames = null;
+  const chs = before.map((t, i)=>t!==repChapterPgn(c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[c].ch[i]);
+  if(st.study) (async()=>{ for(const i of chs) await repPushChapter(c, i); for(const t of nm) await repDropEmptyChapter(c, t); })();
+  render(); flashNote(`${drop.length} ${drop.length===1 ? 'line' : 'lines'} taken out`);
 }
 // The lines into your repertoire, as Add does from the openings list (each in its opening's chapter; into your
 // Lichess study too). How many were new.
@@ -13678,19 +13688,19 @@ function repAddLinesBulk(c, lines){
 // The starter wizard's openings: the 8 most played for each step (then any from the openings list), each with a few
 // words to help choose (badges: how often it's met, how much to learn, its kind of game)
 const REP_WIZ = {
-  w:{ title:'As White, what do you play?', c:'w', list:[["Italian Game", 'e4 e5 Nf3 Nc6 Bc4', ['Most played', 'Good for beginners']], ['Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5', ['Classical', 'More theory']],
-    ['Scotch Game', 'e4 e5 Nf3 Nc6 d4', ['Open game', 'Less theory']], ['Vienna Game', 'e4 e5 Nc3', ['Aggressive', 'Less theory']], ["Queen's Gambit", 'd4 d5 c4', ['Classical', 'Solid']],
-    ['London System', 'd4 d5 Bf4', ['Good for beginners', 'Less theory']], ['English Opening', 'c4', ['Positional', 'Flexible']], ["King's Gambit", 'e4 e5 f4', ['Sharp', 'Gambit']]] },
-  e4:{ title:'As Black, against 1. e4?', c:'b', list:[['Sicilian Defense', 'e4 c5', ['Most played', 'Sharp', 'More theory']], ['French Defense', 'e4 e6', ['Solid', 'Counterattack']],
-    ['Caro-Kann Defense', 'e4 c6', ['Solid', 'Good for beginners']], ['Open Game (1… e5)', 'e4 e5', ['Classical', 'Good for beginners']], ['Scandinavian Defense', 'e4 d5', ['Less theory', 'Good for beginners']],
-    ['Pirc Defense', 'e4 d6', ['Flexible', 'Counterattack']], ['Alekhine Defense', 'e4 Nf6', ['Provocative', 'Less common']], ['Modern Defense', 'e4 g6', ['Flexible', 'Less theory']]] },
-  d4:{ title:'As Black, against 1. d4?', c:'b', list:[["Queen's Gambit Declined", 'd4 d5 c4 e6', ['Most played', 'Solid', 'Classical']], ['Slav Defense', 'd4 d5 c4 c6', ['Solid', 'Good for beginners']],
-    ['Semi-Slav Defense', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6', ['Sharp', 'More theory']], ["Queen's Gambit Accepted", 'd4 d5 c4 dxc4', ['Open game', 'Less theory']],
-    ["King's Indian Defense", 'd4 Nf6 c4 g6 Nc3 Bg7', ['Sharp', 'Counterattack']], ['Nimzo-Indian Defense', 'd4 Nf6 c4 e6 Nc3 Bb4', ['Positional', 'Solid']],
-    ['Grünfeld Defense', 'd4 Nf6 c4 g6 Nc3 d5', ['Sharp', 'More theory']], ['Dutch Defense', 'd4 f5', ['Aggressive', 'Less common']]] } };
+  w:{ title:'As White, what do you play?', c:'w', list:[["Italian Game", 'e4 e5 Nf3 Nc6 Bc4', ['Most played', 'Good for beginners']], ['Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5', ['Classical']],
+    ['Scotch Game', 'e4 e5 Nf3 Nc6 d4', ['Open game']], ['Vienna Game', 'e4 e5 Nc3', ['Aggressive']], ["Queen's Gambit", 'd4 d5 c4', ['Classical', 'Safe']],
+    ['London System', 'd4 d5 Bf4', ['Good for beginners']], ['English Opening', 'c4', ['Positional', 'Flexible']], ["King's Gambit", 'e4 e5 f4', ['Sharp', 'Gambit']]] },
+  e4:{ title:'As Black, against 1. e4?', c:'b', list:[['Sicilian Defense', 'e4 c5', ['Most played', 'Sharp']], ['French Defense', 'e4 e6', ['Safe', 'Counterattack']],
+    ['Caro-Kann Defense', 'e4 c6', ['Safe', 'Good for beginners']], ["King's Pawn Game", 'e4 e5', ['Classical', 'Good for beginners']], ['Scandinavian Defense', 'e4 d5', ['Good for beginners']],
+    ['Pirc Defense', 'e4 d6', ['Flexible', 'Counterattack']], ['Alekhine Defense', 'e4 Nf6', ['Provocative', 'Less common']], ['Modern Defense', 'e4 g6', ['Flexible']]] },
+  d4:{ title:'As Black, against 1. d4?', c:'b', list:[["Queen's Gambit Declined", 'd4 d5 c4 e6', ['Most played', 'Safe', 'Classical']], ['Slav Defense', 'd4 d5 c4 c6', ['Safe', 'Good for beginners']],
+    ['Semi-Slav Defense', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6', ['Sharp']], ["Queen's Gambit Accepted", 'd4 d5 c4 dxc4', ['Open game']],
+    ["King's Indian Defense", 'd4 Nf6 c4 g6 Nc3 Bg7', ['Sharp', 'Counterattack']], ['Nimzo-Indian Defense', 'd4 Nf6 c4 e6 Nc3 Bb4', ['Positional', 'Safe']],
+    ['Grünfeld Defense', 'd4 Nf6 c4 g6 Nc3 d5', ['Sharp']], ['Dutch Defense', 'd4 f5', ['Aggressive', 'Less common']]] } };
 const REP_WIZ_STEPS = ['w', 'e4', 'd4'];
 // (badges: green, easier to start with; amber, more to learn or riskier; the others plain)
-const REP_BADGE_EASY = new Set(['Good for beginners', 'Less theory']), REP_BADGE_HARD = new Set(['More theory', 'Sharp', 'Gambit', 'Provocative']);
+const REP_BADGE_EASY = new Set(['Good for beginners']), REP_BADGE_HARD = new Set(['Sharp', 'Gambit', 'Provocative']);
 const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<span class="rep-badge${REP_BADGE_EASY.has(b) ? ' easy' : REP_BADGE_HARD.has(b) ? ' hard' : ''}">${escHtml(b)}</span>`).join('')}</span>` : '';
 // The starter's lines worked out ahead (scripts/rep-starters.js, for an empty repertoire): colour|first moves -> its
 // lines; used when your repertoire agrees with them (your own move kept wherever you have one), otherwise worked out here
@@ -13771,7 +13781,8 @@ function renderRepWizard(){
   const cat = openingCatalog(), first = REP_WIZ_STEPS[wz.i]==='w' ? null : REP_WIZ_STEPS[wz.i], picked = wz.pick[REP_WIZ_STEPS[wz.i]];
   const games = sans=>{ const g = new Chess(); sans.slice(0, -1).forEach(m=>g.move(m)); const d = repPopAt(g.fen()); return d ? d[sans[sans.length - 1]] || 0 : 0; };
   const card = (name, sans, bs)=>{ const sel = picked && picked.sans.join(' ')===sans.join(' ');
-    return `<button class="card rep-wcard rep-wiz-op${sel ? ' picked' : ''}" data-wz="${escHtml(name)}" data-sans="${escHtml(sans.join(' '))}"${sel ? ' aria-current="true"' : ''}><span><span class="card-title">${escHtml(name)}${sel ? '<span class="rep-wiz-yours">Your pick</span>' : ''}</span>${repBadges(bs)}<span class="card-desc">${escHtml(repSansText(sans))}</span></span></button>`; };
+    const n = repStarterCounts(step.c, sans);   // (how many lines, at the default depth: what there is to learn)
+    return `<button class="card rep-wcard rep-wiz-op${sel ? ' picked' : ''}" data-wz="${escHtml(name)}" data-sans="${escHtml(sans.join(' '))}"${sel ? ' aria-current="true"' : ''}><span><span class="card-title">${escHtml(name)}${sel ? '<span class="rep-wiz-yours">Your pick</span>' : ''}</span>${repBadges(bs)}<span class="card-desc">${escHtml(repSansText(sans))}${n ? ` · ${n[REP_LAYER_DEF]} lines` : ''}</span></span></button>`; };
   let body;
   if(wz.more){   // (any opening of the list this side chooses, the most played first; a search)
     const words = repFold(wz.q.trim()).split(/\s+/).filter(Boolean);
@@ -13787,13 +13798,11 @@ function renderRepWizard(){
     ${home ? '<p class="rep-wintro">No repertoire yet. A starter one in a few taps: your openings, with their most common lines.</p>' : ''}
     <p class="rep-wiz-step">${wz.i + 1} / ${REP_WIZ_STEPS.length}</p><h2 class="rep-wiz-q">${step.title}</h2>
     ${body}
-    <div class="actions-row"><button class="btn secondary" id="wzSkip">${picked ? 'Keep ' + escHtml(picked.name) : 'Skip for now'}</button></div>
-    <p class="rep-sub">Your repertoire can be completed later, opening by opening.</p>
-    ${home ? `<h2 class="rep-wiz-other">Other ways to start</h2><div class="cards rep-wcards">${repWelcomeCards()}</div>${repStudyNote ? `<p class="rep-sub">${escHtml(repStudyNote)}</p>` : ''}` : ''}</div>`;
+    ${step.c==='b' ? `<div class="actions-row"><button class="btn secondary" id="wzSkip">Skip for now</button></div>` : ''}
+    <p class="rep-sub">Your repertoire can be completed later, opening by opening.</p></div>`;
   on('wzBack', back);
   on('wzMore', ()=>{ wz.more = true; render(); window.scrollTo(0, 0); });
-  on('wzSkip', ()=>{ wz.i++; wz.more = false; wz.q = ''; render(); window.scrollTo(0, 0); });
-  if(home) repWelcomeWire();
+  on('wzSkip', ()=>{ delete wz.pick[REP_WIZ_STEPS[wz.i]]; wz.i++; wz.more = false; wz.q = ''; render(); window.scrollTo(0, 0); });   // (skipped: no pick for it, even one made before)
   const q = document.getElementById('wzQ'); if(q){ q.oninput = ()=>{ wz.q = q.value; const pos = q.selectionStart; render(); const q2 = document.getElementById('wzQ'); if(q2){ q2.focus(); q2.setSelectionRange(pos, pos); } }; }
   app.querySelectorAll('[data-wz]').forEach(b=>b.onclick = ()=>{ wz.pick[REP_WIZ_STEPS[wz.i]] = { name:b.dataset.wz, sans:b.dataset.sans.split(' ') }; wz.i++; wz.more = false; wz.q = ''; render(); window.scrollTo(0, 0); });
 }
@@ -14312,6 +14321,7 @@ function renderRepImport(){
     </div>
     <div class="rep-review rep-import">
       ${repImTabs(im)}
+      ${BETA && !im.path.length && !im.q ? repDepthHtml() : ''}
       <input class="cc-field rep-op-q" id="repOpQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search openings" aria-label="Search openings" value="${escHtml(im.q)}">
       ${crumbs}
       <div class="rep-op-list">${list}</div>
@@ -14319,6 +14329,7 @@ function renderRepImport(){
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ if(im.path.length && !im.q){ im.path.pop(); render(); return; } im.q = ''; rep.view = 'review'; render(); });   // (a level up; from a search or the families: Review)
+  app.querySelectorAll('[data-rep-depth]').forEach(b=>b.onclick = ()=>{ const i = b.dataset.repDepth.lastIndexOf('|'); repSetDepth(b.dataset.repDepth.slice(0, i), +b.dataset.repDepth.slice(i + 1)); });
   repImWire(app, im); repOpPopWire(); repImScroll(im);
   const inp = document.getElementById('repOpQ');
   if(inp){ inp.oninput = ()=>{ im.q = inp.value; const at = inp.selectionStart; render(); const i2 = document.getElementById('repOpQ'); if(i2){ i2.focus(); try{ i2.setSelectionRange(at, at); }catch(e){} } }; if(im.focus){ im.focus = false; inp.focus(); } }

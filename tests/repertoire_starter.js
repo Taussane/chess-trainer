@@ -21,7 +21,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     await p.evaluate(() => { repEngineTop = async () => []; screen = 'repertoire'; rep = null; render(); }); await p.waitForTimeout(500); };
   await open();
   const s1 = await p.evaluate(() => [document.querySelector('.rep-wiz-q') && document.querySelector('.rep-wiz-q').textContent, document.querySelectorAll('[data-wz]').length, document.querySelectorAll('.rep-badge').length, !!document.getElementById('repWBook')]);
-  check('an empty repertoire: step 1 at once, 8 openings with badges, the other ways below', s1[0] === 'As White, what do you play?' && s1[1] === 8 && s1[2] >= 8 && s1[3], s1);
+  check('an empty repertoire: step 1 at once, 8 openings with badges, nothing else; White not skippable', s1[0] === 'As White, what do you play?' && s1[1] === 8 && s1[2] >= 8 && !s1[3] && !(await p.$('#wzSkip')), s1);
   await p.click('[data-wz="Scotch Game"]');
   check('step 2: against 1. e4', await p.evaluate(() => document.querySelector('.rep-wiz-q').textContent === 'As Black, against 1. e4?'), null);
   await p.goBack(); await p.waitForTimeout(300);
@@ -32,7 +32,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check("More as White: White's own openings, no answer inside a defence", more.length > 10 && !more.some(n => /^(Sicilian|French|Caro-Kann|Scandinavian|Pirc|Alekhine)/.test(n)), more.filter(n => /^(Sicilian|French|Caro)/.test(n)).slice(0, 3));
   await p.goBack(); await p.waitForTimeout(300);
   check('the back button from More: the step', await p.evaluate(() => !rep.wz.more && rep.wz.i === 0), null);
-  await p.click('#wzSkip'); await p.click('#wzSkip'); await p.click('#wzSkip');
+  await p.click('[data-wz="Scotch Game"]'); await p.click('#wzSkip'); await p.click('#wzSkip');
   check('the summary: the Scotch only', await p.evaluate(() => document.querySelectorAll('.rep-wiz .card-title').length === 1 && !!document.getElementById('wzBuild')), null);
   await p.waitForFunction(() => document.querySelectorAll('.rep-layer').length === 3, null, { timeout: 10000 }).catch(() => {});
   const lay = await p.evaluate(() => [...document.querySelectorAll('.rep-layer')].map(b => b.textContent.trim() + (b.classList.contains('on') ? '*' : '')));
@@ -44,12 +44,17 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     for (const l of L) { const g = new Chess(); l.forEach((m, i) => { const k = repKey(g.fen()); if (i % 2 === 0) { if (own.has(k) && own.get(k) !== m) clash++; own.set(k, m); } g.move(m); }); }
     return { n: L.length, scotch: L.every(l => l.slice(0, 5).join(' ') === 'e4 e5 Nf3 Nc6 d4'), clash, black: repChunks('b').length }; });
   check('the Scotch added: its Core lines, from its moves, one move of yours per position', w.n === ess[0] && w.scotch && !w.clash && !w.black, [w, ess]);
-  await p.evaluate(() => { rep.view = 'review'; render(); });
-  const dp = await p.evaluate(() => { const b = document.querySelector('[data-rep-deeper]'); return b && b.textContent; });
-  check('Go deeper: the Scotch, Core → Solid, its next lines', dp === `${ess[1] - ess[0]} more ${ess[1] - ess[0] === 1 ? 'line' : 'lines'}`, dp);
-  await p.click('[data-rep-deeper]'); await p.waitForTimeout(300);
+  // Import › Openings: your openings and how deep, more or less
+  const cw0 = await p.evaluate(() => repChunks('w').length);
+  await p.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
+  const dp = await p.evaluate(() => [...document.querySelectorAll('[data-rep-depth]')].map(b => b.textContent.trim() + (b.classList.contains('on') ? '*' : '')));
+  check('Import › Openings: the Scotch and its depths, Core now', dp.length === 3 && /^Core \d+\*$/.test(dp[0]), dp);
+  await p.click('[data-rep-depth="w|e4 e5 Nf3 Nc6 d4|1"]'); await p.waitForTimeout(300);
   const w2 = await p.evaluate(() => [repLoad().lines.filter(x => x.c === 'w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l]);
-  check('Go deeper: Solid added', w2[0] === ess[1] && w2[1] === 1, w2);
+  check('deeper: Solid added', w2[0] === ess[1] && w2[1] === 1, w2);
+  await p.click('[data-rep-depth="w|e4 e5 Nf3 Nc6 d4|0"]'); await p.waitForTimeout(300);
+  const w3 = await p.evaluate(() => [repLoad().lines.filter(x => x.c === 'w').length, repChunks('w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l]);
+  check('less deep: back to Core, the lines past it out', w3[0] === ess[0] && w3[1] === cw0 && w3[2] === 0, [w3, cw0]);
   // Import: a line's Add, with its common lines
   await p.evaluate(() => { const cat = openingCatalog(), name = 'Semi-Slav Defense', sans = cat.best.get(name), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
     const op = { id: 'o|b|' + name, kind: 'open', c: 'b', name, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
