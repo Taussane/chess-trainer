@@ -13458,11 +13458,11 @@ function repEnsureCh(c, name){
 // moves deep, at most 30 lines, the most often reached first.
 const REP_STARTER_MAX = 20;
 // (the starter's rules, set from the owner's six studies against Lichess's games. A line's weight: how often games of
-// the opening reach the reply it starts from (the main line 1). Layers by weight: REP_LAYERS (the default, the 3rd:
-// the replies met in 3% of games or more, as in those studies). A line goes on through their most played reply and
+// the opening reach the reply it starts from (the main line 1). Layers by weight: REP_LAYERS (Core, the replies met
+// in 5% of games or more; Solid, the default, 2%; Complete, 1.5%). A line goes on through their most played reply and
 // ends: you castled; under 0.5% of the opening's games there, or 200 games; their most played reply under 25%; the main
 // line 8 moves, the others 6 (repEndAt); never in an exchange not finished or on a check; 12 moves at most)
-const REP_LAYERS = [0.1, 0.05, 0.03, 0.015], REP_LAYER_DEF = 2, REP_LAYER_NAMES = ['Essentials', 'Core', 'Solid', 'Complete'];
+const REP_LAYERS = [0.05, 0.02, 0.015], REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Complete'];   // (about: under 10 lines, 15, 20 or more)
 const REP_END_GAMES = 200, REP_END_TOP = 0.25, REP_END_REACH = 0.005, REP_END_PLY = 24;
 // (how deep at most, as in those studies: the main line 8 moves, the others 6; a few moves past an opening's own first
 // moves when they're long; past it, only to finish an exchange or answer a check)
@@ -13676,15 +13676,16 @@ function repStarterNote(c, sans, name, layer){ const st = repLoad(); st.sto = st
 // (Go deeper: each opening added with its common lines, its next layer when worked out ahead: its lines not in yet)
 function repDeeperHtml(st){
   const rows = Object.entries(st.sto || {}).map(([k, v])=>{ const [c, b] = k.split('|'), base = b.split(' '), n = repStarterCounts(c, base);
-    if(!n || v.l >= REP_LAYERS.length - 1) return '';
-    const more = n[v.l + 1] - n[v.l]; if(more <= 0) return '';
-    return `<div class="rep-deeper-row"><span><b>${escHtml(v.n)}</b> <span class="rep-sub">${REP_LAYER_NAMES[v.l]} → ${REP_LAYER_NAMES[v.l + 1]}</span></span><button class="btn small secondary" data-rep-deeper="${escHtml(k)}">${more} more ${more===1 ? 'line' : 'lines'}</button></div>`; }).join('');
+    const l = Math.min(v.l, REP_LAYERS.length - 1), nx = n ? n.findIndex((x, i)=>i > l && x > n[l]) : -1; if(nx < 0) return '';
+    const more = n[nx] - n[l];
+    return `<div class="rep-deeper-row"><span><b>${escHtml(v.n)}</b> <span class="rep-sub">${REP_LAYER_NAMES[l]} → ${REP_LAYER_NAMES[nx]}</span></span><button class="btn small secondary" data-rep-deeper="${escHtml(k)}">${more} more ${more===1 ? 'line' : 'lines'}</button></div>`; }).join('');
   return rows ? `<h2>Go deeper</h2><div class="rep-deeper">${rows}</div>` : '';
 }
 function repGoDeeper(k){
   const st = repLoad(), v = (st.sto || {})[k]; if(!v) return;
-  const [c, b] = k.split('|'), base = b.split(' '), lines = repStarterReady(c, base, v.l + 1); if(!lines) return;
-  v.l++; const n = repAddLinesBulk(c, lines); render(); flashNote(n ? `${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
+  const [c, b] = k.split('|'), base = b.split(' '), n = repStarterCounts(c, base), l = Math.min(v.l, REP_LAYERS.length - 1), nx = n ? n.findIndex((x, i)=>i > l && x > n[l]) : -1;
+  const lines = nx < 0 ? null : repStarterReady(c, base, nx); if(!lines) return;
+  v.l = nx; const added = repAddLinesBulk(c, lines); render(); flashNote(added ? `${added} ${added===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
 }
 // The lines into your repertoire, as Add does from the openings list (each in its opening's chapter; into your
 // Lichess study too). How many were new.
@@ -13782,8 +13783,8 @@ function renderRepWizard(){
     app.innerHTML = `${head}<div class="rep-review rep-wiz">
       ${picks.length ? `<div class="cards">${picks.map(k=>{ const pk = wz.pick[k], n = repStarterCounts(REP_WIZ[k].c, pk.sans), lay = wz.layer[k] ?? REP_LAYER_DEF;
         return `<div class="card rep-wcard rep-wiz-sum"><span><span class="card-title">${escHtml(pk.name)}</span><span class="card-desc">${k==='w' ? 'As White' : k==='e4' ? 'As Black, against 1. e4' : 'As Black, against 1. d4'}</span>
-          ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>`<button class="rep-layer${i===lay ? ' on' : ''}" data-wz-layer="${k}|${i}" aria-pressed="${i===lay}">${nm} <b>${n[i]}</b></button>`).join('')}</span>` : ''}</span></div>`; }).join('')}</div>
-      <p class="rep-sub">How deep for each: Essentials, the lines to play it at all; Solid, those met in 3% of games or more. You can go deeper later, from your repertoire.</p>
+          ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===lay ? ' on' : ''}" data-wz-layer="${k}|${i}" aria-pressed="${i===lay}">${nm} <b>${n[i]}</b></button>`).join('')}</span>` : ''}</span></div>`; }).join('')}</div>
+      <p class="rep-sub">How deep for each, in lines. You can go deeper later, from your repertoire.</p>
       <div class="actions-row"><button class="btn" id="wzBuild">Create my repertoire</button></div>` : `<p class="rep-sub">Nothing picked yet.</p>`}
     </div>`;
     on('wzBack', back);

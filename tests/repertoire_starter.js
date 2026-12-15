@@ -34,22 +34,22 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('the back button from More: the step', await p.evaluate(() => !rep.wz.more && rep.wz.i === 0), null);
   await p.click('#wzSkip'); await p.click('#wzSkip'); await p.click('#wzSkip');
   check('the summary: the Scotch only', await p.evaluate(() => document.querySelectorAll('.rep-wiz .card-title').length === 1 && !!document.getElementById('wzBuild')), null);
-  await p.waitForFunction(() => document.querySelectorAll('.rep-layer').length === 4, null, { timeout: 10000 }).catch(() => {});
+  await p.waitForFunction(() => document.querySelectorAll('.rep-layer').length === 3, null, { timeout: 10000 }).catch(() => {});
   const lay = await p.evaluate(() => [...document.querySelectorAll('.rep-layer')].map(b => b.textContent.trim() + (b.classList.contains('on') ? '*' : '')));
-  check('the summary: how deep, 4 layers with their line counts, Solid by default', lay.length === 4 && /^Solid \d+\*$/.test(lay[2]), lay);
+  check('the summary: how deep, 3 layers with their line counts, Solid by default', lay.length === 3 && /^Solid \d+\*$/.test(lay[1]), lay);
   await p.click('[data-wz-layer="w|0"]');
   const ess = await p.evaluate(() => repStarterCounts('w', 'e4 e5 Nf3 Nc6 d4'.split(' ')));
   await p.click('#wzBuild'); await p.waitForFunction(() => rep && rep.view !== 'wizard', null, { timeout: 120000 });
   const w = await p.evaluate(() => { const L = repChunks('w').map(x => x.key.split(' ')), own = new Map(); let clash = 0;
     for (const l of L) { const g = new Chess(); l.forEach((m, i) => { const k = repKey(g.fen()); if (i % 2 === 0) { if (own.has(k) && own.get(k) !== m) clash++; own.set(k, m); } g.move(m); }); }
     return { n: L.length, scotch: L.every(l => l.slice(0, 5).join(' ') === 'e4 e5 Nf3 Nc6 d4'), clash, black: repChunks('b').length }; });
-  check('the Scotch added: its Essentials lines, from its moves, one move of yours per position', w.n === ess[0] && w.scotch && !w.clash && !w.black, [w, ess]);
+  check('the Scotch added: its Core lines, from its moves, one move of yours per position', w.n === ess[0] && w.scotch && !w.clash && !w.black, [w, ess]);
   await p.evaluate(() => { rep.view = 'review'; render(); });
   const dp = await p.evaluate(() => { const b = document.querySelector('[data-rep-deeper]'); return b && b.textContent; });
-  check('Go deeper: the Scotch, Essentials → Core, its next lines', dp === `${ess[1] - ess[0]} more ${ess[1] - ess[0] === 1 ? 'line' : 'lines'}`, dp);
+  check('Go deeper: the Scotch, Core → Solid, its next lines', dp === `${ess[1] - ess[0]} more ${ess[1] - ess[0] === 1 ? 'line' : 'lines'}`, dp);
   await p.click('[data-rep-deeper]'); await p.waitForTimeout(300);
-  const w2 = await p.evaluate(() => [repChunks('w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l]);
-  check('Go deeper: Core added', w2[0] === ess[1] && w2[1] === 1, w2);
+  const w2 = await p.evaluate(() => [repLoad().lines.filter(x => x.c === 'w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l]);
+  check('Go deeper: Solid added', w2[0] === ess[1] && w2[1] === 1, w2);
   // Import: a line's Add, with its common lines
   await p.evaluate(() => { const cat = openingCatalog(), name = 'Semi-Slav Defense', sans = cat.best.get(name), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
     const op = { id: 'o|b|' + name, kind: 'open', c: 'b', name, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
@@ -62,7 +62,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   // From Lichess's games (signed in): every move, not only the named ones (the explorer stubbed: two replies to 1. d4
   // d5 2. Bf4, then the engine's pick among the most played)
   const x = await p.evaluate(async () => {
-    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 6000], ['c5', 3000], ['e6', 200]],
+    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 6000], ['c5', 3000], ['e6', 100]],
       'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -': [['e3', 5000], ['Nf3', 900]],
       'rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq c6': [['e3', 2500], ['c3', 400]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
@@ -70,7 +70,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
     return ls.map(l => l.join(' '));
   });
-  check('from Lichess: both main replies, the most played sound move of yours (e3), a reply under 8% left out', x.length === 2 && x.includes('d4 d5 Bf4 Nf6 e3') && x.includes('d4 d5 Bf4 c5 e3'), x);
+  check('from Lichess: both main replies, the most played sound move of yours (e3), a rare reply left out', x.length === 2 && x.includes('d4 d5 Bf4 Nf6 e3') && x.includes('d4 d5 Bf4 c5 e3'), x);
   const slav = await p.evaluate(async () => {   // (the Slav: 4… e6, though more played, leads into the Semi-Slav: 4… dxc4)
     const T = { 'rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R b KQkq -': [['e6', 9000], ['dxc4', 5000], ['a6', 3000]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
@@ -96,7 +96,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     return [a.map(l => l.w.toFixed(3)), b.length];
   });
   check('weights: the main line 1, a reply its share; a higher layer, fewer lines', wt[0].join() === '1.000,0.326,0.022' && wt[1] === 1, wt);
-  check('the layer asked: lines from the stored ones', await p.evaluate(() => repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]]).length === 2 && repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]], 3).length === 3), null);
+  check('the layer asked: lines from the stored ones', await p.evaluate(() => repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.01]]).length === 2 && repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.01]], 0).length === 1), null);
   const nz = await p.evaluate(async () => {   // (the opening's own position, many replies none most played: each line still there; a depth cap)
     const g = new Chess(); ['d4', 'd5', 'Bf4'].forEach(m => g.move(m));
     const T = { [g.fen().split(' ').slice(0, 4).join(' ')]: [['Nf6', 700], ['c5', 700], ['e6', 700], ['Bf5', 700], ['a6', 600]] };
