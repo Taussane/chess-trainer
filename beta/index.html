@@ -13458,10 +13458,13 @@ const REP_STARTER_MAX = 20;
 // (the starter's rules, set from the owner's six studies against Lichess's games. A line's weight: how often games of
 // the opening reach the reply it starts from (the main line 1). Layers by weight: REP_LAYERS (the default, the 3rd:
 // the replies met in 3% of games or more, as in those studies). A line goes on through their most played reply and
-// ends: you castled; under 0.5% of the opening's games there, or 200 games; their most played reply under 25%; never
-// in an exchange not finished or on a check; 12 moves at most)
+// ends: you castled; under 0.5% of the opening's games there, or 200 games; their most played reply under 25%; the main
+// line 8 moves, the others 6 (repEndAt); never in an exchange not finished or on a check; 12 moves at most)
 const REP_LAYERS = [0.1, 0.05, 0.03, 0.015], REP_LAYER_DEF = 2;
 const REP_END_GAMES = 200, REP_END_TOP = 0.25, REP_END_REACH = 0.005, REP_END_PLY = 24;
+// (how deep at most, as in those studies: the main line 8 moves, the others 6; a few moves past an opening's own first
+// moves when they're long; past it, only to finish an exchange or answer a check)
+const repEndAt = (base, w)=>w >= 0.999 ? Math.max(16, base.length + 6) : Math.max(12, base.length + 4);
 function repDevDone(g, c){   // (castled: the king on its castled square)
   const k = c==='w' ? ['g1', 'c1', 'b1', 'h1'] : ['g8', 'c8', 'b8', 'h8'];
   return k.some(q=>{ const p = g.get(q); return p && p.type==='k' && p.color===c; });
@@ -13571,11 +13574,11 @@ async function repStarterLinesX(c, base, onStep, onWait, minW = REP_LAYERS[REP_L
   const walk = async (sans, reach, games, w)=>{
     const fen = g.fen(), k = repKey(fen), mine = g.turn()===c;
     const quiet = !repLoud(sans, g);
-    const stop = sans.length >= REP_END_PLY || on.has(k) || quiet && (repDevDone(g, c) || games < REP_END_GAMES || reach < REP_END_REACH);
+    const stop = sans.length >= REP_END_PLY || on.has(k) || quiet && (sans.length >= repEndAt(base, w) || repDevDone(g, c) || games < REP_END_GAMES || reach < REP_END_REACH);
     const mv = stop ? [] : await repXMoves(fen, onWait);
     if(mv===null) throw new Error('Lichess not reached');
     let total = mv.reduce((a, m)=>a + m[1], 0);
-    if(total && quiet && !mine && (total < REP_END_GAMES || mv[0][1] < total * REP_END_TOP)) total = 0;   // (theory run out: rare, or no reply most played)
+    if(total && quiet && !mine && sans.length > base.length && (total < REP_END_GAMES || mv[0][1] < total * REP_END_TOP)) total = 0;   // (theory run out: rare, or no reply most played; not at the opening's own position, the Nimzo-Indian's many replies)
     if(!total){ if(mine){ const own = ownAt(k); let ans = own ? own[0] : null; if(!ans){ onStep && onStep(++asked, done); ans = (await repEngineTop(fen, 1))[0]; if(ans) chosen.set(k, ans); } if(ans) sans = sans.concat(ans); } push({ sans, reach, w }); return; }
     on.add(k);
     if(mine){

@@ -76,7 +76,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
     return [repDevDone(dev, 'w'), repDevDone(notYet, 'w'), ls.map(l => l.join(' '))];
   });
-  check('where a line ends: castled, not before; no consensus (their most played under 25%): there', ends[0] && !ends[1] && ends[2].length === 1 && ends[2][0] === 'd4 d5 Bf4', ends);
+  check('where a line ends: castled, not before', ends[0] && !ends[1], ends);
   const wt = await p.evaluate(async () => {   // (weights: the main line 1, a reply its share of the games; under the layer asked, left out)
     const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 6000], ['c5', 3000], ['e6', 200]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
@@ -86,6 +86,15 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   });
   check('weights: the main line 1, a reply its share; a higher layer, fewer lines', wt[0].join() === '1.000,0.326,0.022' && wt[1] === 1, wt);
   check('the layer asked: lines from the stored ones', await p.evaluate(() => repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]]).length === 2 && repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]], 3).length === 3), null);
+  const nz = await p.evaluate(async () => {   // (the opening's own position, many replies none most played: each line still there; a depth cap)
+    const g = new Chess(); ['d4', 'd5', 'Bf4'].forEach(m => g.move(m));
+    const T = { [g.fen().split(' ').slice(0, 4).join(' ')]: [['Nf6', 700], ['c5', 700], ['e6', 700], ['Bf5', 700], ['a6', 600]] };
+    repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
+    repEngineTop = async () => ['e3'];
+    repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
+    return [ls.length, repEndAt(['d4'], 1), repEndAt(['d4'], 0.1), repEndAt('d4 Nf6 c4 e6 Nc3 Bb4'.split(' '), 0.1)];
+  });
+  check("the opening's own position, many replies none most played: a line for each; depth caps 8 / 6 moves", nz.join() === '5,16,12,12', nz);
   await p.evaluate(() => { rep.view = 'stbuild'; render(); });
   check("the owner's builder: the wizard's 24 openings", await p.evaluate(() => document.querySelectorAll('.rep-wiz .card').length === 24), null);
   // A reset and your account: what another device still has from before is gone there too (nothing comes back)
