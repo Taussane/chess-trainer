@@ -13,6 +13,7 @@ const open = async (b, vp) => {
   p.on('pageerror', e => fail.push('page error: ' + e.message));
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   await p.goto('http://localhost:8798/beta/');
+  await p.waitForFunction(() => typeof repGamesInImport !== 'undefined', null, { timeout: 60000 }).catch(() => {}); await p.evaluate(() => { repGamesInImport = false; });   // (your games' proposals in Repertoire, as on the site)
   await p.waitForFunction(() => typeof render === 'function' && typeof renderRepertoire === 'function', null, { timeout: 60000 });
   await p.evaluate(() => { lichessAuth = { username: 'Taussane' }; localStorage.removeItem('cst.rep'); repStore = null; rep = null;
     // (the study's moves to avoid, graded as errors up front: the tests that follow see them as moves to avoid)

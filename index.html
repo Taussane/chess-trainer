@@ -742,10 +742,10 @@
   .rep-wiz .cards{gap:8px;} .rep-wiz-op{text-align:left; width:100%;} .rep-wiz-step{margin:4px 0 0; color:var(--text-mute); font-size:.85rem;} .rep-wiz-q{margin:2px 0 12px;}
   .rep-wiz-more{margin-top:10px;} .rep-reset{margin:28px 0 8px; text-align:center;} .rep-add-busy{margin:4px 0 8px;}
   .rep-wiz-sum .card-desc{display:block; margin-top:2px;} .rep-wiz > .cards:first-child{margin-top:12px;} .rep-layers{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;} .rep-layer{font:inherit; font-size:.8rem; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer;} .rep-layer b{color:var(--text); font-weight:600; margin-left:2px;} .rep-layer.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); color:var(--text);}
-  .rep-depth-h{font-size:1rem; margin:14px 0 10px;} .rep-depth{margin-bottom:6px;}
+  .rep-depth-h{font-size:1rem; margin:14px 0 10px;} .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--text-dim);}
   .rep-badge.easy{border-color:color-mix(in srgb, var(--good) 60%, transparent); color:var(--good);} .rep-badge.hard{border-color:color-mix(in srgb, var(--mistake) 60%, transparent); color:var(--mistake);}
-  .card.rep-wiz-op{cursor:pointer;} .card.rep-wiz-op.picked{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);} .rep-wiz-yours{margin-left:8px; font-size:.75rem; font-weight:600; color:var(--accent);}
+  .card.rep-wiz-op{cursor:pointer;} .rep-wiz-more{justify-content:space-between;} .card.rep-wiz-op.picked{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);} .rep-wiz-yours{margin-left:8px; font-size:.75rem; font-weight:600; color:var(--accent);}
   .rep-wiz-other{font-size:1rem; margin:26px 0 10px;}
   .rep-prog{height:8px; border-radius:4px; background:var(--border); overflow:hidden; margin:10px 0 6px;} .rep-prog > span{display:block; height:100%; background:var(--accent); transition:width .3s;}
   .ra-box .ra-opt{display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:2px; width:100%; margin:0 0 8px; height:auto; padding:10px 14px;} .ra-t{font-weight:600;} .ra-d{font-size:.82rem; font-weight:400; opacity:.85;}
@@ -7735,16 +7735,18 @@ const umClear = ()=>{ if(UM.arrows.length || UM.rings.length){ UM.arrows = []; U
   const pt = e=>e.changedTouches[0];
   document.addEventListener('touchstart', e=>{ touchAt = Date.now(); const b = e.touches.length===1 && onBoard(e); if(!b){ t = null; return; }
     const sq = umSq(b, pt(e)); if(!sq){ t = null; return; }
-    holdRender(); t = { sq, drew:false, held:false, timer: setTimeout(()=>{ if(t && !t.drew){ t.held = true; umToggle(t.sq, t.sq); if(navigator.vibrate) navigator.vibrate(10); } }, 500) }; }, { passive:true });
-  document.addEventListener('touchmove', e=>{ if(!t) return; const b = document.getElementById('board'), sq = b && umSq(b, pt(e));
+    holdRender(); document.addEventListener('touchmove', tmove, { passive:false }); t = { sq, drew:false, held:false, timer: setTimeout(()=>{ if(t && !t.drew){ t.held = true; umToggle(t.sq, t.sq); if(navigator.vibrate) navigator.vibrate(10); } }, 500) }; }, { passive:true });
+  // (the touchmove that stops the page scrolling: only while a touch began on the board, so elsewhere the browser
+  // scrolls at once, never waiting on the page)
+  const tmove = e=>{ if(!t){ document.removeEventListener('touchmove', tmove); return; } const b = document.getElementById('board'), sq = b && umSq(b, pt(e));
     if(sq && sq!==t.sq && !t.drew){ t.drew = true; clearTimeout(t.timer); if(t.held){ t.held = false; umToggle(t.sq, t.sq); } }   // (a slow start: the circle the hold made goes, it's an arrow)
     if(t.drew){ const pv = sq && sq!==t.sq ? { from:t.sq, to:sq } : null; if(JSON.stringify(pv)!==JSON.stringify(UM.preview)){ UM.preview = pv; umDraw(); } }   // (the arrow follows your finger)
-    if(e.cancelable) e.preventDefault(); }, { passive:false });   // (on the board: no scrolling, a drag may become an arrow)
-  document.addEventListener('touchend', e=>{ touchAt = Date.now(); if(!t) return; const x = t; t = null; clearTimeout(x.timer); setTimeout(releaseRender, 0);   // (after the tap's own click, if any)
+    if(e.cancelable) e.preventDefault(); };   // (on the board: no scrolling, a drag may become an arrow)
+  document.addEventListener('touchend', e=>{ touchAt = Date.now(); if(!t) return; document.removeEventListener('touchmove', tmove); const x = t; t = null; clearTimeout(x.timer); setTimeout(releaseRender, 0);   // (after the tap's own click, if any)
     if(x.drew){ const b = document.getElementById('board'), to = b && umSq(b, pt(e)); UM.preview = null; if(to!==x.sq) umToggle(x.sq, to); umDraw(); eat = true; if(e.cancelable) e.preventDefault(); }   // (back on its first square: nothing)
     else if(x.held){ eat = true; if(e.cancelable) e.preventDefault(); }
     else umClear(); }, { passive:false });
-  document.addEventListener('touchcancel', ()=>{ if(t){ clearTimeout(t.timer); t = null; releaseRender(); } if(UM.preview){ UM.preview = null; umDraw(); } });
+  document.addEventListener('touchcancel', ()=>{ document.removeEventListener('touchmove', tmove); if(t){ clearTimeout(t.timer); t = null; releaseRender(); } if(UM.preview){ UM.preview = null; umDraw(); } });
   document.addEventListener('click', e=>{ if(eat){ eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
     // (no tap after a drawing or a long press)
   document.addEventListener('touchstart', ()=>{ eat = false; }, { passive:true, capture:true });
@@ -13294,7 +13296,7 @@ function pgnWrite(root){
 // or skip it); then where your games left your line; then what you added (to copy into your Lichess study)
 function renderRepReview(){
   // (a game proposal skipped: in Import › Games only; a study's example skipped: here, greyed)
-  const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repOffers().filter(x=>!x.skipped || x.kind==='var'); repViewLines = [];
+  const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repOffers().filter(x=>(!x.skipped || x.kind==='var') && !(repGamesInImport && (x.kind==='gap' || x.kind==='dev'))); repViewLines = [];   // (the beta: your games' proposals in Import › Games only)
   const groups = [];   // { c, ch, rows:[{ chunk, props:[] }] }
   const where = {};    // gap id -> row
   for(const c of repColours()){
@@ -13676,7 +13678,8 @@ function repStarterNote(c, sans, name, layer){ const st = repLoad(); st.sto = st
 function repDepthHtml(){
   const st = repLoad(), rows = Object.entries(st.sto || {}).map(([k, v])=>{ const [c, b] = k.split('|'), n = repStarterCounts(c, b.split(' ')); if(!n) return '';
     const l = Math.min(v.l, REP_LAYERS.length - 1);
-    return `<div class="card rep-wcard rep-wiz-sum"><span><span class="card-title">${escHtml(v.n)}</span><span class="card-desc">${c==='w' ? 'As White' : 'As Black'}</span>
+    const ask = rep.dropAsk===k;
+    return `<div class="card rep-wcard rep-wiz-sum"><span><span class="rep-depth-top"><span class="card-title">${escHtml(v.n)}</span><button class="title-chip rep-rm" data-rep-drop="${escHtml(k)}">${ask ? 'Confirm' : 'Remove'}</button></span>
       <span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}">${nm} <b>${n[i]}</b></button>`).join('')}</span></span></div>`; }).join('');
   return rows ? `<h2 class="rep-depth-h">Your openings</h2><div class="cards rep-depth">${rows}</div>` : '';
 }
@@ -13684,29 +13687,41 @@ function repSetDepth(k, to){
   const st = repLoad(), v = (st.sto || {})[k]; if(!v) return;
   const [c, b] = k.split('|'), base = b.split(' '), from = Math.min(v.l, REP_LAYERS.length - 1); if(to===from) return;
   const pre = repStarters && repStarters[k]; if(!pre) return;
-  if(to > from){ const lines = repStarterReady(c, base, to); if(!lines) return; v.l = to; const n = repAddLinesBulk(c, lines); render(); flashNote(n ? `${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire'); return; }
-  // (less deep: the lines past it out, each move only some other line of yours doesn't use)
-  const keepT = new Set(repStarterLayer(pre, to).map(l=>l.join(' '))), drop = repStarterLayer(pre, from).filter(l=>!keepT.has(l.join(' ')));
+  const size = i=>i < 0 ? 0 : repStarterLayer(pre, i).length, diff = Math.abs(size(to) - size(from));   // (said as the opening's lines: some may be in already, by another order of moves)
+  if(to > from){ const lines = repStarterReady(c, base, to); if(!lines) return; v.l = to; repAddLinesBulk(c, lines, true); render(); flashNote(`${diff} ${diff===1 ? 'line' : 'lines'} added`); return; }
+  // (less deep, or out (to -1): the lines past it out, each move only some other line of yours doesn't use)
+  const keepT = new Set(to < 0 ? [] : repStarterLayer(pre, to).map(l=>l.join(' '))), drop = repStarterLayer(pre, from).filter(l=>!keepT.has(l.join(' ')));
   const dropT = new Set(drop.map(l=>l.join(' '))), used = new Set();
   for(const ch of repChunks(c)){ const l = ch.key.split(' '); if(dropT.has(ch.key)) continue; const g = new Chess(); for(const m of l){ used.add(repKey(g.fen()) + ' ' + m); if(!g.move(m)) break; } }
   const nCh = REPERTOIRE[c].ch.length, before = Array.from({ length:nCh }, (_, i)=>repChapterPgn(c, i));
   for(const l of drop){ const g = new Chess(); for(const m of l){ const pk = repKey(g.fen()); if(!g.move(m)) break; if(!used.has(pk + ' ' + m)) repDropMove(st, c, pk, m); } }
   st.lines = (st.lines || []).filter(x=>!(x.c===c && dropT.has(x.line.join(' '))));
-  v.l = to; repSave(); repGames = null;
+  if(to < 0) delete st.sto[k]; else v.l = to; repSave(); repGames = null;
   const chs = before.map((t, i)=>t!==repChapterPgn(c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[c].ch[i]);
   if(st.study) (async()=>{ for(const i of chs) await repPushChapter(c, i); for(const t of nm) await repDropEmptyChapter(c, t); })();
-  render(); flashNote(`${drop.length} ${drop.length===1 ? 'line' : 'lines'} taken out`);
+  render(); flashNote(to < 0 ? `${v.n}: out of your repertoire` : `${diff} ${diff===1 ? 'line' : 'lines'} taken out`);
 }
 // The lines into your repertoire, as Add does from the openings list (each in its opening's chapter; into your
 // Lichess study too). How many were new.
-function repAddLinesBulk(c, lines){
+// (an opening's lines in chapters by variation, where 2 lines or more share one: "Caro-Kann Defense: Advance Variation";
+// those of another opening (the King's Pawn Game's Ruy Lopez), by that opening; the others, the opening's own chapter)
+function repGroupNames(lines){
+  const lv = n=>{ const i = n.indexOf(': '); return [i < 0 ? n : n.slice(0, i)].concat(i < 0 ? [] : n.slice(i + 2).split(', ')); };
+  const fam0 = (()=>{ const f = new Map(); for(const l of lines){ const n = openingOf(l); if(n){ const k = lv(n)[0]; f.set(k, (f.get(k) || 0) + 1); } } return [...f].sort((a, b)=>b[1] - a[1])[0]; })();
+  const base = fam0 ? fam0[0] : null;
+  const raw = lines.map(l=>{ const n = openingOf(l); if(!n) return null; const v = lv(n); return v[0]!==base ? v[0] : v.length > 1 ? v[0] + ': ' + v[1] : null; });
+  const cnt = new Map(); raw.forEach(r=>{ if(r) cnt.set(r, (cnt.get(r) || 0) + 1); });
+  return raw.map(r=>r && cnt.get(r) >= 2 ? r : base);
+}
+function repAddLinesBulk(c, lines, group = false){
   const st = repLoad(), chs = new Set(); let n = 0;
-  for(const line of lines){
+  const groups = group ? repGroupNames(lines) : null;
+  for(const [li, line] of lines.entries()){
     const g = new Chess(); let firstNew = -1;
     line.forEach((m, i)=>{ if(firstNew < 0 && !repMoves(c, repKey(g.fen())).some(a=>a[0]===m)) firstNew = i; g.move(m); });
     if(firstNew < 0) continue;
     const x = { c, kind:'open', name:openingOf(line) || openingOf(line.slice(0, firstNew + 1)) || 'Openings' };
-    const pl = repOpenPlace(x, line, firstNew), chI = pl.i >= 0 ? pl.i : pl.name ? repEnsureCh(c, pl.name) : -1, g2 = new Chess();
+    const pl = groups && groups[li] ? { i:-1, name:groups[li] } : repOpenPlace(x, line, firstNew), chI = pl.i >= 0 ? pl.i : pl.name ? repEnsureCh(c, pl.name) : -1, g2 = new Chess();
     line.forEach((m, i)=>{ const k = repKey(g2.fen()), side = g2.turn(); g2.move(m);
       if(!repMoves(c, k).some(a=>a[0]===m)) st.add.push({ c, k, san:m, flag:side===c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });
     st.lines.push({ c, line:line.slice(), src:'open' }); if(chI >= 0) chs.add(chI); n++;
@@ -13824,12 +13839,12 @@ function renderRepWizard(){
       <input class="cc-field rep-op-q" id="wzQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search openings" aria-label="Search openings" value="${escHtml(wz.q)}">
       <div class="cards">${all.map(([n])=>card(n.name, n.sans)).join('') || '<p class="rep-sub">No opening of that name here.</p>'}</div>`;
   } else body = `<div class="cards">${step.list.map(([name, sans, bs])=>card(name, sans.split(' '), bs)).join('')}${picked && !step.list.some(x=>x[1]===picked.sans.join(' ')) ? card(picked.name, picked.sans) : ''}</div>
-      <div class="actions-row rep-wiz-more"><button class="btn secondary" id="wzMore">More openings</button></div>`;
+      <div class="actions-row rep-wiz-more"><button class="btn secondary" id="wzMore">More openings</button>${step.c==='b' ? '<button class="btn secondary" id="wzSkip">Skip for now</button>' : ''}</div>`;
   app.innerHTML = `${head}<div class="rep-review rep-wiz">
     ${home ? '<p class="rep-wintro">No repertoire yet. A starter one in a few taps: your openings, with their most common lines.</p>' : ''}
     <p class="rep-wiz-step">${wz.i + 1} / ${REP_WIZ_STEPS.length}</p><h2 class="rep-wiz-q">${step.title}</h2>
     ${body}
-    ${step.c==='b' ? `<div class="actions-row"><button class="btn secondary" id="wzSkip">Skip for now</button></div>` : ''}
+    ${step.c==='b' && wz.more ? `<div class="actions-row"><button class="btn secondary" id="wzSkip">Skip for now</button></div>` : ''}
     <p class="rep-sub">Your repertoire can be completed later, opening by opening.</p></div>`;
   on('wzBack', back);
   on('wzMore', ()=>{ wz.more = true; render(); window.scrollTo(0, 0); });
@@ -13848,7 +13863,7 @@ async function repWizardBuild(wz){
     wz.busy = pk.name; wz.prog = j / picks.length; render();
     const lay = wz.layer[picks[j]] ?? REP_LAYER_DEF;
     const lines = repStarterReady(c, pk.sans, lay) || await repStarterLines(c, pk.sans, (i, f)=>{ wz.busy = `${pk.name} · checking with the engine (${i})`; wz.prog = (j + (f || 0)) / picks.length; if(screen==='repertoire' && rep && rep.view==='wizard') render(); }, lay);
-    repStarterNote(c, pk.sans, pk.name, lay); n += repAddLinesBulk(c, lines); }
+    repStarterNote(c, pk.sans, pk.name, lay); n += repAddLinesBulk(c, lines, true); }
   stat('rep', { a:'import', src:'starter' });
   rep.wz = null; rep.view = 'train'; rep.drill = null; render(); flashNote(`${n} ${n===1 ? 'line' : 'lines'} in your repertoire`);
 }
@@ -13858,7 +13873,7 @@ async function repCommonAdd(c, sans, lv){
   const name = (openingOf(sans) || 'Openings').replace(': ', ' · ');
   lv.busy = name; lv.prog = 0; render();
   const lines = repStarterReady(c, sans) || await repStarterLines(c, sans, (i, f)=>{ lv.busy = `${name} · checking with the engine (${i})`; lv.prog = f || 0; if(screen==='repertoire' && rep && rep.lv===lv) render(); });
-  repStarterNote(c, sans, name, REP_LAYER_DEF); const n = repAddLinesBulk(c, lines); lv.busy = null; lv.addAsk = false;
+  repStarterNote(c, sans, name, REP_LAYER_DEF); const n = repAddLinesBulk(c, lines, true); lv.busy = null; lv.addAsk = false;
   if(rep && rep.lv===lv){ rep.view = 'import'; render(); }
   flashNote(n ? `${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
 }
@@ -14360,6 +14375,7 @@ function renderRepImport(){
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ if(im.path.length && !im.q){ im.path.pop(); render(); return; } im.q = ''; rep.view = 'review'; render(); });   // (a level up; from a search or the families: Review)
+  app.querySelectorAll('[data-rep-drop]').forEach(b=>b.onclick = ()=>{ const k = b.dataset.repDrop; if(rep.dropAsk!==k){ rep.dropAsk = k; render(); return; } rep.dropAsk = null; repSetDepth(k, -1); });   // (Remove, then Confirm)
   app.querySelectorAll('[data-rep-depth]').forEach(b=>b.onclick = ()=>{ const i = b.dataset.repDepth.lastIndexOf('|'); repSetDepth(b.dataset.repDepth.slice(0, i), +b.dataset.repDepth.slice(i + 1)); });
   repImWire(app, im); repOpPopWire(); repImScroll(im);
   const inp = document.getElementById('repOpQ');
@@ -14450,11 +14466,14 @@ function repSkipOpen(c, v){ const k = 'cst.repSkipOpen.' + c; repSkipOpen.m = re
   try{ if(v!==undefined){ localStorage.setItem(k, v ? '1' : ''); return v; } return localStorage.getItem(k)==='1'; }catch(e){ if(v!==undefined) repSkipOpen.m[c] = v; return !!(v ?? repSkipOpen.m[c]); } }
 // (back from a line opened in Import's lists: the list where you left it)
 const repImScroll = im=>{ if(im.y!=null){ const y = im.y; im.y = null; requestAnimationFrame(()=>window.scrollTo(0, y)); } };
+let repGamesInImport = BETA;   // (the beta: your games' proposals in Import › Games, not in Repertoire)
 function renderRepImportGames(app, im){
   const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
+  // (the beta: what your games bring to examine, here, not in Repertoire)
+  const props = repGamesInImport && myGames.length ? repOffers().filter(x=>(x.kind==='gap' || x.kind==='dev') && !x.skipped) : [];
   // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
   // (what you skipped: in a section of its own under each colour's openings, folded until you open it)
-  const rows = (c, part)=>[...(part==='skip' ? [] : list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n }))), ...(part!=='skip' ? [] : skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n })))].sort((a, b)=>b.n - a.n)
+  const rows = (c, part)=>[...(part ? [] : list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n }))), ...(part!=='skip' ? [] : skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n }))), ...(part!=='prop' ? [] : props.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n })))].sort((a, b)=>b.n - a.n)
     .filter((r, i, all)=>r.x || all.slice(0, i).filter(y=>!y.x).length < 30)   // (up to 30 openings; what you skipped, always)
     .map(({ o, i, x })=>x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${(m=>m ? `<span class="rep-op-pct"> · ${m}</span>` : '')(repPropMeta(x))}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
       : `<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFresh(repOpOf(c, o), o.sans, repFirstNew(c, o.sans)))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
@@ -14466,9 +14485,9 @@ function renderRepImportGames(app, im){
     <div class="rep-review rep-import">
       ${repImTabs(im)}
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: the openings you play most show here.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
-        : (!list.length && !skipped.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
-          : ['w', 'b'].map(c=>{ const r = rows(c), sk = skipped.filter(x=>x.c===c).length, open = repSkipOpen(c);
-            return r || sk ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3>${r ? `<div class="rep-op-list">${r}</div>` : ''}${sk ? `<button class="rep-fold" data-fold="${c}" aria-expanded="${open}"><span>Skipped</span><span class="rep-op-pct">${sk}</span><span class="rep-chev" aria-hidden="true"></span></button>${open ? `<div class="rep-op-list">${rows(c, 'skip')}</div>` : ''}` : ''}` : ''; }).join(''))}
+        : (!list.length && !skipped.length && !props.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
+          : ['w', 'b'].map(c=>{ const r = rows(c), pr = rows(c, 'prop'), sk = skipped.filter(x=>x.c===c).length, open = repSkipOpen(c);
+            return r || sk || pr ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3>${pr ? `<h4 class="rep-hch">To examine</h4><div class="rep-op-list">${pr}</div>` : ''}${r ? `${pr ? '<h4 class="rep-hch">Openings you play</h4>' : ''}<div class="rep-op-list">${r}</div>` : ''}${sk ? `<button class="rep-fold" data-fold="${c}" aria-expanded="${open}"><span>Skipped</span><span class="rep-op-pct">${sk}</span><span class="rep-chev" aria-hidden="true"></span></button>${open ? `<div class="rep-op-list">${rows(c, 'skip')}</div>` : ''}` : ''}` : ''; }).join(''))}
     </div>`;
   repImWire(app, im); repImScroll(im);
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };

@@ -39,6 +39,7 @@ const state = () => {
   p.on('pageerror', e => fail.push('page error: ' + e.message));
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   await p.goto('http://localhost:8786/beta/');
+  await p.waitForFunction(() => typeof repGamesInImport !== 'undefined', null, { timeout: 60000 }).catch(() => {}); await p.evaluate(() => { repGamesInImport = false; });   // (your games' proposals in Repertoire, as on the site)
   await p.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 });
   await p.evaluate(setup(true));
   await p.evaluate(() => repOffers());
@@ -68,7 +69,7 @@ const state = () => {
   check('added: no longer proposed', ad === false, ad);
   // a reload: the same proposals at once (Lichess's numbers and the engine's moves kept on the device)
   await p.waitForTimeout(2500);
-  await p.reload(); await p.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 });
+  await p.reload(); await p.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 }); await p.evaluate(() => { repGamesInImport = false; });
   const re = await p.evaluate(() => { repLoad(); const st = repLoad(); return { pop: popCache.size >= 3, eng: Object.keys(st.eng || {}).length, chk: Object.keys(st.chk || {}).length, skip: st.skip.length }; });
   check('after a reload: the numbers, the engine\'s moves, the checks and the skip still there', re.pop && re.eng === 3 && re.chk >= 4 && re.skip === 1, re);
   // the live site: the same rules

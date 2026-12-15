@@ -44,6 +44,8 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     for (const l of L) { const g = new Chess(); l.forEach((m, i) => { const k = repKey(g.fen()); if (i % 2 === 0) { if (own.has(k) && own.get(k) !== m) clash++; own.set(k, m); } g.move(m); }); }
     return { n: L.length, scotch: L.every(l => l.slice(0, 5).join(' ') === 'e4 e5 Nf3 Nc6 d4'), clash, black: repChunks('b').length }; });
   check('the Scotch added: its Core lines, from its moves, one move of yours per position', w.n === ess[0] && w.scotch && !w.clash && !w.black, [w, ess]);
+  const chn = await p.evaluate(() => [...new Set(repChunks('w').map(x => x.ch))]);
+  check('the Scotch in chapters by variation where 2 lines or more share one', chn.length >= 1 && chn.every(n => n.startsWith('Scotch Game')), chn);
   // Import › Openings: your openings and how deep, more or less
   const cw0 = await p.evaluate(() => repChunks('w').length);
   await p.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
@@ -55,6 +57,9 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.click('[data-rep-depth="w|e4 e5 Nf3 Nc6 d4|0"]'); await p.waitForTimeout(300);
   const w3 = await p.evaluate(() => [repLoad().lines.filter(x => x.c === 'w').length, repChunks('w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l]);
   check('less deep: back to Core, the lines past it out', w3[0] === ess[0] && w3[1] === cw0 && w3[2] === 0, [w3, cw0]);
+  await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.waitForTimeout(300);
+  const w4 = await p.evaluate(() => [repChunks('w').length, !!repLoad().sto['w|e4 e5 Nf3 Nc6 d4'], document.querySelectorAll('[data-rep-depth]').length]);
+  check('Remove, then Confirm: the opening out of your repertoire and the list', !w4[0] && !w4[1] && !w4[2], w4);
   // Import: a line's Add, with its common lines
   await p.evaluate(() => { const cat = openingCatalog(), name = 'Semi-Slav Defense', sans = cat.best.get(name), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
     const op = { id: 'o|b|' + name, kind: 'open', c: 'b', name, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
@@ -125,7 +130,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('a reset and your account: nothing from before comes back (lines, progress), built-in off', mg.add.join() === 'e4' && !mg.lines && mg.s.join() === 'a' && mg.nb === 1, mg);
   // Reset
   await p.evaluate(() => { rep.view = 'review'; render(); }); await p.click('#repReset');
-  const ask = await p.evaluate(() => [repChunks('w').length, document.getElementById('repReset').textContent]);
+  const ask = await p.evaluate(() => [repChunks('w').length + repChunks('b').length, document.getElementById('repReset').textContent]);
   check('Reset: a first tap asks', ask[0] > 0 && ask[1] === 'Confirm', ask);
   await p.click('#repReset'); await p.waitForTimeout(800);
   const rs = await p.evaluate(() => [repChunks('w').length, repChunks('b').length, !!document.querySelector('.rep-wiz-q'), rep.view]);
