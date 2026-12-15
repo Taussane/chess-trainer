@@ -13742,7 +13742,13 @@ function repStarterReady(c, base, layer = REP_LAYER_DEF){
 // (the lines of the layers asked, the default one first: a line as text, or [text, weight])
 // (an opening's line count per layer, from the lines worked out ahead with their weights; null: none, or no weights)
 function repStarterCounts(c, base){ const pre = repStarters && repStarters[c + '|' + base.join(' ')]; return pre && pre.length && Array.isArray(pre[0]) ? REP_LAYERS.map((x, i)=>repStarterLayer(pre, i).length) : null; }
-function repStarterLayer(pre, layer = REP_LAYER_DEF){ return pre.filter(l=>typeof l==='string' || l[1] >= REP_LAYERS[layer] - 1e-9).map(l=>(typeof l==='string' ? l : l[0]).split(' ')); }
+const repLayerRaw = (pre, i)=>pre.filter(l=>typeof l==='string' || l[1] >= REP_LAYERS[i] - 1e-9);
+// (Complete adding fewer than 4 lines to Solid: Solid takes them, no Complete, the Ruy Lopez's 10 and 12 lines)
+function repStarterLayer(pre, layer = REP_LAYER_DEF){
+  const last = REP_LAYERS.length - 1;
+  if(layer===last - 1 && repLayerRaw(pre, last).length - repLayerRaw(pre, layer).length < 4) layer = last;
+  return repLayerRaw(pre, layer).map(l=>(typeof l==='string' ? l : l[0]).split(' '));
+}
 // (how many lines adding an opening's common lines would give, about: its named lines walked without the engine)
 const repStarterN = new Map();
 function repStarterCount(c, base){

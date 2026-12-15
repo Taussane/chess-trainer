@@ -96,6 +96,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     return [a.map(l => l.w.toFixed(3)), b.length];
   });
   check('weights: the main line 1, a reply its share; a higher layer, fewer lines', wt[0].join() === '1.000,0.326,0.022' && wt[1] === 1, wt);
+  check('Complete adding under 4 lines: Solid takes them (the Ruy Lopez: 8, 12, no Complete)', await p.evaluate(() => repStarterCounts('w', 'e4 e5 Nf3 Nc6 Bb5'.split(' ')).join() === '8,12,12'), null);
   check('the layer asked: lines from the stored ones', await p.evaluate(() => repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.01]]).length === 2 && repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.01]], 0).length === 1), null);
   const nz = await p.evaluate(async () => {   // (the opening's own position, many replies none most played: each line still there; a depth cap)
     const g = new Chess(); ['d4', 'd5', 'Bf4'].forEach(m => g.move(m));
