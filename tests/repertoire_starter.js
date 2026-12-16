@@ -107,6 +107,11 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   });
   check('weights: the main line 1, a reply its share; a higher layer, fewer lines', wt[0].join() === '1.000,0.326,0.022' && wt[1] === 1, wt);
   check('the depths: the lines in thirds (15: 5, 10, 15), in two under 15 (12: 6, 12)', await p.evaluate(() => repLayerSizes(15).join() === '5,10,15' && repLayerSizes(12).join() === '6,12,12'), null);
+  const ct = await p.evaluate(() => {   // (a tree: a, then b or c; after a b, d or e: Core ends at a, where it branches, not past it)
+    const lines = ['a b d x', 'a b e', 'a c'], br = { 'a': 1, 'a b': 0.6 };
+    return [repStarterCut(lines, br, 1).join('|'), repStarterCut(lines, br, 2).join('|'), repStarterCut(lines, br, 3).join('|')];
+  });
+  check('the depths cut at branchings: a line ends where its paths become several, then goes on into them', ct.join(' / ') === 'a / a b|a c / a b d x|a b e|a c', ct);
   check('the layer asked: lines from the stored ones', await p.evaluate(() => repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]]).length === 3 && repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]], 0).length === 2), null);
   const nz = await p.evaluate(async () => {   // (the opening's own position, many replies none most played: each line still there; a depth cap)
     const g = new Chess(); ['d4', 'd5', 'Bf4'].forEach(m => g.move(m));
