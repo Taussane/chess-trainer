@@ -13705,10 +13705,13 @@ function repSetDepth(k, to){
   // (less deep, or out (to -1): the lines past it out, each move only some other line of yours doesn't use)
   const keepT = new Set(to < 0 ? [] : repStarterLayer(pre, to).map(l=>l.join(' '))), drop = repStarterLayer(pre, from).filter(l=>!keepT.has(l.join(' ')));
   const dropT = new Set(drop.map(l=>l.join(' '))), used = new Set();
-  for(const ch of repChunks(c)){ const l = ch.key.split(' '); if(dropT.has(ch.key)) continue; const g = new Chess(); for(const m of l){ used.add(repKey(g.fen()) + ' ' + m); if(!g.move(m)) break; } }
+  const mark = l=>{ const g = new Chess(); for(const m of l){ used.add(repKey(g.fen()) + ' ' + m); if(!g.move(m)) break; } };
+  for(const ch of repChunks(c)) if(!dropT.has(ch.key)) mark(ch.key.split(' '));
+  for(const t of keepT) mark(t.split(' '));   // (the depth's own lines kept whole, those the dropped ones went on from)
   const nCh = REPERTOIRE[c].ch.length, before = Array.from({ length:nCh }, (_, i)=>repChapterPgn(c, i));
   for(const l of drop){ const g = new Chess(); for(const m of l){ const pk = repKey(g.fen()); if(!g.move(m)) break; if(!used.has(pk + ' ' + m)) repDropMove(st, c, pk, m); } }
   st.lines = (st.lines || []).filter(x=>!(x.c===c && dropT.has(x.line.join(' '))));
+  for(const t of keepT) if(!st.lines.some(x=>x.c===c && x.line.join(' ').startsWith(t))) st.lines.push({ c, line:t.split(' '), src:'open' });   // (a line cut back: in again, shorter)
   if(to < 0) delete st.sto[k]; else v.l = to; repSave(); repGames = null;
   const chs = before.map((t, i)=>t!==repChapterPgn(c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[c].ch[i]);
   if(st.study) (async()=>{ for(const i of chs) await repPushChapter(c, i); for(const t of nm) await repDropEmptyChapter(c, t); })();
@@ -13738,6 +13741,7 @@ function repAddLinesBulk(c, lines, group = false){
     const pl = groups && groups[li] ? { i:-1, name:groups[li] } : repOpenPlace(x, line, firstNew), chI = pl.i >= 0 ? pl.i : pl.name ? repEnsureCh(c, pl.name) : -1, g2 = new Chess();
     line.forEach((m, i)=>{ const k = repKey(g2.fen()), side = g2.turn(); g2.move(m);
       if(!repMoves(c, k).some(a=>a[0]===m)) st.add.push({ c, k, san:m, flag:side===c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });
+    st.lines = st.lines.filter(x=>!(x.c===c && x.line.length < line.length && x.line.every((m, i)=>line[i]===m)));   // (a line it goes on from: this one in its place)
     st.lines.push({ c, line:line.slice(), src:'open' }); if(chI >= 0) chs.add(chI); n++;
   }
   repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; repPopMemo = null;
