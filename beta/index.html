@@ -13298,7 +13298,7 @@ function pgnWrite(root){
 // or skip it); then where your games left your line; then what you added (to copy into your Lichess study)
 function renderRepReview(){
   // (a game proposal skipped: in Import › Games only; a study's example skipped: here, greyed)
-  const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repOffers().filter(x=>(!x.skipped || x.kind==='var') && !(repGamesInImport && (x.kind==='gap' || x.kind==='dev'))); repViewLines = [];   // (the beta: your games' proposals in Import › Games only)
+  const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repOffers().filter(x=>(!x.skipped || x.kind==='var') && !(repGamesInImport && x.kind!=='var')); repViewLines = [];   // (the beta: your games' proposals in Import › Games only)
   const groups = [];   // { c, ch, rows:[{ chunk, props:[] }] }
   const where = {};    // gap id -> row
   for(const c of repColours()){
@@ -13371,7 +13371,16 @@ function openingRoot(){
   walk(openingTree); return openingTree;
 }
 // (a line's opening: the last name its moves reach; the name of its last move only: at, its own)
-function openingOf(sans, at){ let n = openingRoot(), nm = null; for(const m of sans){ n = n.k[m]; if(!n) return at ? null : nm; if(n.name) nm = n.name; } return at ? n.name || null : nm; }
+// (a line's opening: as Lichess's explorer names it, the last named position it goes through, whatever the order of
+// moves (the Caro-Kann's Classical by 3. Nc3); at: the name of exactly those moves, or none)
+const openingOfMemo = new Map(); let repPosNames = null;
+function openingOf(sans, at){
+  if(at){ let n = openingRoot(); for(const m of sans){ n = n.k[m]; if(!n) return null; } return n.name || null; }
+  const key = sans.join(' '); if(openingOfMemo.has(key)) return openingOfMemo.get(key);
+  let n = openingRoot(), nm = null; for(const m of sans){ n = n && n.k[m]; if(n && n.name) nm = n.name; }
+  const g = new Chess(); let pos = null; for(const m of sans){ if(!g.move(m)) break; const p = repNameAtPos(g.fen()); if(p) pos = p; }
+  const out = pos || nm; if(openingOfMemo.size > 20000) openingOfMemo.clear(); openingOfMemo.set(key, out); return out;
+}
 const openingFam = n=>n ? n.split(':')[0] : '';
 // (a chapter's opening family: the one its name says ("Scotch Game: …"), or else the one most of its lines reach, by
 // move order)
@@ -13568,7 +13577,6 @@ async function repXMoves(fen, onWait){   // (its moves, the most played first: [
   return null;
 }
 // (a position's opening name, whatever the order of moves that reached it: the named line ending there, the shortest)
-let repPosNames = null;
 function repNameAtPos(fen){
   if(!repPosNames){ repPosNames = new Map(); const cat = openingCatalog();
     for(const [name, sans] of cat.best){ const g = new Chess(); let ok = true; for(const m of sans) if(!g.move(m)){ ok = false; break; }
@@ -13721,17 +13729,30 @@ function repSetDepth(k, to){
 }
 // The lines into your repertoire, as Add does from the openings list (each in its opening's chapter; into your
 // Lichess study too). How many were new.
-// (an opening's lines in chapters by variation, where 2 lines or more share one: "Caro-Kann Defense: Advance Variation";
+// (an opening's lines in chapters by variation: "Caro-Kann Defense: Advance Variation";
 // those of another opening (the King's Pawn Game's Ruy Lopez), by that opening; the others, the opening's own chapter)
 function repGroupNames(lines){
   const lv = n=>{ const i = n.indexOf(': '); return [i < 0 ? n : n.slice(0, i)].concat(i < 0 ? [] : n.slice(i + 2).split(', ')); };
-  const fam0 = (()=>{ const f = new Map(); for(const l of lines){ const n = openingOf(l); if(n){ const k = lv(n)[0]; f.set(k, (f.get(k) || 0) + 1); } } return [...f].sort((a, b)=>b[1] - a[1])[0]; })();
+  const names = lines.map(repLineName);
+  const fam0 = (()=>{ const f = new Map(); for(const n of names) if(n){ const k = lv(n)[0]; f.set(k, (f.get(k) || 0) + 1); } return [...f].sort((a, b)=>b[1] - a[1])[0]; })();
   const base = fam0 ? fam0[0] : null;
-  const raw = lines.map(l=>{ const n = openingOf(l); if(!n) return null; const v = lv(n); return v[0]!==base ? v[0] : v.length > 1 ? v[0] + ': ' + v[1] : null; });
-  const cnt = new Map(); raw.forEach(r=>{ if(r) cnt.set(r, (cnt.get(r) || 0) + 1); });
-  const named = raw.map(r=>r && cnt.get(r) >= 2 ? r : null), rest = named.some(Boolean) ? base + ': Other lines' : base;   // (with variations: the rest under a heading of its own too)
-  return named.map(r=>r || rest);
+  const raw = names.map(n=>{ if(!n) return null; const v = lv(n); return v[0]!==base ? v[0] : v.length > 1 ? v[0] + ': ' + v[1] : null; });
+  // (lines no variation names: by the move they part at, where 2 or more share it ("Scotch Game: 4… Nxd4"), split again
+  // past 6; the others, Other lines)
+  const mv = (l, i)=>(i % 2 ? Math.ceil(i / 2) + '… ' : i / 2 + 1 + '. ') + l[i];
+  const split = idx=>{ if(idx.length < 2) return;
+    let j = 0; while(idx.every(i=>lines[i].length > j && lines[i][j]===lines[idx[0]][j])) j++;
+    const by = new Map(); for(const i of idx){ if(lines[i].length <= j) continue; const m = lines[i][j]; by.set(m, (by.get(m) || []).concat(i)); }
+    for(const [m, g] of by){ if(g.length < 2) continue; const nm = base + ': ' + mv(lines[g[0]], j);
+      if(g.length > 6){ split(g); continue; }   // (split again; what's left, Other lines)
+      for(const i of g) if(!raw[i]) raw[i] = nm; } };
+  split(raw.map((r, i)=>r ? -1 : i).filter(i=>i >= 0));
+  const rest = raw.some(Boolean) ? base + ': Other lines' : base;   // (with variations: the rest under a heading of its own too)
+  return raw.map(r=>r || rest);
 }
+// (a line's opening, as the explorer names it: the last named position it goes through, whatever the order of moves
+// (the Caro-Kann's Classical by 3. Nc3), else its moves' own order)
+const repLineName = line=>openingOf(line);
 function repAddLinesBulk(c, lines, group = false){
   const st = repLoad(), chs = new Set(); let n = 0;
   const groups = group ? repGroupNames(lines) : null;
@@ -14512,7 +14533,7 @@ let repGamesInImport = BETA;   // (the beta: your games' proposals in Import ›
 function renderRepImportGames(app, im){
   const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
   // (the beta: what your games bring to examine, here, not in Repertoire)
-  const props = repGamesInImport && myGames.length ? repOffers().filter(x=>(x.kind==='gap' || x.kind==='dev') && !x.skipped) : [];
+  const props = repGamesInImport && myGames.length ? repOffers().filter(x=>x.kind!=='var' && !x.skipped) : [];
   // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
   // (what you skipped: in a section of its own under each colour's openings, folded until you open it)
   const rows = (c, part)=>[...(part ? [] : list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n }))), ...(part!=='skip' ? [] : skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n }))), ...(part!=='prop' ? [] : props.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n })))].sort((a, b)=>b.n - a.n)
