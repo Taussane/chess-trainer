@@ -13713,8 +13713,11 @@ function repSetDepth(k, to){
   // (less deep, or out (to -1): the lines past it out, each move only some other line of yours doesn't use)
   const keepT = new Set(to < 0 ? [] : repStarterLayer(pre, to).map(l=>l.join(' '))), drop = repStarterLayer(pre, from).filter(l=>!keepT.has(l.join(' ')));
   const dropT = new Set(drop.map(l=>l.join(' '))), used = new Set();
-  const mark = l=>{ const g = new Chess(); for(const m of l){ used.add(repKey(g.fen()) + ' ' + m); if(!g.move(m)) break; } };
-  for(const ch of repChunks(c)) if(!dropT.has(ch.key)) mark(ch.key.split(' '));
+  const pairs = l=>{ const g = new Chess(), out = []; for(const m of l){ out.push(repKey(g.fen()) + ' ' + m); if(!g.move(m)) break; } return out; };
+  const mark = l=>pairs(l).forEach(x=>used.add(x));
+  // (the lines of yours kept: any but this depth's, even by another order of moves (a transposition's other path))
+  const ours = new Set(repStarterLayer(pre, from).flatMap(pairs));
+  for(const ch of repChunks(c)){ const ps = pairs(ch.key.split(' ')); if(!dropT.has(ch.key) && ps.some(x=>!ours.has(x))) ps.forEach(x=>used.add(x)); }
   for(const t of keepT) mark(t.split(' '));   // (the depth's own lines kept whole, those the dropped ones went on from)
   const nCh = REPERTOIRE[c].ch.length, before = Array.from({ length:nCh }, (_, i)=>repChapterPgn(c, i));
   for(const l of drop){ const g = new Chess(); for(const m of l){ const pk = repKey(g.fen()); if(!g.move(m)) break; if(!used.has(pk + ' ' + m)) repDropMove(st, c, pk, m); } }
@@ -13729,22 +13732,25 @@ function repSetDepth(k, to){
 // Lichess study too). How many were new.
 // (an opening's lines in chapters by variation: "Caro-Kann Defense: Advance Variation";
 // those of another opening (the King's Pawn Game's Ruy Lopez), by that opening; the others, the opening's own chapter)
+// (a line the list names only by its opening, reaching a position a named line reaches too, in another order: that
+// name (the Scotch's 4… Nxd4 5. Qxd4, the Lolli's position by 3… Nxd4 4. Nxd4 exd4 5. Qxd4). The named lines: those
+// given, and the starter's)
+function repTransNames(lines){
+  const at = new Map(), all = lines.concat(Object.values(repStarters || {}).flatMap(p=>{ const P = repPre(p); return P ? P.ls.map(l=>l[0].split(' ')) : []; }));
+  for(const l of all){ const n = openingOf(l); if(!n || n.indexOf(': ') < 0) continue;
+    const g = new Chess(); let named = false; for(let i = 0; i < l.length; i++){ if(!g.move(l[i])) break; if(!named){ const x = openingOf(l.slice(0, i + 1), true); if(x && x.startsWith(n.split(': ')[0] + ': ')) named = true; }   // (from where its variation is named)
+      if(named){ const k = repKey(g.fen()); if(!at.has(k)) at.set(k, n); } } }
+  return line=>{ const n = openingOf(line); if(n && n.indexOf(': ') >= 0) return n;
+    const g = new Chess(); let found = null; for(const m of line){ if(!g.move(m)) break; const t = at.get(repKey(g.fen())); if(t && (!n || t.startsWith(n.split(': ')[0]))) found = t; }
+    return found || n; };
+}
 function repGroupNames(lines){
   const lv = n=>{ const i = n.indexOf(': '); return [i < 0 ? n : n.slice(0, i)].concat(i < 0 ? [] : n.slice(i + 2).split(', ')); };
-  const names = lines.map(repLineName);
+  const names = lines.map(repTransNames(lines));
   const fam0 = (()=>{ const f = new Map(); for(const n of names) if(n){ const k = lv(n)[0]; f.set(k, (f.get(k) || 0) + 1); } return [...f].sort((a, b)=>b[1] - a[1])[0]; })();
   const base = fam0 ? fam0[0] : null;
   const raw = names.map(n=>{ if(!n) return null; const v = lv(n); return v[0]!==base ? v[0] : v.length > 1 ? v[0] + ': ' + v[1] : null; });
-  // (lines no variation names: by the move they part at, where 2 or more share it ("Scotch Game: 4… Nxd4"), split again
-  // past 6; the others, Other lines)
-  const mv = (l, i)=>(i % 2 ? Math.ceil(i / 2) + '… ' : i / 2 + 1 + '. ') + l[i];
-  const split = idx=>{ if(idx.length < 2) return;
-    let j = 0; while(idx.every(i=>lines[i].length > j && lines[i][j]===lines[idx[0]][j])) j++;
-    const by = new Map(); for(const i of idx){ if(lines[i].length <= j) continue; const m = lines[i][j]; by.set(m, (by.get(m) || []).concat(i)); }
-    for(const [m, g] of by){ if(g.length < 2) continue; const nm = base + ': ' + mv(lines[g[0]], j);
-      if(g.length > 6){ split(g); continue; }   // (split again; what's left, Other lines)
-      for(const i of g) if(!raw[i]) raw[i] = nm; } };
-  split(raw.map((r, i)=>r ? -1 : i).filter(i=>i >= 0));
+  // (lines no variation names, even by another order of moves: Other lines)
   const rest = raw.some(Boolean) ? base + ': Other lines' : base;   // (with variations: the rest under a heading of its own too)
   return raw.map(r=>r || rest);
 }
