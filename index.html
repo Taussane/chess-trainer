@@ -740,7 +740,7 @@
   .rep-tag{font-size:0.74rem; font-weight:600; border:1px solid var(--border); border-radius:10px; padding:1px 8px;}
   .rep-moves{margin:0; font-size:0.92rem;} .rep-sub{margin:0; font-size:0.84rem; color:var(--text-mute);}
   .rep-wiz .cards{gap:8px;} .rep-wiz-op{text-align:left; width:100%;} .rep-wiz-step{margin:4px 0 0; color:var(--text-mute); font-size:.85rem;} .rep-wiz-q{margin:2px 0 12px;}
-  .rep-wiz-more{margin-top:10px;} .rep-reset{margin:28px 0 8px; text-align:center;} .rep-add-busy{margin:4px 0 8px;}
+  .rep-wiz-more{margin-top:10px;}  .rep-add-busy{margin:4px 0 8px;}
   .rep-wiz-sum .card-desc{display:block; margin-top:2px;} .rep-wiz > .cards:first-child{margin-top:12px;} .rep-layers{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;} .rep-layer{font:inherit; font-size:.8rem; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer;} .rep-layer b{color:var(--text); font-weight:600; margin-left:2px;} .rep-layer.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); color:var(--text);}
   .rep-depth-h{font-size:1rem; margin:14px 0 10px;} .rep-depth .rep-wcard > span{flex:1; min-width:0;} .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--text-dim);}
@@ -13296,7 +13296,7 @@ function pgnWrite(root){
 // or skip it); then where your games left your line; then what you added (to copy into your Lichess study)
 function renderRepReview(){
   // (a game proposal skipped: in Import › Games only; a study's example skipped: here, greyed)
-  const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repOffers().filter(x=>(!x.skipped || x.kind==='var') && !(repGamesInImport && x.kind!=='var')); repViewLines = [];   // (the beta: your games' proposals in Import › Games only)
+  const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repGamesInImport ? [] : repOffers().filter(x=>!x.skipped || x.kind==='var'); repViewLines = [];   // (the beta: your games' proposals in Import › Games only)
   const groups = [];   // { c, ch, rows:[{ chunk, props:[] }] }
   const where = {};    // gap id -> row
   for(const c of repColours()){
@@ -13322,13 +13322,13 @@ function renderRepReview(){
       <h1>Repertoire</h1><button class="title-chip" id="repImport">Import</button>
     </div>
     <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
-      ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];
+      ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repGamesInImport ? 0 : repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];   // (the beta: what your games bring, and its checking, in Import › Games)
         // (its size first, chapters and lines, to see a reorganization coming; then what's to examine)
         const lines = cs.reduce((n, c)=>n + repChunks(c).length, 0), chs = cs.reduce((n, c)=>n + ((REPERTOIRE[c] || {}).ch || []).length, 0);
         const size = `${chs} ${chs===1 ? 'chapter' : 'chapters'} · ${lines} ${lines===1 ? 'line' : 'lines'}`;
         return `<div class="posbar rep-pb"><div class="pos-title">${left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
     <div class="rep-review">
-      ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: your games are compared with your repertoire.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}` : ''}
+      ${!myGames.length && !repGamesInImport ? `<p class="rep-sub">Connect your Lichess or Chess.com account: your games are compared with your repertoire.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}` : ''}
       ${groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
         const prev = groups[gi - 1], [study, chap] = sp(gr.ch), newC = !prev || prev.c!==gr.c, newS = newC || sp(prev.ch)[0]!==study;
         // (the colour, then the study, then each chapter: each said once)
@@ -13336,8 +13336,12 @@ function renderRepReview(){
         <div class="rep-lines">${gr.fresh ? gr.rows[0].props.map(x=>propRow(x, true)).join('') : repTreeHtml(gr, st, propRow)}</div>`; }).join('')}
       ${loose.length ? `<h2>Other</h2><div class="rep-lines">${loose.map(propRow).join('')}</div>` : ''}
       ${repRoomHtml(false)}
-      ${lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study && !lichessAuth.studyToken ? 'Allow studies to keep your repertoire study in sync' : st.study ? 'Your repertoire study synced on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study && lichessAuth.studyToken ? (st.studyB ? `<span class="rep-room-links"><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">White</a><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.studyB)}" target="_blank" rel="noopener">Black</a></span>` : `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</a>`) : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}
-      ${BETA ? `<div class="rep-reset">${rep.resetBusy ? `<p class="rep-sub">${escHtml(rep.resetBusy)}</p>` : `<button class="btn small danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>`}</div>` : ''}
+      ${(()=>{   // (the study and Reset on one row, the study's buttons then Reset; without Lichess, Reset alone at the row's end)
+        const reset = BETA ? (rep.resetBusy ? `<span class="rep-sub">${escHtml(rep.resetBusy)}</span>` : `<button class="btn danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>`) : '';
+        if(!lichessAuth) return reset ? `<div class="rep-added"><span class="rep-sub">Start again from an empty repertoire</span>${reset}</div>` : '';
+        const text = repStudyNote ? escHtml(repStudyNote) : st.study && !lichessAuth.studyToken ? 'Allow studies to keep your repertoire study in sync' : st.study ? 'Your repertoire study synced on Lichess' : 'Your repertoire as a study in your Lichess account';
+        const study = st.study && lichessAuth.studyToken ? (st.studyB ? `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">White</a><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.studyB)}" target="_blank" rel="noopener">Black</a>` : `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</a>`) : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`;
+        return `<div class="rep-added"><span class="rep-sub">${text}</span><span class="rep-room-links">${study}${reset}</span></div>`; })()}
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repBack', ()=>{ rep.resetAsk = false; rep.view = 'train'; render(); });
@@ -14537,7 +14541,7 @@ let repGamesInImport = BETA;   // (the beta: your games' proposals in Import ›
 function renderRepImportGames(app, im){
   const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
   // (the beta: what your games bring to examine, here, not in Repertoire)
-  const props = repGamesInImport && myGames.length ? repOffers().filter(x=>x.kind!=='var' && !x.skipped) : [];
+  const props = repGamesInImport && myGames.length ? repOffers().filter(x=>!x.skipped) : [], left = repGamesInImport && myGames.length ? repChkLeft() : 0;
   // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
   // (what you skipped: in a section of its own under each colour's openings, folded until you open it)
   const rows = (c, part)=>[...(part ? [] : list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n }))), ...(part!=='skip' ? [] : skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n }))), ...(part!=='prop' ? [] : props.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n })))].sort((a, b)=>b.n - a.n)
@@ -14551,6 +14555,7 @@ function renderRepImportGames(app, im){
     </div>
     <div class="rep-review rep-import">
       ${repImTabs(im)}
+      ${left ? `<p class="rep-sub rep-checking">Checking ${left} more positions of your games…</p>` : ''}
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: the openings you play most show here.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
         : (!list.length && !skipped.length && !props.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
           : ['w', 'b'].map(c=>{ const r = rows(c), pr = rows(c, 'prop'), sk = skipped.filter(x=>x.c===c).length, open = repSkipOpen(c);
