@@ -7574,6 +7574,7 @@ addEventListener('resize', ()=>requestAnimationFrame(fitPosTitles));
 function render(){
   for(const id of ['fbModal', 'gpModal', 'flModal', 'cnModal']){ const m = document.getElementById(id); if(m && m.dataset.scr!==screen) m.remove(); }
   if(renderHeld || selHold){ renderWaiting = true; return; }
+  if(screen!=='repertoire' && rep && rep._v){ rep._v = null; rep.dropAsk = null; rep.resetAsk = false; }   // (left the trainer: Confirm back to Remove / Reset)
   if(firstVisit && screen!=='final') firstVisit = null;   // (the first visit's way in is over once the player goes elsewhere)
   // The page is redrawn often (e.g. while your games are analysed): text being typed, and the
   // focus and cursor in it, carry over to the redrawn page.
@@ -12623,7 +12624,7 @@ function renderRepertoire(){
   if(rep.view==='import') return renderRepImport();
   const empty = !repChunks('w').length && !repChunks('b').length;
   if(empty && BETA && rep.view==='train'){ rep.view = 'wizard'; rep.wz = null; }   // (the beta: nothing yet, the starter's first step at once)
-  if(rep.view!=='import') rep.dropAsk = null; if(rep.view!=='review') rep.resetAsk = false;   // (a Confirm left unanswered: back to Remove / Reset)
+  if(rep._v!==rep.view){ rep.dropAsk = null; rep.resetAsk = false; rep._v = rep.view; }   // (a Confirm left unanswered: back to Remove / Reset once you leave the page)
   if(rep.view==='stbuild') return renderRepStarterBuild();
   if(rep.view==='wizard') return renderRepWizard();
   if(empty) return renderRepWelcome();
@@ -13716,7 +13717,8 @@ function repDepthHtml(){
     const ask = rep.dropAsk===k;
     return `<div class="card rep-wcard rep-wiz-sum"><span><span class="rep-depth-top"><span class="card-title">${escHtml(v.n)}</span><button class="title-chip rep-rm" data-rep-drop="${escHtml(k)}">${ask ? 'Confirm' : 'Remove'}</button></span>
       <span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}">${nm} <b>${n[i]}</b></button>`).join('')}</span></span></div>`; }).join('');
-  return rows ? `<h2 class="rep-depth-h">Your openings</h2><div class="cards rep-depth">${rows}</div>` : '';
+  const busy = repBuild ? `<div class="card rep-wcard rep-wiz-sum"><span><span class="card-title">${escHtml(repBuild.name)}</span>${repProgHtml(repBuild.prog, 'Adding its common lines… ' + repBuild.label)}</span></div>` : '';
+  return rows || busy ? `<h2 class="rep-depth-h">Your openings</h2><div class="cards rep-depth">${busy}${rows}</div>` : '';
 }
 function repSetDepth(k, to){
   const st = repLoad(), v = (st.sto || {})[k]; if(!v) return;
@@ -13949,14 +13951,22 @@ async function repWizardBuild(wz){
   rep.wz = null; rep.view = 'train'; rep.drill = null; render(); flashNote(`${n} ${n===1 ? 'line' : 'lines'} in your repertoire`);
 }
 // An opening's common lines at once (Import › Openings, a line's Add: "With its common lines"), from the line shown
+// (one build at a time, kept while you go elsewhere: shown on its line and in Import › Openings, with its progress;
+// its lines added when it's done, wherever you are)
+let repBuild = null;
 async function repCommonAdd(c, sans, lv, layer = REP_LAYER_DEF){
+  if(repBuild) return;
   await Promise.race([repStartersLoad(), new Promise(r=>setTimeout(r, 8000))]);
-  const name = (openingOf(sans) || 'Openings').replace(': ', ' · ');
-  lv.busy = name; lv.prog = 0; render();
-  const lines = repStarterReady(c, sans, layer) || await repStarterLines(c, sans, (i, f)=>{ lv.busy = `${name} · checking with the engine (${i})`; lv.prog = f || 0; if(screen==='repertoire' && rep && rep.lv===lv) render(); }, layer);
-  repStarterNote(c, sans, name, layer); const n = repAddLinesBulk(c, lines, true); lv.busy = null; lv.addAsk = false;
-  if(rep && rep.lv===lv){ rep.view = 'import'; render(); }
-  flashNote(n ? `${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
+  const name = (openingOf(sans) || 'Openings').replace(': ', ' · '), key = c + '|' + sans.join(' ');
+  const draw = ()=>{ if(screen==='repertoire' && rep && (rep.view==='import' || rep.view==='line')) render(); };
+  repBuild = { key, name, prog:0, label:name }; if(lv) lv.busy = name; draw();
+  try{
+    const lines = repStarterReady(c, sans, layer) || await repStarterLines(c, sans, (i, f)=>{ repBuild.label = `${name} · checking with the engine (${i})`; repBuild.prog = f || 0; draw(); }, layer);
+    repStarterNote(c, sans, name, layer); const n = repAddLinesBulk(c, lines, true);
+    flashNote(n ? `${name}: ${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
+  } finally { repBuild = null; if(lv){ lv.busy = null; lv.addAsk = false; } }
+  if(rep && lv && rep.lv===lv && rep.view==='line'){ rep.view = 'import'; }
+  draw();
 }
 // Reset: your repertoire emptied (lines, progress, skips). Your Lichess study: its chapters deleted, the study kept and
 // still linked, so what you add next goes straight into it (Lichess keeps one chapter at least: an empty one is made
@@ -14151,7 +14161,7 @@ function renderRepLine(){
        : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew || opn && BETA && !lv.busy && repStarterCount(x.c, line) > 1 ? '' : 'disabled'}>Add</button>`}${opn || lv.from==='import' ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
-    ${lv.busy ? `<div class="rep-add-busy">${repProgHtml(lv.prog || 0, 'Adding its common lines… ' + lv.busy)}</div>` : ''}
+    ${repBuild && repBuild.key===x.c + '|' + line.join(' ') ? `<div class="rep-add-busy">${repProgHtml(repBuild.prog, 'Adding its common lines… ' + repBuild.label)}</div>` : ''}
     <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${escHtml((openingOf(x.sans) || '').replace(': ', ' · ')) || repGapChapter(x)}<br>${(()=>{ const pl = repPropPlace(x), nm = repChName(x.c, pl); return bad && x.kind==='dev' ? 'In ' + escHtml(nm) : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(x.sans) || '').replace(': ', ' · ') || !nm ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     ${REP_SIDES_ROOM}
@@ -14246,7 +14256,7 @@ function renderRepLine(){
     // (back to your line as it is now; cut to nothing of its own: the tree)
     if(line.length <= ed.from){ rep.view = 'review'; render(); return; }
     rep.vw = Object.assign({}, ed, { line:line.slice(), p:line.join(' '), ply:Math.min(ply, line.length) }); rep.view = 'see'; render(); });
-  const commonN = opn && BETA && !lv.busy ? repStarterCount(x.c, line) : 0;   // (the beta, from the openings list: this line alone, or with its common lines)
+  const commonN = opn && BETA && !repBuild ? repStarterCount(x.c, line) : 0;   // (the beta, from the openings list: this line alone, or with its common lines)
   on('repAddLine', ()=>{
     if(commonN > 1){ repAddChoice(repStarterCounts(x.c, line), hasNew, addOne, layer=>repCommonAdd(x.c, line.slice(), lv, layer)); return; }
     addOne();

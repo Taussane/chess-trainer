@@ -60,6 +60,9 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.click('[data-rep-depth="w|e4 e5 Nf3 Nc6 d4|0"]'); await p.waitForTimeout(300);
   const w3 = await p.evaluate(() => [repLoad().lines.filter(x => x.c === 'w').length, repChunks('w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l, repChunks('w').map(x => x.ch + ' :: ' + x.key.slice(18))]);
   check('less deep: back to Core, the lines past it out', w3[0] === ess[0] && w3[1] === cw0 && w3[2] === 0, [w3, cw0]);
+  await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');
+  const cf = await p.evaluate(() => { const a = document.querySelector('[data-rep-drop]').textContent; screen = 'home'; render(); screen = 'repertoire'; render(); return [a, document.querySelector('[data-rep-drop]').textContent]; });
+  check('Remove, Confirm, then leaving the page: back to Remove', cf.join() === 'Confirm,Remove', cf);
   await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.waitForTimeout(300);
   const w4 = await p.evaluate(() => [repChunks('w').length, !!repLoad().sto['w|e4 e5 Nf3 Nc6 d4'], document.querySelectorAll('[data-rep-depth]').length]);
   check('Remove, then Confirm: the opening out of your repertoire and the list', !w4[0] && !w4[1] && !w4[2], w4);
