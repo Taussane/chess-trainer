@@ -63,6 +63,18 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');
   const cf = await p.evaluate(() => { const a = document.querySelector('[data-rep-drop]').textContent; screen = 'home'; render(); screen = 'repertoire'; render(); return [a, document.querySelector('[data-rep-drop]').textContent]; });
   check('Remove, Confirm, then leaving the page: back to Remove', cf.join() === 'Confirm,Remove', cf);
+  // (as you'd do it, by the buttons: Remove › Confirm, to Review, Reset › Confirm, to Import, back to Review)
+  await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.click('#repImBack'); await p.waitForTimeout(200);
+  await p.click('#repReset'); const r1 = await p.textContent('#repReset');
+  await p.click('#repImport'); await p.waitForTimeout(200); const d1 = await p.textContent('[data-rep-drop]');
+  await p.click('#repImBack'); await p.waitForTimeout(200); const r2 = await p.textContent('#repReset');
+  check('by the buttons: Reset › Confirm, Import and back: Reset again, and Remove not left at Confirm', [r1, d1, r2].join() === 'Confirm,Remove,Reset', [r1, d1, r2]);
+  await p.click('#repImport'); await p.waitForTimeout(200);
+  await p.hover('.rep-depth .card .card-title'); await p.mouse.down(); await p.waitForTimeout(500); const bg = await p.evaluate(() => { const c = document.querySelector('.rep-depth .card'); return [getComputedStyle(c).backgroundColor, getComputedStyle(document.querySelector('.cards .card:not(.rep-wcard)') || document.body).backgroundColor]; }); await p.mouse.up();
+  const panel = await p.evaluate(() => { const d = document.createElement('div'); d.style.background = 'var(--panel)'; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
+  check('an opening card pressed: not highlighted', bg[0] === panel, [bg, panel]);
+  const src = await p.evaluate(() => { const l = repLoad().lines.find(x => x.c === 'w' && x.line.length > 7); return repLineSrc({ c:'w', p: l.line.slice(0, 7).join(' '), from: 5 }); });
+  check('a line cut short of one you added (a transposition, a chapter): from the openings list, not your study', src === 'From the openings list', src);
   await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.waitForTimeout(300);
   const w4 = await p.evaluate(() => [repChunks('w').length, !!repLoad().sto['w|e4 e5 Nf3 Nc6 d4'], document.querySelectorAll('[data-rep-depth]').length]);
   check('Remove, then Confirm: the opening out of your repertoire and the list', !w4[0] && !w4[1] && !w4[2], w4);
