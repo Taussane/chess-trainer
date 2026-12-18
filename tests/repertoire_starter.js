@@ -57,6 +57,13 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.click('[data-rep-depth="w|e4 e5 Nf3 Nc6 d4|1"]'); await p.waitForTimeout(300);
   const w2 = await p.evaluate(() => [repLoad().lines.filter(x => x.c === 'w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l]);
   check('deeper: Solid added', w2[0] === ess[1] && w2[1] === 1, w2);
+  // (Review, as you'd open it: each opening's Other lines after its named variations, also those added with Solid)
+  await p.evaluate(() => { const b = ['e4', 'c6']; repStarterNote('b', b, 'Caro-Kann Defense', 1); repAddLinesBulk('b', repStarterReady('b', b, 1), true); render(); });   // (the Caro-Kann as Black, Solid, as the starter adds it)
+  await p.click('#repImBack'); await p.waitForTimeout(300);
+  const hs = await p.evaluate(() => { const out = []; let cur = null; for (const h of document.querySelectorAll('.rep-hs, .rep-hch')) { if (h.className === 'rep-hs') out.push(cur = [h.textContent]); else if (cur) cur.push(h.textContent); } return out; });
+  check('Review: each opening\'s Other lines after its named variations', hs.length === 2 && hs.every(f => f.length > 3 && f[f.length - 1] === 'Other lines' && f.filter(h => h === 'Other lines').length === 1), hs);
+  await p.evaluate(() => { const b = ['e4', 'c6']; repSetDepth('b|e4 c6', -1); });
+  await p.click('#repImport'); await p.waitForTimeout(300);
   await p.click('[data-rep-depth="w|e4 e5 Nf3 Nc6 d4|0"]'); await p.waitForTimeout(300);
   const w3 = await p.evaluate(() => [repLoad().lines.filter(x => x.c === 'w').length, repChunks('w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l, repChunks('w').map(x => x.ch + ' :: ' + x.key.slice(18))]);
   check('less deep: back to Core, the lines past it out', w3[0] === ess[0] && w3[1] === cw0 && w3[2] === 0, [w3, cw0]);

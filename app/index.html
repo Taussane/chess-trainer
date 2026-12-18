@@ -12652,6 +12652,9 @@ function renderRepReview(){
       let gr = groups.find(g=>g.c===x.c && g.ch===pl.name); if(!gr){ const at = groups.map(g=>g.c).lastIndexOf(x.c); groups.splice(at + 1, 0, gr = { c:x.c, ch:pl.name, rows:[{ ch:{ sans:[] }, props:[], keys:new Set() }], fresh:true }); }
       gr.rows[0].props.push(x); where[x.id] = gr.rows[0]; continue; }
     const row = rows.find(r=>r.ch.c===x.c && r.ch.ch===want && r.keys.has(x.k)) || rows.find(r=>r.ch.c===x.c && r.keys.has(x.k)); if(row){ row.props.push(x); where[x.id] = row; } }
+  // (each opening's Other lines after its named variations, whenever added)
+  const fam = g=>g.c + '|' + String(g.ch || '').split(': ')[0], firstAt = new Map(); const at0 = new Map(); groups.forEach((g, i)=>{ at0.set(g, i); if(!firstAt.has(fam(g))) firstAt.set(fam(g), i); });
+  groups.sort((a, b)=>firstAt.get(fam(a)) - firstAt.get(fam(b)) || /: Other lines$/.test(a.ch || '') - /: Other lines$/.test(b.ch || '') || at0.get(a) - at0.get(b));
   const loose = gaps.filter(x=>!where[x.id]);
   // (their move only: the line is searched once you open it)
   const propRow = (x, full)=>{   // (full: its moves from the start, under a new opening's name)
@@ -13108,7 +13111,9 @@ const repLineName = line=>openingOf(line);
 function repAddLinesBulk(c, lines, group = false){
   const st = repLoad(), chs = new Set(); let n = 0;
   const groups = group ? repGroupNames(lines) : null;
-  for(const [li, line] of lines.entries()){
+  // (the named variations' chapters made first, Other lines last: so in your study too)
+  const order = lines.map((_, i)=>i); if(groups) order.sort((a, b)=>/: Other lines$/.test(groups[a]) - /: Other lines$/.test(groups[b]) || a - b);
+  for(const li of order){ const line = lines[li];
     const g = new Chess(); let firstNew = -1;
     line.forEach((m, i)=>{ if(firstNew < 0 && !repMoves(c, repKey(g.fen())).some(a=>a[0]===m)) firstNew = i; g.move(m); });
     if(firstNew < 0) continue;
