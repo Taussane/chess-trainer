@@ -68,8 +68,8 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     const op = { id: 'o|b|' + name, kind: 'open', c: 'b', name, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
     rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length, from: 'import' }; rep.im = { path: [], q: '', src: 'open' }; render(); });
   await p.click('#repAddLine');
-  check('Add: the choice, just this line or with its common lines', await p.evaluate(() => !!document.getElementById('raOne') && /About \d+ lines/.test(document.getElementById('raCommon').textContent)), null);
-  await p.click('#raCommon'); await p.waitForFunction(() => rep.view === 'import', null, { timeout: 120000 });
+  check('Add: just this line, or its common lines at a depth (Core, Solid, Advanced)', await p.evaluate(() => !!document.getElementById('raOne') && document.querySelectorAll('[data-ra-layer]').length === 3), null);
+  await p.click('[data-ra-layer="1"]'); await p.waitForFunction(() => rep.view === 'import', null, { timeout: 120000 });
   const ss = await p.evaluate(() => repChunks('b').map(x => x.key));
   check('Import: the Semi-Slav\'s common lines, for Black', ss.length >= 3 && ss.every(k => k.startsWith('d4 d5 c4 c6 Nf3 Nf6 Nc3 e6')), ss.length);
   // From Lichess's games (signed in): every move, not only the named ones (the explorer stubbed: two replies to 1. d4

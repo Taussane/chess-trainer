@@ -87,8 +87,9 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   });
   check('the pile, by lines: due, then not played this round, then a new round with all checked; a retry: the line due tomorrow', pile.ok1 && pile.ok2 && pile.newRound && pile.checked && pile.tomorrow, pile);
   check('no position past a move to avoid (4...Qf6 5.c3 Bc5: only as 5.Be3 Bc5 6.c3)', await p.evaluate(() => repIndex('w').items.every(k => { const it = repIndex('w').at[k]; return !it.sans.join(' ').startsWith('e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qf6 c3'); })), null);
+  // (on the beta, a transposition's other order ends where it joins: fewer lines than every path)
   const chunks = await p.evaluate(() => ['w', 'b'].map(c => { const l = repChunks(c); return { n: l.length, ok: l.every(x => x.pos.length > 0 && x.sans.length > x.start), setup: l.some(x => x.ch === 'Caro-Kann: Setup') }; }));
-  check('lines: chunks by chapter, each with a move of yours (Caro-Kann setup its own)', chunks.every(x => x.n > 20 && x.ok) && chunks[1].setup, chunks);
+  check('lines: chunks by chapter, each with a move of yours (Caro-Kann setup its own)', chunks.every(x => x.n > 15 && x.ok) && chunks[1].setup, chunks);
   const nx = await p.evaluate(() => { const save = JSON.stringify(repStore); rep.c = 'b'; const out = []; for (let i = 0; i < 6; i++) { repStart(); const d = rep.drill; out.push({ ch: d.ch, start: d.sans.length, mine: d.fens[d.fens.length - 1].split(' ')[1] === 'b' }); repStore.l['b|' + d.chunk.key] = [1, Date.now() + REP_DAY, 1, Date.now(), 0]; } repStore = JSON.parse(save); rep.c = 'w'; return out; });
   check('next lines: each from your first move in its chunk, never the same chapter twice in a row', nx.every((x, i) => x.mine && (i === 0 || x.ch !== nx[i - 1].ch)), nx);
   // the repertoire's study: written as its chapters, read back with the build's rules: the same repertoire

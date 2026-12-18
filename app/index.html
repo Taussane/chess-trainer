@@ -662,13 +662,13 @@
   .rep-wiz .cards{gap:8px;} .rep-wiz-op{text-align:left; width:100%;} .rep-wiz-step{margin:4px 0 0; color:var(--text-mute); font-size:.85rem;} .rep-wiz-q{margin:2px 0 12px;}
   .rep-wiz-more{margin-top:10px;}  .rep-add-busy{margin:4px 0 8px;}
   .rep-wiz-sum .card-desc{display:block; margin-top:2px;} .rep-wiz > .cards:first-child{margin-top:12px;} .rep-layers{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;} .rep-layer{font:inherit; font-size:.8rem; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:transparent; color:var(--text-dim); cursor:pointer;} .rep-layer b{color:var(--text); font-weight:600; margin-left:2px;} .rep-layer.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); color:var(--text);}
-  .rep-foot{display:flex; align-items:stretch; justify-content:space-between; gap:10px; margin:28px 0 8px;} .rep-foot .rep-room-links{display:flex; gap:8px;} .rep-study-note{margin:24px 0 0;} .rep-depth-h{font-size:1rem; margin:14px 0 10px;} .rep-depth .rep-wcard > span{flex:1; min-width:0;} .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
+  .rep-foot{display:flex; align-items:stretch; justify-content:space-between; gap:10px; margin:28px 0 8px;} .rep-foot .rep-room-links{display:flex; gap:8px;} .rep-study-note{margin:24px 0 0;} .rep-depth-h{font-size:1rem; margin:14px 0 10px;} .rep-depth .rep-wcard > span{flex:1; min-width:0;} .rep-depth .card, .rep-depth .card:hover, .rep-depth .card:active{cursor:default; transform:none; border-color:var(--border); box-shadow:none;} .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--text-dim);}
   .rep-badge.easy{border-color:color-mix(in srgb, var(--good) 60%, transparent); color:var(--good);} .rep-badge.hard{border-color:color-mix(in srgb, var(--mistake) 60%, transparent); color:var(--mistake);}
   .card.rep-wiz-op{cursor:pointer;} .rep-wiz-more{justify-content:space-between;} .card.rep-wiz-op.picked{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);} .rep-wiz-yours{margin-left:8px; font-size:.75rem; font-weight:600; color:var(--accent);}
   .rep-wiz-other{font-size:1rem; margin:26px 0 10px;}
   .rep-prog{height:8px; border-radius:4px; background:var(--border); overflow:hidden; margin:10px 0 6px;} .rep-prog > span{display:block; height:100%; background:var(--accent); transition:width .3s;}
-  .ra-box .ra-opt{display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:2px; width:100%; margin:0 0 8px; height:auto; padding:10px 14px;} .ra-t{font-weight:600;} .ra-d{font-size:.82rem; font-weight:400; opacity:.85;}
+  .ra-box .ra-h{margin:10px 0 8px;} .ra-box .ra-opt{display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:2px; width:100%; margin:0 0 8px; height:auto; padding:10px 14px;} .ra-t{font-weight:600;} .ra-d{font-size:.82rem; font-weight:400; opacity:.85;}
   .rep-wintro{margin:8px 0 14px; color:var(--text-mute);} .rep-wcards{margin-bottom:12px;} .card.rep-wcard{display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:default;} .card.rep-wcard .btn{flex:none;}   /* (the trainer's welcome) */ .posbar.rep-pb{align-items:flex-start; flex-wrap:nowrap; gap:12px;} .posbar.rep-pb > .pos-title{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;} .posbar.rep-pb > #repColour{flex:none;}   /* (a long source: it wraps, the colour stays on the right) */ .posbar.rep-pb > #repColour{margin-top:6px;}   /* (the colour clear of the button above it) */   /* (Opening trainer, Repertoire: the count and the colour at the same height on both) */
   .rep-lines{display:flex; flex-direction:column; gap:4px;} .rep-lines > .rep-moves{line-height:1.45;}
   .rep-branch{margin-left:calc(min(var(--d), 4) * 14px + max(var(--d) - 4, 0) * 7px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
@@ -11661,9 +11661,12 @@ const repColours = ()=>rep.c==='both' ? ['w', 'b'] : [rep.c];
 const repChunkIdx = {};
 function repChunks(c){
   const idx = repIndex(c); if(repChunkIdx[c] && repChunkIdx[c].idx===idx) return repChunkIdx[c].list;
-  const list = [], seenChunk = new Set();
+  const list = [], seenChunk = new Set(), done = new Set();
+  // (the beta: a position already gone on from by another order of moves ends this way there, a line of its own,
+  // its continuation drilled once, by the first order: as many lines as the starter gave)
   const walk = (fen, path, seen)=>{
-    const k = repKey(fen), mine = k.split(' ')[1]===c, ms = seen.has(k) || path.length > 80 ? [] : repMoves(c, k).filter(m=>mine ? m[1]===1 : m[1]===0);
+    const k = repKey(fen), mine = k.split(' ')[1]===c, ms = seen.has(k) || path.length > 80 || BETA && done.has(k) ? [] : repMoves(c, k).filter(m=>mine ? m[1]===1 : m[1]===0);
+    if(BETA && ms.length) done.add(k);
     if(!ms.length){ cut(path); return; }
     const seen2 = new Set(seen); seen2.add(k);
     for(const m of ms){ const g = new Chess(fen), mv = g.move(m[0]); if(mv) walk(g.fen(), path.concat({ m, san:mv.san, fen, mine }), seen2); }
@@ -11940,6 +11943,7 @@ function renderRepertoire(){
   if(rep.view==='import') return renderRepImport();
   const empty = !repChunks('w').length && !repChunks('b').length;
   if(empty && BETA && rep.view==='train'){ rep.view = 'wizard'; rep.wz = null; }   // (the beta: nothing yet, the starter's first step at once)
+  if(rep.view!=='import') rep.dropAsk = null; if(rep.view!=='review') rep.resetAsk = false;   // (a Confirm left unanswered: back to Remove / Reset)
   if(rep.view==='stbuild') return renderRepStarterBuild();
   if(rep.view==='wizard') return renderRepWizard();
   if(empty) return renderRepWelcome();
@@ -12808,7 +12812,7 @@ const REP_STARTER_MAX = 20;
 // games or more (worked out live: 2%, Solid's); the depths, those lines in thirds (repLayerSizes). A line goes on through their most played reply and
 // ends: you castled; under 0.5% of the opening's games there, or 200 games; their most played reply under 25%; the main
 // line 8 moves, the others 6 (repEndAt); never in an exchange not finished or on a check; 12 moves at most)
-const REP_LAYERS = [0.05, 0.02, 0.015], REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Complete'];   // (REP_LAYERS: for lines worked out live, Solid's; the builder keeps all to Complete's)
+const REP_LAYERS = [0.05, 0.02, 0.015], REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Advanced'];   // (REP_LAYERS: for lines worked out live, Solid's; the builder keeps all to Complete's)
 const REP_END_GAMES = 200, REP_END_TOP = 0.25, REP_END_REACH = 0.005, REP_END_PLY = 24, REP_FULL_PLY = 20;
 // (how deep at most, as in those studies: the main line 8 moves, the others 6; a few moves past an opening's own first
 // moves when they're long; past it, only to finish an exchange or answer a check)
@@ -12859,7 +12863,8 @@ function repNamedMoves(nodes, fen){
 async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
   if(!(lichessAuth && lichessAuth.token)) return repStarterLinesNamed(c, base, onStep);
   const full = await repStarterLinesX(c, base, onStep), pre = { l:full.map(l=>[l.join(' '), l.w]), br:full.br };
-  repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (kept for this visit: its depths, as for the openings worked out ahead)
+  repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (its depths, as for the openings worked out ahead)
+  try{ const T = JSON.parse(localStorage.getItem('cst.repTrees') || '{}'); T[c + '|' + base.join(' ')] = pre; localStorage.setItem('cst.repTrees', JSON.stringify(T)); }catch(e){}   // (kept on this device)
   return repStarterLayer(pre, layer);
 }
 async function repStarterLinesNamed(c, base, onStep){
@@ -13136,7 +13141,7 @@ const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<
 let repStarters = null;
 let repStartersP = null;
 function repStartersLoad(){   // (a promise: the lines, or null)
-  return repStartersP = repStartersP || fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ repStarters = Object.assign(d && d.lines || {}, repStarters || {}); if(screen==='repertoire' && rep && (rep.view==='wizard' || rep.view==='import')) render(); return repStarters; }).catch(()=>repStarters);
+  return repStartersP = repStartersP || fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ let T = {}; try{ T = JSON.parse(localStorage.getItem('cst.repTrees') || '{}'); }catch(e){} repStarters = Object.assign(d && d.lines || {}, T, repStarters || {}); if(screen==='repertoire' && rep && (rep.view==='wizard' || rep.view==='import')) render(); return repStarters; }).catch(()=>repStarters);
 }
 // (the lines worked out ahead for these first moves: those that agree with your repertoire past them, your own move
 // kept wherever you have one; none left, or none worked out: null, to work them out here)
@@ -13273,12 +13278,12 @@ async function repWizardBuild(wz){
   rep.wz = null; rep.view = 'train'; rep.drill = null; render(); flashNote(`${n} ${n===1 ? 'line' : 'lines'} in your repertoire`);
 }
 // An opening's common lines at once (Import › Openings, a line's Add: "With its common lines"), from the line shown
-async function repCommonAdd(c, sans, lv){
+async function repCommonAdd(c, sans, lv, layer = REP_LAYER_DEF){
   await Promise.race([repStartersLoad(), new Promise(r=>setTimeout(r, 8000))]);
   const name = (openingOf(sans) || 'Openings').replace(': ', ' · ');
   lv.busy = name; lv.prog = 0; render();
-  const lines = repStarterReady(c, sans) || await repStarterLines(c, sans, (i, f)=>{ lv.busy = `${name} · checking with the engine (${i})`; lv.prog = f || 0; if(screen==='repertoire' && rep && rep.lv===lv) render(); });
-  repStarterNote(c, sans, name, REP_LAYER_DEF); const n = repAddLinesBulk(c, lines, true); lv.busy = null; lv.addAsk = false;
+  const lines = repStarterReady(c, sans, layer) || await repStarterLines(c, sans, (i, f)=>{ lv.busy = `${name} · checking with the engine (${i})`; lv.prog = f || 0; if(screen==='repertoire' && rep && rep.lv===lv) render(); }, layer);
+  repStarterNote(c, sans, name, layer); const n = repAddLinesBulk(c, lines, true); lv.busy = null; lv.addAsk = false;
   if(rep && rep.lv===lv){ rep.view = 'import'; render(); }
   flashNote(n ? `${n} ${n===1 ? 'line' : 'lines'} added` : 'Already in your repertoire');
 }
@@ -13572,7 +13577,7 @@ function renderRepLine(){
     rep.vw = Object.assign({}, ed, { line:line.slice(), p:line.join(' '), ply:Math.min(ply, line.length) }); rep.view = 'see'; render(); });
   const commonN = opn && BETA && !lv.busy ? repStarterCount(x.c, line) : 0;   // (the beta, from the openings list: this line alone, or with its common lines)
   on('repAddLine', ()=>{
-    if(commonN > 1){ repAddChoice(commonN, hasNew, addOne, ()=>repCommonAdd(x.c, line.slice(), lv)); return; }
+    if(commonN > 1){ repAddChoice(repStarterCounts(x.c, line), hasNew, addOne, layer=>repCommonAdd(x.c, line.slice(), lv, layer)); return; }
     addOne();
   });
   function addOne(){
@@ -13592,18 +13597,19 @@ function renderRepLine(){
   }
 }
 // (Add, from the openings list: this line alone, or with its common lines)
-function repAddChoice(n, hasNew, one, common){
+function repAddChoice(counts, hasNew, one, common){   // (counts: each depth's lines, when worked out already; else built first)
   if(document.getElementById('raModal')) return;
   const div = document.createElement('div'); div.className = 'modal-backdrop'; div.id = 'raModal'; div.dataset.scr = screen;
   const close = ()=>div.remove();
+  const opts = REP_LAYER_NAMES.map((nm, i)=>counts && i && counts[i]===counts[i - 1] ? '' : `<button class="btn ${i===REP_LAYER_DEF ? '' : 'secondary '}ra-opt" data-ra-layer="${i}"><span class="ra-t">${nm}${counts ? ` · ${counts[i]} lines` : ''}</span></button>`).join('');
   div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box ra-box" role="dialog" aria-label="Add"><h3>Add</h3>
     <button class="btn secondary ra-opt" id="raOne" ${hasNew ? '' : 'disabled'}><span class="ra-t">Just this line</span><span class="ra-d">${hasNew ? 'The moves shown, as they are.' : 'In your repertoire already.'}</span></button>
-    <button class="btn ra-opt" id="raCommon"><span class="ra-t">With its common lines</span><span class="ra-d">About ${n} lines from here.</span></button>
+    <p class="rep-sub ra-h">With its common lines${counts ? '' : ' (worked out first, a minute or two)'}:</p>${opts}
     <div class="modal-actions"><button class="btn secondary" id="raClose">Cancel</button></div></div></div>`;
   document.body.appendChild(div);
   document.getElementById('raClose').onclick = close;
   document.getElementById('raOne').onclick = ()=>{ close(); one(); };
-  document.getElementById('raCommon').onclick = ()=>{ close(); common(); };
+  div.querySelectorAll('[data-ra-layer]').forEach(b=>b.onclick = ()=>{ close(); common(+b.dataset.raLayer); });
   div.addEventListener('click', e=>{ if(e.target===div || e.target.classList.contains('modal-backdrop-inner')) close(); });
 }
 // One of your lines on the board (from the Review's tree): step through it, the engine's top move and other good ones
