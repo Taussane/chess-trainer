@@ -62,7 +62,13 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.click('#repImBack'); await p.waitForTimeout(300);
   const hs = await p.evaluate(() => { const out = []; let cur = null; for (const h of document.querySelectorAll('.rep-hs, .rep-hch')) { if (h.className === 'rep-hs') out.push(cur = [h.textContent]); else if (cur) cur.push(h.textContent); } return out; });
   check('Review: each opening\'s Other lines after its named variations', hs.length === 2 && hs.every(f => f.length > 3 && f[f.length - 1] === 'Other lines' && f.filter(h => h === 'Other lines').length === 1), hs);
-  await p.evaluate(() => { const b = ['e4', 'c6']; repSetDepth('b|e4 c6', -1); });
+  // (a line reaching another chapter's position by its own order of moves stays in its chapter: the Panov's 5. Nc3 Nc6,
+  // reached by the Slav's Modern Line too. Caro-Kann Advanced, then the Slav Solid, Core, Advanced, by the chips)
+  await p.evaluate(() => { const b = 'd4 d5 c4 c6'.split(' '); repStarterNote('b', b, 'Slav Defense', 1); repAddLinesBulk('b', repStarterReady('b', b, 1), true); rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
+  for (const s of ['b|e4 c6|2', 'b|d4 d5 c4 c6|0', 'b|d4 d5 c4 c6|2']) { await p.click(`[data-rep-depth="${s}"]`); await p.waitForTimeout(300); }
+  const pv = await p.evaluate(() => [repChunks('b').filter(x => / exd5 cxd5 c4 /.test(x.key)).map(x => x.ch), repChunks('b').filter(x => x.ch.startsWith('Slav')).length, repStarterCounts('b', 'd4 d5 c4 c6'.split(' '))[2]]);
+  check('the Panov stays in its chapter when the Slav reaches its position, the Slav\'s lines as its chip says', pv[0].length && pv[0].every(n => n === 'Caro-Kann Defense: Panov Attack') && pv[1] === pv[2], pv);
+  await p.evaluate(() => { repSetDepth('b|d4 d5 c4 c6', -1); repSetDepth('b|e4 c6', -1); rep.view = 'review'; render(); });
   await p.click('#repImport'); await p.waitForTimeout(300);
   await p.click('[data-rep-depth="w|e4 e5 Nf3 Nc6 d4|0"]'); await p.waitForTimeout(300);
   const w3 = await p.evaluate(() => [repLoad().lines.filter(x => x.c === 'w').length, repChunks('w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l, repChunks('w').map(x => x.ch + ' :: ' + x.key.slice(18))]);

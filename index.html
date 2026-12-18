@@ -12367,14 +12367,32 @@ function repChunks(c, every){   // (every: no transposition cut, every path, for
     }
   };
   walk(EXPLORER_START, [], new Set());
+  // (the lines you added, each by its own order of moves: a position another line reaches too (the Panov's 5. Nc3 Nc6,
+  // the Slav's by 1. d4) doesn't merge them. A path going on by another line's moves from there isn't a line of yours;
+  // each line you added is, in its own chapter. Paths with moves of your study only: as found)
+  const recs = (repStore && repStore.lines || []).filter(x=>x.c===c);
+  if(recs.length){
+    const recK = recs.map(x=>({ k:x.line.join(' ') + ' ', ch:x.ch && REPERTOIRE[c].ch.includes(x.ch) ? x.ch : null })), pairs = new Set();
+    for(const r of recs){ const g = new Chess(); for(const m of r.line){ const k = repKey(g.fen()); if(!g.move(m)) break; pairs.add(k + ' ' + m); } }
+    const allRec = x=>{ const g = new Chess(); return x.sans.every(m=>{ const k = repKey(g.fen()); g.move(m); return pairs.has(k + ' ' + m); }); };
+    for(const r of recs){ const key = r.line.join(' '); if(list.some(x=>x.key===key)) continue;
+      const g = new Chess(), path = []; let ok = true;
+      for(const san of r.line){ const fen = g.fen(), k = repKey(fen), m = repMoves(c, k).find(x=>x[0]===san); if(!m || !g.move(san)){ ok = false; break; } path.push({ m, san, fen, mine:k.split(' ')[1]===c }); }
+      if(ok) cut(path); }
+    // (a path all of whose moves are your added lines' but isn't one of them (a piece of one, or one going on by another's
+    // moves): not a line)
+    const recSetK = new Set(recs.map(x=>x.line.join(' '))); for(let i = list.length - 1; i >= 0; i--) if(!recSetK.has(list[i].key) && allRec(list[i])) list.splice(i, 1);
+    for(const x of list){ const k = x.key + ' ', same = recK.find(r=>r.k===k && r.ch); if(same){ x.ch = same.ch; continue; }
+      const on = new Set(recK.filter(r=>r.ch && r.k.startsWith(k)).map(r=>r.ch)); if(on.size===1) x.ch = [...on][0]; }
+  }
   // (a piece of a chapter that another chunk of it goes on from: only the longer one, e.g. 1.e4 alone in the Scotch's
   // opening moves, where the Sicilian's chapter takes over)
   const pre = (x, y)=>x!==y && x.ch===y.ch && y.sans.length > x.sans.length && x.sans.every((s, i)=>y.sans[i]===s);
   for(let i = list.length - 1; i >= 0; i--) if(list.some(y=>pre(list[i], y))) list.splice(i, 1);
   // (the same positions to play, with the same moves of yours, reached by another move order: once; another move of
   // yours there (an alternative): a line of its own)
-  const seenPos = new Set();
-  for(let i = 0; i < list.length; i++){ const k = list[i].mv.slice().sort().join('|'); if(seenPos.has(k)){ list.splice(i--, 1); continue; } seenPos.add(k); }
+  const seenPos = new Set(), recSet = new Set(((repStore && repStore.lines) || []).filter(x=>x.c===c).map(x=>x.line.join(' ')));   // (a line you added: never merged)
+  for(let i = 0; i < list.length; i++){ if(recSet.has(list[i].key)) continue; const k = list[i].ch + '#' + list[i].mv.slice().sort().join('|'); if(seenPos.has(k)){ list.splice(i--, 1); continue; } seenPos.add(k); }
   repChunkIdx[mk] = { idx, list };
   return list;
 }
@@ -13745,13 +13763,14 @@ function repSetDepth(k, to){
   for(const t of keepT) mark(t.split(' '));   // (the depth's own lines kept whole, those the dropped ones went on from)
   const nCh = REPERTOIRE[c].ch.length, before = Array.from({ length:nCh }, (_, i)=>repChapterPgn(c, i));
   for(const l of drop){ const g = new Chess(); for(const m of l){ const pk = repKey(g.fen()); if(!g.move(m)) break; if(!used.has(pk + ' ' + m)) repDropMove(st, c, pk, m); } }
+  const was = (st.lines || []).slice();
   st.lines = (st.lines || []).filter(x=>!(x.c===c && (dropT.has(x.line.join(' ')) || to < 0 && under(x.line))));
   if(to < 0){ const fam = v.n.split(' · ')[0].split(': ')[0]; for(const x of st.add) if(x.c===c && x.ch >= 0 && (REPERTOIRE[c].ch[x.ch] || '').startsWith(fam)) x.ch = -1;
     // (and its chapter starts there instead when one line goes on from it: 1. e4 in the Scandinavian's, not alone)
     const fr = st.add.filter(x=>x.c===c && x.ch < 0); let moved = true;
     while(moved){ moved = false; for(const x of fr){ if(x.ch >= 0) continue; const g = new Chess(x.k + ' - 0 1'); if(!g.move(x.san)) continue; const nk = repKey(g.fen());
       const kids = st.add.filter(y=>y.c===c && y.k===nk); if(kids.length===1 && kids[0].ch >= 0 && !(REPERTOIRE[c].n[nk] || []).some(m=>m[0]!==kids[0].san)){ x.ch = kids[0].ch; kids[0].ch = -1; moved = true; } } } }   // (a move kept for another opening (1. e4): no longer starting this one's chapter)
-  for(const t of keepT) if(!st.lines.some(x=>x.c===c && x.line.join(' ').startsWith(t))) st.lines.push({ c, line:t.split(' '), src:'open' });   // (a line cut back: in again, shorter)
+  for(const t of keepT) if(!st.lines.some(x=>x.c===c && x.line.join(' ').startsWith(t))){ const o = was.find(x=>x.c===c && x.ch && (x.line.join(' ') + ' ').startsWith(t + ' ')); st.lines.push({ c, line:t.split(' '), src:'open', ch:o ? o.ch : undefined }); }   // (a line cut back: in again, shorter)
   if(to < 0) delete st.sto[k]; else v.l = to; repSave(); repGames = null;
   const chs = before.map((t, i)=>t!==repChapterPgn(c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[c].ch[i]);
   if(st.study) (async()=>{ for(const i of chs) await repPushChapter(c, i); for(const t of nm) await repDropEmptyChapter(c, t); })();
@@ -13794,13 +13813,15 @@ function repAddLinesBulk(c, lines, group = false){
   for(const li of order){ const line = lines[li];
     const g = new Chess(); let firstNew = -1;
     line.forEach((m, i)=>{ if(firstNew < 0 && !repMoves(c, repKey(g.fen())).some(a=>a[0]===m)) firstNew = i; g.move(m); });
-    if(firstNew < 0) continue;
+    if(firstNew < 0){   // (its moves all in already, by other orders: a line of yours all the same, in its chapter)
+      if(!group || st.lines.some(x=>x.c===c && x.line.join(' ')===line.join(' '))) continue;
+      const ci = repEnsureCh(c, groups[li]); st.lines.push({ c, line:line.slice(), src:'open', ch:REPERTOIRE[c].ch[ci] }); n++; continue; }
     const x = { c, kind:'open', name:openingOf(line) || openingOf(line.slice(0, firstNew + 1)) || 'Openings' };
     const pl = groups && groups[li] ? { i:-1, name:groups[li] } : repOpenPlace(x, line, firstNew), chI = pl.i >= 0 ? pl.i : pl.name ? repEnsureCh(c, pl.name) : -1, g2 = new Chess();
     line.forEach((m, i)=>{ const k = repKey(g2.fen()), side = g2.turn(); g2.move(m);
       if(!repMoves(c, k).some(a=>a[0]===m)) st.add.push({ c, k, san:m, flag:side===c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });
     st.lines = st.lines.filter(x=>!(x.c===c && x.line.length < line.length && x.line.every((m, i)=>line[i]===m)));   // (a line it goes on from: this one in its place)
-    st.lines.push({ c, line:line.slice(), src:'open' }); if(chI >= 0) chs.add(chI); n++;
+    st.lines.push({ c, line:line.slice(), src:'open', ch:chI >= 0 ? REPERTOIRE[c].ch[chI] : pl.name || undefined }); if(chI >= 0) chs.add(chI); n++;   // (ch: its chapter, kept by its own order of moves)
   }
   repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; repPopMemo = null;
   repSave(); stat('rep', { a:'add', src:'new' });
@@ -13835,8 +13856,10 @@ function repStartersLoad(){   // (a promise: the lines, or null)
 // kept wherever you have one; none left, or none worked out: null, to work them out here)
 function repStarterReady(c, base, layer = REP_LAYER_DEF){
   const pre = repStarters && repStarters[c + '|' + base.join(' ')]; if(!pre) return null;
+  // (your moves on this opening's own lines decide: another opening's, reaching a position by its own order, don't)
+  const bs = base.join(' ') + ' ', mine = new Map(); for(const ch of repChunks(c, true)) if((ch.key + ' ').startsWith(bs)){ const g = new Chess(); for(const m of ch.sans){ const k = repKey(g.fen()); if(g.turn()===c && !mine.has(k)) mine.set(k, m); if(!g.move(m)) break; } }
   const lines = repStarterLayer(pre, layer).filter(l=>{ const g = new Chess();
-    for(let i = 0; i < l.length; i++){ const m = l[i]; if(i >= base.length && g.turn()===c){ const own = repMain(c, repKey(g.fen())); if(own && own[0]!==m) return false; } if(!g.move(m)) return false; }
+    for(let i = 0; i < l.length; i++){ const m = l[i]; if(i >= base.length && g.turn()===c){ const own = mine.get(repKey(g.fen())); if(own && own!==m) return false; } if(!g.move(m)) return false; }
     return true; });
   return lines.length ? lines : null;
 }
