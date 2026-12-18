@@ -14471,7 +14471,7 @@ function renderRepImport(){
     delete repLoad().prop[op.id];   // (picked from the list: its own moves, not the ones last played after it)
     im.y = window.scrollY; rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
 }
-const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['games', 'Games'], ['study', 'Study'], ['pgn', 'PGN']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
+const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['games', 'Games'], ['study', 'Study']].concat(BETA ? [] : [['pgn', 'PGN']]).map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
 function repImWire(app, im){
   app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>{ if(im.src!==b.dataset.src) im.sel = null; im.src = b.dataset.src; im.err = ''; render(); });   // (another tab: not the chapters picked in this one)
 }
