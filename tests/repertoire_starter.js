@@ -144,6 +144,12 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     repCreateStudy = f0; lichessAuth = null; st.study = keep; st.noAuto = 0; return [a, b];
   });
   check('connected and a repertoire: the study made by itself; not again once deleted on Lichess', au.join() === '1,1', au);
+  const en = await p.evaluate(async () => {   // (without Lichess: the engine's sound moves, the same tree and depths)
+    lichessAuth = null; repEngMoves = async fen => { const k = fen.split(' ').slice(0, 4).join(' ');
+      return { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 600000], ['c5', 400000]] }[k] || (fen.split(' ')[1] === 'w' ? [['e3', 1e6]] : []); };
+    const ls = await repStarterLines('w', ['d4', 'd5', 'Bf4'], null, 2); return [ls.map(l => l.join(' ')).sort().join('|'), !!repStarters['w|d4 d5 Bf4'].eng];
+  });
+  check('without Lichess: the engine\'s moves, the same tree, its depths', en[0] === 'd4 d5 Bf4 Nf6 e3|d4 d5 Bf4 c5 e3' && en[1], en);
   // Reset
   await p.evaluate(() => { rep.view = 'review'; render(); }); await p.click('#repReset');
   const ask = await p.evaluate(() => [repChunks('w').length + repChunks('b').length, document.getElementById('repReset').textContent]);

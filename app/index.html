@@ -668,7 +668,7 @@
   .card.rep-wiz-op{cursor:pointer;} .rep-wiz-more{justify-content:space-between;} .card.rep-wiz-op.picked{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);} .rep-wiz-yours{margin-left:8px; font-size:.75rem; font-weight:600; color:var(--accent);}
   .rep-wiz-other{font-size:1rem; margin:26px 0 10px;}
   .rep-prog{height:8px; border-radius:4px; background:var(--border); overflow:hidden; margin:10px 0 6px;} .rep-prog > span{display:block; height:100%; background:var(--accent); transition:width .3s;}
-  .ra-box .ra-h{margin:10px 0 8px;} .ra-box .ra-opt{display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:2px; width:100%; margin:0 0 8px; height:auto; padding:10px 14px;} .ra-t{font-weight:600;} .ra-d{font-size:.82rem; font-weight:400; opacity:.85;}
+  .ra-box .ra-h{margin:10px 0 8px;} .ra-box .ra-note{margin:-4px 0 10px; font-size:.82rem;} .ra-box .ra-opt{display:flex; flex-direction:column; align-items:flex-start; text-align:left; gap:2px; width:100%; margin:0 0 8px; height:auto; padding:10px 14px;} .ra-t{font-weight:600;} .ra-d{font-size:.82rem; font-weight:400; opacity:.85;}
   .rep-wintro{margin:8px 0 14px; color:var(--text-mute);} .rep-wcards{margin-bottom:12px;} .card.rep-wcard{display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:default;} .card.rep-wcard .btn{flex:none;}   /* (the trainer's welcome) */ .posbar.rep-pb{align-items:flex-start; flex-wrap:nowrap; gap:12px;} .posbar.rep-pb > .pos-title{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;} .posbar.rep-pb > #repColour{flex:none;}   /* (a long source: it wraps, the colour stays on the right) */ .posbar.rep-pb > #repColour{margin-top:6px;}   /* (the colour clear of the button above it) */   /* (Opening trainer, Repertoire: the count and the colour at the same height on both) */
   .rep-lines{display:flex; flex-direction:column; gap:4px;} .rep-lines > .rep-moves{line-height:1.45;}
   .rep-branch{margin-left:calc(min(var(--d), 4) * 14px + max(var(--d) - 4, 0) * 7px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
@@ -12861,37 +12861,14 @@ function repNamedMoves(nodes, fen){
   const per = known.length ? known.reduce((a, m)=>a + pop[m], 0) / Math.max(1, known.reduce((a, m)=>a + w(m), 0)) : 1, sc = m=>pop[m] || per * w(m);
   return { kids:kids.sort((a, b)=>sc(b) - sc(a)), sc };
 }
-// (signed in with Lichess: every move as played there (repStarterLinesX); otherwise the named lines)
+// (an opening's common lines built here: signed in with Lichess, every move as played there; otherwise the engine's
+// sound moves; either way the complete tree, kept on the device, and the depth asked)
 async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
-  if(!(lichessAuth && lichessAuth.token)) return repStarterLinesNamed(c, base, onStep);
-  const full = await repStarterLinesX(c, base, onStep), pre = { l:full.map(l=>[l.join(' '), l.w]), br:full.br };
+  const lich = !!(lichessAuth && lichessAuth.token);   // (without Lichess: the engine's moves, the same tree and depths)
+  const full = await repStarterLinesX(c, base, onStep, null, undefined, lich ? repXMoves : repEngMoves), pre = { l:full.map(l=>[l.join(' '), l.w]), br:full.br, eng:lich ? undefined : 1 };
   repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (its depths, as for the openings worked out ahead)
   try{ const T = JSON.parse(localStorage.getItem('cst.repTrees') || '{}'); T[c + '|' + base.join(' ')] = pre; localStorage.setItem('cst.repTrees', JSON.stringify(T)); }catch(e){}   // (kept on this device)
   return repStarterLayer(pre, layer);
-}
-async function repStarterLinesNamed(c, base, onStep){
-  const nodes = repNamedGraph(), out = [], g = new Chess(), on = new Set(); let asked = 0, done = 0;   // (done: how much of the tree is walked, 0 to 1, for a progress bar)
-  const push = x=>{ out.push(x); done += x.reach; };
-  const walk = async (sans, reach, main = true)=>{
-    const fen = g.fen(), k = repKey(fen), mine = g.turn()===c, nm = repNamedMoves(nodes, fen), sc = nm.sc;
-    let kids = sans.length < base.length ? [base[sans.length]] : sans.length >= REP_END_PLY || on.has(k) || !repLoud(sans, g) && (sans.length >= repDepthMax(base, main) || repDevDone(g, c)) ? [] : nm.kids;
-    if(!kids.length){   // (the line's end: on their move, your answer)
-      if(mine){ const own = repMain(c, k), ans = own ? own[0] : (onStep && onStep(++asked, done), (await repEngineTop(fen, 1))[0]); if(ans) sans = sans.concat(ans); }
-      push({ sans, reach }); return; }
-    on.add(k);
-    if(mine){
-      const own = repMain(c, k);
-      if(own && sans.length >= base.length && !kids.includes(own[0])){ push({ sans:sans.concat(own[0]), reach }); on.delete(k); return; }   // (yours, off the named lines: the line stops there)
-      let pick = own ? own[0] : kids[0];
-      if(!own && kids.length > 1){ onStep && onStep(++asked, done); const top = await repEngineTop(fen, 5, true); pick = kids.find(m=>top.includes(m)) || kids[0]; }   // (the most played that's sound: among the engine's top 5, within 0.8 of a pawn of its best)
-      g.move(pick); await walk(sans.concat(pick), reach, main); g.undo(); on.delete(k); return; }
-    const keep = kids.filter((m, i)=>i===0 || i < 4 && sc(m) * 10 >= sc(kids[0])), total = keep.reduce((a, m)=>a + sc(m), 0) || 1;
-    for(const [i, m] of keep.entries()){ g.move(m); await walk(sans.concat(m), reach * (sc(m) || 1) / total, main && (i===0 || sans.length < base.length)); g.undo(); }
-    on.delete(k);
-  };
-  for(const m of base){ if(!g.move(m)) return []; } g.reset();
-  await walk([], 1);
-  return out.sort((a, b)=>b.reach - a.reach).slice(0, REP_STARTER_MAX).map(x=>x.sans);
 }
 // The same from Lichess's games, every move (not only the named ones): blitz, rapid and classical games from the
 // position, asked one at a time (a pause when Lichess asks for one), kept (cst.stpop) so a build can go on where it
@@ -12931,7 +12908,21 @@ let repXBlank = false;   // (the owner's builder: an empty repertoire's terms, n
 // their replies met that often, under 200 games), at 10 moves (on past them only to finish an exchange or answer a
 // check, 12 at most), never on their move (your answer added). br: where it branches, their replies 2 or more, how
 // often reached: where depths may end their lines.
-async function repStarterLinesX(c, base, onStep, onWait, minW = REP_LAYERS[REP_LAYERS.length - 1]){
+// (without Lichess, the engine's moves instead of the games': its sound moves (within 0.8 of a pawn of its best),
+// weighted as if played, the better the more (each 0.3 of a pawn lost, about a third as often): the same tree, the
+// same depths, without how often people play them)
+const repEngMemo = new Map();
+async function repEngMoves(fen){
+  const k = fen.split(' ').slice(0, 4).join(' '); if(repEngMemo.has(k)) return repEngMemo.get(k);
+  if(sfState!=='ready') await repWait(()=>sfState==='ready' || sfState==='error' ? true : null, 30000);
+  const r = await repEval(fen, { multipv:5, movetime:1500, depth:LIVE_DEPTH });
+  if(evalFailed(r) || !r.lines || !r.lines.length){ repEngMemo.set(k, []); return []; }
+  const v = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp, best = v(r.lines[0]);
+  const ms = r.lines.filter(l=>best - v(l) <= 80).map(l=>{ const m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined }); return m && [m.san, Math.exp(-(best - v(l)) / 30)]; }).filter(Boolean);
+  const sum = ms.reduce((a, m)=>a + m[1], 0), out = ms.map(m=>[m[0], Math.round(1e6 * m[1] / sum)]);
+  repEngMemo.set(k, out); return out;
+}
+async function repStarterLinesX(c, base, onStep, onWait, minW = REP_LAYERS[REP_LAYERS.length - 1], moves = repXMoves){
   const out = [], br = {}, g = new Chess(), on = new Set(), chosen = new Map(); let asked = 0, done = 0;   // (chosen: your move per position, the same whatever the order of moves that reached it)
   const push = x=>{ out.push(x); done += x.reach; };
   const ownAt = k=>chosen.has(k) ? [chosen.get(k)] : repXBlank ? null : repMain(c, k);
@@ -12939,7 +12930,7 @@ async function repStarterLinesX(c, base, onStep, onWait, minW = REP_LAYERS[REP_L
   const walk = async (sans, reach, games, w)=>{
     const fen = g.fen(), k = repKey(fen), mine = g.turn()===c, quiet = !repLoud(sans, g);
     const stop = sans.length >= REP_END_PLY || on.has(k) || quiet && (sans.length >= REP_FULL_PLY || games < REP_END_GAMES);
-    const mv = stop ? [] : await repXMoves(fen, onWait);
+    const mv = stop ? [] : await moves(fen, onWait);
     if(mv===null) throw new Error('Lichess not reached');
     const total = mv.reduce((a, m)=>a + m[1], 0);
     if(!total){ push({ sans:mine ? await answer(sans, k, fen) : sans, reach, w }); return; }
@@ -13606,7 +13597,7 @@ function repAddChoice(counts, hasNew, one, common){   // (counts: each depth's l
   const opts = REP_LAYER_NAMES.map((nm, i)=>counts && i && counts[i]===counts[i - 1] ? '' : `<button class="btn ${i===REP_LAYER_DEF ? '' : 'secondary '}ra-opt" data-ra-layer="${i}"><span class="ra-t">${nm}${counts ? ` · ${counts[i]} lines` : ''}</span></button>`).join('');
   div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box ra-box" role="dialog" aria-label="Add"><h3>Add</h3>
     <button class="btn secondary ra-opt" id="raOne" ${hasNew ? '' : 'disabled'}><span class="ra-t">Just this line</span><span class="ra-d">${hasNew ? 'The moves shown, as they are.' : 'In your repertoire already.'}</span></button>
-    <p class="rep-sub ra-h">With its common lines${counts ? '' : ' (worked out first, a minute or two)'}:</p>${opts}
+    <p class="rep-sub ra-h">With its common lines${counts ? '' : ' (worked out first, a minute or two)'}:</p>${counts || (lichessAuth && lichessAuth.token) ? '' : '<p class="rep-sub ra-note">From the engine\'s best moves. Connect Lichess to also weigh how often each move is played.</p>'}${opts}
     <div class="modal-actions"><button class="btn secondary" id="raClose">Cancel</button></div></div></div>`;
   document.body.appendChild(div);
   document.getElementById('raClose').onclick = close;
