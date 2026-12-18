@@ -75,7 +75,18 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('an opening card pressed: not highlighted', bg[0] === panel, [bg, panel]);
   const src = await p.evaluate(() => { const l = repLoad().lines.find(x => x.c === 'w' && x.line.length > 7); return repLineSrc({ c:'w', p: l.line.slice(0, 7).join(' '), from: 5 }); });
   check('a line cut short of one you added (a transposition, a chapter): from the openings list, not your study', src === 'From the openings list', src);
+  // (Remove › Confirm, then another tab of Import and back: Remove again)
+  await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.click('.rep-im-tabs button:nth-child(2)'); await p.waitForTimeout(200); await p.click('.rep-im-tabs button:nth-child(1)'); await p.waitForTimeout(200);
+  const d2 = await p.textContent('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');
+  check('Remove › Confirm, Games tab, Openings tab: Remove again', d2 === 'Remove', d2);
+  // (lines of the Scotch no opening of yours records: from another device's older add, or your study; and another
+  // opening's line through 1. e4: Remove takes out the first, keeps the second)
+  await p.evaluate(() => { const st = repLoad(), g = new Chess(); for (const m of 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nc3'.split(' ')) { const k = repKey(g.fen()), side = g.turn(); g.move(m); if (!repMoves('w', k).some(a => a[0] === m)) st.add.push({ c: 'w', k, san: m, flag: side === 'w' ? 1 : 0, ch: -1 }); } repSave(); repStore = null; repLoad();
+    repAddLinesBulk('w', [['e4', 'd5', 'exd5', 'Qxd5', 'Nc3']]); render(); });
   await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.waitForTimeout(300);
+  const left = await p.evaluate(() => [repChunks('w', true).map(x => x.key), repChunks('w').map(x => x.ch + ': ' + x.key), REPERTOIRE.w.ch]);
+  check('Remove: every line from the Scotch\'s moves out (any depth, any device), the other opening\'s line through 1. e4 kept', left[0].join() === 'e4 d5 exd5 Qxd5 Nc3', left);
+  await p.evaluate(() => { const st = repLoad(); st.lines = st.lines.filter(x => x.line[1] !== 'd5'); const g = new Chess(); for (const m of ['e4', 'd5', 'exd5', 'Qxd5', 'Nc3']) { repDropMove(st, 'w', repKey(g.fen()), m); g.move(m); } repSave(); repStore = null; repLoad(); render(); });
   const w4 = await p.evaluate(() => [repChunks('w').length, !!repLoad().sto['w|e4 e5 Nf3 Nc6 d4'], document.querySelectorAll('[data-rep-depth]').length]);
   check('Remove, then Confirm: the opening out of your repertoire and the list', !w4[0] && !w4[1] && !w4[2], w4);
   // Import: a line's Add, with its common lines

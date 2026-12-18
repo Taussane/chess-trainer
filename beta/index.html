@@ -12620,7 +12620,8 @@ function renderRepertoire(){
   if(repOn() && !repCheckAll.t && !repChkRun) repCheckAll.t = setTimeout(()=>{ repCheckAll.t = 0; repCheckAll(); }, 3000);   // (your games' replies checked in the background, ready for Review)
   repLoad();
   if(!rep) rep = { c: repStore.c, drill:null, view:'train' };
-  if(rep._v!==rep.view){ rep.dropAsk = null; rep.resetAsk = false; rep._v = rep.view; }   // (a Confirm left unanswered: back to Remove / Reset once you leave the page)
+  const pg = rep.view + '|' + (rep.view==='import' && rep.im ? rep.im.src : '');   // (the page: Import's tabs each one)
+  if(rep._v!==pg){ rep.dropAsk = null; rep.resetAsk = false; rep._v = pg; }   // (a Confirm left unanswered: back to Remove / Reset once you leave the page)
   if(rep.view==='review') return renderRepReview();
   if(rep.view==='line') return renderRepLine();
   if(rep.view==='see') return renderRepSee();
@@ -13729,17 +13730,26 @@ function repSetDepth(k, to){
   const size = i=>i < 0 ? 0 : repStarterLayer(pre, i).length, diff = Math.abs(size(to) - size(from));   // (said as the opening's lines: some may be in already, by another order of moves)
   if(to > from){ const lines = repStarterReady(c, base, to); if(!lines) return; v.l = to; repAddLinesBulk(c, lines, true); render(); flashNote(`${diff} ${diff===1 ? 'line' : 'lines'} added`); return; }
   // (less deep, or out (to -1): the lines past it out, each move only some other line of yours doesn't use)
-  const keepT = new Set(to < 0 ? [] : repStarterLayer(pre, to).map(l=>l.join(' '))), drop = repStarterLayer(pre, from).filter(l=>!keepT.has(l.join(' ')));
+  const bs = b + ' ', under = l=>(l.join(' ') + ' ').startsWith(bs);
+  // (out: every line of yours from the opening's first moves, whichever depth or device added it, your study's too;
+  // less deep: the lines past the depth)
+  const keepT = new Set(to < 0 ? [] : repStarterLayer(pre, to).map(l=>l.join(' '))), drop = to < 0 ? repChunks(c, true).map(x=>x.key.split(' ')).filter(under).concat(repStarterLayer(pre, from)) : repStarterLayer(pre, from).filter(l=>!keepT.has(l.join(' ')));
   const dropT = new Set(drop.map(l=>l.join(' '))), used = new Set();
   const pairs = l=>{ const g = new Chess(), out = []; for(const m of l){ out.push(repKey(g.fen()) + ' ' + m); if(!g.move(m)) break; } return out; };
   const mark = l=>pairs(l).forEach(x=>used.add(x));
   // (the lines of yours kept: any but this depth's, even by another order of moves (a transposition's other path))
   const ours = new Set(repStarterLayer(pre, from).flatMap(pairs));
-  for(const ch of repChunks(c)){ const ps = pairs(ch.key.split(' ')); if(!dropT.has(ch.key) && ps.some(x=>!ours.has(x))) ps.forEach(x=>used.add(x)); }
+  for(const ch of repChunks(c)){ const ps = pairs(ch.key.split(' ')); if(!dropT.has(ch.key) && ps.some(x=>!ours.has(x)) && !(to < 0 && under(ch.key.split(' ')))) ps.forEach(x=>used.add(x)); }
+  if(to < 0) for(const x of st.lines || []) if(x.c===c && !under(x.line)) mark(x.line);   // (another opening of yours, through the same moves: kept)
   for(const t of keepT) mark(t.split(' '));   // (the depth's own lines kept whole, those the dropped ones went on from)
   const nCh = REPERTOIRE[c].ch.length, before = Array.from({ length:nCh }, (_, i)=>repChapterPgn(c, i));
   for(const l of drop){ const g = new Chess(); for(const m of l){ const pk = repKey(g.fen()); if(!g.move(m)) break; if(!used.has(pk + ' ' + m)) repDropMove(st, c, pk, m); } }
-  st.lines = (st.lines || []).filter(x=>!(x.c===c && dropT.has(x.line.join(' '))));
+  st.lines = (st.lines || []).filter(x=>!(x.c===c && (dropT.has(x.line.join(' ')) || to < 0 && under(x.line))));
+  if(to < 0){ const fam = v.n.split(' · ')[0].split(': ')[0]; for(const x of st.add) if(x.c===c && x.ch >= 0 && (REPERTOIRE[c].ch[x.ch] || '').startsWith(fam)) x.ch = -1;
+    // (and its chapter starts there instead when one line goes on from it: 1. e4 in the Scandinavian's, not alone)
+    const fr = st.add.filter(x=>x.c===c && x.ch < 0); let moved = true;
+    while(moved){ moved = false; for(const x of fr){ if(x.ch >= 0) continue; const g = new Chess(x.k + ' - 0 1'); if(!g.move(x.san)) continue; const nk = repKey(g.fen());
+      const kids = st.add.filter(y=>y.c===c && y.k===nk); if(kids.length===1 && kids[0].ch >= 0 && !(REPERTOIRE[c].n[nk] || []).some(m=>m[0]!==kids[0].san)){ x.ch = kids[0].ch; kids[0].ch = -1; moved = true; } } } }   // (a move kept for another opening (1. e4): no longer starting this one's chapter)
   for(const t of keepT) if(!st.lines.some(x=>x.c===c && x.line.join(' ').startsWith(t))) st.lines.push({ c, line:t.split(' '), src:'open' });   // (a line cut back: in again, shorter)
   if(to < 0) delete st.sto[k]; else v.l = to; repSave(); repGames = null;
   const chs = before.map((t, i)=>t!==repChapterPgn(c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[c].ch[i]);
