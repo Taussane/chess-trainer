@@ -133,6 +133,14 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     return { add: mine.add.map(x => x.san), lines: mine.lines.length, s: Object.keys(mine.s), nb: mine.nb };
   });
   check('a reset and your account: nothing from before comes back (lines, progress), built-in off', mg.add.join() === 'e4' && !mg.lines && mg.s.join() === 'a' && mg.nb === 1, mg);
+  const au = await p.evaluate(async () => {   // (connected with study access and a repertoire: its study made by itself; not after it was deleted)
+    const calls = []; const f0 = repCreateStudy; repCreateStudy = async () => { calls.push(1); };
+    lichessAuth = { token: 't', studyToken: 's' }; const st = repLoad(), keep = st.study; st.study = null; st.noAuto = 0;
+    repAutoStudy(); await new Promise(r => setTimeout(r, 50)); const a = calls.length;
+    st.noAuto = 1; repAutoStudy(); await new Promise(r => setTimeout(r, 50)); const b = calls.length;
+    repCreateStudy = f0; lichessAuth = null; st.study = keep; st.noAuto = 0; return [a, b];
+  });
+  check('connected and a repertoire: the study made by itself; not again once deleted on Lichess', au.join() === '1,1', au);
   // Reset
   await p.evaluate(() => { rep.view = 'review'; render(); }); await p.click('#repReset');
   const ask = await p.evaluate(() => [repChunks('w').length + repChunks('b').length, document.getElementById('repReset').textContent]);
