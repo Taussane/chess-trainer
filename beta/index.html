@@ -12339,14 +12339,16 @@ const repColours = ()=>rep.c==='both' ? ['w', 'b'] : [rep.c];
 // chapter changes; a chunk, one of those pieces, is what a drill plays: from your first move in it to its end (the
 // moves before it skipped, the one just before it played on the board). Checked: all your positions in it checked.
 const repChunkIdx = {};
-function repChunks(c){
-  const idx = repIndex(c); if(repChunkIdx[c] && repChunkIdx[c].idx===idx) return repChunkIdx[c].list;
-  const list = [], seenChunk = new Set(), done = new Set();
-  // (the beta: a position already gone on from by another order of moves ends this way there, a line of its own,
-  // its continuation drilled once, by the first order: as many lines as the starter gave)
+function repChunks(c, every){   // (every: no transposition cut, every path, for a chapter's size)
+  const mk = every ? c + '*' : c, idx = repIndex(c); if(repChunkIdx[mk] && repChunkIdx[mk].idx===idx) return repChunkIdx[mk].list;
+  const list = [], seenChunk = new Set(), done = new Map();
+  // (the beta: a position already gone on from by another order of moves in the same chapter ends this way there, a
+  // line of its own, its continuation drilled once, by the first order: as many lines as the starter gave)
   const walk = (fen, path, seen)=>{
-    const k = repKey(fen), mine = k.split(' ')[1]===c, ms = seen.has(k) || path.length > 80 || BETA && done.has(k) ? [] : repMoves(c, k).filter(m=>mine ? m[1]===1 : m[1]===0);
-    if(BETA && ms.length) done.add(k);
+    const k = repKey(fen), mine = k.split(' ')[1]===c;
+    let chNow = ''; for(const x of path){ const n = repChapter(c, x.m); if(n) chNow = n; }
+    const ms = seen.has(k) || path.length > 80 || BETA && !every && done.get(k)===chNow ? [] : repMoves(c, k).filter(m=>mine ? m[1]===1 : m[1]===0);
+    if(BETA && ms.length && !done.has(k)) done.set(k, chNow);
     if(!ms.length){ cut(path); return; }
     const seen2 = new Set(seen); seen2.add(k);
     for(const m of ms){ const g = new Chess(fen), mv = g.move(m[0]); if(mv) walk(g.fen(), path.concat({ m, san:mv.san, fen, mine }), seen2); }
@@ -12374,7 +12376,7 @@ function repChunks(c){
   // yours there (an alternative): a line of its own)
   const seenPos = new Set();
   for(let i = 0; i < list.length; i++){ const k = list[i].mv.slice().sort().join('|'); if(seenPos.has(k)){ list.splice(i--, 1); continue; } seenPos.add(k); }
-  repChunkIdx[c] = { idx, list };
+  repChunkIdx[mk] = { idx, list };
   return list;
 }
 function repCounts(cs){   // (cs: the colours counted; the profile's, both, without the trainer opened)
@@ -12911,8 +12913,8 @@ function repChapterPgn(c, chIdx, keep){
   const kid = (n, san)=>{ let k = n.kids.find(x=>x.san===san); if(!k){ k = { san, kids:[], com:'' }; n.kids.push(k); } return k; };
   const marks = key=>{ const m = mk[key] || []; const cal = m.filter(x=>x.length===5).join(','), csl = m.filter(x=>x.length===3).join(',');
     return (cal ? `[%cal ${cal}]` : '') + (csl ? `[%csl ${csl}]` : ''); };
-  const mainKeys = new Set(); for(const ch of repChunks(c)){ const g = new Chess(); mainKeys.add(repKey(g.fen())); ch.sans.forEach(m=>{ g.move(m); mainKeys.add(repKey(g.fen())); }); }
-  for(const ch of repChunks(c).filter(x=>x.ch===name && (!keep || keep(x)))){
+  const mainKeys = new Set(); for(const ch of repChunks(c, true)){ const g = new Chess(); mainKeys.add(repKey(g.fen())); ch.sans.forEach(m=>{ g.move(m); mainKeys.add(repKey(g.fen())); }); }
+  for(const ch of repChunks(c, true).filter(x=>x.ch===name && (!keep || keep(x)))){
     let n = root; const g = new Chess();
     ch.sans.forEach(san=>{ const before = g.fen(), k = repKey(before), m = repMoves(c, k).find(x=>x[0]===san), side = g.turn(); g.move(san);
       const nn = kid(n, san); nn.key = repKey(g.fen()); nn.mine = side===c;
@@ -12974,7 +12976,7 @@ async function repCreateStudy(){
     say('Creating the study on Lichess…');
     const id = await repNewStudy('ChessStrategy.org', H), chs = [];
     // (in the Review's order: as your lines come, each study's chapters together)
-    for(const c of ['w', 'b']) for(const name of [...new Set(repChunks(c).map(x=>x.ch))]) chs.push({ c, i:REPERTOIRE[c].ch.indexOf(name), name });
+    for(const c of ['w', 'b']) for(const name of [...new Set(repChunks(c, true).map(x=>x.ch))]) chs.push({ c, i:REPERTOIRE[c].ch.indexOf(name), name });
     for(let i = 0; i < chs.length; i++){
       const ch = chs[i], t = ch.name.split(': ');
       say(`Creating the study on Lichess… chapter ${i + 1} of ${chs.length}`);
@@ -13240,7 +13242,7 @@ async function repMakeRoom(k){
 async function repPushMissing(){
   for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
     const have = new Set(repChParts(repPgnOf(c)).filter(p=>p.col===c).map(repPartName));
-    for(const name of [...new Set(repChunks(c).map(x=>x.ch))]) if(name && !have.has(name)){ const i = REPERTOIRE[c].ch.indexOf(name); if(i >= 0) await repPushChapter(c, i, { quiet:true }); } }
+    for(const name of [...new Set(repChunks(c, true).map(x=>x.ch))]) if(name && !have.has(name)){ const i = REPERTOIRE[c].ch.indexOf(name); if(i >= 0) await repPushChapter(c, i, { quiet:true }); } }
   await repSyncNow();
 }
 // Split: a study for Black ("ChessStrategy.org · Black"), each of Black's chapters copied there, then deleted from
@@ -13405,7 +13407,7 @@ const openingFam = n=>n ? n.split(':')[0] : '';
 // move order)
 function repChFam(c, name){
   const own = (name || '').split(': ')[0]; if(openingCatalog().root.kids.has(own)) return own;   // (named after a family: that one)
-  const n = {}; for(const ch of repChunks(c)) if(ch.ch===name){ const f = openingFam(ch.op===undefined ? (ch.op = openingOf(ch.sans)) : ch.op); if(f) n[f] = (n[f] || 0) + 1; }
+  const n = {}; for(const ch of repChunks(c, true)) if(ch.ch===name){ const f = openingFam(ch.op===undefined ? (ch.op = openingOf(ch.sans)) : ch.op); if(f) n[f] = (n[f] || 0) + 1; }
   let best = '', k = 0; for(const [f, v] of Object.entries(n)) if(v > k){ best = f; k = v; } return best;
 }
 // Where a proposal goes: its chapter by position (below), unless its moves, in their order, name an opening of another
@@ -13443,7 +13445,7 @@ const repChName = (c, pl)=>(pl.i >= 0 ? REPERTOIRE[c].ch[pl.i] : pl.name || '').
 async function repSplitCheck(c, chI){
   const st = repLoad(), name = REPERTOIRE[c] && REPERTOIRE[c].ch[chI];
   if(!st.study || !name || !(st.newCh || []).some(x=>x.c===c && x.name===name)) return;
-  const all = repChunks(c), ends = all.filter(x=>x.ch===name && !all.some(y=>y!==x && y.sans.length > x.sans.length && x.sans.every((m, i)=>y.sans[i]===m)));
+  const all = repChunks(c, true), ends = all.filter(x=>x.ch===name && !all.some(y=>y!==x && y.sans.length > x.sans.length && x.sans.every((m, i)=>y.sans[i]===m)));
   if(ends.length <= 10) return;
   const lv = n=>{ const i = n.indexOf(': '); return [i < 0 ? n : n.slice(0, i)].concat(i < 0 ? [] : n.slice(i + 2).split(', ')); };
   const join = l=>l.length===1 ? l[0] : l[0] + ': ' + l.slice(1).join(', ');
@@ -13463,10 +13465,10 @@ async function repSplitCheck(c, chI){
 // (a chapter the app made, left with no line: deleted in your Lichess study, and from the chapters)
 async function repDropEmptyChapter(c, name){
   const st = repLoad(), tok = lichessAuth && lichessAuth.studyToken;
-  if(!st.study || !tok || !name || !(st.newCh || []).some(x=>x.c===c && x.name===name) || repChunks(c).some(x=>x.ch===name)) return;
+  if(!st.study || !tok || !name || !(st.newCh || []).some(x=>x.c===c && x.name===name) || repChunks(c, true).some(x=>x.ch===name)) return;
   const shown = name.split(': ').join(' · ');
   try{
-    await repSyncStudy(true); if(repChunks(c).some(x=>x.ch===name)) return;
+    await repSyncStudy(true); if(repChunks(c, true).some(x=>x.ch===name)) return;
     let chId = null; for(const g of repPgnOf(c).split(/\n\s*\n(?=\[Event )/)){ const nm = (g.match(/\[ChapterName "([^"]*)"\]/) || [])[1], u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1]; if(u && nm===shown){ chId = u; break; } }
     if(chId){ const r = await fetch(LICHESS + `/api/study/${repSid(c)}/${chId}`, { method:'DELETE', headers:{ Authorization:'Bearer ' + tok } }); if(!r.ok) return; }
     st.newCh = st.newCh.filter(x=>!(x.c===c && x.name===name)); REPERTOIRE[c].ch = REPERTOIRE[c].ch.filter(n=>n!==name); st.studyAt = 0; repSave();
@@ -14004,7 +14006,7 @@ async function repReset(){
 function repGapChIdx(c, k){
   const base = (REPERTOIRE[c] && REPERTOIRE[c].n[k]) || [], m = base.find(m=>m[3] >= 0);
   if(m) return m[3];
-  for(const ch of repChunks(c)){
+  for(const ch of repChunks(c, true)){
     if(!ch.keys){ ch.keys = new Set(); const g = new Chess(); ch.sans.forEach((mv, i)=>{ if(i >= Math.max(0, ch.start - 1)) ch.keys.add(repKey(g.fen())); g.move(mv); }); }
     if(ch.keys.has(k)) return REPERTOIRE[c].ch.indexOf(ch.ch);
   }
