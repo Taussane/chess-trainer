@@ -15,7 +15,7 @@ Rules (objective, so a new study merges the same way):
   - DROP: lines removed by decision (see below).
 Graph: positions keyed by placement, side and castling (no en passant square, no clocks), so transpositions meet.
 """
-import chess, chess.pgn, glob, json, os, re
+import chess, chess.pgn, glob, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETS = {'w': ['scotch-game', 'alternatives-after-e4'], 'b': ['caro-kann', 'slav-defense']}
@@ -117,11 +117,11 @@ def main():
             if n.board().turn == me: n.variations[1:] = []
         out.append(str(root))
     with open(os.path.join(ROOT, 'data/repertoire-study.pgn'), 'w') as f: f.write('\n\n\n'.join(out) + '\n')
-    app = os.path.join(ROOT, 'app/index.html'); s = open(app).read()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import appsrc; s = appsrc.read()
     js = json.dumps(data, separators=(',', ':'), ensure_ascii=False)
-    s2, k = re.subn(r'/\*REPERTOIRE\*/\{.*?\};\n', lambda m: '/*REPERTOIRE*/' + js + ';\n', s, count=1, flags=re.S)
+    s2, k = re.subn(r'/\*REPERTOIRE\*/.*?/\*END REPERTOIRE\*/', lambda m: '/*REPERTOIRE*/' + js + '/*END REPERTOIRE*/', s, count=1, flags=re.S)
     assert k == 1, 'no /*REPERTOIRE*/ marker in app/index.html'
-    open(app, 'w').write(s2)
+    appsrc.write(s2)
     print('positions:', {c: len(d['n']) for c, d in data.items()}, 'comments:', {c: len(d['c']) for c, d in data.items()})
 
 if __name__ == '__main__': main()

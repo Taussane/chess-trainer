@@ -2,13 +2,14 @@
 # special moves by tapping squares (en passant, castling, promotion via the piece picker), checks
 # the review, and saves screenshots to tests/shots/.
 # Needs: pip install playwright (with a Chromium browser).
-import asyncio, pathlib, re, sys
+import sys, asyncio, pathlib, re, sys
 from playwright.async_api import async_playwright
 # The questions' Check waits for a first move of the answer (the bar touched, a swap, a grade): tests that
 # answer straight away open it as a player would have.
 UNGATE = "(()=>{ const s = st(screen); s.barMoved = true; s.swapped = true; const c = document.getElementById('check'); if(c && sfState!=='error' && (screen!=='candidates' || s.picks.length)) c.disabled = false; })()"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = (ROOT/'app'/'index.html').read_text()
+sys.path.insert(0, str(ROOT/'scripts')); import appsrc
+SRC = appsrc.read()   # (the app with its data blocks)
 CHESS = (ROOT/'vendor'/'chess.js'/'chess.js').read_text()
 SHOTS = ROOT/'tests'/'shots'; SHOTS.mkdir(exist_ok=True)
 # Fake engine: the side to move's legal moves, best first in chess.js order, but the game move

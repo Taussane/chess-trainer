@@ -4,7 +4,8 @@
 # Usage: python3 scripts/build-site.py   (run after any change to the app; tests/website.py, in `npm run test:all`, checks it)
 import pathlib, sys
 root = pathlib.Path(__file__).resolve().parent.parent
-app = (root / 'app' / 'index.html').read_text(encoding='utf-8')
+import sys; sys.path.insert(0, str(root / 'scripts')); import appsrc
+app = appsrc.read()   # (the code with its data blocks, app/data)
 icon = "icons/icon.svg"   # the white king of the board, on the yellow accent (icons/: the app icons, the same)
 # What the page may load and call (Content-Security-Policy): its own files; the account server, Lichess
 # (logins, games; its opening explorer: how often a move is played), and the CDNs the engine falls back to. Inline scripts and styles are

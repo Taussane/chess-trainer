@@ -78,9 +78,9 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
   const num = g => +g.slice(1), imb = [], evals = JSON.parse(fs.readFileSync(path.join(ROOT, 'master-evals.json'), 'utf8'));
   for (const [gid, r] of Object.entries(out)) { r.imb.forEach(ply => imb.push([num(gid), ply])); Object.assign(evals, r.evals); }
   const sortRefs = a => a.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-  const app = path.join(ROOT, 'app/index.html'); let s = fs.readFileSync(app, 'utf8');
+  const appsrc = require('./appsrc.js'); let s = appsrc.read();
   s = s.replace(/\/\*POOLS\*\/(.*?)\/\*END POOLS\*\//s, (m0, j) => { const P = JSON.parse(j); P.imbalances = sortRefs(imb); delete P.planq; return '/*POOLS*/' + JSON.stringify(P) + '/*END POOLS*/'; });
-  fs.writeFileSync(app, s);
+  appsrc.write(s);
   fs.writeFileSync(path.join(ROOT, 'master-evals.json'), JSON.stringify(evals));
   console.log('done: Imbalance reading', imb.length, '| evaluations', Object.keys(evals).length, '| errors', errs.filter(e => !/importScripts/.test(e)));
   await b.close(); server.kill();

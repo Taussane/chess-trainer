@@ -4,7 +4,7 @@ A mobile-first chess trainer around a **Position of the day** (one master positi
 
 The project has two parts:
 
-1. **The app** (`app/index.html`): a single page. Its training positions are embedded in it. It runs as a website (`index.html`, served by GitHub Pages) and inside Claude, where it was first built.
+1. **The app** (`app/index.html`): a single page. Its data (training positions, master games, opening names and popularity, piece images) is kept apart in `app/data/`, one file per block, and put back in by the build (`scripts/appsrc.py` / `appsrc.js`: scripts that rewrite a block read and write through them). It runs as a website (`index.html`, served by GitHub Pages) and inside Claude, where it was first built.
 2. **The position finder** (`finder/`): turns games from the library into training positions, using the rules in `finder/rules.js`.
 
 On the website, players **log in with Lichess** (Lichess's own sign-in, OAuth with PKCE: no password reaches the site, nothing asked beyond the public profile) or, without a Lichess account, **with Google**. In the Profile they can add a Chess.com username (Chess.com offers no sign-in to other sites yet, so its public games are read through the account server). The last 100 games of each site, bullet to classical, then sync by themselves, with Lichess's analysis where there is one. Inside Claude, where the page can't reach Lichess, players download their games file and add it. Either way the app finds positions in the games itself, in the browser.

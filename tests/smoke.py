@@ -7,7 +7,8 @@ from playwright.async_api import async_playwright
 # answer straight away open it as a player would have.
 UNGATE = "(()=>{ const s = st(screen); s.barMoved = true; s.swapped = true; const c = document.getElementById('check'); if(c && sfState!=='error' && (screen!=='candidates' || s.picks.length)) c.disabled = false; })()"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = (ROOT/'app'/'index.html').read_text()
+sys.path.insert(0, str(ROOT/'scripts')); import appsrc
+SRC = appsrc.read()   # (the app with its data blocks)
 CHESS = (ROOT/'vendor'/'chess.js'/'chess.js').read_text()
 FAKE = """engineEval = (fen, sm)=>new Promise(res=>{ setTimeout(()=>{ const g=new Chess(fen);
   const ms=sm?sm.split(' '):g.moves({verbose:true}).slice(0,5).map(m=>m.from+m.to+(m.promotion||''));

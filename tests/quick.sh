@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The quick tests (npm run test:quick): the ones to run before every push. Builds the site, then runs each test,
 # printing its last line, and stops at the first one failing (its whole output shown), so nothing red gets pushed.
-# A test name as argument runs only the tests whose file name contains it (e.g. `npm run test:quick repertoire`).
+# Names as arguments run only the tests whose file name contains one of them (e.g. `npm run test:quick smoke starter`):
+# a small change runs its area's tests and the smoke test (under a minute); the whole list once a batch is done.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export NODE_PATH="$(npm root -g)"
@@ -22,7 +23,7 @@ TESTS=(
   tests/website.py
 )
 for t in "${TESTS[@]}"; do
-  [[ $# -gt 0 && "$t" != *"$1"* ]] && continue
+  if [[ $# -gt 0 ]]; then hit=0; for a in "$@"; do [[ "$t" == *"$a"* ]] && hit=1; done; [[ $hit -eq 0 ]] && continue; fi
   echo "== ${t#tests/}"
   case "$t" in *.py) out=$(python3 "$t" 2>&1) ;; *) out=$(node "$t" 2>&1) ;; esac
   code=$?

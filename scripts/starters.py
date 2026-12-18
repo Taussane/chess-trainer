@@ -50,7 +50,8 @@ async def imbalances():
         server.terminate()
 imb = asyncio.run(imbalances())
 starters = { 'imbalances': imb, 'candidates': candidates }
-s = APP.read_text(encoding='utf-8')
+import sys; sys.path.insert(0, str(ROOT / 'scripts')); import appsrc
+s = appsrc.read()
 s = re.sub(r'/\*STARTERS\*/.*?/\*END STARTERS\*/', lambda m: '/*STARTERS*/' + json.dumps(starters, separators=(',', ':')) + '/*END STARTERS*/', s, flags=re.S)
-APP.write_text(s, encoding='utf-8')
+appsrc.write(s)
 print('imbalances', len(imb), '(both sides:', sum(1 for v in imb.values() if v[1]), ') | candidates', len(candidates))

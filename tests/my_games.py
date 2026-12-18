@@ -7,7 +7,8 @@
 import asyncio, pathlib, sys
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = (ROOT/'app'/'index.html').read_text()
+sys.path.insert(0, str(ROOT/'scripts')); import appsrc
+SRC = appsrc.read()   # (the app with its data blocks)
 CHESS = (ROOT/'vendor'/'chess.js'/'chess.js').read_text()
 SAMPLE = str(ROOT/'tests'/'lichess-sample.pgn')
 SHOTS = ROOT/'tests'/'shots'; SHOTS.mkdir(exist_ok=True)

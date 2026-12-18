@@ -157,9 +157,9 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
   }
   if (process.env.DRY) { console.log('dry run:', Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length])), errs.slice(0, 3)); await b.close(); server.kill(); return; }
   // into the app, data/pools.json and master-evals.json
-  const app = path.join(ROOT, 'app/index.html'); let s = fs.readFileSync(app, 'utf8');
+  const appsrc = require('./appsrc.js'); let s = appsrc.read();
   s = s.replace(/\/\*POOLS\*\/(.*?)\/\*END POOLS\*\//s, () => '/*POOLS*/' + JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.map(e => [e.num, e.ply])]))) + '/*END POOLS*/');
-  fs.writeFileSync(app, s);
+  appsrc.write(s);
   const pj = path.join(ROOT, 'data/pools.json'), old = JSON.parse(fs.readFileSync(pj, 'utf8'));
   const strip = e => { const { num, ...rest } = e; return rest; };
   fs.writeFileSync(pj, JSON.stringify({ ...old, version: 'masters-pass ' + new Date().toISOString().slice(0, 10), generated: new Date().toISOString(),

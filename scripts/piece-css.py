@@ -22,7 +22,8 @@ for k in SETS:
             assert (ROOT / f'vendor/pieces/{k}/{c}{t}.svg').exists()
             rules.append(f'html[data-pieces={k}] .pc-{c}{t}, .pset-{k}.pset-{k} .pc-{c}{t}{{background-image:url("/vendor/pieces/{k}/{c}{t}.svg")}}')
 css = '\n  '.join(rules)
-src = APP.read_text()
+import sys; sys.path.insert(0, str(ROOT / 'scripts')); import appsrc
+src = appsrc.read()
 src = re.sub(r'/\*PIECE_CSS\*/.*?/\*END PIECE_CSS\*/', lambda m: '/*PIECE_CSS*/\n  ' + css + '\n  /*END PIECE_CSS*/', src, flags=re.S)
-APP.write_text(src)
+appsrc.write(src)
 print('piece css:', len(css), 'bytes')

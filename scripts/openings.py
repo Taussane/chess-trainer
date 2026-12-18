@@ -32,7 +32,8 @@ def ser(n):
 
 data = f'const OPENINGS = {{ names:{json.dumps(names, ensure_ascii=False, separators=(",", ":"))}, tree:{json.dumps(ser(root))} }};'
 p = Path(__file__).resolve().parent.parent / 'app' / 'index.html'
-s = p.read_text(encoding='utf-8')
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parent)); import appsrc
+s = appsrc.read()
 a, b = s.index('/*OPENINGS*/'), s.index('/*END OPENINGS*/')
-p.write_text(s[:a] + '/*OPENINGS*/' + data + s[b:], encoding='utf-8')
+appsrc.write(s[:a] + '/*OPENINGS*/' + data + s[b:])
 print(f'{len(names)} names, {len(data) // 1024} KB')

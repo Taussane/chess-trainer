@@ -26,8 +26,8 @@ const candidates = pick(pools.candidates, p => (p.metrics || {}).decentMoves >= 
 let seed = 20261212; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const out = { final: shuffle(final), candidates: shuffle(candidates) };
-const app = path.join(ROOT, 'app/index.html'); let html = fs.readFileSync(app, 'utf8');
+const appsrc = require('./appsrc.js'); let html = appsrc.read();
 const block = `/*DAILY*/${JSON.stringify(out)}/*END DAILY*/`;
 html = /\/\*DAILY\*\/[\s\S]*?\/\*END DAILY\*\//.test(html) ? html.replace(/\/\*DAILY\*\/[\s\S]*?\/\*END DAILY\*\//, block) : html;
-fs.writeFileSync(app, html);
+appsrc.write(html);
 console.log('Move selection', out.final.length, '· Candidate moves', out.candidates.length, html.includes(block) ? '(written)' : '(no /*DAILY*/ block in the app yet)');

@@ -32,8 +32,8 @@ for i, (g, s) in enumerate(zip(games, stats)):
         import calendar
         info['added'] = calendar.timegm((int(ad[1]), int(ad[2]), int(ad[3]), 0, 0, 0)) * 1000
     dates[s['id']] = info
-app = root/'app'/'index.html'; s = app.read_text(encoding='utf-8')
+import sys; sys.path.insert(0, str(root/'scripts')); import appsrc; s = appsrc.read()
 assert '/*GAME_INFO*/' in s
 s = re.sub(r'/\*GAME_INFO\*/.*?/\*END GAME_INFO\*/', lambda m: '/*GAME_INFO*/' + json.dumps(dates, ensure_ascii=False, separators=(',',':')) + '/*END GAME_INFO*/', s, flags=re.S)
-app.write_text(s, encoding='utf-8')
+appsrc.write(s)
 print(len(dates), 'games,', sum(1 for v in dates.values() if 'event' in v), 'with an event')

@@ -11,7 +11,8 @@ assert 'player' not in d, 'this is a player\'s own games (finder/own.js output);
 def slim(e):
     return [int(e['game'][1:]), e['ply']]
 pools = {k: [slim(e) for e in v] for k, v in d['pools'].items()}
-s = app.read_text(encoding='utf-8')
+import sys; sys.path.insert(0, str(app.parent.parent / 'scripts')); import appsrc
+s = appsrc.read()
 assert '/*POOLS*/' in s and '/*END POOLS*/' in s, 'POOLS markers not found in app/index.html'
 s = re.sub(r'/\*POOLS\*/.*?/\*END POOLS\*/', lambda m: '/*POOLS*/' + json.dumps(pools, ensure_ascii=False, separators=(',',':')) + '/*END POOLS*/', s, flags=re.S)
 stats = pathlib.Path(src).with_name('stats.json')
@@ -22,6 +23,6 @@ if stats.exists():
     moves = {g['id']: ' '.join(g['sans']) for g in games}
     assert all(g.get('sans') for g in games), 'stats.json has no moves: run the finder again'
     s = re.sub(r'/\*GAME_MOVES\*/.*?/\*END GAME_MOVES\*/', lambda m: '/*GAME_MOVES*/' + json.dumps(moves, ensure_ascii=False, separators=(',',':')) + '/*END GAME_MOVES*/', s, flags=re.S)
-app.write_text(s, encoding='utf-8')
+appsrc.write(s)
 import subprocess; subprocess.run(['python3', str(app.parent.parent/'scripts'/'master-info.py')], check=True)
 print({k: len(v) for k, v in pools.items()}, 'rules', d.get('version'))

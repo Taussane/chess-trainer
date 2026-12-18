@@ -13,7 +13,8 @@ d = json.load(open(sys.argv[1], encoding='utf-8'))
 d = {k: {m: int(n) for m, n in v.items() if int(n)} for k, v in d.items() if isinstance(v, dict)}   # (a move never played: left out, 0)
 data = 'const OPENINGS_POP = ' + json.dumps(d, separators=(',', ':')) + ';'
 p = Path(__file__).resolve().parent.parent / 'app' / 'index.html'
-s = p.read_text(encoding='utf-8')
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parent)); import appsrc
+s = appsrc.read()
 a, b = s.index('/*OPENINGS_POP*/'), s.index('/*END OPENINGS_POP*/')
-p.write_text(s[:a] + '/*OPENINGS_POP*/' + data + s[b:], encoding='utf-8')
+appsrc.write(s[:a] + '/*OPENINGS_POP*/' + data + s[b:])
 print(f'{len(d)} positions, {len(data) // 1024} KB')
