@@ -13712,6 +13712,7 @@ function repStarterNote(c, sans, name, layer){ const st = repLoad(); st.sto = st
 // (Import › Openings, on the beta: each opening added with its common lines, and how deep, as when picked: another
 // depth, its lines added, or the ones past it taken out)
 function repDepthHtml(){
+  if(!repStarters) repStartersLoad();   // (the depths need the starter's lines: after a reload, fetched, then drawn)
   const st = repLoad(), rows = Object.entries(st.sto || {}).map(([k, v])=>{ const [c, b] = k.split('|'), n = repStarterCounts(c, b.split(' ')); if(!n) return '';
     const l = Math.min(v.l, REP_LAYERS.length - 1);
     const ask = rep.dropAsk===k;
@@ -13813,7 +13814,7 @@ const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<
 let repStarters = null;
 let repStartersP = null;
 function repStartersLoad(){   // (a promise: the lines, or null)
-  return repStartersP = repStartersP || fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ repStarters = Object.assign(d && d.lines || {}, repStarters || {}); if(screen==='repertoire' && rep && rep.view==='wizard') render(); return repStarters; }).catch(()=>repStarters);
+  return repStartersP = repStartersP || fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ repStarters = Object.assign(d && d.lines || {}, repStarters || {}); if(screen==='repertoire' && rep && (rep.view==='wizard' || rep.view==='import')) render(); return repStarters; }).catch(()=>repStarters);
 }
 // (the lines worked out ahead for these first moves: those that agree with your repertoire past them, your own move
 // kept wherever you have one; none left, or none worked out: null, to work them out here)

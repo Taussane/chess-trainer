@@ -49,6 +49,8 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   // Import › Openings: your openings and how deep, more or less
   const cw0 = await p.evaluate(() => repChunks('w').length);
   await p.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
+  const rl = await p.evaluate(async () => { repStarters = null; repStartersP = null; render(); await new Promise(r => setTimeout(r, 1500)); return document.querySelectorAll('[data-rep-depth]').length; });
+  check('after a reload: the depths in Import fetched and shown', rl === 3, rl);
   check('Import on the beta: Openings, Games, Study (no PGN)', await p.evaluate(() => [...document.querySelectorAll('.rep-im-tabs button')].map(b => b.textContent).join() === 'Openings,Games,Study'), null);
   const dp = await p.evaluate(() => [...document.querySelectorAll('[data-rep-depth]')].map(b => b.textContent.trim() + (b.classList.contains('on') ? '*' : '')));
   check('Import › Openings: the Scotch and its depths, Core now', dp.length === 3 && /^Core \d+\*$/.test(dp[0]), dp);
