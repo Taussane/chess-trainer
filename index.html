@@ -12139,7 +12139,7 @@ function repSave(){ repStamp(); try{ localStorage.setItem('cst.rep', JSON.string
 // makes its own) and the study as last read (Lichess has it).
 const REP_SYNC_LISTS = { skip:x=>typeof x==='string' ? x : x.id,   // (a skip from before November: its id alone)
   skipL:x=>x.c + '|' + x.p, rm:x=>x.c + '|' + x.k + '|' + x.san, add:x=>x.c + '|' + x.k + '|' + x.san, lines:x=>x.c + '|' + x.line.join(' '), newCh:x=>x.c + '|' + x.name };
-const REP_SYNC_MAPS = ['alt', 'prop', 'sto'], REP_SYNC_ONE = ['c', 'o', 'r', 'nb', 'rz'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
+const REP_SYNC_MAPS = ['alt', 'prop', 'sto'], REP_SYNC_ONE = ['c', 'o', 'r', 'nb', 'rz', 'noAuto'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
 let repSnap = null, repPushTimer = null, repPullAt = 0, repPulling = null;
 function repItems(st){   // every stamped item: key -> its value as text
   const m = new Map();
@@ -12608,6 +12608,7 @@ function repWelcomeWire(){
 }
 function renderRepertoire(){
   repSyncStudy();   // (your Lichess study: its latest, when it changed)
+  repAutoStudy();   // (the beta: connected with a repertoire and no study yet: made)
   if(repOn() && !repCheckAll.t && !repChkRun) repCheckAll.t = setTimeout(()=>{ repCheckAll.t = 0; repCheckAll(); }, 3000);   // (your games' replies checked in the background, ready for Review)
   repLoad();
   if(!rep) rep = { c: repStore.c, drill:null, view:'train' };
@@ -12950,6 +12951,14 @@ async function repDropBlank(id, H){
     for(const g of ex.split(/\n\n(?=\[Event )/)){ const u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1];
       if(u && !/\b1\.\s*\S/.test(g.replace(/^\[.*\]$/gm, ''))){ await fetch(LICHESS + `/api/study/${id}/${u}`, { method:'DELETE', headers:H }); break; } } }catch(e){}
 }
+// (the beta: connected to Lichess with study access, and a repertoire: its study, made by itself; not again once it was
+// deleted on Lichess, or a reset couldn't empty it (noAuto): then Create study, yours to tap)
+let repAutoBusy = false;
+function repAutoStudy(){
+  if(!BETA || repAutoBusy || !(lichessAuth && lichessAuth.studyToken)) return;
+  const st = repLoad(); if(st.study || st.noAuto || !(repChunks('w').length || repChunks('b').length)) return;
+  repAutoBusy = true; repCreateStudy().finally(()=>{ repAutoBusy = false; });
+}
 async function repCreateStudy(){
   const tok = lichessAuth && lichessAuth.studyToken;
   if(!tok){ lichessLogin(false, 'study:read study:write'); return; }
@@ -12968,7 +12977,7 @@ async function repCreateStudy(){
       if(!rr.ok) throw new Error(`chapter "${ch.name}": ${rr.status} ${(await rr.text()).slice(0, 160)}`);
     }
     await repDropBlank(id, H);
-    st.study = id; st.studyAt = 0; repSave(); repStudySave(id); stat('rep', { a:'study' });
+    st.study = id; st.studyAt = 0; st.noAuto = 0; repSave(); repStudySave(id); stat('rep', { a:'study' });
     say(`Study created on Lichess, ${chs.length} chapters: kept in sync from now on.`);
   }catch(e){ say(`The study couldn't be made: ${e.message}`); }
 }
@@ -13073,7 +13082,8 @@ async function repSyncStudy(force){
   try{
     const get = id=>fetch(LICHESS + `/api/study/${id}.pgn?comments=true&variations=true&clocks=false&orientation=true`, { headers:{ Authorization:'Bearer ' + tok }, cache:'no-store' });
     const r = await get(st.study);
-    if(r.status===404){ st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; repStudyNote = 'Your repertoire study was deleted on Lichess.'; repSave(); repStudySave(null); return; }
+    // (deleted on Lichess: unlinked, and not made again by itself, noAuto)
+    if(r.status===404){ st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; st.noAuto = 1; repStudyNote = 'Your repertoire study was deleted on Lichess.'; repSave(); repStudySave(null); return; }
     if(!r.ok) return;
     const was = repPgnAll(st), pgn = await r.text();
     if(st.studyB){ const rb = await get(st.studyB);
@@ -13973,7 +13983,7 @@ async function repReset(){
   for(const f of ['s', 'l', 'alt', 'prop', 'chk', 'eng', 'vg', 'sto']) st[f] = {};
   st.rz = Date.now();   // (the reset, for your other devices: what they have from before is gone too)
   if(kept){ st.studyPgn = ''; if(st.studyB) st.studyPgnB = ''; st.studyAt = Date.now(); st.blank = [st.study, st.studyB].filter(Boolean); }   // (blank: the studies with their empty chapter, removed once a new one is in)
-  else { st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; }
+  else { st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; st.noAuto = 1; }
   st.nb = 1;   // (nb: no built-in repertoire, the owner's own studies)
   repSave();   // (saved as a change: each removal stamped, so your account and other devices take it)
   repStore = null; repLoad();   // (loaded again: the repertoire rebuilt without them)
