@@ -138,6 +138,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.waitForTimeout(300); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');
   await tap('#repImBack');
   const em = await p.evaluate(() => [document.querySelector('.rep-pb .pos-title').textContent, (document.querySelector('.rep-empty') || {}).innerText]);
+  check('all removed: no Reset, no study to open or create', await p.evaluate(() => !document.getElementById('repReset') && !document.querySelector('.lichess-btn, #repStudy')), null);
   check('all removed: "0 chapters · 0 lines", the invitation to start again or import', /^0 chapters · 0 lines/.test(em[0]) && /Start again/.test(em[1] || '') && /Import/.test(em[1] || ''), em);
   await tap('#repEmptyWiz'); check('Start again: the wizard', await p.evaluate(() => rep.view === 'wizard' && !!document.querySelector('.rep-wiz-q')), null);
   await b.close(); server.kill();
