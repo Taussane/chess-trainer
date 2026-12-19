@@ -7,7 +7,7 @@ const path=require('path'); const ROOT=path.join(__dirname,'..'), PORT=8775; con
 const cj=fs.readFileSync(path.join(ROOT,'vendor/chess.js/chess.js'),'utf8');
 const fail=[], check=(name, ok, got)=>{ console.log((ok?'ok   ':'FAIL ')+name+(ok?'':' — got '+JSON.stringify(got))); if(!ok) fail.push(name); };
 (async()=>{ await new Promise(r=>setTimeout(r,800)); const b=await chromium.launch(); const res={};
- for(const ORD of ['after','before']){ const p=await (await b.newContext({...devices['Pixel 5']})).newPage();
+ for(const ORD of ['after','before','generic']){ const p=await (await b.newContext({...devices['Pixel 5']})).newPage();
  p.on('pageerror',e=>fail.push('page error '+e.message));
  await p.route('**/*',r=>{const u=r.request().url(); if(u.startsWith(`http://localhost:${PORT}`)) return r.continue(); if(u.includes('chess.js')) return r.fulfill({body:cj,contentType:'application/javascript'}); return r.abort();});
  await p.goto(`http://localhost:${PORT}/beta/`); await p.waitForFunction(()=>typeof progressLoaded!=='undefined'&&progressLoaded,null,{timeout:60000});
@@ -25,6 +25,12 @@ const fail=[], check=(name, ok, got)=>{ console.log((ok?'ok   ':'FAIL ')+name+(o
   const addScotch=async()=>{ const s='e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w',s,'Scotch Game',1); repAddLinesBulk('w',repStarterReady('w',s,1),true); await wait(); };
   // (an imported study chapter, as Import › Study puts it in your study: my own Scotch line, 5. Be3 against 4... Bc5 (the starter: 5. Nxc6), and a Ruy Lopez line)
   const imp=async()=>{ fake.push({id:id(),name:'My Scotch',o:'white',body:'1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Be3 Qf6 6. c3 *'}); fake.push({id:id(),name:'My Ruy',o:'white',body:'1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 *'}); fake.push({id:id(),name:'Same',o:'white',body:'1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6 5. Nxc6 bxc6 6. e5 { keep pressure [%cal Ge5f6] } *'}); fake.push({id:id(),name:'Shorter',o:'white',body:'1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Nxc6 { trade [%csl Gc6] } *'}); fake.push({id:id(),name:'Longer',o:'white',body:'1. e4 e5 2. Nf3 Nc6 3. d4 Nf6 4. dxe5 Nxe4 5. Bd3 Nc5 6. O-O Ne6 7. Nc3 *'}); const s=repLoad(); s.studyAt=0; repSave(); await repSyncStudy(true); await wait(); };
+  if(ORDER==='generic'){ await addScotch();
+    const src = ['[Event "Scotch: Chapter 20"]\n[ChapterName "Chapter 20"]\n[Orientation "white"]\n\n1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nxd4 5. Qxd4 d6 (5... c5 6. Qe3) 6. Nc3 Nf6 7. Bf4 Be7 8. O-O-O O-O *',
+      '[Event "Scotch: Chapter 18"]\n[ChapterName "Chapter 18"]\n[Orientation "white"]\n\n1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6 5. Nxc6 bxc6 6. e5 Qe7 7. Qe2 Nd5 8. c4 *'].join('\n\n\n');
+    const chs = repImChapters(src, true); rep = { c:'w', view:'import', im:{ path:[], q:'', src:'study', sel:{ ch:chs, on:new Set(chs.map((_, i)=>i)) } } };
+    await repImImport(); await wait(); screen = 'repertoire'; rep.view = 'review'; render();
+    return { heads:[...document.querySelectorAll('.rep-op')].map(c=>[c.querySelector('h3').textContent, [...c.querySelectorAll('h4.rep-hch')].map(h=>h.textContent)]) }; }
   if(ORDER==='after'){ await addScotch(); await imp(); } else { await imp(); await addScotch(); }
   const note=(sans)=>{ const g=new Chess(); sans.slice(0,-1).forEach(m=>g.move(m)); const row=repMoves('w',repKey(g.fen())).find(m=>m[0]===sans[sans.length-1]); g.move(sans[sans.length-1]); return [row&&row[2]>=0?REPERTOIRE.w.c[row[2]]:'', ((REPERTOIRE.w.mk||{})[repKey(g.fen())]||[]).join(',')].join(' | '); };
   const notes=()=>[note('e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5'.split(' ')), note('e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nxc6'.split(' '))];
@@ -37,6 +43,7 @@ const fail=[], check=(name, ok, got)=>{ console.log((ok?'ok   ':'FAIL ')+name+(o
   out.reread=repChunks('w').map(x=>x.ch+' :: '+x.key).sort(); return out; }, ORD);
   res[ORD]=r; }
  const A=res.after, B=res.before;
+ check('your study\'s chapters with Lichess\'s own names (Chapter 20), through Import › Study: in the Scotch\'s card, under its variations\' names (no card of their own)', JSON.stringify(res.generic.heads.map(h=>h[0]))==='["Scotch Game"]' && !res.generic.heads[0][1].some(h=>/Chapter/.test(h)) && res.generic.heads[0][1].includes('Lolli Variation') && res.generic.heads[0][1][res.generic.heads[0][1].length-1]==='Other lines', res.generic.heads);
  const mine=['Longer :: e4 e5 Nf3 Nc6 d4 Nf6 dxe5 Nxe4 Bd3 Nc5 O-O Ne6 Nc3','My Ruy :: e4 e5 Nf3 Nc6 Bb5 a6 Ba4','My Scotch :: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Qf6 c3','Same :: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5','Shorter :: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nxc6'].sort();
  const has=(x, s)=>x.all.includes(s);
  check('your study imported after or before the Scotch\'s common lines: the same repertoire (both kept where they disagree: 5. Be3 and 5. Nxc6; 3. Bb5 and 3. d4)', A.lines===B.lines && JSON.stringify(A.all.slice().sort())===JSON.stringify(B.all.slice().sort()) && ['My Scotch :: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Qf6 c3','My Ruy :: e4 e5 Nf3 Nc6 Bb5 a6 Ba4'].every(s=>has(A,s)) && A.all.some(x=>/Bc5 Nxc6/.test(x)), [A.all, B.all]);

@@ -683,7 +683,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .rep-op-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);} .rep-op-main{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:none; border:0; padding:0; font:inherit; color:var(--text); text-align:left; cursor:pointer;}
   .rep-op-name{font-weight:600;} .rep-op-mv{color:var(--text-mute); font-size:0.85rem;} .rep-op-mv .rep-new{color:var(--text);} .rep-op-pct{font-weight:400; color:var(--text-mute);} .rep-fold{display:flex; align-items:center; gap:.4em; margin:12px 0 2px; padding:4px 0; background:none; border:0; font:inherit; font-weight:600; color:var(--text-mute); cursor:pointer;} .rep-fold:hover{color:var(--text);} .rep-chev{width:.45em; height:.45em; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); margin-left:.15em;} .rep-fold[aria-expanded="true"] .rep-chev{transform:rotate(45deg); margin-top:-.25em;} .rep-op-note{color:var(--text-mute); font-size:0.8rem;}   /* (its own moves, past the line it goes on from) */ .rep-op-row .title-chip{margin-left:0; flex:none;}   /* (Import's openings: a name and its moves, opening its line; its variations, a level down) */
   .rep-prop-row{display:flex; align-items:center; gap:8px; width:fit-content; min-width:min(100%, 300px); max-width:100%; text-align:left; font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--accent); border-radius:8px; padding:8px 10px; cursor:pointer;}
-  .rep-prop-row .rep-pm{font-size:0.92rem;} .rep-view{cursor:pointer;} .rep-view:hover, .rep-view:hover b{color:var(--accent);} .rep-plus{color:var(--accent); font-weight:700;} .rep-checking{color:var(--text-mute);} .rep-added{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px;} .rep-room{margin-top:14px; padding:12px 14px; border:1px solid var(--border); border-radius:12px;} .rep-room > .rep-sub{margin:0 0 10px;} .rep-room-opt{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:8px;} .rep-room-opt .btn{flex:none;} .rep-room-opt .rep-sub{flex:1 1 240px;} .modal-box .rep-room{border:0; padding:0; margin:0;} .modal-box .rep-room-opt{flex-direction:column; align-items:flex-start; margin-top:14px;} .modal-box .rep-room-opt .rep-sub{flex:none;} .rep-room-links{display:flex; gap:8px;} .rep-meta{margin-left:auto; color:var(--text-mute); font-size:0.82rem; white-space:nowrap;} .title-row h1 + .rep-sel{margin-left:auto;}
+  .rep-prop-row .rep-pm{font-size:0.92rem;} .rep-view{cursor:pointer;} @media (hover:hover){ .rep-view:hover, .rep-view:hover b{color:var(--accent);} } .rep-view:active, .rep-view:active b{color:var(--accent);}   /* (a phone: lit only while pressed, not left lit after the tap) */ .rep-plus{color:var(--accent); font-weight:700;} .rep-checking{color:var(--text-mute);} .rep-added{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px;} .rep-room{margin-top:14px; padding:12px 14px; border:1px solid var(--border); border-radius:12px;} .rep-room > .rep-sub{margin:0 0 10px;} .rep-room-opt{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:8px;} .rep-room-opt .btn{flex:none;} .rep-room-opt .rep-sub{flex:1 1 240px;} .modal-box .rep-room{border:0; padding:0; margin:0;} .modal-box .rep-room-opt{flex-direction:column; align-items:flex-start; margin-top:14px;} .modal-box .rep-room-opt .rep-sub{flex:none;} .rep-room-links{display:flex; gap:8px;} .rep-meta{margin-left:auto; color:var(--text-mute); font-size:0.82rem; white-space:nowrap;} .title-row h1 + .rep-sel{margin-left:auto;}
   .rep-prop-row.rep-skipped{border:0; background:none; padding:0; min-width:0; gap:.28em;} .rep-skipped, .rep-skipped b, .rep-prop-row.rep-skipped .rep-plus{color:var(--text-mute);}   /* (skipped: still there, greyed out as a line of the tree) */ .rep-cur{color:var(--accent);} #repMv .rep-new{color:var(--text);}   /* (New line: the moves you would add, in white) */ #repMv [data-ply]{cursor:pointer;}
   .actions-row.split > .btn.rep-half{flex:1 1 0;} .xp-nav #repLineXp svg, .xp-nav #repPop svg, .xp-nav #xpPop svg, .xp-nav #repCut svg, .xp-nav #repSeeXp svg, .xp-nav #repSeeCm svg, .xp-nav #repShow svg, .xp-nav #repComment svg{width:20px; height:20px;} .xp-nav .icon-btn.rep-pop.on{background:var(--accent); color:#1b1b1b; border-color:var(--accent);} .title-chip.rep-add{background:var(--accent); color:#1b1b1b; border-color:var(--accent);} .title-chip:disabled, .title-chip.rep-off{opacity:.45; cursor:default;}   /* (a proposed line: Skip and Add share the half) */
   .rep-item-act{display:flex; align-items:center; gap:8px;} .rep-prop{margin-right:auto; font-size:0.9rem;} .rep-item-act .btn{padding:6px 14px;}
@@ -12681,6 +12681,16 @@ function pgnWrite(root){
 }
 // Review: your lines chapter by chapter, each proposal under the line it branches from (open it to look at it, add it
 // or skip it); then where your games left your line; then what you added (to copy into your Lichess study)
+// (a chapter shown under its opening: one of your study's named without it ("Chapter 20", "My Scotch") goes in its
+// opening's card, by its line's opening; one with no name of its own (Lichess's "Chapter 20", "Imported chapter") takes its
+// variation's name, beside the opening's own chapter of that name (one heading))
+const REP_CH_GENERIC = /^(chapter \d+|chapter|imported chapter|chapitre \d+)$/i;
+function repShownCh(x){
+  if(!x.ch || x.ch.includes(': ')) return x.ch;
+  const op = openingOf(x.sans); if(!op) return x.ch;
+  const fam = op.split(': ')[0];
+  return REP_CH_GENERIC.test(x.ch.trim()) ? (repGroupNames([x.sans])[0] || fam + ': Other lines') : fam + ': ' + x.ch;   // (the variation as an opening's chapters are named)
+}
 function renderRepReview(){
   // (a game proposal skipped: in Import › Games only; a study's example skipped: here, greyed)
   const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repGamesInImport ? [] : repOffers().filter(x=>!x.skipped || x.kind==='var'); repViewLines = [];   // (the beta: your games' proposals in Import › Games only)
@@ -12688,7 +12698,8 @@ function renderRepReview(){
   const where = {};    // gap id -> row
   for(const c of repColours()){
     for(const ch of repChunks(c)){
-      let gr = groups.find(x=>x.c===c && x.ch===ch.ch); if(!gr) groups.push(gr = { c, ch:ch.ch, rows:[] });
+      const dch = repShownCh(ch);
+      let gr = groups.find(x=>x.c===c && x.ch===dch); if(!gr) groups.push(gr = { c, ch:dch, rows:[] });
       const row = { ch, props:[], keys:new Set() }; gr.rows.push(row);
       const g = new Chess(); ch.sans.forEach((m, i)=>{ if(i >= Math.max(0, ch.start - 1)) row.keys.add(repKey(g.fen())); g.move(m); });
     }
@@ -13489,7 +13500,8 @@ function repTreeHtml(gr, st, propRow){
     // (a row: the line on the board from where the row starts, followed to its end)
     let end = cur; while(end.kids.some(k=>!k.prop)) end = end.kids.find(k=>!k.prop);
     const p = end.path.join(' ');   // (the line a row opens: skipped as a whole)
-    repViewLines.push({ c:gr.c, ch:gr.ch, line:end.path, from, p, leaf:cur===end });
+    const realCh = ((gr.rows.find(r=>r.ch.key===p) || gr.rows.find(r=>(r.ch.key + ' ').startsWith(p + ' ')) || gr.rows[0] || {}).ch || {}).ch || gr.ch;   // (its own chapter, not the heading it's shown under)
+    repViewLines.push({ c:gr.c, ch:realCh, line:end.path, from, p, leaf:cur===end });
     const skip = cur===end && repSkippedAt(gr.c, p);   // (greyed out)
     out.push(`<p class="rep-moves rep-branch rep-view${skip ? ' rep-skipped' : ''}" style="--d:${depth}" data-vline="${repViewLines.length - 1}">${repMoveHtml(sans, from)}</p>`);
     for(const k of cur.kids) chain(k, depth + 1);

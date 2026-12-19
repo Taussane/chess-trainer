@@ -182,6 +182,12 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('the Scotch removed: your own line from its moves (Just this line) kept, whole, nothing else of it', own.join() === 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nb5', own);
   await p.evaluate(() => { const st = repLoad(); st.lines = st.lines.filter(x => x.c !== 'w'); const g = new Chess(); for (const m of 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nb5'.split(' ')) { repDropMove(st, 'w', repKey(g.fen()), m); g.move(m); } repSave(); repStore = null; repLoad();
     const s = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', s, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', s, 1), true); rep.view = 'import'; render(); });
+  // (a line tapped on a phone, then back to Repertoire: the line not left gold)
+  await p.evaluate(() => { rep.view = 'review'; render(); }); await p.waitForTimeout(200);
+  { const bb = await (await p.$('.rep-view')).boundingBox(); await p.touchscreen.tap(bb.x + 20, bb.y + bb.height / 2); await p.waitForTimeout(300); }
+  await p.evaluate(() => { rep.view = 'review'; render(); }); await p.waitForTimeout(400);
+  const lg = await p.evaluate(() => getComputedStyle(document.querySelector('.rep-view')).color);
+  check('a line tapped, back in Repertoire: not left gold', lg !== 'rgb(201, 162, 39)', lg);
   // (everything removed, by Import's Remove: no chapters counted, the invitation; Start again: the wizard)
   await p.evaluate(() => { for (const k of Object.keys(repLoad().sto)) repSetDepth(k, -1); const b = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', b, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', b, 1), true); screen = 'repertoire'; rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
   await p.waitForTimeout(300); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');
