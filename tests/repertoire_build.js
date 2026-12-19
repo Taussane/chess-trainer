@@ -39,7 +39,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await tap('[data-wz="Caro-Kann Defense"]'); await tap('#wzSkip');
   const t5 = await txt();
   check('last step: "How deep for each, you can change it later from Import."', t5.includes('How deep for each, you can change it later from Import.'), t5);
-  const sum = await p.evaluate(() => [...document.querySelectorAll('.rep-wiz-sum')].map(c => [c.querySelector('.card-title').textContent, c.querySelectorAll('[data-wz-layer]').length, c.innerText.includes('Its common lines worked out when added (takes a minute or two).')]));
+  const sum = await p.evaluate(() => [...document.querySelectorAll('.rep-wiz-sum')].map(c => [c.querySelector('.card-title').textContent, c.querySelectorAll('[data-wz-layer]').length, c.innerText.includes('With its common lines (takes a minute or two).')]));
   check('last step: the Rapport-Jobava, not worked out ahead, says so, no depths; the Caro-Kann its depths', JSON.stringify(sum) === JSON.stringify([[RJ, 0, true], ['Caro-Kann Defense', 3, false]]), sum);
   const panel = await p.evaluate(() => { const d = document.createElement('div'); d.style.background = 'var(--panel)'; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
   const box = await (await p.$('.rep-wiz-sum .card-title')).boundingBox(); await p.touchscreen.tap(box.x + 5, box.y + 5); await p.waitForTimeout(500);
@@ -47,16 +47,19 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('last step: a card tapped, not highlighted', bg === panel, [bg, panel]);
   // Create
   await tap('#wzBuild'); await p.waitForTimeout(500);
-  const c1 = await p.evaluate(() => [rep.view, repChunks('b').length > 0, repChunks('w').length, [...document.querySelectorAll('.rep-builds .card-title')].map(x => x.textContent), document.querySelector('.rep-builds') && document.querySelector('.rep-builds').innerText]);
-  check('Create: the Caro-Kann in at once, to the trainer; the Rapport-Jobava shown, what happens, its progress', c1[0] === 'train' && c1[1] && c1[2] === 0 && c1[3].join() === RJ && /Adding its common lines \(takes a minute or two\)\./.test(c1[4]) && !/\(\d+\)|checking/.test(c1[4]), c1);
+  const c1 = await p.evaluate(() => [rep.view, repChunks('b').length > 0, repChunks('w').length, !!document.querySelector('.rep-builds, .rep-adding, .rep-prog')]);
+  check('Create: the Caro-Kann in at once, to the trainer; nothing of the build on the drill screen', c1[0] === 'train' && c1[1] && c1[2] === 0 && !c1[3], c1);
   await p.evaluate(() => { window.__go = 2; }); await p.waitForTimeout(400);
   await tap('#repReview');
-  const c2 = await p.evaluate(() => [document.querySelector('.rep-builds .card-title') && document.querySelector('.rep-builds .card-title').textContent, document.querySelector('.rep-builds .rep-prog') && document.querySelector('.rep-builds .rep-prog').getAttribute('aria-valuenow')]);
-  check('Repertoire meanwhile: the same card, its progress moving', c2[0] === RJ && +c2[1] > 0, c2);
+  const c2 = await p.evaluate(() => [[...document.querySelectorAll('.rep-hc, .rep-hs, .rep-adding p')].map(h => h.textContent).slice(0, 4), document.querySelector('.rep-adding .rep-prog') && document.querySelector('.rep-adding .rep-prog').getAttribute('aria-valuenow')]);
+  check('Repertoire meanwhile: where it\'ll sit (White, before the Caro-Kann as Black), its name, "Adding its common lines…", its progress', c2[0].join('|') === 'White|' + RJ + '|Adding its common lines…|Black' && +c2[1] > 0, c2);
   await tap('#repImport');
   check('Import › Openings meanwhile: the same card, in Your openings', await p.evaluate(rj => [...document.querySelectorAll('.rep-depth .card-title')].some(x => x.textContent === rj), RJ), null);
   await p.evaluate(() => { window.__go = 4; }); await p.waitForFunction(() => !repBuilds.length, null, { timeout: 10000 }); await p.waitForTimeout(300);
   const c3 = await p.evaluate(() => [repChunks('w').length, document.querySelectorAll('.rep-prog').length, Object.values(repLoad().sto).map(v => v.n)]);
+  await p.evaluate(() => { rep.view = 'review'; render(); }); await p.waitForTimeout(300);
+  const c4 = await p.evaluate(() => [...document.querySelectorAll('.rep-hc, .rep-hs')].map(h => h.textContent).slice(0, 3).concat([!!document.querySelector('.rep-adding')]));
+  check('done: in Repertoire at the same spot, its lines there, no "Adding"', c4.join('|') === 'White|' + RJ + '|Black|false', c4);
   check('done: its lines in, the card gone, the opening in Your openings', c3[0] === 3 && c3[1] === 0 && c3[2].includes('Rapport-Jobava System, with e6'), c3);
   // Import › Openings: Add on the Rapport-Jobava System, with e6 (after Reset of White: its lines out)
   await p.evaluate(rj => { const sto = repLoad().sto; const k = Object.keys(sto).find(k => k.startsWith('w|')); if (k) repSetDepth(k, -1); window.__go = 0;
@@ -72,6 +75,40 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('Add them: back to Import, the same card with its progress, Solid', a1[0] === 'import' && a1[1] === 1 && a1[2] === 1, a1);
   await p.evaluate(() => { window.__go = 4; }); await p.waitForFunction(() => !repBuilds.length, null, { timeout: 10000 });
   check('done: its lines in, the same as from the wizard', await p.evaluate(() => repChunks('w').length) === 3, await p.evaluate(() => repChunks('w').map(x => x.key)));
+  // (nothing in yet but an opening being added: the list of lines, with it; Back: home)
+  await p.evaluate(() => { for (const k of Object.keys(repLoad().sto)) repSetDepth(k, -1); window.__go = 1; repQueueBuild('b', ['d4', 'Nf6', 'c4', 'c5', 'd5', 'b5'], 'Benko Gambit'); rep.view = 'train'; render(); });
+  await p.waitForTimeout(400);
+  const e1 = await p.evaluate(() => [rep.view, repChunks('w').map(x => x.key).concat(repChunks('b').map(x => x.key)), Object.keys(repLoad().sto), [...document.querySelectorAll('.rep-hc, .rep-hs, .rep-adding p')].map(h => h.textContent)]);
+  check('nothing in yet: the list of lines, Black, Benko Gambit, "Adding its common lines…"', e1[0] === 'review' && e1[1].length === 0 && e1[3].join('|') === 'Black|Benko Gambit|Adding its common lines…', e1);
+  await p.screenshot({ path: '/home/claude/work/adding.png' });
+  await tap('#repBack'); check('Back from there: home', await p.evaluate(() => screen === 'home'), null);
+  await p.evaluate(() => { window.__go = 4; }); await p.waitForFunction(() => !repBuilds.length, null, { timeout: 10000 });
+  // Reset with a Lichess study: done at once (the starter, nothing in); the study emptied meanwhile; what you add then
+  // goes in after (the emptying held here until released)
+  await p.evaluate(async () => {
+    const fake = window.__fake = []; let n = 0; const id = () => ('c' + (n++)).padEnd(8, 'x'), body = t => t.replace(/^(\[[A-Za-z]+ "[^"]*"\]\s*\n)+/, '').trim();
+    window.__hold = true; window.__log = [];
+    const exp = () => fake.map(ch => `[Event "R: ${ch.name}"]\n[ChapterName "${ch.name}"]\n[ChapterURL "https://lichess.org/study/abcdefgh/${ch.id}"]\n[Orientation "${ch.o}"]\n\n${ch.body}`).join('\n\n\n');
+    const of = window.fetch.bind(window); window.fetch = async (u, o) => { u = String(u); if (!/lichess/.test(u)) return of(u, o); const q = o && typeof o.body === 'string' ? Object.fromEntries(new URLSearchParams(o.body)) : o && o.body instanceof URLSearchParams ? Object.fromEntries(o.body) : null;
+      if (/\/api\/study\/abcdefgh\.pgn/.test(u)) return { ok: true, status: 200, text: async () => exp() };
+      if (/import-pgn/.test(u)) { window.__log.push('import ' + q.name); fake.push({ id: id(), name: q.name, o: q.orientation, body: body(q.pgn) }); return { ok: true, status: 200, text: async () => '{}' }; }
+      if (o && o.method === 'DELETE') { while (window.__hold) await new Promise(r => setTimeout(r, 50)); const d = u.match(/abcdefgh\/(\w{8})$/), i = fake.findIndex(x => d && x.id === d[1]); window.__log.push('delete ' + (i >= 0 ? fake[i].name : '?')); if (i >= 0) fake.splice(i, 1); return { ok: i >= 0, status: i >= 0 ? 204 : 404, text: async () => '' }; }
+      const m = u.match(/abcdefgh\/(\w{8})\/moves/); if (m) { const ch = fake.find(x => x.id === m[1]); if (!ch) return { ok: false, status: 404, text: async () => '' }; ch.body = body(q.pgn); return { ok: true, status: 200, text: async () => '{}' }; }
+      return { ok: false, status: 404, text: async () => '' }; };
+    const st = repLoad(); st.study = 'abcdefgh'; lichessAuth = { username: 'me', studyToken: 's' }; repSave();
+    const b = ['e4', 'c6']; repStarterNote('b', b, 'Caro-Kann Defense', 0); repAddLinesBulk('b', repStarterReady('b', b, 0), true);
+    for (let i = 0; i < 100 && window.__fake.length < 3; i++) await new Promise(r => setTimeout(r, 100));
+    window.__log = []; screen = 'repertoire'; rep.view = 'review'; render(); });
+  const before = await p.evaluate(() => window.__fake.length);
+  await tap('#repReset'); await tap('#repReset');
+  const r1 = await p.evaluate(() => [rep.view, repChunks('w').length + repChunks('b').length, !!document.querySelector('.rep-wiz-q'), window.__fake.length]);
+  check('Reset (study linked): at once the starter, nothing in; the study still being emptied', r1[0] === 'wizard' && r1[1] === 0 && r1[2] && r1[3] >= before, [r1, before]);
+  await tap('[data-wz="Scotch Game"]'); await tap('#wzSkip'); await tap('#wzSkip'); await tap('#wzBuild'); await p.waitForTimeout(800);
+  const r2 = await p.evaluate(() => [rep.view, repChunks('w').length > 0, window.__log.filter(l => /^import/.test(l) && l !== 'import Empty')]);
+  check('then the starter used meanwhile: its lines in here; nothing sent to the study before it\'s emptied', r2[0] === 'train' && r2[1] && !r2[2].length, r2);
+  await p.evaluate(() => { window.__hold = false; }); await p.waitForFunction(() => !repResetting, null, { timeout: 10000 }); await p.waitForTimeout(1500);
+  const r3 = await p.evaluate(() => [window.__fake.map(x => x.name), repLoad().study]);
+  check('emptied: the old chapters gone, the Scotch\'s chapters in after, the study still linked', r3[1] === 'abcdefgh' && !r3[0].some(n => /Caro-Kann/.test(n)) && r3[0].some(n => /Scotch/.test(n)), r3);
   await b.close(); server.kill();
   if (fail.length) { console.log('\n' + fail.map(f => 'FAIL ' + f).join('\n')); process.exit(1); }
   console.log('\nall passed');
