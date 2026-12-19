@@ -11663,7 +11663,9 @@ const repColours = ()=>rep.c==='both' ? ['w', 'b'] : [rep.c];
 // chapter changes; a chunk, one of those pieces, is what a drill plays: from your first move in it to its end (the
 // moves before it skipped, the one just before it played on the board). Checked: all your positions in it checked.
 const repChunkIdx = {};
-function repChunks(c, every){   // (every: no transposition cut, every path, for a chapter's size)
+// (timed, for the owner's Timing log: its longest is a first working out)
+function repChunks(c, every){ const t0 = performance.now(); try{ return repChunks_(c, every); } finally{ const ms = performance.now() - t0; if(ms > 2) diagJob('trainer: lines worked out', ms); } }
+function repChunks_(c, every){   // (every: no transposition cut, every path, for a chapter's size)
   const mk = every ? c + '*' : c, idx = repIndex(c); if(repChunkIdx[mk] && repChunkIdx[mk].idx===idx) return repChunkIdx[mk].list;
   const list = [], seenChunk = new Set(), done = new Map();
   // (the beta: a position already gone on from by another order of moves in the same chapter ends this way there, a
@@ -11964,7 +11966,9 @@ function repWelcomeWire(){
   on('repWGames', ()=>{ if(!myGames.length){ if(connectNeeded()){ openConnect(); return; } screen = 'account'; render(); window.scrollTo(0, 0); return; } rep.view = 'import'; rep.im = { path:[], q:'', src:'games' }; render(); window.scrollTo(0, 0); });
   on('repWBook', ()=>{ rep.view = 'import'; rep.im = { path:[], q:'', src:'open' }; render(); window.scrollTo(0, 0); });
 }
-function renderRepertoire(){
+// (timed, for the owner's Timing log: trainer: page drawn)
+function renderRepertoire(){ const t0 = performance.now(); try{ return renderRepertoire_(); } finally{ diagJob('trainer: page drawn', performance.now() - t0); } }
+function renderRepertoire_(){
   repSyncStudy();   // (your Lichess study: its latest, when it changed)
   repAutoStudy();   // (the beta: connected with a repertoire and no study yet: made)
   if(repOn() && !repCheckAll.t && !repChkRun) repCheckAll.t = setTimeout(()=>{ repCheckAll.t = 0; repCheckAll(); }, 3000);   // (your games' replies checked in the background, ready for Review)
@@ -12377,7 +12381,9 @@ function pgnRead(text){
 // The repertoire from its study's chapters: the build's rules (the same move from the same position merged, comments
 // joined, marks kept by position; where it's your move, the first move is yours and the others are moves to avoid, with
 // the study's answer to them, up to 3 moves, '=' when it comes back into your line; the opponent keeps all theirs)
-function repFromStudy(games){
+// (timed, for the owner's Timing log: trainer: your study read)
+function repFromStudy(games){ const t0 = performance.now(); try{ return repFromStudy_(games); } finally{ diagJob('trainer: your study read', performance.now() - t0); } }
+function repFromStudy_(games){
   const text = c=>c.replace(/\[%[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
   const shapes = c=>{ const out = []; c.replace(/\[%(cal|csl)\s+([^\]]*)\]/g, (_, t, v)=>{ v.split(',').map(x=>x.trim()).filter(Boolean).forEach(x=>out.push(x)); return ''; }); return out; };
   const data = {};
