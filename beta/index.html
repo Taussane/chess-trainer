@@ -13796,12 +13796,16 @@ function repSetDepth(k, to){
   // (the lines of yours kept: any but this depth's, even by another order of moves (a transposition's other path))
   const ours = new Set(lay(from).flatMap(pairs));
   for(const ch of repChunks(c)){ const ps = pairs(ch.key.split(' ')); if(!dropT.has(ch.key) && ps.some(x=>!ours.has(x)) && !(to < 0 && under(ch.key.split(' ')))) ps.forEach(x=>used.add(x)); }
-  if(to < 0) for(const x of st.lines || []) if(x.c===c && !under(x.line)) mark(x.line);   // (another opening of yours, through the same moves: kept)
+  // (kept: another opening's lines through the same moves; and lines you added yourself, line by line (Just this line,
+  // Edit, an answer), even from this opening's moves)
+  const allPre = new Set(pre ? [0, 1, 2].flatMap(i=>repStarterLayer(pre, i).map(l=>l.join(' '))) : []);
+  const own = x=>x.own || x.src==='edit' || (!x.ch && x.src!=='open') || (!x.ch && !allPre.has(x.line.join(' ')));
+  if(to < 0) for(const x of st.lines || []) if(x.c===c && (!under(x.line) || own(x))) mark(x.line);
   for(const t of keepT) mark(t.split(' '));   // (the depth's own lines kept whole, those the dropped ones went on from)
   const nCh = REPERTOIRE[c].ch.length, before = Array.from({ length:nCh }, (_, i)=>repChapterPgn(c, i));
   for(const l of drop){ const g = new Chess(); for(const m of l){ const pk = repKey(g.fen()); if(!g.move(m)) break; if(!used.has(pk + ' ' + m)) repDropMove(st, c, pk, m); } }
   const was = (st.lines || []).slice();
-  st.lines = (st.lines || []).filter(x=>!(x.c===c && (dropT.has(x.line.join(' ')) || to < 0 && under(x.line))));
+  st.lines = (st.lines || []).filter(x=>!(x.c===c && (dropT.has(x.line.join(' ')) && !(to < 0 && own(x)) || to < 0 && under(x.line) && !own(x))));
   if(to < 0){ const fam = v.n.split(' · ')[0].split(': ')[0]; for(const x of st.add) if(x.c===c && x.ch >= 0 && (REPERTOIRE[c].ch[x.ch] || '').startsWith(fam)) x.ch = -1;
     // (and its chapter starts there instead when one line goes on from it: 1. e4 in the Scandinavian's, not alone)
     const fr = st.add.filter(x=>x.c===c && x.ch < 0); let moved = true;
@@ -14365,7 +14369,7 @@ function renderRepLine(){
     const chI = ed && !pl.name && (pl.i < 0 || openingOf(line.slice(0, edDiv + 1), true)===null) ? REPERTOIRE[x.c].ch.indexOf(ed.ch) : pl.i >= 0 ? pl.i : pl.name ? repEnsureCh(x.c, pl.name) : -1, g2 = new Chess();
     line.forEach((m, i)=>{ const k = repKey(g2.fen()), side = g2.turn(); g2.move(m);
       if(i >= (opn ? 0 : gapN - 1) && !repMoves(x.c, k).some(a=>a[0]===m)) st.add.push({ c:x.c, k, san:m, flag:side===x.c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });   // (the first new move: the chapter of the line; the rest follow it)
-    (st.lines = st.lines || []).push({ c:x.c, line:line.slice(), ...(ed ? { src:'edit' } : opn ? { src:'open' } : {}) });
+    (st.lines = st.lines || []).push({ c:x.c, line:line.slice(), own:1, ...(ed ? { src:'edit' } : opn ? { src:'open' } : {}) });   // (own: added by you, line by line: an opening's Remove keeps it)
     if(st.study) (async()=>{ if(await repPushChapter(x.c, chI)) await repSplitCheck(x.c, chI); })();   // (into your Lichess study too; a chapter grown past 10 lines: split)
     if(!ed) delete st.prop[x.id]; repSave(); repGames = null; rep.view = opn ? 'import' : 'review'; render();   // (an opening: back to the list, where you were)
   }

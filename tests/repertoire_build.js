@@ -171,6 +171,17 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   const g1 = await grey();
   await p.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); }); await p.waitForTimeout(200); const g2 = await grey();
   check('Repertoire: each opening a card, its chapters inside in gold; no grey outlines there nor in Import', rv[0].length > 0 && rv[1] === 0 && rv[0].every(x => x[1] > 0 && x[2] === 'rgb(201, 162, 39)') && !g1.length && !g2.length, [rv, g1, g2]);
+  // (a line of your own added by hand from the Scotch's moves (Just this line), then the Scotch removed: yours kept, whole)
+  await p.evaluate(() => { const sans = 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nb5'.split(' '), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
+    const op = { id: 'o|w|mine', kind: 'open', c: 'w', name: 'Scotch Game', sans, k: repKey(g.fen()), san: 'Nb5', replies: {}, n: 0 };
+    rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length, from: 'import' }; rep.im = { path: [], q: '', src: 'open' }; render(); });
+  await tap('#repAddLine'); await tap('#raOne');
+  await p.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); }); await p.waitForTimeout(200);
+  await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');
+  const own = await p.evaluate(() => repChunks('w').map(x => x.key));
+  check('the Scotch removed: your own line from its moves (Just this line) kept, whole, nothing else of it', own.join() === 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nb5', own);
+  await p.evaluate(() => { const st = repLoad(); st.lines = st.lines.filter(x => x.c !== 'w'); const g = new Chess(); for (const m of 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nb5'.split(' ')) { repDropMove(st, 'w', repKey(g.fen()), m); g.move(m); } repSave(); repStore = null; repLoad();
+    const s = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', s, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', s, 1), true); rep.view = 'import'; render(); });
   // (everything removed, by Import's Remove: no chapters counted, the invitation; Start again: the wizard)
   await p.evaluate(() => { for (const k of Object.keys(repLoad().sto)) repSetDepth(k, -1); const b = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', b, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', b, 1), true); screen = 'repertoire'; rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
   await p.waitForTimeout(300); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');
