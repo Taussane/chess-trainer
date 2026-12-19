@@ -201,9 +201,11 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('desktop: the wizard centred on every step (offsets from the centre)', off.every(x => Math.abs(x) <= 2), off);
   // (desktop: a mouse over an opening's card, in Repertoire and in Your openings: not lit, nothing to tap there)
   await d.evaluate(() => { const s = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', s, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', s, 1), true); rep.view = 'review'; render(); }); await d.waitForTimeout(300);
-  const lit = async sel => { const bb = await (await d.$(sel)).boundingBox(); await d.mouse.move(bb.x + 20, bb.y + 12); await d.waitForTimeout(400); return d.evaluate(sel => { const c = document.querySelector(sel), s = getComputedStyle(c); return s.backgroundColor + ' ' + s.transform; }, sel); };
-  const h1 = await lit('.rep-review .rep-op'); await d.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); }); await d.waitForTimeout(300); const h2 = await lit('.rep-depth .card');
-  check('desktop: a mouse over an opening\'s card (Repertoire, Your openings): not lit', h1 === 'rgb(27, 33, 41) none' && h2 === 'rgb(27, 33, 41) none', [h1, h2]);
+  const lit = async sel => { const bb = await (await d.$(sel)).boundingBox(); await d.mouse.move(bb.x + 20, bb.y + 12); await d.waitForTimeout(400); return d.evaluate(sel => { const c = document.querySelector(sel), s = getComputedStyle(c); return s.backgroundColor + ' ' + s.transform + ' ' + s.borderTopColor + ' ' + s.boxShadow.slice(0, 20); }, sel); };   // (its colour, lift, border, shadow: as when not hovered)
+  const still = sel => d.evaluate(sel => { const s = getComputedStyle(document.querySelector(sel)); return s.backgroundColor + ' ' + s.transform + ' ' + s.borderTopColor + ' ' + s.boxShadow.slice(0, 20); }, sel);
+  await d.mouse.move(5, 5); await d.waitForTimeout(300); const h1n = await still('.rep-review .rep-op');
+  const h1 = await lit('.rep-review .rep-op'); await d.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); }); await d.mouse.move(5, 5); await d.waitForTimeout(300); const h2n = await still('.rep-depth .card'); const h2 = await lit('.rep-depth .card');
+  check('desktop: a mouse over an opening\'s card (Repertoire, Your openings): not lit (colour, lift, border, shadow)', [h1, h2].every(h => h.startsWith('rgb(27, 33, 41) none rgba(0, 0, 0, 0) ')) && h1 === h1n && h2 === h2n, [h1, h1n, h2, h2n]);
   await b.close(); server.kill();
   if (fail.length) { console.log('\n' + fail.map(f => 'FAIL ' + f).join('\n')); process.exit(1); }
   console.log('\nall passed');
