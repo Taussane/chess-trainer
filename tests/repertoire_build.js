@@ -133,6 +133,13 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.evaluate(() => { window.__hold = false; }); await p.waitForFunction(() => !repResetting, null, { timeout: 10000 }); await p.waitForTimeout(1500);
   const r3 = await p.evaluate(() => [window.__fake.map(x => x.name), repLoad().study]);
   check('emptied: the old chapters gone, the Scotch\'s chapters in after, the study still linked', r3[1] === 'abcdefgh' && !r3[0].some(n => /Caro-Kann/.test(n)) && r3[0].some(n => /Scotch/.test(n)), r3);
+  // (everything removed, by Import's Remove: no chapters counted, the invitation; Start again: the wizard)
+  await p.evaluate(() => { for (const k of Object.keys(repLoad().sto)) repSetDepth(k, -1); const b = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', b, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', b, 1), true); screen = 'repertoire'; rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
+  await p.waitForTimeout(300); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');
+  await tap('#repImBack');
+  const em = await p.evaluate(() => [document.querySelector('.rep-pb .pos-title').textContent, (document.querySelector('.rep-empty') || {}).innerText]);
+  check('all removed: "0 chapters · 0 lines", the invitation to start again or import', /^0 chapters · 0 lines/.test(em[0]) && /Start again/.test(em[1] || '') && /Import/.test(em[1] || ''), em);
+  await tap('#repEmptyWiz'); check('Start again: the wizard', await p.evaluate(() => rep.view === 'wizard' && !!document.querySelector('.rep-wiz-q')), null);
   await b.close(); server.kill();
   if (fail.length) { console.log('\n' + fail.map(f => 'FAIL ' + f).join('\n')); process.exit(1); }
   console.log('\nall passed');

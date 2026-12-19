@@ -13366,11 +13366,13 @@ function renderRepReview(){
     <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repGamesInImport ? 0 : repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];   // (the beta: what your games bring, and its checking, in Import › Games)
         // (its size first, chapters and lines, to see a reorganization coming; then what's to examine)
-        const lines = cs.reduce((n, c)=>n + repChunks(c).length, 0), chs = cs.reduce((n, c)=>n + ((REPERTOIRE[c] || {}).ch || []).length, 0);
+        const lines = cs.reduce((n, c)=>n + repChunks(c).length, 0), chs = cs.reduce((n, c)=>n + new Set(repChunks(c, true).map(x=>x.ch)).size, 0);   // (the chapters with lines in them)
         const size = `${chs} ${chs===1 ? 'chapter' : 'chapters'} · ${lines} ${lines===1 ? 'line' : 'lines'}`;
         return `<div class="posbar rep-pb"><div class="pos-title">${left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
     <div class="rep-review">
       ${!myGames.length && !repGamesInImport ? `<p class="rep-sub">Connect your Lichess or Chess.com account: your games are compared with your repertoire.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}` : ''}
+      ${!repChunks('w').length && !repChunks('b').length && !repBuilds.length ? `<div class="rep-empty"><p class="rep-sub">Your repertoire is empty. Start again with the wizard, or add openings one by one from Import.</p>
+        <div class="actions-row"><button class="btn" id="repEmptyWiz">Start again</button><button class="btn secondary" id="repEmptyIm">Import</button></div></div>` : ''}
       ${(()=>{ const parts = groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
         const prev = groups[gi - 1], [study, chap] = sp(gr.ch), newC = !prev || prev.c!==gr.c, newS = newC || sp(prev.ch)[0]!==study;
         // (the colour, then the study, then each chapter: each said once)
@@ -13394,6 +13396,8 @@ function renderRepReview(){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repBack', ()=>{ rep.resetAsk = false; if(!repChunks('w').length && !repChunks('b').length){ screen = 'home'; render(); return; } rep.view = 'train'; render(); });   // (nothing to drill yet: home)
   on('repImport', ()=>{ rep.view = 'import'; rep.im = rep.im || { path:[], q:'' }; render(); window.scrollTo(0, 0); });
+  on('repEmptyIm', ()=>{ rep.view = 'import'; rep.im = { path:[], q:'', src:'open' }; render(); window.scrollTo(0, 0); });
+  on('repEmptyWiz', ()=>repReset());   // (empty: the wizard again, your study's leftover chapters emptied too)
   on('repReset', ()=>{ if(!rep.resetAsk){ rep.resetAsk = true; render(); return; } repReset(); });   // (a second tap to confirm)
   on('repStudy', ()=>{ if(!lichessAuth){ lichessLogin(!!googleAuth, 'study:read study:write'); return; } repCreateStudy(); });   // (not connected: the Lichess login, study access with it; no study access yet: asked first)
   const sel = document.getElementById('repColour'); if(sel) sel.onchange = ()=>{ rep.c = repStore.c = sel.value; repSave(); repStart(); render(); };
