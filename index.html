@@ -12247,7 +12247,8 @@ function repIndex(c){
 }
 // how often your games reach a position (your move), and leave your line there: a boost in the pile
 let repGames = null;
-function repGameStats(){
+function repGameStats(){ const t0 = performance.now(); try{ return repGameStats_(); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repGameStats', ms); } }   // (timed, for the Timing log)
+function repGameStats_(){
   if(repGames && repGames.n===myGames.length) return repGames;
   const reach = {}, gaps = {}, devs = {}, dm = {}, oreach = {};
   for(const g of myGames){
@@ -12293,7 +12294,8 @@ function repRound(){
 // Lines in the drills: your study's, less the ones you skipped (a whole line, to its end: the moves it shares with
 // another line stay in the drills with it)
 const repSkippedAt = (c, line)=>(repLoad().skipL || []).some(x=>x.c===c && x.p===line);
-function repDrillChunks(c){
+function repDrillChunks(c){ const t0 = performance.now(); try{ return repDrillChunks_(c); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repDrillChunks', ms); } }   // (timed, for the Timing log)
+function repDrillChunks_(c){
   const list = repChunks(c), sk = new Set((repLoad().skipL || []).filter(x=>x.c===c).map(x=>x.p)); if(!sk.size) return list;
   const on = (x, y)=>y.key===x.key || y.key.startsWith(x.key + ' ');
   const ends = list.filter(x=>!list.some(y=>y!==x && on(x, y)));
@@ -12410,7 +12412,8 @@ function repChunks_(c, every){   // (every: no transposition cut, every path, fo
   repChunkIdx[mk] = { idx, list };
   return list;
 }
-function repCounts(cs){   // (cs: the colours counted; the profile's, both, without the trainer opened)
+function repCounts(cs){ const t0 = performance.now(); try{ return repCounts_(cs); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repCounts', ms); } }   // (timed, for the Timing log)
+function repCounts_(cs){   // (cs: the colours counted; the profile's, both, without the trainer opened)
   if(!cs) repRoundCheck();
   // lines, checked today (played to its end since midnight), due (never played, missed, or its time out)
   const now = Date.now(), day = repMidnight(now); let today = 0, due = 0, total = 0;
@@ -12422,7 +12425,8 @@ function repCounts(cs){   // (cs: the colours counted; the profile's, both, with
 }
 // The next chunk: the pile's order on its positions (the one most in need), not the chapter just played if another
 // as much in need
-function repPickChunk(){
+function repPickChunk(){ const t0 = performance.now(); try{ return repPickChunk_(); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repPickChunk', ms); } }   // (timed, for the Timing log)
+function repPickChunk_(){
   repRoundCheck();
   const now = Date.now(), all = [];
   for(const c of repColours()) for(const ch of repDrillChunks(c)) all.push({ ch, s: repLineScore(ch, now) });
@@ -12432,7 +12436,8 @@ function repPickChunk(){
   return (all.find(x=>tier(x)===tier(all[0]) && x.ch.ch!==last) || all[0]).ch;
 }
 // the opponent's reply: the one whose line holds the position most due (a little chance for the others)
-function repStart(){
+function repStart(){ const t0 = performance.now(); try{ return repStart_(); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repStart', ms); } }   // (timed, for the Timing log)
+function repStart_(){
   const ch = repPickChunk(); if(!ch){ rep.drill = null; return; }
   const g = new Chess(), fens = [g.fen()], moves = [];
   for(const san of ch.sans.slice(0, ch.start)){ const m = g.move(san); moves.push({ from:m.from, to:m.to }); fens.push(g.fen()); }
@@ -12440,7 +12445,8 @@ function repStart(){
   rep.lastCh = ch.ch;
 }
 // Lichess and Explore, as in the exercises' reviews (the line, and a wrong move on the board; back here after)
-function repLinks(d){
+function repLinks(d){ const t0 = performance.now(); try{ return repLinks_(d); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repLinks', ms); } }   // (timed, for the Timing log)
+function repLinks_(d){
   const sans = d.sans.concat(d.wrong && d.wrong.m ? d.wrong.m.san : []);
   return `<a class="btn secondary lichess-open icon-only xp-li" href="https://lichess.org/analysis/pgn/${sans.map(s=>encodeURIComponent(s.replace(/[+#]/g, ''))).join('_')}?color=${d.c==='b' ? 'black' : 'white'}#${sans.length}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a><button class="btn secondary lichess-open icon-only" id="repXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>`;
 }
@@ -12569,7 +12575,8 @@ function repMovesText(d){
   d.sans.forEach((s, i)=>{ out.push((w ? no + '. ' : '') + `<b${i===cur ? ' class="rep-cur"' : i >= from ? ' class="rep-new"' : ''}>` + escHtml(s) + '</b>'); if(!w) no++; w = !w; });   // (the moves in bold, the numbers as they are; the line you're checking in white)
   return out.join(' ');
 }
-function repSummary(d){
+function repSummary(d){ const t0 = performance.now(); try{ return repSummary_(d); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repSummary', ms); } }   // (timed, for the Timing log)
+function repSummary_(d){
   const n = [2, 1, 0].map(r=>d.marks.filter(x=>x===r).length);
   return [n[1] ? `${n[1]} after a retry` : '', n[2] ? `${n[2]} shown` : ''].filter(Boolean).join(', ');   // (only what wasn't found first time)
 }
@@ -12596,7 +12603,8 @@ function repLineHasNotes(c, sans){
 }
 // Above the board, as an exercise: the study and its chapter, then who is to play; beside it, White and Black with
 // the material difference (the drill's colour at the bottom)
-function repSource(d){
+function repSource(d){ const t0 = performance.now(); try{ return repSource_(d); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repSource', ms); } }   // (timed, for the Timing log)
+function repSource_(d){
   if(!d || !d.ch) return 'Repertoire';
   const i = d.ch.indexOf(': ');
   return escHtml(i < 0 ? d.ch : d.ch.slice(0, i) + ' · ' + d.ch.slice(i + 2));
@@ -12918,7 +12926,8 @@ async function repCheckAll(){
 }
 // The proposals shown: checked and worth it, in the colours shown; skipped ones (not met in more games since) still
 // listed, marked, last (you can still open and add them)
-function repOffers(){
+function repOffers(){ const t0 = performance.now(); try{ return repOffers_(); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repOffers', ms); } }   // (timed, for the Timing log)
+function repOffers_(){
   const gs = repGameStats(), st = repLoad();
   st.skip = st.skip.map(k=>typeof k==='string' ? { id:k, n:(gs.gaps[k] || {}).n || 0 } : k); st.vg = st.vg || {}; st.alt = st.alt || {};   // (skips from before: kept at today's count)
   repCheckAll();
