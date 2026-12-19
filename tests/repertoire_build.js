@@ -188,6 +188,11 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   const centre = () => d.evaluate(() => { const a = document.getElementById('app').getBoundingClientRect(), w = document.querySelector('.rep-wiz').getBoundingClientRect(); return Math.round((w.left + w.right) / 2 - (a.left + a.right) / 2); });
   const off = [await centre()]; await d.click('[data-wz="Scotch Game"]'); await d.waitForTimeout(300); off.push(await centre()); await d.click('[data-wz="Caro-Kann Defense"]'); await d.waitForTimeout(300); off.push(await centre()); await d.click('[data-wz="Slav Defense"]'); await d.waitForTimeout(300); off.push(await centre());
   check('desktop: the wizard centred on every step (offsets from the centre)', off.every(x => Math.abs(x) <= 2), off);
+  // (desktop: a mouse over an opening's card, in Repertoire and in Your openings: not lit, nothing to tap there)
+  await d.evaluate(() => { const s = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', s, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', s, 1), true); rep.view = 'review'; render(); }); await d.waitForTimeout(300);
+  const lit = async sel => { const bb = await (await d.$(sel)).boundingBox(); await d.mouse.move(bb.x + 20, bb.y + 12); await d.waitForTimeout(400); return d.evaluate(sel => { const c = document.querySelector(sel), s = getComputedStyle(c); return s.backgroundColor + ' ' + s.transform; }, sel); };
+  const h1 = await lit('.rep-review .rep-op'); await d.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); }); await d.waitForTimeout(300); const h2 = await lit('.rep-depth .card');
+  check('desktop: a mouse over an opening\'s card (Repertoire, Your openings): not lit', h1 === 'rgb(27, 33, 41) none' && h2 === 'rgb(27, 33, 41) none', [h1, h2]);
   await b.close(); server.kill();
   if (fail.length) { console.log('\n' + fail.map(f => 'FAIL ' + f).join('\n')); process.exit(1); }
   console.log('\nall passed');
