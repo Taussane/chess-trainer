@@ -14449,10 +14449,14 @@ function repAddChoice(counts, hasNew, one, common){   // (counts: each depth's l
 // One of your lines on the board (from the Review's tree): step through it, the engine's top move and other good ones
 // (or the most played), the study's comment on each move; Lichess, Explore
 // (where a line of yours comes from: your Lichess study, a proposal from your games, or your own edit)
-const repLineSrc = v=>{ const l = (repLoad().lines || []).find(l=>l.c===v.c && (v.p===l.line.join(' ') || v.p.startsWith(l.line.join(' ') + ' ') || l.line.join(' ').startsWith(v.p + ' ')) && l.line.length > v.from);
+// (a line in your study too (one of your own chapters, the same, longer or shorter): from your study, whatever else has it)
+const repInMyStudy = v=>{ const st = repLoad(), made = new Set((st.newCh || []).filter(x=>x.c===v.c).map(x=>x.name)), recs = new Set((st.lines || []).filter(x=>x.c===v.c && x.ch).map(x=>x.ch));
+  return repStudyPaths(v.c).some(([nm, l])=>{ if(made.has(nm) || recs.has(nm)) return false; const k = l.join(' '); return k===v.p || k.startsWith(v.p + ' ') || v.p.startsWith(k + ' '); }); };
+const repLineSrc = v=>{ if(repInMyStudy(v)) return 'From your study';
+  const l = (repLoad().lines || []).find(l=>l.c===v.c && (v.p===l.line.join(' ') || v.p.startsWith(l.line.join(' ') + ' ') || l.line.join(' ').startsWith(v.p + ' ')) && l.line.length > v.from);
   return !l ? 'From your study' : l.src==='edit' ? 'From your edits' : l.src==='open' ? 'From the openings list' : 'From your games'; };
-const repSeeChapter = v=>{ const t = v.ch.indexOf(': ');
-  return escHtml(t < 0 ? v.ch : v.ch.slice(0, t) + ' · ' + v.ch.slice(t + 2)) + `<br>${repLineSrc(v)}`; };
+const repSeeChapter = v=>{ const sh = repShownCh({ ch:v.ch, sans:v.line, key:(v.line || []).join(' ') }) || v.ch, t = sh.indexOf(': ');   // (as Repertoire shows it)
+  return escHtml(t < 0 ? sh : sh.slice(0, t) + ' · ' + sh.slice(t + 2)) + `<br>${repLineSrc(v)}`; };
 // ---- Import: lines from elsewhere into your repertoire. Openings: Lichess's list of named openings, family by family
 // (149 families, then their variations and sub-variations: "Sicilian Defense: Najdorf Variation, English Attack"),
 // a search over all of them; Add opens the opening's moves as a new line, to go on with the engine's help.

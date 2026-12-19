@@ -30,7 +30,10 @@ const fail=[], check=(name, ok, got)=>{ console.log((ok?'ok   ':'FAIL ')+name+(o
       '[Event "Scotch: Chapter 18"]\n[ChapterName "Chapter 18"]\n[Orientation "white"]\n\n1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6 5. Nxc6 bxc6 6. e5 Qe7 7. Qe2 Nd5 8. c4 *'].join('\n\n\n');
     const chs = repImChapters(src, true); rep = { c:'w', view:'import', im:{ path:[], q:'', src:'study', sel:{ ch:chs, on:new Set(chs.map((_, i)=>i)) } } };
     await repImImport(); await wait(); screen = 'repertoire'; rep.view = 'review'; render();
-    return { heads:[...document.querySelectorAll('.rep-op')].map(c=>[c.querySelector('h3').textContent, [...c.querySelectorAll('h4.rep-hch')].map(h=>h.textContent)]) }; }
+    const heads = [...document.querySelectorAll('.rep-op')].map(c=>[c.querySelector('h3').textContent, [...c.querySelectorAll('h4.rep-hch')].map(h=>h.textContent)]);
+    // (your Chapter 20's line opened: its chapter as Repertoire names it, from your study; an opening's own line: from the openings list)
+    const open = re=>{ const el = [...document.querySelectorAll('.rep-view')].find(x=>re.test(repViewLines[+x.dataset.vline].p)); el.click(); const t = (document.querySelector('.posbar .pos-title') || {}).innerText || ''; rep.view = 'review'; render(); return t.replace(/\s+/g, ' '); };
+    return { heads, mine:open(/Bf4 Be7 O-O-O O-O$/), theirs:open(/Bc5 Nxc6 dxc6 Qxd8\+ Kxd8 Bc4$/) }; }
   if(ORDER==='after'){ await addScotch(); await imp(); } else { await imp(); await addScotch(); }
   const note=(sans)=>{ const g=new Chess(); sans.slice(0,-1).forEach(m=>g.move(m)); const row=repMoves('w',repKey(g.fen())).find(m=>m[0]===sans[sans.length-1]); g.move(sans[sans.length-1]); return [row&&row[2]>=0?REPERTOIRE.w.c[row[2]]:'', ((REPERTOIRE.w.mk||{})[repKey(g.fen())]||[]).join(',')].join(' | '); };
   const notes=()=>[note('e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5'.split(' ')), note('e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nxc6'.split(' '))];
@@ -43,6 +46,7 @@ const fail=[], check=(name, ok, got)=>{ console.log((ok?'ok   ':'FAIL ')+name+(o
   out.reread=repChunks('w').map(x=>x.ch+' :: '+x.key).sort(); return out; }, ORD);
   res[ORD]=r; }
  const A=res.after, B=res.before;
+ check('a line of your study (also an opening\'s or not): "Scotch Game · Lolli Variation", "From your study"; the opening\'s own: "From the openings list"', /Scotch Game · Lolli Variation From your study/.test(res.generic.mine) && /From the openings list/.test(res.generic.theirs), [res.generic.mine, res.generic.theirs]);
  check('your study\'s chapters with Lichess\'s own names (Chapter 20), through Import › Study: in the Scotch\'s card, under its variations\' names (no card of their own)', JSON.stringify(res.generic.heads.map(h=>h[0]))==='["Scotch Game"]' && !res.generic.heads[0][1].some(h=>/Chapter/.test(h)) && res.generic.heads[0][1].includes('Lolli Variation') && res.generic.heads[0][1][res.generic.heads[0][1].length-1]==='Other lines', res.generic.heads);
  const mine=['Longer :: e4 e5 Nf3 Nc6 d4 Nf6 dxe5 Nxe4 Bd3 Nc5 O-O Ne6 Nc3','My Ruy :: e4 e5 Nf3 Nc6 Bb5 a6 Ba4','My Scotch :: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Qf6 c3','Same :: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5','Shorter :: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nxc6'].sort();
  const has=(x, s)=>x.all.includes(s);
