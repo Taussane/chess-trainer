@@ -13580,7 +13580,7 @@ function repNamedMoves(nodes, fen){
 // sound moves; either way the complete tree, kept on the device, and the depth asked)
 async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
   const lich = !!(lichessAuth && lichessAuth.token);   // (without Lichess: the engine's moves, the same tree and depths)
-  const full = await repStarterLinesX(c, base, onStep, null, undefined, lich ? repXMoves : repEngMoves), pre = { l:full.map(l=>[l.join(' '), l.w]), br:full.br, eng:lich ? undefined : 1 };
+  const full = await repStarterLinesX(c, base, onStep, null, undefined, lich ? repMixMoves : repEngMoves), pre = { l:full.map(l=>[l.join(' '), l.w]), br:full.br, eng:lich ? undefined : 1 };
   repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (its depths, as for the openings worked out ahead)
   try{ const T = JSON.parse(localStorage.getItem('cst.repTrees') || '{}'); T[c + '|' + base.join(' ')] = pre; localStorage.setItem('cst.repTrees', JSON.stringify(T)); }catch(e){}   // (kept on this device)
   return repStarterLayer(pre, layer);
@@ -13627,6 +13627,14 @@ let repXBlank = false;   // (the owner's builder: an empty repertoire's terms, n
 // weighted as if played, the better the more (each 0.3 of a pawn lost, about a third as often): the same tree, the
 // same depths, without how often people play them)
 const repEngMemo = new Map();
+// (Lichess a bonus: its games where there are enough of them; where too few (a rare line, 1. e4 Na6 2. h4) or Lichess
+// not reached, the engine's moves, so any line gets its common lines)
+let repXDown = 0;
+async function repMixMoves(fen, onWait){
+  const mv = Date.now() - repXDown < 600000 ? null : await repXMoves(fen, onWait);
+  if(mv===null){ repXDown = Date.now(); return repEngMoves(fen); }
+  return mv.reduce((a, m)=>a + m[1], 0) >= REP_END_GAMES ? mv : repEngMoves(fen);
+}
 async function repEngMoves(fen){
   const k = fen.split(' ').slice(0, 4).join(' '); if(repEngMemo.has(k)) return repEngMemo.get(k);
   if(sfState!=='ready') await repWait(()=>sfState==='ready' || sfState==='error' ? true : null, 30000);
