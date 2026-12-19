@@ -64,8 +64,8 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     const op = { id: 'o|w|' + rj, kind: 'open', c: 'w', name: rj, sans: sans.slice(), k: repKey(g.fen()), san: sans[sans.length - 1], replies: {}, n: 0 };
     rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length, from: 'import' }; rep.im = { path: [], q: '', src: 'open' }; render(); }, RJ);
   await tap('#repAddLine');
-  const m = await p.evaluate(() => { const d = document.getElementById('raModal'); return d && [!!document.getElementById('raOne'), !d.querySelector('.ra-h'), [...d.querySelectorAll('[data-ra-layer]')].map(x => [x.querySelector('.ra-t').textContent, x.querySelector('.ra-d') && x.querySelector('.ra-d').textContent].join(' / '))]; });
-  check('Add on the Rapport-Jobava, with e6: this line, or one button "With its common lines", "Takes a minute or two." below as Just this line\'s, no heading', m && m[0] && m[1] && m[2].join() === 'With its common lines / Takes a minute or two.', m);
+  const m = await p.evaluate(() => { const d = document.getElementById('raModal'); return d && [!!document.getElementById('raOne'), !d.querySelector('.ra-h') && !d.querySelector('.ra-note'), [...d.querySelectorAll('[data-ra-layer]')].map(x => [x.querySelector('.ra-t').textContent, x.querySelector('.ra-d') && x.querySelector('.ra-d').textContent].join(' / '))]; });
+  check('Add on the Rapport-Jobava, with e6: this line, or one button "With its common lines", "Takes a minute or two." below as Just this line\'s, no heading or note', m && m[0] && m[1] && m[2].join() === 'With its common lines / Takes a minute or two.', m);
   await p.screenshot({ path: '/home/claude/work/addchoice.png' });
   await tap('[data-ra-layer]');
   const a1 = await p.evaluate(() => [rep.view, document.querySelector('.rep-depth .rep-prog') ? 1 : 0, repBuilds.length && repBuilds[0].layer]);
