@@ -164,7 +164,13 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await tap('#repSkipLine'); await p.evaluate(() => { rep.view = 'review'; render(); }); await p.waitForTimeout(300);
   const sk = await p.textContent('.rep-pb .pos-title');
   check('a line skipped: Repertoire\'s "N chapters · N lines · 1 skipped"', new RegExp(`^\\d+ chapters · ${n0} lines · 1 skipped$`).test(sk.trim()), sk);
-  await p.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
+  // (the app's look: surfaces without outlines (only a selection's, the accent's); Repertoire: each opening a card, its
+  // chapters inside, in gold)
+  const grey = () => p.evaluate(() => [...document.querySelectorAll('#app *')].filter(e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return r.width && r.height && !e.matches('.board, .xp-hbar') && ['Top', 'Right', 'Bottom', 'Left'].every(k => parseFloat(s['border' + k + 'Width']) > 0 && s['border' + k + 'Color'] === 'rgb(46, 55, 66)'); }).map(e => e.tagName + '.' + e.className));
+  const rv = await p.evaluate(() => [[...document.querySelectorAll('.rep-review > .rep-op')].map(c => [c.querySelector('h3').textContent, c.querySelectorAll('.rep-ch').length, getComputedStyle(c.querySelector('.rep-hch')).color]), document.querySelectorAll('.rep-review > h3, .rep-review > h4').length]);
+  const g1 = await grey();
+  await p.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); }); await p.waitForTimeout(200); const g2 = await grey();
+  check('Repertoire: each opening a card, its chapters inside in gold; no grey outlines there nor in Import', rv[0].length > 0 && rv[1] === 0 && rv[0].every(x => x[1] > 0 && x[2] === 'rgb(201, 162, 39)') && !g1.length && !g2.length, [rv, g1, g2]);
   // (everything removed, by Import's Remove: no chapters counted, the invitation; Start again: the wizard)
   await p.evaluate(() => { for (const k of Object.keys(repLoad().sto)) repSetDepth(k, -1); const b = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', b, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', b, 1), true); screen = 'repertoire'; rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
   await p.waitForTimeout(300); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');
@@ -173,6 +179,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('all removed: no Reset, no study to open or create', await p.evaluate(() => !document.getElementById('repReset') && !document.querySelector('.lichess-btn, #repStudy')), null);
   check('all removed: "0 chapters · 0 lines", the invitation to start again or import', /^0 chapters · 0 lines/.test(em[0]) && /Start again/.test(em[1] || '') && /Import/.test(em[1] || ''), em);
   await tap('#repEmptyWiz'); check('Start again: the wizard', await p.evaluate(() => rep.view === 'wizard' && !!document.querySelector('.rep-wiz-q')), null);
+  check('the wizard: no grey outlines (its badges filled)', !(await grey()).length, await grey());
   // (desktop: the wizard centred on every step, as Repertoire)
   const d = await (await b.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
   await d.route('**/*', r => { const u = r.request().url(); if (u.startsWith(`http://localhost:${PORT}`)) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
