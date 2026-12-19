@@ -13383,7 +13383,7 @@ function renderRepReview(){
         return `${newC ? `<h2 class="rep-hc">${gr.c==='w' ? 'White' : 'Black'}</h2>` : ''}${newS ? `<h3 class="rep-hs">${escHtml(study)}</h3>` : ''}${chap ? `<h4 class="rep-hch">${escHtml(chap)}</h4>` : ''}
         <div class="rep-lines">${gr.fresh ? gr.rows[0].props.map(x=>propRow(x, true)).join('') : repTreeHtml(gr, st, propRow)}</div>`; }).join('\u0001').split('\u0001');
         // (an opening being added: where it'll sit, at the end of its colour, its name and "Adding its common lines…")
-        const adding = c=>repBuilds.filter(b=>b.c===c && cs0.includes(c)).map((b, i)=>`<h3 class="rep-hs">${escHtml(b.name.split(' · ')[0])}</h3><div class="rep-adding">${repProgHtml(repBuilds[0]===b ? b.prog : 0, repBuilds[0]===b ? 'Adding its common lines…' : 'Its common lines next.')}</div>`).join('');
+        const adding = c=>repBuilds.filter(b=>b.c===c && cs0.includes(c)).map((b, i)=>`<h3 class="rep-hs">${escHtml(b.name.split(' · ')[0])}</h3><div class="rep-adding">${repBuilds[0]===b ? repProgHtml(b.prog, 'Adding its common lines…') : '<p class="rep-sub">Its common lines next.</p>'}</div>`).join('');
         let out = ''; for(const c of ['w', 'b']){ const mine = groups.map((g, i)=>g.c===c ? parts[i] : '').join(''), add = adding(c);
           out += mine + (add ? (mine ? '' : `<h2 class="rep-hc">${c==='w' ? 'White' : 'Black'}</h2>`) + add : ''); }
         return out; })()}
@@ -13796,7 +13796,11 @@ function repSetDepth(k, to){
     const fr = st.add.filter(x=>x.c===c && x.ch < 0); let moved = true;
     while(moved){ moved = false; for(const x of fr){ if(x.ch >= 0) continue; const g = new Chess(x.k + ' - 0 1'); if(!g.move(x.san)) continue; const nk = repKey(g.fen());
       const kids = st.add.filter(y=>y.c===c && y.k===nk); if(kids.length===1 && kids[0].ch >= 0 && !(REPERTOIRE[c].n[nk] || []).some(m=>m[0]!==kids[0].san)){ x.ch = kids[0].ch; kids[0].ch = -1; moved = true; } } } }   // (a move kept for another opening (1. e4): no longer starting this one's chapter)
-  for(const t of keepT) if(!st.lines.some(x=>x.c===c && x.line.join(' ').startsWith(t))){ const o = was.find(x=>x.c===c && x.ch && (x.line.join(' ') + ' ').startsWith(t + ' ')); st.lines.push({ c, line:t.split(' '), src:'open', ch:o ? o.ch : undefined }); }   // (a line cut back: in again, shorter)
+  // (a line cut back to this depth: the chapter this depth gives it, as when added at this depth (2. Nc3 d5: Other lines,
+  // not the Exchange Variation a longer line of it reached))
+  const tl = to >= 0 ? lay(to) : [], gn = tl.length ? repGroupNames(tl) : [];
+  for(const t of keepT) if(!st.lines.some(x=>x.c===c && x.line.join(' ').startsWith(t))){ const i = tl.findIndex(l=>l.join(' ')===t), nm = i >= 0 ? gn[i] : null;
+    st.lines.push({ c, line:t.split(' '), src:'open', ch:nm ? REPERTOIRE[c].ch[repEnsureCh(c, nm)] : undefined }); }   // (a line cut back: in again, shorter)
   if(to < 0) delete st.sto[k]; else v.l = to; repSave(); repGames = null;
   const chs = before.map((t, i)=>t!==repChapterPgn(c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[c].ch[i]);
   if(st.study) (async()=>{ for(const i of chs) await repPushChapter(c, i); for(const t of nm) await repDropEmptyChapter(c, t); })();
@@ -14018,9 +14022,11 @@ function repQueueBuild(c, sans, name, layer = REP_LAYER_DEF){
   // (its lines worked out already, ahead or on this device before: in at once, not waiting behind another opening)
   const ready = repStarters && repStarterReady(c, sans, layer);
   if(ready){ repStarterNote(c, sans, name, layer); const n = repAddLinesBulk(c, ready, true); flashNote(n ? `${name}: ${n} ${n===1 ? 'line' : 'lines'} added` : `${name}: in your repertoire already`); repBuildDraw(); return; }
-  repBuilds.push({ key, c, sans:sans.slice(), name, layer, prog:0 }); if(repBuilds.length===1) repRunBuilds(); repBuildDraw();
+  repBuilds.push({ key, c, sans:sans.slice(), name, layer, prog:0 }); if(!repBuildRun) repRunBuilds(); repBuildDraw();
 }
+let repBuildRun = false;
 async function repRunBuilds(){
+  repBuildRun = true;
   await Promise.race([repStartersLoad(), new Promise(r=>setTimeout(r, 8000))]);
   while(repBuilds.length){ const b = repBuilds[0];
     try{
@@ -14029,7 +14035,8 @@ async function repRunBuilds(){
       repStarterNote(b.c, b.sans, b.name, b.layer); const n = repAddLinesBulk(b.c, lines || [], true);
       flashNote(n ? `${b.name}: ${n} ${n===1 ? 'line' : 'lines'} added` : `${b.name}: in your repertoire already`);
     } catch(e){ if(!b.cancel) flashNote(`${b.name}: its lines couldn't be worked out`); }
-    repBuilds.shift(); repBuildDraw(); }
+    repBuilds = repBuilds.filter(x=>x!==b); repBuildDraw(); }
+  repBuildRun = false;
 }
 // (the openings being worked out: name, what happens, progress; the next ones waiting)
 const repBuildsHtml = (cancel)=>repBuilds.length ? `<div class="cards rep-builds">${repBuilds.map((b, i)=>`<div class="card rep-wcard rep-wiz-sum"><span>${cancel ? `<span class="rep-depth-top"><span class="card-title">${escHtml(b.name)}</span><button class="title-chip rep-rm" data-rep-cancel="${escHtml(b.key)}">${rep && rep.cancelAsk===b.key ? 'Confirm' : 'Cancel'}</button></span>` : `<span class="card-title">${escHtml(b.name)}</span>`}${i ? `<p class="rep-sub">Its common lines next, once ${escHtml(repBuilds[0].name)} is done.</p>` : repProgHtml(b.prog, `Adding its common lines (${REP_BUILD_WAIT}).`)}</span></div>`).join('')}</div>` : '';
@@ -14064,7 +14071,7 @@ function repReset(){
   st.rz = Date.now();   // (the reset, for your other devices: what they have from before is gone too)
   if(st.study){ st.studyPgn = ''; if(st.studyB) st.studyPgnB = ''; st.studyAt = Date.now(); st.blank = [st.study, st.studyB].filter(Boolean); }   // (blank: the studies with their empty chapter, removed once a new one is in)
   st.nb = 1;   // (nb: no built-in repertoire, the owner's own studies)
-  repBuilds = [];   // (openings being added: dropped too)
+  repBuilds.forEach(b=>b.cancel = true); repBuilds = [];   // (openings being added: dropped too, the one being worked out stopped)
   repSave();   // (saved as a change: each removal stamped, so your account and other devices take it)
   repStore = null; repLoad();   // (loaded again: the repertoire rebuilt without them)
   rep = { c:repStore.c, drill:null, view:'train' }; render();
@@ -14930,7 +14937,7 @@ function openShared(code){
 function renderScreen(){
   syncPos();
   const wrap = document.querySelector('.wrap');
-  const repFlat = screen==='repertoire' && ((rep && (rep.view==='review' || rep.view==='import')) || ((!rep || !rep.view || rep.view==='train') && (repLoad(), !repChunks('w').length && !repChunks('b').length)));   // (Repertoire, Import, the welcome: no board)
+  const repFlat = screen==='repertoire' && ((rep && (rep.view==='review' || rep.view==='import' || rep.view==='wizard')) || ((!rep || !rep.view || rep.view==='train') && (repLoad(), !repChunks('w').length && !repChunks('b').length)));   // (Repertoire, Import, the welcome: no board)
   wrap.classList.toggle('ex', ACTIVITIES.includes(screen) || screen==='explorer' || screen==='repertoire' && !repFlat);
   wrap.classList.toggle('rvw', repFlat);   // (its title where the drills' is)
   wrap.classList.toggle('repxl', screen==='repertoire' && !repFlat);   // (the trainer's boards laid out as the explorer's)
