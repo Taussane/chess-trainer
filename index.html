@@ -7574,7 +7574,7 @@ addEventListener('resize', ()=>requestAnimationFrame(fitPosTitles));
 function render(){
   for(const id of ['fbModal', 'gpModal', 'flModal', 'cnModal']){ const m = document.getElementById(id); if(m && m.dataset.scr!==screen) m.remove(); }
   if(renderHeld || selHold){ renderWaiting = true; return; }
-  if(screen!=='repertoire' && rep && rep._v){ rep._v = null; rep.dropAsk = null; rep.resetAsk = false; }   // (left the trainer: Confirm back to Remove / Reset)
+  if(screen!=='repertoire' && rep && rep._v){ rep._v = null; rep.dropAsk = null; rep.resetAsk = false; rep.cancelAsk = null; }   // (left the trainer: Confirm back to Remove / Reset)
   if(firstVisit && screen!=='final') firstVisit = null;   // (the first visit's way in is over once the player goes elsewhere)
   // The page is redrawn often (e.g. while your games are analysed): text being typed, and the
   // focus and cursor in it, carry over to the redrawn page.
@@ -12637,7 +12637,7 @@ function renderRepertoire(){
   repLoad();
   if(!rep) rep = { c: repStore.c, drill:null, view:'train' };
   const pg = rep.view + '|' + (rep.view==='import' && rep.im ? rep.im.src : '');   // (the page: Import's tabs each one)
-  if(rep._v!==pg){ rep.dropAsk = null; rep.resetAsk = false; rep._v = pg; }   // (a Confirm left unanswered: back to Remove / Reset once you leave the page)
+  if(rep._v!==pg){ rep.dropAsk = null; rep.resetAsk = false; rep.cancelAsk = null; rep._v = pg; }   // (a Confirm left unanswered: back to Remove / Reset once you leave the page)
   if(rep.view==='review') return renderRepReview();
   if(rep.view==='line') return renderRepLine();
   if(rep.view==='see') return renderRepSee();
@@ -13747,7 +13747,7 @@ function repDepthHtml(){
     const ask = rep.dropAsk===k;
     return `<div class="card rep-wcard rep-wiz-sum"><span><span class="rep-depth-top"><span class="card-title">${escHtml(v.n)}</span><button class="title-chip rep-rm" data-rep-drop="${escHtml(k)}">${ask ? 'Confirm' : 'Remove'}</button></span>
       ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}">${nm} <b>${n[i]}</b></button>`).join('')}</span>` : ''}</span></div>`; }).join('');
-  const busy = repBuildsHtml().replace(/^<div class="cards rep-builds">|<\/div>$/g, '');
+  const busy = repBuildsHtml(true).replace(/^<div class="cards rep-builds">|<\/div>$/g, '');
   return rows || busy ? `<h2 class="rep-depth-h">Your openings</h2><div class="cards rep-depth">${busy}${rows}</div>` : '';
 }
 function repSetDepth(k, to){
@@ -14007,14 +14007,18 @@ async function repRunBuilds(){
   await Promise.race([repStartersLoad(), new Promise(r=>setTimeout(r, 8000))]);
   while(repBuilds.length){ const b = repBuilds[0];
     try{
-      const lines = repStarterReady(b.c, b.sans, b.layer) || await repStarterLines(b.c, b.sans, (i, f)=>{ b.prog = f || 0; repBuildDraw(); }, b.layer);
+      const lines = repStarterReady(b.c, b.sans, b.layer) || await repStarterLines(b.c, b.sans, (i, f)=>{ if(b.cancel) throw new Error('cancelled'); b.prog = f || 0; repBuildDraw(); }, b.layer);
+      if(b.cancel) throw new Error('cancelled');
       repStarterNote(b.c, b.sans, b.name, b.layer); const n = repAddLinesBulk(b.c, lines || [], true);
       flashNote(n ? `${b.name}: ${n} ${n===1 ? 'line' : 'lines'} added` : `${b.name}: in your repertoire already`);
-    } catch(e){ flashNote(`${b.name}: its lines couldn't be worked out`); }
+    } catch(e){ if(!b.cancel) flashNote(`${b.name}: its lines couldn't be worked out`); }
     repBuilds.shift(); repBuildDraw(); }
 }
 // (the openings being worked out: name, what happens, progress; the next ones waiting)
-const repBuildsHtml = ()=>repBuilds.length ? `<div class="cards rep-builds">${repBuilds.map((b, i)=>`<div class="card rep-wcard rep-wiz-sum"><span><span class="card-title">${escHtml(b.name)}</span>${i ? `<p class="rep-sub">Its common lines next, once ${escHtml(repBuilds[0].name)} is done.</p>` : repProgHtml(b.prog, `Adding its common lines (${REP_BUILD_WAIT}).`)}</span></div>`).join('')}</div>` : '';
+const repBuildsHtml = (cancel)=>repBuilds.length ? `<div class="cards rep-builds">${repBuilds.map((b, i)=>`<div class="card rep-wcard rep-wiz-sum"><span>${cancel ? `<span class="rep-depth-top"><span class="card-title">${escHtml(b.name)}</span><button class="title-chip rep-rm" data-rep-cancel="${escHtml(b.key)}">${rep && rep.cancelAsk===b.key ? 'Confirm' : 'Cancel'}</button></span>` : `<span class="card-title">${escHtml(b.name)}</span>`}${i ? `<p class="rep-sub">Its common lines next, once ${escHtml(repBuilds[0].name)} is done.</p>` : repProgHtml(b.prog, `Adding its common lines (${REP_BUILD_WAIT}).`)}</span></div>`).join('')}</div>` : '';
+// (Cancel, then Confirm: one waiting, out of the queue; the one being worked out, stopped at its next step)
+function repCancelBuild(key){ const i = repBuilds.findIndex(b=>b.key===key); if(i < 0) return; rep.cancelAsk = null;
+  if(i) repBuilds.splice(i, 1); else repBuilds[0].cancel = true; repBuildDraw(); }
 function repCommonAdd(c, sans, layer){ repQueueBuild(c, sans, (openingOf(sans) || 'Openings').replace(': ', ' · '), layer); }
 // Reset: your repertoire emptied (lines, progress, skips). Your Lichess study: its chapters deleted, the study kept and
 // still linked, so what you add next goes straight into it (Lichess keeps one chapter at least: an empty one is made
@@ -14335,11 +14339,10 @@ function repAddChoice(counts, hasNew, one, common){   // (counts: each depth's l
   if(document.getElementById('raModal')) return;
   const div = document.createElement('div'); div.className = 'modal-backdrop'; div.id = 'raModal'; div.dataset.scr = screen;
   const close = ()=>div.remove();
-  const opts = counts ? REP_LAYER_NAMES.map((nm, i)=>i && counts[i]===counts[i - 1] ? '' : `<button class="btn ${i===REP_LAYER_DEF ? '' : 'secondary '}ra-opt" data-ra-layer="${i}"><span class="ra-t">${nm} · ${counts[i]} lines</span></button>`).join('')
-    : `<button class="btn ra-opt" data-ra-layer="${REP_LAYER_DEF}" id="raCommon"><span class="ra-t">With its common lines</span><span class="ra-d">${REP_BUILD_WAIT[0].toUpperCase() + REP_BUILD_WAIT.slice(1)}.</span></button>`;   // (not worked out ahead: Solid, its depth changed afterwards in Import)
+  const opts = `<button class="btn ra-opt" data-ra-layer="${REP_LAYER_DEF}" id="raCommon"><span class="ra-t">With its common lines</span><span class="ra-d">${counts ? 'Already worked out.' : REP_BUILD_WAIT[0].toUpperCase() + REP_BUILD_WAIT.slice(1) + '.'}</span></button>`;   // (Solid, its depth changed afterwards in Import; worked out ahead or not, the same button)
   div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box ra-box" role="dialog" aria-label="Add"><h3>Add</h3>
     <button class="btn secondary ra-opt" id="raOne" ${hasNew ? '' : 'disabled'}><span class="ra-t">Just this line</span><span class="ra-d">${hasNew ? 'The moves shown, as they are.' : 'In your repertoire already.'}</span></button>
-    ${counts ? '<p class="rep-sub ra-h">With its common lines:</p>' : ''}${opts}
+    ${opts}
     <div class="modal-actions"><button class="btn secondary" id="raClose">Cancel</button></div></div></div>`;
   document.body.appendChild(div);
   document.getElementById('raClose').onclick = close;
@@ -14521,6 +14524,7 @@ function renderRepImport(){
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ if(im.path.length && !im.q){ im.path.pop(); render(); return; } im.q = ''; rep.view = 'review'; render(); });   // (a level up; from a search or the families: Review)
+  app.querySelectorAll('[data-rep-cancel]').forEach(b=>b.onclick = ()=>{ const k = b.dataset.repCancel; if(rep.cancelAsk!==k){ rep.cancelAsk = k; render(); return; } repCancelBuild(k); });   // (Cancel, then Confirm)
   app.querySelectorAll('[data-rep-drop]').forEach(b=>b.onclick = ()=>{ const k = b.dataset.repDrop; if(rep.dropAsk!==k){ rep.dropAsk = k; render(); return; } rep.dropAsk = null; repSetDepth(k, -1); });   // (Remove, then Confirm)
   app.querySelectorAll('[data-rep-depth]').forEach(b=>b.onclick = ()=>{ const i = b.dataset.repDepth.lastIndexOf('|'); repSetDepth(b.dataset.repDepth.slice(0, i), +b.dataset.repDepth.slice(i + 1)); });
   repImWire(app, im); repOpPopWire(); repImScroll(im);

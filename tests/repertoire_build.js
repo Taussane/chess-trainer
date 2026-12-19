@@ -75,12 +75,28 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.evaluate(() => { const sans = 'e4 e5 Nf3 Nc6 d4'.split(' '), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
     const op = { id: 'o|w|Scotch Game', kind: 'open', c: 'w', name: 'Scotch Game', sans, k: repKey(g.fen()), san: 'd4', replies: {}, n: 0 };
     rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length, from: 'import' }; render(); });
-  await tap('#repAddLine'); await tap('[data-ra-layer="1"]');
+  await tap('#repAddLine');
+  const sm = await p.evaluate(() => [...document.querySelectorAll('#raModal [data-ra-layer]')].map(x => x.innerText.replace(/\s+/g, ' ')));
+  check('Add on the Scotch (worked out ahead): the same one button, "Already worked out."', sm.join() === 'With its common lines Already worked out.', sm);
+  await tap('[data-ra-layer="1"]');
   const q = await p.evaluate(() => [repBuilds.map(b => b.name), repChunks('w').filter(x => x.key.startsWith('e4 e5 Nf3 Nc6 d4')).length, repStarterCounts('w', 'e4 e5 Nf3 Nc6 d4'.split(' '))[1]]);
   check('meanwhile, the Scotch (worked out already) from its line: in at once, not waiting behind the Rapport-Jobava', q[0].join() === 'Rapport-Jobava System, with e6' && q[1] === q[2], q);
   await p.evaluate(() => { repSetDepth('w|e4 e5 Nf3 Nc6 d4', -1); });
   const a1 = await p.evaluate(() => [rep.view, document.querySelector('.rep-depth .rep-prog') ? 1 : 0, repBuilds.length && repBuilds[0].layer]);
   check('Add them: back to Import, the same card with its progress, Solid', a1[0] === 'import' && a1[1] === 1 && a1[2] === 1, a1);
+  // (Cancel, then Confirm: one waiting, out; the one being worked out, stopped; nothing of either added)
+  await p.evaluate(() => { repQueueBuild('b', ['d4', 'Nf6', 'c4', 'c5', 'd5', 'b5'], 'Benko Gambit'); rep.view = 'import'; render(); }); await p.waitForTimeout(300);
+  await tap('[data-rep-cancel="b|d4 Nf6 c4 c5 d5 b5"]');
+  const k1 = await p.textContent('[data-rep-cancel="b|d4 Nf6 c4 c5 d5 b5"]');
+  await tap('[data-rep-cancel="b|d4 Nf6 c4 c5 d5 b5"]');
+  const k2 = await p.evaluate(() => repBuilds.map(b => b.name));
+  check('Cancel on one waiting: Confirm, then out of the queue', k1 === 'Confirm' && k2.join() === 'Rapport-Jobava System, with e6', [k1, k2]);
+  const rk = await p.evaluate(() => repBuilds[0].key);
+  await tap(`[data-rep-cancel="${rk}"]`); await tap(`[data-rep-cancel="${rk}"]`);
+  await p.evaluate(() => { window.__go = 3; }); await p.waitForFunction(() => !repBuilds.length, null, { timeout: 10000 }); await p.waitForTimeout(300);
+  check('Cancel on the one being worked out (the Rapport-Jobava, White): stopped, none of its lines in, its card gone', await p.evaluate(() => [repChunks('w').length, document.querySelectorAll('.rep-builds, [data-rep-cancel]').length].join()) === '0,0', await p.evaluate(() => [repChunks('w').length]));
+  // (again, to its end)
+  await p.evaluate(rj => { window.__go = 0; const sans = openingCatalog().best.get(rj); repQueueBuild('w', sans, rj); }, RJ);
   await p.evaluate(() => { window.__go = 4; }); await p.waitForFunction(() => !repBuilds.length, null, { timeout: 10000 });
   check('done: its lines in, the same as from the wizard', await p.evaluate(() => repChunks('w').length) === 3, await p.evaluate(() => repChunks('w').map(x => x.key)));
   // (nothing in yet but an opening being added: the list of lines, with it; Back: home)
