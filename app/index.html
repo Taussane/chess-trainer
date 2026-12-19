@@ -12726,7 +12726,7 @@ function renderRepReview(){
     <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repGamesInImport ? 0 : repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];   // (the beta: what your games bring, and its checking, in Import › Games)
         // (its size first, chapters and lines, to see a reorganization coming; then what's to examine)
-        const lines = cs.reduce((n, c)=>n + repChunks(c).length, 0), chs = cs.reduce((n, c)=>n + new Set(repChunks(c, true).map(x=>x.ch)).size, 0);   // (the chapters with lines in them)
+        const lines = cs.reduce((n, c)=>n + repChunks(c).length, 0), chs = cs.reduce((n, c)=>n + new Set(repChunks(c).map(x=>repShownCh(x))).size, 0);   // (the chapters with lines in them)
         const skipped = lines - cs.reduce((n, c)=>n + repDrillChunks(c).length, 0);   // (out of the drills)
         const size = `${chs} ${chs===1 ? 'chapter' : 'chapters'} · ${lines} ${lines===1 ? 'line' : 'lines'}${skipped > 0 ? ` · ${skipped} skipped` : ''}`;
         return `<div class="posbar rep-pb"><div class="pos-title">${left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
