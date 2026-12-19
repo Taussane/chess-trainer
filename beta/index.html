@@ -12390,6 +12390,15 @@ function repChunks(c, every){   // (every: no transposition cut, every path, for
     for(const x of list){ const k = x.key + ' ', same = recK.find(r=>r.k===k && r.ch); if(same){ x.ch = same.ch; continue; }
       const on = new Set(recK.filter(r=>r.ch && r.k.startsWith(k)).map(r=>r.ch)); if(on.size===1) x.ch = [...on][0]; }
   }
+  // (your own chapters, read from your study (those no opening of yours made): a line in one of them and an opening's too,
+  // shown in yours, once; an opening's line your longer one goes on from: not a line of its own (yours drilled to its end);
+  // a shorter one of yours inside an opening's line: that line, to its end)
+  { const recChs = new Set(recs.map(x=>x.ch).filter(Boolean)), made = new Set(((repStore && repStore.newCh) || []).filter(x=>x.c===c).map(x=>x.name)), mine = repStudyPaths(c).filter(([nm])=>!recChs.has(nm) && !made.has(nm) && REPERTOIRE[c].ch.includes(nm)).map(([nm, l])=>({ nm, k:l.join(' ') }));
+    if(mine.length){
+      for(const x of list){ const m = mine.find(y=>y.k===x.key); if(m) x.ch = m.nm; }
+      for(let i = list.length - 1; i >= 0; i--){ const x = list[i]; if(recs.some(r=>r.line.join(' ')===x.key) && mine.some(y=>(y.k + ' ').startsWith(x.key + ' ') && y.k!==x.key)) list.splice(i, 1); } }
+    // (what's left of a removed opening's chapter: its first moves, which your lines go on from: not a line)
+    for(let i = list.length - 1; i >= 0; i--){ const x = list[i]; if(made.has(x.ch) && !recChs.has(x.ch) && list.some(y=>y!==x && (y.key + ' ').startsWith(x.key + ' '))) list.splice(i, 1); } }
   // (a piece of a chapter that another chunk of it goes on from: only the longer one, e.g. 1.e4 alone in the Scotch's
   // opening moves, where the Sicilian's chapter takes over)
   const pre = (x, y)=>x!==y && x.ch===y.ch && y.sans.length > x.sans.length && x.sans.every((s, i)=>y.sans[i]===s);
@@ -13061,12 +13070,13 @@ function repFromStudy(games){
       const t = text(v.com || ''); if(t && !ex.com.includes(t)) ex.com = (ex.com + ' ' + t).trim();
       for(const s of shapes(v.com || '')) if(!ex.mk.includes(s)) ex.mk.push(s);
       graft(ex, v, label); } };
+    const chNames = [];   // (every chapter of this side, also one whose moves another chapter has too)
     for(const g of games){
       const o = (g.headers.Orientation || '').toLowerCase(), name = (g.headers.ChapterName || g.headers.Event || '').replace(/^(White|Black) · /, '').replace(' · ', ': ');   // (a first study's chapters began with their colour)
       const col = o ? (o==='black' ? 'b' : 'w') : (REPERTOIRE.b && REPERTOIRE.b.ch.includes(name) ? 'b' : 'w');
       if(col!==c) continue;
       for(const s of shapes(g.root.com || '')) if(!root.mk.includes(s)) root.mk.push(s);
-      graft(root, g.root, name);
+      graft(root, g.root, name); chNames.push(name);
     }
     const nodes = {}, comments = [], names = [], marks = {}, all = [], goods = new Set();
     const walk = n=>{ all.push(n); n.kids.forEach(walk); }; walk(root);
@@ -13088,9 +13098,20 @@ function repFromStudy(games){
       });
     }
     for(const lst of Object.values(nodes)){ const mains = lst.filter(m=>m[1]===1); mains.slice(1).forEach(m=>{ if(!goods.has(m)) m[1] = 2; }); }
+    for(const nm of chNames) if(nm && !names.includes(nm)) names.push(nm);
     data[c] = { n:Object.fromEntries(Object.entries(nodes).filter(([, v])=>v.length)), c:comments, ch:names, mk:marks };
   }
   return data;
+}
+// (your study's lines, by chapter, read from the study itself (a move in two chapters counts in both): [name, sans])
+function repStudyPaths(c){
+  const out = [], txt = repPgnOf(c); if(!txt) return out;
+  for(const g of pgnRead(txt)){
+    const o = (g.headers.Orientation || '').toLowerCase(), name = (g.headers.ChapterName || g.headers.Event || '').replace(/^(White|Black) · /, '').replace(' · ', ': ');
+    if((o ? (o==='black' ? 'b' : 'w') : (REPERTOIRE.b && REPERTOIRE.b.ch.includes(name) ? 'b' : 'w'))!==c) continue;
+    const walk = (n, path)=>{ if(!n.kids.length){ if(path.length) out.push([name, path]); return; } for(const v of n.kids) walk(v, path.concat(v.san)); };
+    walk(g.root, []); }
+  return out;
 }
 function repApplyData(data){
   for(const c of ['w', 'b']) if(data[c] && Object.keys(data[c].n).length) REPERTOIRE[c] = data[c];
@@ -13812,6 +13833,7 @@ function repSetDepth(k, to){
   // lines were put in)
   const opChs = new Set((st.lines || []).filter(x=>x.c===c && x.ch && under(x.line) && !own(x)).map(x=>x.ch).concat(pre ? [0, 1, 2].flatMap(i=>repGroupNames(repStarterLayer(pre, i))) : []));
   if(to < 0) for(const ch of repChunks(c, true)) if(under(ch.key.split(' ')) && ch.ch && !opChs.has(ch.ch)) mark(ch.key.split(' '));
+  if(to < 0) for(const [nm, l] of repStudyPaths(c)) if(!opChs.has(nm)) mark(l);   // (your own chapters' lines, each whole, though their moves show under the opening's chapters)
   for(const t of keepT) mark(t.split(' '));   // (the depth's own lines kept whole, those the dropped ones went on from)
   const nCh = REPERTOIRE[c].ch.length, before = Array.from({ length:nCh }, (_, i)=>repChapterPgn(c, i));
   for(const l of drop){ const g = new Chess(); for(const m of l){ const pk = repKey(g.fen()); if(!g.move(m)) break; if(!used.has(pk + ' ' + m)) repDropMove(st, c, pk, m); } }
@@ -13829,7 +13851,8 @@ function repSetDepth(k, to){
     st.lines.push({ c, line:t.split(' '), src:'open', ch:nm ? REPERTOIRE[c].ch[repEnsureCh(c, nm)] : undefined }); }   // (a line cut back: in again, shorter)
   if(to < 0) delete st.sto[k]; else v.l = to; repSave(); repGames = null;
   const chs = before.map((t, i)=>t!==repChapterPgn(c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[c].ch[i]);
-  if(st.study) (async()=>{ for(const t of nm) await repPushChapter(c, t); for(const t of nm) await repDropEmptyChapter(c, t); })();
+  const gone = ((st.newCh || []).filter(x=>x.c===c).map(x=>x.name)).filter(n=>!(st.lines || []).some(x=>x.c===c && x.ch===n));   // (the app's chapters no line of yours is in now: emptied on Lichess too)
+  if(st.study) (async()=>{ for(const t of nm) await repPushChapter(c, t); for(const t of new Set(nm.concat(gone))) await repDropEmptyChapter(c, t); })();
   render(); flashNote(to < 0 ? `${v.n}: out of your repertoire` : `${diff} ${diff===1 ? 'line' : 'lines'} taken out`);
 }
 // The lines into your repertoire, as Add does from the openings list (each in its opening's chapter; into your
