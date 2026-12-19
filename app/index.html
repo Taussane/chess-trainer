@@ -4513,7 +4513,8 @@ let results = (cached || []).filter(r=>r.a!=='planq');   // every recorded posit
 // Without a copy in this browser (first launch here), the routine card's progress and the
 // averages stay hidden until the database answers, then fade in — never an empty state first.
 let progressLoaded = !!cached, progressJustLoaded = false;
-function progressReady(){ if(!progressLoaded){ progressLoaded = true; progressJustLoaded = true; diagMark('progress loaded'); } }
+function progressReady(){ if(!progressLoaded){ progressLoaded = true; progressJustLoaded = true; diagMark('progress loaded');
+  if(BETA) setTimeout(repPosNamesIdle, 1500); } }   // (the openings' names by position: ready before the trainer is opened, in quiet moments)
 // ---- Timing log (the owner's, in the profile): how long the page takes to get your games' positions ready ----
 // Milestones from the page's start, the background work's searches (count, average, longest), and every 5 s the
 // positions found per exercise. Kept on this device for the session; "Copy" gives the report.
@@ -13008,11 +13009,28 @@ async function repXMoves(fen, onWait){   // (its moves, the most played first: [
 }
 // (a position's opening name, whatever the order of moves that reached it: the named line ending there, the shortest)
 function repNameAtPos(fen){
-  if(!repPosNames){ repPosNames = new Map(); const cat = openingCatalog();
-    for(const [name, sans] of cat.best){ const g = new Chess(); let ok = true; for(const m of sans) if(!g.move(m)){ ok = false; break; }
-      const k = repKey(g.fen()), was = repPosNames.get(k); if(ok && (!was || cat.best.get(was).length > sans.length)) repPosNames.set(k, name); } }
+  if(!repPosNames) repPosNamesBuild();
   return repPosNames.get(repKey(fen)) || null;
 }
+// (built once: the named openings' tree walked with one board, each move played once and taken back (not every line
+// replayed from the start); the shortest line naming a position wins. Built in the page's quiet time after it opens, so
+// opening the trainer doesn't wait for it)
+let repPosJob = null;   // (the walk under way, piece by piece in quiet time: its board, what's left, what's found)
+function repPosNamesStep(until){
+  if(!repPosJob){ const root = openingRoot(); repPosJob = { g:new Chess(), m:new Map(), depth:new Map(), stack:[{ n:root, keys:Object.keys(root.k || {}), i:0, d:0 }] }; }
+  const J = repPosJob, g = J.g;
+  while(J.stack.length){
+    if(until && performance.now() > until) return false;
+    const top = J.stack[J.stack.length - 1];
+    if(top.i >= top.keys.length){ J.stack.pop(); if(J.stack.length) g.undo(); continue; }
+    const san = top.keys[top.i++], k = top.n.k[san]; if(!g.move(san)) continue;
+    if(k.name){ const key = repKey(g.fen()); if(!J.m.has(key) || J.depth.get(key) > top.d + 1){ J.m.set(key, k.name); J.depth.set(key, top.d + 1); } }
+    J.stack.push({ n:k, keys:Object.keys(k.k || {}), i:0, d:top.d + 1 });
+  }
+  repPosNames = J.m; repPosJob = null; return true;
+}
+function repPosNamesBuild(){ repPosNamesStep(0); }   // (needed now: the rest at once)
+function repPosNamesIdle(){ if(repPosNames) return; const t0 = performance.now(); if(repPosNamesStep(t0 + 25)) return; (window.requestIdleCallback || setTimeout)(repPosNamesIdle); }
 let repXBlank = false;   // (the owner's builder: an empty repertoire's terms, none of your own moves)
 // The complete tree (then cut into depths, repStarterCut): their replies met in 1.5% of the opening's games or more
 // (minW), each followed; your move, the most played sound one; a line ends where nothing goes on often enough (none of
