@@ -12424,8 +12424,11 @@ function repFromStudy(games){
   return data;
 }
 // (your study's lines, by chapter, read from the study itself (a move in two chapters counts in both): [name, sans])
+const repStudyPathsMemo = {};   // (read once per text of your study)
 function repStudyPaths(c){
-  const out = [], txt = repPgnOf(c); if(!txt) return out;
+  const txt = repPgnOf(c); if(!txt) return [];
+  const m = repStudyPathsMemo[c]; if(m && m.txt===txt) return m.out;
+  const out = []; repStudyPathsMemo[c] = { txt, out };
   for(const g of pgnRead(txt)){
     const o = (g.headers.Orientation || '').toLowerCase(), name = (g.headers.ChapterName || g.headers.Event || '').replace(/^(White|Black) · /, '').replace(' · ', ': ');
     if((o ? (o==='black' ? 'b' : 'w') : (REPERTOIRE.b && REPERTOIRE.b.ch.includes(name) ? 'b' : 'w'))!==c) continue;
@@ -12685,8 +12688,13 @@ function pgnWrite(root){
 // opening's card, by its line's opening; one with no name of its own (Lichess's "Chapter 20", "Imported chapter") takes its
 // variation's name, beside the opening's own chapter of that name (one heading))
 const REP_CH_GENERIC = /^(chapter \d+|chapter|imported chapter|chapitre \d+)$/i;
+const repShownMemo = new Map();
 function repShownCh(x){
   if(!x.ch || x.ch.includes(': ')) return x.ch;
+  const mk = x.ch + '|' + x.key; if(repShownMemo.has(mk)) return repShownMemo.get(mk);
+  const v = repShownCh1(x); repShownMemo.set(mk, v); return v;
+}
+function repShownCh1(x){
   const op = openingOf(x.sans); if(!op) return x.ch;
   const fam = op.split(': ')[0];
   return REP_CH_GENERIC.test(x.ch.trim()) ? (repGroupNames([x.sans])[0] || fam + ': Other lines') : fam + ': ' + x.ch;   // (the variation as an opening's chapters are named)
