@@ -133,6 +133,14 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.evaluate(() => { window.__hold = false; }); await p.waitForFunction(() => !repResetting, null, { timeout: 10000 }); await p.waitForTimeout(1500);
   const r3 = await p.evaluate(() => [window.__fake.map(x => x.name), repLoad().study]);
   check('emptied: the old chapters gone, the Scotch\'s chapters in after, the study still linked', r3[1] === 'abcdefgh' && !r3[0].some(n => /Caro-Kann/.test(n)) && r3[0].some(n => /Scotch/.test(n)), r3);
+  // (Edit, by taps from Repertoire: the opening's name where it's usually shown, above what it says; Explore's button
+  // the board's flip, as on an opening's line in Import)
+  await p.evaluate(() => { for (const k of Object.keys(repLoad().sto)) repSetDepth(k, -1); const b = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', b, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', b, 1), true); screen = 'repertoire'; rep.c = 'w'; rep.view = 'review'; render(); });
+  await p.waitForTimeout(300); await tap('.rep-view'); await tap('#repSeeEdit');
+  const ed1 = await p.evaluate(() => [document.querySelector('h1').textContent, [...document.querySelectorAll('.rep-q')].map(e => e.closest('.xp-txt, .rep-txt, .exp-text') || e.parentElement.parentElement)[0].innerText, !!document.getElementById('repLineXp'), !!document.getElementById('repEdFlip'), boardFlipped()]);
+  await p.screenshot({ path: '/home/claude/work/edit.png' }); await tap('#repEdFlip'); const fl = await p.evaluate(() => boardFlipped());
+  check('Edit: the opening\'s name above its text (at the start, "Starting position"); the flip button, not Explore; the board turned', ed1[0] === 'Edit line' && /^Starting position\s+Extend, reduce or branch off this line\./.test(ed1[1]) && !ed1[2] && ed1[3] && ed1[4] === false && fl === true, [ed1, fl]);
+  await p.evaluate(() => { rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
   // (everything removed, by Import's Remove: no chapters counted, the invitation; Start again: the wizard)
   await p.evaluate(() => { for (const k of Object.keys(repLoad().sto)) repSetDepth(k, -1); const b = 'e4 e5 Nf3 Nc6 d4'.split(' '); repStarterNote('w', b, 'Scotch Game', 1); repAddLinesBulk('w', repStarterReady('w', b, 1), true); screen = 'repertoire'; rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
   await p.waitForTimeout(300); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await tap('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]');

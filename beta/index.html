@@ -12567,7 +12567,7 @@ function repPos(){
   const fen = w ? w.fen : at!=null ? d.fens[at] : d ? d.fens[d.fens.length - 1] : EXPLORER_START, m = w || d && (at!=null ? at && d.moves[at - 1] : d.moves[d.moves.length - 1]);
   return { key:'rep:' + fen, fen, side: fen.split(' ')[1], moveNo: +fen.split(' ')[5], last: m ? { squares:[m.from, m.to] } : null, hist:{} };
 }
-const repFlip = ()=>{ if(rep && rep.view==='see') return !!rep.vw && rep.vw.c==='b'; if(rep && rep.view==='line'){ if(rep.lv && rep.lv.edit) return rep.lv.edit.c==='b'; const x = rep.lv && (rep.lv.op || repPropById(rep.lv.id)); return !!x && x.c==='b'; } return !!(rep && rep.drill && rep.drill.c==='b'); };   // (a proposed line: your side at the bottom)
+const repFlip = ()=>{ if(rep && rep.view==='see') return !!rep.vw && rep.vw.c==='b'; if(rep && rep.view==='line'){ if(rep.lv && rep.lv.edit) return (rep.lv.edit.c==='b')!==!!rep.lv.flipV; const x = rep.lv && (rep.lv.op || repPropById(rep.lv.id)); return !!x && x.c==='b'; } return !!(rep && rep.drill && rep.drill.c==='b'); };   // (a proposed line: your side at the bottom)
 // The study's marks on a position: 'Ge2e4' an arrow, 'Re4' a circled square; green, red, blue, yellow: the 1st to
 // 4th arrow colours of Settings (the same by default)
 const REP_MARK = { G:'var(--pick1)', R:'var(--pick2)', B:'var(--pick3)', Y:'var(--system)' };
@@ -14222,8 +14222,8 @@ function renderRepLine(){
     : (()=>{   // (Edit, Import line's end: what the new line gives; Edit, changed: the line as it was)
       const cmp = altMain && !ed ? `<br>With ${escHtml(altMain)}, your existing line is at ${altInfo ? fmtSigned(altInfo) : '…'}.` : '';
       // (Edit: its question, or, changed (cut too), the line as it was, in grey; then the top move)
-      if(ed) return !edMode ? 'Extend, reduce or branch off this line.'
-        : `<span class="rep-q">The initial line ended at ${(()=>{ const h = new Chess(); ed.line.forEach(m=>h.move(m)); const f = h.fen(), r = (explorerEval(f, EXPLORER_MS, true), repReading(f)); return r ? fmtSigned(toWhitePerspective(r, f)) : '…'; })()}.</span><br><span class="rep-q">${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}</span>`;   // (grey: it's the line as it was)   // (the position its last move leaves, searched too)
+      if(ed) return opNow() + '<br>' + (!edMode ? '<span class="rep-q">Extend, reduce or branch off this line.</span>'
+        : `<span class="rep-q">The initial line ended at ${(()=>{ const h = new Chess(); ed.line.forEach(m=>h.move(m)); const f = h.fen(), r = (explorerEval(f, EXPLORER_MS, true), repReading(f)); return r ? fmtSigned(toWhitePerspective(r, f)) : '…'; })()}.</span><br><span class="rep-q">${repMoveHtml(ed.line, Math.min(edFloor < ed.line.length ? edFloor : ed.from, edDiv))}</span>`);   // (grey: it's the line as it was)   // (the position its last move leaves, searched too)
       return hasNew ? (topTxt || '…') + cmp : 'In your repertoire already: play on to extend it.'; })();
   const noteHtml = '';
   app.innerHTML = `
@@ -14242,7 +14242,7 @@ function renderRepLine(){
       ${repMvIn(repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1)))}
       ${repTxtHtml(String(promptHtml).split('<br>').concat(noteHtml ? [`<span class="rep-q">${noteHtml}</span>`] : []), lv.open)}
       <div class="actions-row xp-nav">
-        <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>${opn ? `<button class="icon-btn" id="repLineFlip" aria-label="Add it for the other side" title="Add it for the other side">${FLIP_ICON}</button>` : `<button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>`}${(ps=>`<button class="icon-btn rep-pop${popOn ? ' on' : ''}${ps.cls}" id="repPop" aria-pressed="${popOn}" aria-label="${ps.label}" title="${ps.label}">${ps.badge}`)(popBtnState(popOn, fen))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+        <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>${opn ? `<button class="icon-btn" id="repLineFlip" aria-label="Add it for the other side" title="Add it for the other side">${FLIP_ICON}</button>` : ed ? `<button class="icon-btn" id="repEdFlip" aria-label="Flip the board" title="Flip the board">${FLIP_ICON}</button>` : `<button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>`}${(ps=>`<button class="icon-btn rep-pop${popOn ? ' on' : ''}${ps.cls}" id="repPop" aria-pressed="${popOn}" aria-label="${ps.label}" title="${ps.label}">${ps.badge}`)(popBtnState(popOn, fen))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <span class="xp-steps"><button class="icon-btn" id="repCut" aria-label="Remove the last move" title="Remove the last move" ${canCut ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12 9l6 6 M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="icon-btn" id="repPrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repNextMv" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
       </div>`, [])}`;
   repTxtWire(lv);
@@ -14282,6 +14282,7 @@ function renderRepLine(){
   on('repPop', ()=>{ st.o.pop = !popOn; repSave(); render(); });
   on('repLineXp', ()=>exploreFrom({ fen, sans:sansL, ply, flip:x.c==='b' }));
   // (an opening from Import's list: added for White or Black, the board turned to that side)
+  on('repEdFlip', ()=>{ lv.flipV = !lv.flipV; render(); });   // (Edit: the board turned round)
   on('repLineFlip', ()=>{ const c = x.c==='w' ? 'b' : 'w', op = Object.assign({}, x, { c, id:'o|' + c + '|' + x.name }); st.prop[op.id] = { line:pr.line.slice(), auto:false }; delete st.prop[x.id];
     rep.c = c; rep.lv = Object.assign({}, lv, { id:op.id, op }); repSave(); render(); });
   repLineKeys.step = step;
