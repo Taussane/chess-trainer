@@ -71,6 +71,14 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('Add on the Rapport-Jobava, with e6: this line, or one button "With its common lines", "Takes a minute or two." below as Just this line\'s, no heading or note', m && m[0] && m[1] && m[2].join() === 'With its common lines / Takes a minute or two.', m);
   await p.screenshot({ path: '/home/claude/work/addchoice.png' });
   await tap('[data-ra-layer]');
+  // (meanwhile, an opening worked out already (the Scotch) added from its line: in at once, not waiting behind it)
+  await p.evaluate(() => { const sans = 'e4 e5 Nf3 Nc6 d4'.split(' '), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
+    const op = { id: 'o|w|Scotch Game', kind: 'open', c: 'w', name: 'Scotch Game', sans, k: repKey(g.fen()), san: 'd4', replies: {}, n: 0 };
+    rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length, from: 'import' }; render(); });
+  await tap('#repAddLine'); await tap('[data-ra-layer="1"]');
+  const q = await p.evaluate(() => [repBuilds.map(b => b.name), repChunks('w').filter(x => x.key.startsWith('e4 e5 Nf3 Nc6 d4')).length, repStarterCounts('w', 'e4 e5 Nf3 Nc6 d4'.split(' '))[1]]);
+  check('meanwhile, the Scotch (worked out already) from its line: in at once, not waiting behind the Rapport-Jobava', q[0].join() === 'Rapport-Jobava System, with e6' && q[1] === q[2], q);
+  await p.evaluate(() => { repSetDepth('w|e4 e5 Nf3 Nc6 d4', -1); });
   const a1 = await p.evaluate(() => [rep.view, document.querySelector('.rep-depth .rep-prog') ? 1 : 0, repBuilds.length && repBuilds[0].layer]);
   check('Add them: back to Import, the same card with its progress, Solid', a1[0] === 'import' && a1[1] === 1 && a1[2] === 1, a1);
   await p.evaluate(() => { window.__go = 4; }); await p.waitForFunction(() => !repBuilds.length, null, { timeout: 10000 });

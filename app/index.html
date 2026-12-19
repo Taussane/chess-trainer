@@ -13320,6 +13320,9 @@ let repBuilds = [];
 const repBuildDraw = ()=>{ if(screen==='repertoire' && rep && rep.view!=='wizard') render(); };
 function repQueueBuild(c, sans, name, layer = REP_LAYER_DEF){
   const key = c + '|' + sans.join(' '); if(repBuilds.some(b=>b.key===key)) return;
+  // (its lines worked out already, ahead or on this device before: in at once, not waiting behind another opening)
+  const ready = repStarters && repStarterReady(c, sans, layer);
+  if(ready){ repStarterNote(c, sans, name, layer); const n = repAddLinesBulk(c, ready, true); flashNote(n ? `${name}: ${n} ${n===1 ? 'line' : 'lines'} added` : `${name}: in your repertoire already`); repBuildDraw(); return; }
   repBuilds.push({ key, c, sans:sans.slice(), name, layer, prog:0 }); if(repBuilds.length===1) repRunBuilds(); repBuildDraw();
 }
 async function repRunBuilds(){
