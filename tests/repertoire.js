@@ -352,7 +352,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const d = repFromStudy(pgnRead(own + '\n\n' + imp)), k = repKey((() => { const g = new Chess(); g.move('e4'); return g.fen(); })());
     const row = d.b.n[k].find(m => m[0] === 'c5'), main = d.b.n[k].find(m => m[1] === 1);
     return { c5: row && row[1], main: main && main[0], ch: d.b.ch.includes('Sicilian Najdorf: English Attack'), white: !d.w.ch.includes('Sicilian Najdorf: English Attack') }; });
-  check('an imported chapter read back: its other move of yours one to grade, its colour from its orientation', rb.c5 === 2 && rb.main === 'c6' && rb.ch && rb.white, rb);
+  check('an imported chapter read back: its main line yours beside your other lines (1… c5 and 1… c6 both), its colour from its orientation', rb.c5 === 1 && rb.ch && rb.white, rb);   // (the beta's rule: a chapter's main line is yours, whatever another plays there)
   // a chapter the app made, past 10 lines: split by variation, one level under its name (each group of 2 lines or more),
   // the new chapter made first, then the lines taken out of this one
   const sp = await p.evaluate(async () => { const st = repLoad(), cat = openingCatalog(), was = [st.study, repPushChapter, repSyncStudy, st.add.slice(), st.newCh.slice(), REPERTOIRE.w.ch.slice()];

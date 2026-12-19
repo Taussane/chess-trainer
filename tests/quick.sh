@@ -20,6 +20,7 @@ TESTS=(
   tests/repertoire_starter.js
   tests/repertoire_build.js
   tests/repertoire_rare.js
+  tests/repertoire_studymix.js
   tests/explorer_engine.js
   tests/docs.js
   tests/website.py
