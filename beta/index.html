@@ -13165,7 +13165,21 @@ function repApplyData(data){
   repDataVer++; for(const c of ['w', 'b']){ delete repIdx[c]; delete repChunkIdx[c]; } repGames = null;
 }
 // (the chapters made for new openings, after the study's own: until your study has them)
-function repNewChapters(){ if(!repStore) return; for(const x of repStore.newCh || []) if(REPERTOIRE[x.c] && !REPERTOIRE[x.c].ch.includes(x.name)) REPERTOIRE[x.c].ch.push(x.name); }
+function repNewChapters(){ if(!repStore) return; for(const x of repStore.newCh || []) if(REPERTOIRE[x.c] && !REPERTOIRE[x.c].ch.includes(x.name)) REPERTOIRE[x.c].ch.push(x.name); repHealChapters(); }
+// (a move you added whose chapter is gone (deleted on Lichess while you added a line there again): its chapter made
+// again, by its line's opening, as when you added it; into your study too)
+function repHealChapters(){
+  const st = repStore, made = [];
+  for(const c of ['w', 'b']){ const R = REPERTOIRE[c]; if(!R) continue;
+    const lost = st.add.filter(a=>a.c===c && a.ch!=null && a.ch >= 0 && !R.ch[a.ch]); if(!lost.length) continue;
+    for(const a of lost){ a.ch = -1; } repDataVer++; delete repIdx[c]; delete repChunkIdx[c];
+    const at = repIndex(c).at;
+    for(const a of lost){ const p = at[a.k]; const nm = p && openingOf(p.sans.concat(a.san), true); if(!nm) continue;
+      a.ch = repEnsureCh(c, nm); if(!made.some(x=>x.c===c && x.name===nm)) made.push({ c, name:nm }); }
+    repDataVer++; delete repIdx[c]; delete repChunkIdx[c]; }
+  if(!made.length) return; repSave();
+  if(st.study) setTimeout(async()=>{ for(const x of made) await repPushChapter(x.c, x.name); }, 3000);
+}
 let repSyncing = false, repStudyAsked = false;
 // The study's id is kept with your account too (every device finds the same study): read once if this browser doesn't
 // have it, written when it's made or found gone
@@ -13609,8 +13623,14 @@ async function repDropEmptyChapter(c, name){
   try{
     await repSyncStudy(true); if(!repChOnlyShared(c, name)) return;
     let chId = null; for(const g of repPgnOf(c).split(/\n\s*\n(?=\[Event )/)){ const nm = (g.match(/\[ChapterName "([^"]*)"\]/) || [])[1], u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1]; if(u && nm===shown){ chId = u; break; } }
+    if(!repChOnlyShared(c, name)) return;   // (a line added there again meanwhile: kept)
     if(chId){ const r = await fetch(LICHESS + `/api/study/${repSid(c)}/${chId}`, { method:'DELETE', headers:{ Authorization:'Bearer ' + tok } }); if(!r.ok) return; }
-    st.newCh = st.newCh.filter(x=>!(x.c===c && x.name===name)); REPERTOIRE[c].ch = REPERTOIRE[c].ch.filter(n=>n!==name); st.studyAt = 0; repSave();
+    // (a line added there again while Lichess deleted it: the chapter kept here, made again there)
+    if(!repChOnlyShared(c, name)){ await repPushChapter(c, name); return; }
+    // (out of the chapters; the moves added in the ones after it keep theirs)
+    const i = REPERTOIRE[c].ch.indexOf(name); st.newCh = st.newCh.filter(x=>!(x.c===c && x.name===name));
+    if(i >= 0){ REPERTOIRE[c].ch.splice(i, 1); for(const a of st.add) if(a.c===c && a.ch!=null && a.ch >= i) a.ch = a.ch===i ? -1 : a.ch - 1; }
+    st.studyAt = 0; repSave();
     await repSyncStudy(true);
   }catch(e){}
 }
