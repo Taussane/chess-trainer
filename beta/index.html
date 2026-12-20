@@ -13679,7 +13679,8 @@ async function repEngineTop(fen, n, sound){
   const r = await repEval(fen, { multipv:n, movetime:1500, depth:LIVE_DEPTH });
   if(evalFailed(r) || !r.lines || !r.lines.length) return [];
   const v = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp, best = v(r.lines[0]);
-  return r.lines.slice(0, n).filter(l=>!sound || best - v(l) <= (sound===true ? 80 : sound))   // (sound: within 0.8 of a pawn of the best, or the margin given).map(l=>{ const m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined }); return m && m.san; }).filter(Boolean);
+  // (sound: within 0.8 of a pawn of the best, or the margin given)
+  return r.lines.slice(0, n).filter(l=>!sound || best - v(l) <= (sound===true ? 80 : sound)).map(l=>{ const m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined }); return m && m.san; }).filter(Boolean);
 }
 // (the named lines from its first moves, by position: two move orders to the same place, one node (3. Nd2 and 3. Nc3
 // both reach the Classical's 4... Bf5); each node: its moves on, and how many named lines go through it)
