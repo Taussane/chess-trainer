@@ -1,7 +1,7 @@
 // tests/repertoire_state.js (node; needs playwright): what the Opening trainer and the master games keep (caches,
 // checks, drafts, the drill shown, downloaded files) follows what it depends on, and survives a reload. One case each,
 // in the form "change what it depends on, then look again" and "reload, then look again":
-//  - a proposal's check (st.chk) made by older rules (REP_CHK_V) is made again;
+//  - a proposal's check (st.chk) made by older rules (repChkV) is made again;
 //  - an opening picked from Import's lists opens on its own moves, not a line last played after it (st.prop);
 //  - the drill shown (rep.drill), its line skipped or removed meanwhile: another line;
 //  - proposals (repPopMemo): a line added is no longer proposed, at once and after a reload;
@@ -24,7 +24,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   await open();
 
   // a check by older rules
-  const chk = await p.evaluate(() => { const st = repLoad(), x = { id: 'test|x', n: 2 }; st.chk[x.id] = { n: 2, show: false, v: REP_CHK_V - 1 }; const old = repChkDue(st, x); st.chk[x.id].v = REP_CHK_V; const now = repChkDue(st, x); delete st.chk[x.id]; return { old, now }; });
+  const chk = await p.evaluate(() => { const st = repLoad(), x = { id: 'test|x', n: 2 }; st.chk[x.id] = { n: 2, show: false, v: repChkV() - 1 }; const old = repChkDue(st, x); st.chk[x.id].v = repChkV(); const now = repChkDue(st, x); delete st.chk[x.id]; return { old, now }; });
   check('a proposal checked by older rules is checked again, by the current ones not', chk.old === true && chk.now === false, chk);
 
   // an opening's draft
