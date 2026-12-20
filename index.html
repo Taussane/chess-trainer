@@ -13651,6 +13651,7 @@ const REP_STARTER_MAX = 20;
 // games or more (worked out live: 2%, Solid's); the depths, those lines in thirds (repLayerSizes). A line goes on through their most played reply and
 // ends: you castled; under 0.5% of the opening's games there, or 200 games; their most played reply under 25%; the main
 // line 8 moves, the others 6 (repEndAt); never in an exchange not finished or on a check; 12 moves at most)
+const REP_OWN_CLOSE = 20;   // (your move: the moves within 0.2 of a pawn of the engine's best, a close call: the most played)
 const REP_LAYERS = [0.05, 0.02, 0.015], REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Advanced'];   // (REP_LAYERS: for lines worked out live, Solid's; the builder keeps all to Complete's)
 const REP_END_GAMES = 200, REP_END_TOP = 0.25, REP_END_REACH = 0.005, REP_END_PLY = 24, REP_FULL_PLY = 20;
 // (how deep at most, as in those studies: the main line 8 moves, the others 6; a few moves past an opening's own first
@@ -13676,7 +13677,7 @@ async function repEngineTop(fen, n, sound){
   const r = await repEval(fen, { multipv:n, movetime:1500, depth:LIVE_DEPTH });
   if(evalFailed(r) || !r.lines || !r.lines.length) return [];
   const v = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp, best = v(r.lines[0]);
-  return r.lines.slice(0, n).filter(l=>!sound || best - v(l) <= 80).map(l=>{ const m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined }); return m && m.san; }).filter(Boolean);
+  return r.lines.slice(0, n).filter(l=>!sound || best - v(l) <= (sound===true ? 80 : sound))   // (sound: within 0.8 of a pawn of the best, or the margin given).map(l=>{ const m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined }); return m && m.san; }).filter(Boolean);
 }
 // (the named lines from its first moves, by position: two move orders to the same place, one node (3. Nd2 and 3. Nc3
 // both reach the Classical's 4... Bf5); each node: its moves on, and how many named lines go through it)
@@ -13702,7 +13703,7 @@ function repNamedMoves(nodes, fen){
 // sound moves; either way the complete tree, kept on the device, and the depth asked)
 async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
   const lich = !!(lichessAuth && lichessAuth.token);   // (without Lichess: the engine's moves, the same tree and depths)
-  const full = await repStarterLinesX(c, base, onStep, null, undefined, lich ? repMixMoves : async f=>Object.assign((await repEngMoves(f)) || [], { eng:true })), pre = { l:full.map(l=>[l.join(' '), l.w]), br:full.br, eng:lich ? undefined : 1, v:4 };   // (v 3: your moves the engine's best (v 2: the engine taking over where Lichess has too few games))
+  const full = await repStarterLinesX(c, base, onStep, null, undefined, lich ? repMixMoves : async f=>Object.assign((await repEngMoves(f)) || [], { eng:true })), pre = { l:full.map(l=>[l.join(' '), l.w]), br:full.br, eng:lich ? undefined : 1, v:5 };   // (v 3: your moves the engine's best (v 2: the engine taking over where Lichess has too few games))
   repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (its depths, as for the openings worked out ahead)
   try{ const T = JSON.parse(localStorage.getItem('cst.repTrees') || '{}'); T[c + '|' + base.join(' ')] = pre; localStorage.setItem('cst.repTrees', JSON.stringify(T)); }catch(e){}   // (kept on this device)
   return repStarterLayer(pre, layer);
@@ -13711,7 +13712,8 @@ async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
 // position, asked one at a time (a pause when Lichess asks for one), kept (cst.stpop) so a build can go on where it
 // stopped. At their turn: their most played replies, up to 4, each played in 8% of the games there or more and a
 // tenth of the first's: now the engine's best and the most played, then its other good moves the most played first,
-// up to 4 (without Lichess: the engine's good moves); at yours: the engine's best (staying in the opening picked). Where a line ends: REP_END_* above; on their move, your answer added. At most 20 lines, the
+// up to 4 (without Lichess: the engine's good moves); at yours: the engine's best, or the most played within 0.2 of
+// a pawn of it (staying in the opening picked). Where a line ends: REP_END_* above; on their move, your answer added. At most 20 lines, the
 // most often reached first.
 let repXPop = null, repXPause = 0;
 function repXLoad(){ if(!repXPop){ repXPop = new Map(); try{ for(const [k, v] of Object.entries(JSON.parse(localStorage.getItem('cst.stpop') || '{}'))) repXPop.set(k, v); }catch(e){} } return repXPop; }
@@ -13799,11 +13801,14 @@ async function repStarterLinesX(c, base, onStep, onWait, minW = REP_LAYERS[REP_L
     on.add(k);
     if(mine){
       const own = ownAt(k); let pick = own ? own[0] : null;
-      if(!pick){ onStep && onStep(++asked, done); const top = await repEngineTop(fen, 5, true);
+      if(!pick){ onStep && onStep(++asked, done); const top = await repEngineTop(fen, 5, mv.eng ? true : REP_OWN_CLOSE);
         // (staying in the opening picked: not a move into another one by its position, the Slav's 4… e6 into the Semi-Slav)
         const stays = m=>{ if(!fam || !g.move(m)) return true; const nm = repNameAtPos(g.fen()); g.undo(); return !nm || openingFam(nm)===fam; };
         const ok = top.filter(stays), sound = ok.length ? ok : top;
-        pick = sound[0] || mv[0][0]; }   // (yours: the engine's best, never the most played (4. exd5 for 4. Nxe5 after the Scotch's 3… d5); popularity: their replies only)
+        // (yours: the engine's best; with Lichess's games, the most played of the moves as good within 0.2 of a pawn (a
+        // close call: the Caro-Kann's 3. e5, Nc3, Nd2), never a weaker one more played (4. exd5 for 4. Nxe5 in the Scotch))
+        const games = m=>(mv.find(x=>x[0]===m) || [0, 0])[1];
+        pick = (mv.eng ? sound[0] : sound.slice().sort((a, b)=>games(b) - games(a))[0]) || mv[0][0]; }
       chosen.set(k, pick);
       const n = (mv.find(m=>m[0]===pick) || [0, 0])[1];
       if(!g.move(pick)){ on.delete(k); push({ sans, reach, w }); return; }
@@ -14034,7 +14039,7 @@ const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<
 let repStarters = null;
 let repStartersP = null;
 function repStartersLoad(){   // (a promise: the lines, or null)
-  return repStartersP = repStartersP || fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ let T = {}; try{ T = JSON.parse(localStorage.getItem('cst.repTrees') || '{}'); for(const k in T) if(!(T[k].v >= 4)) delete T[k]; }catch(e){} repStarters = Object.assign(d && d.lines || {}, T, repStarters || {}); if(screen==='repertoire' && rep && (rep.view==='wizard' || rep.view==='import')) render(); return repStarters; }).catch(()=>repStarters);
+  return repStartersP = repStartersP || fetch('rep-starters.json').then(r=>r.ok ? r.json() : null).then(d=>{ let T = {}; try{ T = JSON.parse(localStorage.getItem('cst.repTrees') || '{}'); for(const k in T) if(!(T[k].v >= 5)) delete T[k]; }catch(e){} repStarters = Object.assign(d && d.lines || {}, T, repStarters || {}); if(screen==='repertoire' && rep && (rep.view==='wizard' || rep.view==='import')) render(); return repStarters; }).catch(()=>repStarters);
 }
 // (the lines worked out ahead for these first moves: those that agree with your repertoire past them, your own move
 // kept wherever you have one; none left, or none worked out: null, to work them out here)

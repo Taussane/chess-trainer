@@ -118,11 +118,12 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
       'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -': [['e3', 5000], ['Nf3', 900]],
       'rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq c6': [['e3', 2500], ['c3', 400]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
-    repEngineTop = async (fen, n) => (fen => fen.split(' ')[1] === 'w' ? ['Nf3', 'e3'] : ['Nf6', 'c5', 'e6', 'Bf5', 'a6'])(fen).slice(0, n);   // (Black: its good replies, the most played kept)
+    // (White: 3. Nf3 best, 3. e3 0.3 of a pawn behind (not a close call); Black: its good replies, the most played kept)
+    repEngineTop = async (fen, n, sound) => fen.split(' ')[1] === 'w' ? (sound === true || !sound ? ['Nf3', 'e3'] : sound >= 30 ? ['Nf3', 'e3'] : ['Nf3']).slice(0, n) : ['Nf6', 'c5', 'e6', 'Bf5', 'a6'].slice(0, n);
     repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
     return ls.map(l => l.join(' '));
   });
-  check('from Lichess: both main replies, yours the engine\'s best (Nf3, though e3 is played more), a rare reply left out', x.length === 2 && x.includes('d4 d5 Bf4 Nf6 Nf3') && x.includes('d4 d5 Bf4 c5 Nf3'), x);
+  check('from Lichess: both main replies, yours the engine\'s best (Nf3, though e3 is played more: 0.3 behind), a rare reply left out', x.length === 2 && x.includes('d4 d5 Bf4 Nf6 Nf3') && x.includes('d4 d5 Bf4 c5 Nf3'), x);
   const slav = await p.evaluate(async () => {   // (the Slav: 4… e6, though more played, leads into the Semi-Slav: 4… dxc4)
     const T = { 'rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R b KQkq -': [['e6', 9000], ['dxc4', 5000], ['a6', 3000]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
