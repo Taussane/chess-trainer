@@ -5235,7 +5235,20 @@ function diagReport(){
   if(DIAG.pauses.length) L.push('Page paused by the browser:', ...DIAG.pauses.map(x=>'  ' + x));
   L.push('', 'Positions found (s: games, done, not analysed, engine queue | imbalances, candidates, selection):');
   DIAG.samples.forEach(r=>L.push(`  ${r.t}s: ${r.games}, ${r.done}, ${r.queued}, ${r.engineQueue} | ${r.imbalances}, ${r.candidates}, ${r.final}`));
+  if(typeof repLoad==='function') L.push('', ...diagRep());
   return L.join('\n');
+}
+// (the Opening trainer's data, for a line that should show and doesn't: the lines you added or edited that Repertoire
+// doesn't show, the moves added whose chapter is gone, the chapters, the moves removed)
+function diagRep(){
+  try{ const st = repLoad(), L = ['Repertoire (lines kept but not shown, moves added out of a chapter):'];
+    for(const c of ['w', 'b']){ const R = REPERTOIRE[c]; if(!R) continue; const shown = repChunks(c).map(x=>x.sans.join(' '));
+      for(const l of (st.lines || []).filter(l=>l.c===c && Array.isArray(l.line))){ const p = l.line.join(' ');
+        if(!shown.some(s=>s===p || s.startsWith(p + ' '))) L.push(`  ${c} line ${p} · in your moves: ${repHasLine(c, l.line)} · ${l.src || '-'} · ch ${l.ch ?? '-'} · own ${l.own || '-'}`); }
+      for(const a of st.add.filter(a=>a.c===c && a.ch!=null && a.ch >= 0 && !R.ch[a.ch])) L.push(`  ${c} added ${a.san} · chapter ${a.ch} missing`);
+      L.push(`  ${c} chapters (${R.ch.length}): ${R.ch.join(' | ')}`, `  ${c} shown: ${shown.length} lines; added moves ${st.add.filter(a=>a.c===c).length}`); }
+    L.push(`  app-made chapters: ${(st.newCh || []).map(x=>x.c + ' ' + x.name).join(' | ') || '-'}`, `  removed: ${(st.rm || []).map(x=>x.c + ' ' + x.san).join(', ') || '-'}`, `  skipped lines: ${(st.skipL || []).map(x=>x.c + ' ' + x.p).join(' / ') || '-'}`, `  study: ${st.study ? 'linked' : '-'}${st.studyB ? ', Black apart' : ''}`);
+    return L; }catch(e){ return ['Repertoire: ' + e.message]; }
 }
 function diagHtml(){ return `<pre class="diag-pre">${diagReport().replace(/</g, '&lt;')}</pre>`; }
 // ---------- Profile: when you joined, and the missed positions ----------
