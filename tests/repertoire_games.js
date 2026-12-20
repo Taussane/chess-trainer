@@ -4,7 +4,9 @@
 //  - Weak answer: a reply met and answered Inaccuracy or worse (1…g5 2.Ke2);
 //  - Worth preparing: the engine's best or most played reply, met and answered well (1…c5), never answered (3…Nf6) or not met (2…Nf6);
 //  - not proposed: met and answered well, neither best nor most played (1…e6); your study's moves to avoid (2…f6);
-//  - no list of the openings you play; a line's screen titled as its badge, back to the list.
+//  - no list of the openings you play; a line's screen titled as its badge, back to the list;
+//  - the checking: its count on the Games tab follows it (gone when done, nothing else redrawing); stopped with positions
+//    left (the engine held up), it starts again by itself; a check gives way at once to any other search.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
 const server = spawn('python3', ['-m', 'http.server', '8787'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
@@ -64,6 +66,27 @@ const setup = () => {
   }
   check('each line\'s screen titled as its badge, back to the list', t.every(x => x.h === x.badge && x.back), t);
   if (process.env.SHOTS) await p.screenshot({ path: '/tmp/rep-games.png', fullPage: true });
+  // the count follows the checks, on the Games tab, nothing else redrawing it
+  await p.evaluate(() => { const st = repLoad(); st.chk = {}; repSave(); repPopMemo = null; render(); });
+  await p.waitForFunction(() => !repChkLeft(), null, { timeout: 300000 }); await p.waitForTimeout(800);
+  const note = await p.evaluate(() => (document.querySelector('.rep-checking') || {}).textContent || '');
+  check('the checking count follows the checks: gone once done', note === '', note);
+  // stopped with positions left (the engine's search held up): started again by itself
+  const stalled = await p.evaluate(() => { const real = repEval; let held = 0;
+    window.repEval = (fen, o) => { if (o.bg && o.multipv === 1 && !o.searchmoves && !held++) return new Promise(() => {}); return real(fen, o); };
+    const st = repLoad(); const k = Object.keys(st.eng)[0]; delete st.eng[k]; repSave(); repPopMemo = null; render(); return { k, left: repChkLeft() }; });
+  await p.waitForFunction(() => !repChkLeft(), null, { timeout: 90000 }).catch(() => {});
+  const again = await p.evaluate(k => ({ left: repChkLeft(), eng: !!repLoad().eng[k], note: (document.querySelector('.rep-checking') || {}).textContent || '' }), stalled.k);
+  check('a check held up past its wait: started again by itself, the count gone', stalled.left === 1 && again.left === 0 && again.eng && again.note === '', { stalled, again });
+  // a check gives way to any other search
+  const gw = await p.evaluate(async () => { await new Promise(r => { const t = () => sfState === 'ready' ? r() : setTimeout(t, 200); t(); });
+    const f1 = new Chess().fen(), g = new Chess(); g.move('e4'); const f2 = g.fen();
+    let bgDone = null; const bg = repEval(f1, { multipv: 1, movetime: 3000, depth: 30, bg: true }).then(r => { bgDone = r; });
+    await new Promise(r => setTimeout(r, 300)); const t0 = performance.now();
+    const fg = await repEval(f2, { multipv: 1, movetime: 500, depth: 30 }); const ms = performance.now() - t0; await bg;
+    return { ms: Math.round(ms), fg: !evalFailed(fg), bgStopped: evalFailed(bgDone) }; });
+  check('a check gives way at once to another search', gw.fg && gw.bgStopped && gw.ms < 1800, gw);
+
   await b.close(); server.kill();
   if (fail.length) { console.log('\nFAILED:', fail.join('; ')); process.exit(1); }
   console.log('\nall passed');

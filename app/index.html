@@ -1471,6 +1471,7 @@ const shippedTop = p=>p && masterEvals && masterEvals[p.key] ? [].concat(masterE
 // about to be needed was asked for since, or (prepared from the home page) when anything else is waiting:
 // it's stopped and searched again afterwards (kept if it had already run 3 s, see onEngineMessage).
 function preemptForOpen(){
+  if(sfCurrentJob && sfCurrentJob.bg && !sfCurrentJob.yielded && sfQueue.some(q=>!q.bg)){ repYieldBg(); return; }   // (a check of your games gives way to any other search, checked again later)
   const j = sfCurrentJob, cur = typeof curPos!=='undefined' && curPos && ACTIVITIES.includes(screen) ? curPos.fen : null;
   if(!j || j.movetime || j.preempted || (cur && j.fen===cur)) return;
   const forOpen = (cur && sfQueue.some(q=>q.fen===cur)) || (screen==='explorer' && !j.explorer && sfQueue.some(q=>q.explorer || q.fen===curFen()))   // (the explorer's position, and its mate check, too)
@@ -1681,6 +1682,7 @@ function pumpEngineQueue(){
   // 1.2 s at most, after each other one), so your exercises fill up while you play instead of only when the engine is idle.
   const board = screen==='explorer' || (typeof repBoardShown==='function' && repBoardShown());   // (the explorer's or a repertoire board's position: first, as the open position's)
   const pick = [j=>board && !!j.explorer && !j.keep, j=>board && !!j.explorer, j=>!!cur && j.fen===cur && !!j.movetime, j=>!!cur && j.fen===cur, j=>!!j.movetime, j=>!j.low, ()=>true];
+  for(let i = 0; i < 6; i++){ const f = pick[i]; pick[i] = j=>!j.bg && f(j); }   // (your games' checks (Opening trainer): after everything else)
   let at = -1;
   for(const [i, f] of pick.entries()){ if(i===4 && bgQueue.length && !sfLastWasBg) break; if(i===6 && bgQueue.length && !sfLastWasBg) break; at = sfQueue.findIndex(f); if(at >= 0) break; }   // (what the home page prepared takes turns with your games' analysis, like the rest)
   const job = at >= 0 ? sfQueue.splice(at, 1)[0] : bgQueue.length ? bgQueue.shift() : null;
@@ -12196,6 +12198,7 @@ async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
 // again only when more games meet it: how often their move is played and, a rare one (under 10%), how
 // well you answered it. A rare move you already met well (every answer Best or Good) isn't proposed.
 let repChkRun = false;
+const repChkShown = ()=>screen==='repertoire' && rep && (rep.view==='review' || rep.view==='import' && rep.im && rep.im.src==='games');   // (where its progress shows: Repertoire, Import › Games)
 const repWait = (fn, ms)=>new Promise(ok=>{ const t0 = Date.now(); const tick = ()=>{ const v = fn(); if(v!=null || Date.now() - t0 > ms) ok(v); else setTimeout(tick, 250); }; tick(); });
 // (checked again when more games meet it, or when the rules change: REP_CHK_V)
 const repChkV = ()=>repGamesInImport ? 6 : 5, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (st.chk[x.id].v || 0)!==repChkV();   // (6: the beta's rules, Weak answer and Worth preparing)
@@ -12209,7 +12212,7 @@ async function repCheckAll(){
         const was = st.vg[id]; st.vg[id] = { label:g.label, info:g.info, v:2 }; repSave();
         if(was && REP_ALT_OK.includes(was.label)!==REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }
         if(REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }   // (an alternative: its line in the tree and the drills)
-        if(screen==='repertoire' && rep && rep.view==='review') render();
+        if(repChkShown()) render();
       } }
     for(;;){
       const st = repLoad(), x = repCandidates().find(x=>repChkDue(st, x));
@@ -12224,7 +12227,7 @@ async function repCheckAll(){
         st.eng[o.c + '|' + o.k] = r.lines.slice(0, 3).map((l, i)=>{ const m = new Chess(o.fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined });
           return m && [m.san, labelFromWinDrop(Math.max(0, top - winPercent(val(l))), i===0).label]; }).filter(Boolean);
         repSave(); repPopMemo = null;
-        if(screen==='repertoire' && rep && rep.view==='review') render();
+        if(repChkShown()) render();
         continue; }
       const pre = new Chess(); x.sans.slice(0, -1).forEach(m=>pre.move(m));
       // (their move the most played there ('top'), else the engine's best ('best'), else neither (''); null: not searched)
@@ -12252,9 +12255,11 @@ async function repCheckAll(){
         const w = await bestTop(pre); if(w==null){ if(sfState==='error') break; continue; } if(w) why = w; else show = false;
       }
       st.chk[x.id] = { n:x.n, pct, show, ...(grade ? grade : {}), ...(why ? { why } : {}), v:repChkV() }; repSave();
-      if(screen==='repertoire' && rep && rep.view==='review') render();
+      if(repChkShown()) render();
     }
-  } finally { repChkRun = false; }
+  } finally { repChkRun = false;
+    // (stopped with positions left (a board shown, the engine busy elsewhere): again shortly, without waiting for a page drawn)
+    if(!repCheckAll.t && repOn()) repCheckAll.t = setTimeout(()=>{ repCheckAll.t = 0; if(repChkLeft()) repCheckAll(); }, 5000); }
 }
 // The proposals shown: checked and worth it, in the colours shown; skipped ones (not met in more games since) still
 // listed, marked, last (you can still open and add them)
@@ -12347,7 +12352,7 @@ async function repCreateStudy(){
   const tok = lichessAuth && lichessAuth.studyToken;
   if(!tok){ lichessLogin(false, 'study:read study:write'); return; }
   const H = { Authorization:'Bearer ' + tok }, st = repLoad();
-  const say = t=>{ repStudyNote = t; if(screen==='repertoire' && rep && rep.view==='review') render(); };
+  const say = t=>{ repStudyNote = t; if(repChkShown()) render(); };
   try{
     say('Creating the study on Lichess…');
     const id = await repNewStudy('ChessStrategy.org', H), chs = [];
@@ -14106,7 +14111,7 @@ function renderRepImportGamesB(app, im){
     </div>
     <div class="rep-review rep-import rep-games">
       ${repImTabs(im)}
-      ${left ? `<p class="rep-sub rep-checking">Checking ${left} more positions of your games…</p>` : ''}
+      ${left ? `<p class="rep-sub rep-checking">Checking ${left} more ${left > 1 ? "positions" : "position"} of your games…</p>` : ''}
       ${body}
     </div>`;
   repImWire(app, im); repImScroll(im);
@@ -14135,7 +14140,7 @@ function renderRepImportGames(app, im){
     </div>
     <div class="rep-review rep-import">
       ${repImTabs(im)}
-      ${left ? `<p class="rep-sub rep-checking">Checking ${left} more positions of your games…</p>` : ''}
+      ${left ? `<p class="rep-sub rep-checking">Checking ${left} more ${left > 1 ? "positions" : "position"} of your games…</p>` : ''}
       ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: the openings you play most show here.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
         : (!list.length && !skipped.length && !props.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
           : ['w', 'b'].map(c=>{ const r = rows(c), pr = rows(c, 'prop'), sk = skipped.filter(x=>x.c===c).length, open = repSkipOpen(c);
