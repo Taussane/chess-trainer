@@ -12269,8 +12269,8 @@ function repGameStats_(){
         const mains = moves.filter(m=>m[1]===1), main = mains[0];
         if(!main) break;
         if(!mains.some(m=>m[0]===san)){   // (one of your alternatives: still your line)
-          if(i > 1){ const d = devs[c + '|' + k] = devs[c + '|' + k] || { c, k, sans:g.sans.slice(0, i), main:main[0], played:{}, n:0 }; d.n++; d.played[san] = (d.played[san] || 0) + 1;
-            const id = 'd|' + c + '|' + k + '|' + san, y = dm[id] = dm[id] || { id, kind:'dev', c, k, san, sans:g.sans.slice(0, i + 1), main:main[0], replies:{}, n:0 }; y.n++; }   // (your very first move: another opening, not a forgotten line)
+          if(i > 1){ const d = devs[c + '|' + k] = devs[c + '|' + k] || { c, k, sans:g.sans.slice(0, i), main:main[0], played:{}, n:0 }; d.n++; d.played[san] = (d.played[san] || 0) + 1; }   // (your very first move: another opening, not a forgotten line)
+          if(i > 1 || repGamesInImport){ const id = 'd|' + c + '|' + k + '|' + san, y = dm[id] = dm[id] || { id, kind:'dev', c, k, san, sans:g.sans.slice(0, i + 1), main:main[0], replies:{}, n:0 }; y.n++; }   // (the beta: your first move too, Off your line as any other)
           break;
         }
       } else if(!moves.some(m=>m[0]===san)){

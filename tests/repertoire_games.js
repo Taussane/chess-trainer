@@ -1,6 +1,6 @@
 // tests/repertoire_games.js (node; needs playwright): Import › Games (beta, phone, by taps): your games' proposals as a
 // repertoire of their own, by colour, opening card and variation, games counted there, one badge per line:
-//  - Off your line: a move of yours leaving your repertoire (2.Bc4, 2 games); your very first move another opening: not proposed (1.d4);
+//  - Off your line: a move of yours leaving your repertoire (2.Bc4, 2 games); your very first move too (1.d4);
 //  - Weak answer: a reply met and answered Inaccuracy or worse (1…g5 2.Ke2);
 //  - Worth preparing: the engine's best or most played reply, met and answered well (1…c5), never answered (3…Nf6) or not met (2…Nf6);
 //  - not proposed: met and answered well, neither best nor most played (1…e6); your study's moves to avoid (2…f6);
@@ -48,10 +48,10 @@ const setup = () => {
   });
   const rows = v.cards.flatMap(c => c.rows), has = (mv, badge) => rows.some(r => r.startsWith(mv + ' | ' + badge + ' | 1'));
   check('As White, opening cards', v.h2.join() === 'White' && v.cards.length >= 3, v);
-  check('Off your line: 2.Bc4, under its opening with its 2 games; 1.d4 not proposed', has('1. e4 e5 2. Bc4', 'Off your line') && v.cards.some(c => /· 2 games$/.test(c.h) && c.rows.some(r => r.startsWith('1. e4 e5 2. Bc4 |'))) && !rows.some(r => r.startsWith('1. d4')), v.cards);
+  check('Off your line: 2.Bc4, under its opening with its 2 games; your first move 1.d4 too', has('1. e4 e5 2. Bc4', 'Off your line') && v.cards.some(c => /· 2 games$/.test(c.h) && c.rows.some(r => r.startsWith('1. e4 e5 2. Bc4 |'))) && has('1. d4', 'Off your line'), v.cards);
   check('Weak answer: 1…g5 answered badly', has('1. e4 g5', 'Weak answer'), rows);
   check('Worth preparing: 1…c5 met and answered well (best and most played), 3…Nf6 never answered, 2…Nf6 not met', has('1. e4 c5', 'Worth preparing') && has('1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6', 'Worth preparing') && has('1. e4 e5 2. Nf3 Nf6', 'Worth preparing'), rows);
-  check('not proposed: 1…e6 answered well; your study\'s 2…f6; nothing else', !rows.some(r => /^1\. e4 e6 \||^1\. e4 e5 2\. Nf3 f6 \|/.test(r)) && rows.length === 5, rows);
+  check('not proposed: 1…e6 answered well; your study\'s 2…f6; nothing else', !rows.some(r => /^1\. e4 e6 \||^1\. e4 e5 2\. Nf3 f6 \|/.test(r)) && rows.length === 6, rows);
   check('no games count on lines; no "not in your repertoire", no openings list', !rows.some(r => /game/.test(r)) && !/not in your repertoire|Openings you play|To examine/i.test(v.text), v.text);
   // a line's screen: titled as its badge; back to the list
   const t = [];
