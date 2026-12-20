@@ -5,7 +5,7 @@
 //  - Worth preparing: the engine's best or most played reply, met and answered well (1…c5), never answered (3…Nf6) or not met (2…Nf6);
 //  - not proposed: met and answered well, neither best nor most played (1…e6); your study's moves to avoid (2…f6);
 //  - each opening's lines as a tree, as Repertoire's (shared moves once);
-//  - no list of the openings you play; a line's screen titled as its badge, its flip button (no explorer button), back to the list;
+//  - no list of the openings you play; a line's screen titled as its badge, its flip button (no explorer button), Skip and Unskip, back to the list;
 //  - the checking: its count on the Games tab follows it (gone when done, nothing else redrawing); stopped with positions
 //    left (the engine held up), it starts again by itself; a check gives way at once to any other search.
 const { chromium, devices } = require('playwright');
@@ -74,6 +74,22 @@ const setup = () => {
   }
   check('each line\'s screen titled as its badge, back to the list', t.every(x => x.h === x.badge && x.back), t);
   check('a line\'s screen: the flip button in place of the explorer\'s, the board turned round', t.every(x => x.flip), t);
+  // Skip from a line's screen (opened from the list): Unskip there, the line under Skipped, back on Unskip
+  { const i = await p.evaluate(() => [...document.querySelectorAll('button.rep-gl')].findIndex(r => r.querySelector('.rep-op-mv').textContent === '1. e4 g5'));
+    await p.locator('button.rep-gl').nth(i).tap(); await p.waitForTimeout(200);
+    const had = await p.evaluate(() => !!document.getElementById('repSkipLine'));
+    if (had) await p.tap('#repSkipLine'); await p.waitForTimeout(150);
+    const lab = await p.evaluate(() => (document.getElementById('repSkipLine') || {}).textContent || '');
+    await p.tap('#repLineBack'); await p.waitForTimeout(200);
+    const after = await p.evaluate(() => ({ fold: (document.querySelector('[data-fold="w"]') || {}).textContent || '', listed: [...document.querySelectorAll('button.rep-gl .rep-op-mv')].some(e => e.textContent === '1. e4 g5') }));
+    check('Skip on a line from your games: Unskip then, the line under Skipped', had && lab === 'Unskip' && after.fold === 'Skipped1' && !after.listed, { had, lab, after });
+    await p.tap('[data-fold="w"]'); await p.waitForTimeout(150);
+    const j = await p.evaluate(() => [...document.querySelectorAll('button.rep-gl')].findIndex(r => r.querySelector('.rep-op-mv').textContent === '1. e4 g5'));
+    await p.locator('button.rep-gl').nth(j).tap(); await p.waitForTimeout(200);
+    const un = await p.evaluate(() => (document.getElementById('repSkipLine') || {}).textContent || '');
+    if (un) await p.tap('#repSkipLine'); await p.tap('#repLineBack'); await p.waitForTimeout(200);
+    const back = await p.evaluate(() => ({ fold: !!document.querySelector('[data-fold="w"]'), n: [...document.querySelectorAll('button.rep-gl .rep-op-mv')].filter(e => e.textContent === '1. e4 g5').length }));
+    check('a skipped line: Unskip, back in the list', un === 'Unskip' && !back.fold && back.n === 1, { un, back }); }
   if (process.env.SHOTS) await p.screenshot({ path: '/tmp/rep-games.png', fullPage: true });
   // the count follows the checks, on the Games tab, nothing else redrawing it
   await p.evaluate(() => { const st = repLoad(); st.chk = {}; repSave(); repPopMemo = null; render(); });
