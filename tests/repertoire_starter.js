@@ -112,7 +112,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   const ss = await p.evaluate(() => repChunks('b').map(x => x.key));
   check('Import: the Semi-Slav\'s common lines, for Black', ss.length >= 3 && ss.every(k => k.startsWith('d4 d5 c4 c6 Nf3 Nf6 Nc3 e6')), ss.length);
   // From Lichess's games (signed in): every move, not only the named ones (the explorer stubbed: two replies to 1. d4
-  // d5 2. Bf4, then the engine's pick among the most played)
+  // d5 2. Bf4, then yours the engine's best, whatever is played more)
   const x = await p.evaluate(async () => {
     const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 6000], ['c5', 3000], ['e6', 100]],
       'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -': [['e3', 5000], ['Nf3', 900]],
@@ -122,7 +122,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
     return ls.map(l => l.join(' '));
   });
-  check('from Lichess: both main replies, the most played sound move of yours (e3), a rare reply left out', x.length === 2 && x.includes('d4 d5 Bf4 Nf6 e3') && x.includes('d4 d5 Bf4 c5 e3'), x);
+  check('from Lichess: both main replies, yours the engine\'s best (Nf3, though e3 is played more), a rare reply left out', x.length === 2 && x.includes('d4 d5 Bf4 Nf6 Nf3') && x.includes('d4 d5 Bf4 c5 Nf3'), x);
   const slav = await p.evaluate(async () => {   // (the Slav: 4… e6, though more played, leads into the Semi-Slav: 4… dxc4)
     const T = { 'rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R b KQkq -': [['e6', 9000], ['dxc4', 5000], ['a6', 3000]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
