@@ -4,6 +4,7 @@
 //  - Weak answer: a reply met and answered Inaccuracy or worse (1…g5 2.Ke2);
 //  - Worth preparing: the engine's best or most played reply, met and answered well (1…c5), never answered (3…Nf6) or not met (2…Nf6);
 //  - not proposed: met and answered well, neither best nor most played (1…e6); your study's moves to avoid (2…f6);
+//  - each opening's lines as a tree, as Repertoire's (shared moves once);
 //  - no list of the openings you play; a line's screen titled as its badge, back to the list;
 //  - the checking: its count on the Games tab follows it (gone when done, nothing else redrawing); stopped with positions
 //    left (the engine held up), it starts again by itself; a check gives way at once to any other search.
@@ -21,7 +22,7 @@ const setup = () => {
   REPERTOIRE.b = null; repDataVer++; for (const c of ['w', 'b']) { delete repIdx[c]; delete repChunkIdx[c]; }
   lichessAuth = { username: 'me', token: 't' };
   myGames.length = 0; const G = (id, s) => ({ id, me: 'w', sans: s.split(' '), evals: [] });
-  myGames.push(G('1', 'e4 e6 d4 d5'), G('2', 'e4 g5 Ke2 d5'), G('3', 'e4 c5 Nf3 d6'), G('4', 'e4 e5 Nf3 Nc6 Bb5 Nf6'), G('5', 'e4 e5 Bc4 Nf6'), G('6', 'e4 e5 Bc4 Bc5'), G('7', 'd4 d5 c4 e6'));
+  myGames.push(G('1', 'e4 e6 d4 d5'), G('2', 'e4 g5 Ke2 d5'), G('3', 'e4 c5 Nf3 d6'), G('4', 'e4 e5 Nf3 Nc6 Bb5 Nf6'), G('5', 'e4 e5 Bc4 Nf6'), G('6', 'e4 e5 Bc4 Bc5'), G('7', 'd4 d5 c4 e6'), G('8', 'e4 e5 Nf3 Nc6 Bb5 a6 Bc4 Nf6'), G('9', 'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6'));
   repGames = null; repPopMemo = null;
   const pop = (f, pct) => popCache.set(pk(f), { t: Date.now(), total: 1000, pct, top: Object.keys(pct).sort((a, b) => pct[b] - pct[a]) });
   pop(A, { c5: 30, e5: 28, e6: 12, g5: 0.5 }); pop(B, { Nc6: 60, Nf6: 20, d6: 12, f6: 1 }); pop(C, { a6: 50, Nf6: 30 }); popSave();
@@ -45,21 +46,25 @@ const setup = () => {
     const R = document.querySelector('.rep-import'), cards = [...R.querySelectorAll('.card.rep-op')];
     return { h2: [...R.querySelectorAll('h2.rep-hc')].map(e => e.textContent),
       cards: cards.map(c => ({ h: c.querySelector('h3').textContent, chs: [...c.querySelectorAll('h4.rep-hch')].map(e => e.textContent),
-        rows: [...c.querySelectorAll('.rep-gl')].map(r => r.querySelector('.rep-op-mv').textContent + ' | ' + r.querySelector('.rep-cause').textContent + ' | ' + r.querySelectorAll('.rep-badge').length) })),
+        pre: [...c.querySelectorAll('.rep-gl-pre')].map(r => r.textContent + ' | ' + r.parentNode.style.getPropertyValue('--d')),
+        rows: [...c.querySelectorAll('button.rep-gl')].map(r => r.querySelector('.rep-op-mv').textContent + ' | ' + r.querySelector('.rep-cause').textContent + ' | ' + r.querySelectorAll('.rep-badge').length + ' | ' + r.parentNode.style.getPropertyValue('--d')) })),
       text: R.innerText };
   });
-  const rows = v.cards.flatMap(c => c.rows), has = (mv, badge) => rows.some(r => r.startsWith(mv + ' | ' + badge + ' | 1'));
+  const rows = v.cards.flatMap(c => c.rows), has = (mv, badge, d = 0) => rows.some(r => r === mv + ' | ' + badge + ' | 1 | ' + d);
   check('As White, opening cards', v.h2.join() === 'White' && v.cards.length >= 3, v);
   check('Off your line: 2.Bc4, under its opening with its 2 games; your first move 1.d4 too', has('1. e4 e5 2. Bc4', 'Off your line') && v.cards.some(c => /· 2 games$/.test(c.h) && c.rows.some(r => r.startsWith('1. e4 e5 2. Bc4 |'))) && has('1. d4', 'Off your line'), v.cards);
   check('Weak answer: 1…g5 answered badly', has('1. e4 g5', 'Weak answer'), rows);
-  check('Worth preparing: 1…c5 met and answered well (best and most played), 3…Nf6 never answered, 2…Nf6 not met', has('1. e4 c5', 'Worth preparing') && has('1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6', 'Worth preparing') && has('1. e4 e5 2. Nf3 Nf6', 'Worth preparing'), rows);
-  check('not proposed: 1…e6 answered well; your study\'s 2…f6; nothing else', !rows.some(r => /^1\. e4 e6 \||^1\. e4 e5 2\. Nf3 f6 \|/.test(r)) && rows.length === 6, rows);
+  check('Worth preparing: 1…c5 met and answered well (best and most played), 3…Nf6 never answered, 2…Nf6 not met', has('1. e4 c5', 'Worth preparing') && has('3… Nf6', 'Worth preparing', 1) && has('1. e4 e5 2. Nf3 Nf6', 'Worth preparing'), rows);
+  check('not proposed: 1…e6 answered well; your study\'s 2…f6; nothing else', !rows.some(r => /^1\. e4 e6 \||^1\. e4 e5 2\. Nf3 f6 \|/.test(r)) && rows.length === 8, rows);
+  const ruy = v.cards.find(c => /^Ruy Lopez/.test(c.h)) || {};
+  check('a tree per opening, as Repertoire: the shared moves once, each line from where it leaves them',
+    (ruy.pre || []).join() === '1. e4 e5 2. Nf3 Nc6 3. Bb5 | 0,3… a6 | 1' && has('3… Nf6', 'Worth preparing', 1) && has('4. Bc4', 'Off your line', 2) && has('4. Bxc6', 'Off your line', 2) && !(ruy.chs || []).length && ruy.h === 'Ruy Lopez · 3 games', ruy);
   check('no games count on lines; no "not in your repertoire", no openings list', !rows.some(r => /game/.test(r)) && !/not in your repertoire|Openings you play|To examine/i.test(v.text), v.text);
   // a line's screen: titled as its badge; back to the list
   const t = [];
   for (const [mv, badge] of [['1. e4 e5 2. Bc4', 'Off your line'], ['1. e4 g5', 'Weak answer'], ['1. e4 c5', 'Worth preparing']]) {
-    const i = await p.evaluate(mv => [...document.querySelectorAll('.rep-gl')].findIndex(r => r.querySelector('.rep-op-mv').textContent === mv), mv);
-    await p.locator('.rep-gl').nth(i).tap(); await p.waitForTimeout(200);
+    const i = await p.evaluate(mv => [...document.querySelectorAll('button.rep-gl')].findIndex(r => r.querySelector('.rep-op-mv').textContent === mv), mv);
+    await p.locator('button.rep-gl').nth(i).tap(); await p.waitForTimeout(200);
     const h = await p.evaluate(() => document.querySelector('.title-row h1').textContent);
     await p.tap('#repLineBack'); await p.waitForTimeout(200);
     t.push({ mv, badge, h, back: await p.evaluate(() => rep.view === 'import' && !!document.querySelector('.rep-gl')) });
