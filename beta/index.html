@@ -13539,7 +13539,7 @@ function repChFam(c, name){
 function repPropPlace(x){
   const i = repGapChIdx(x.c, x.k); if(x.kind==='var') return { i };
   const nm = openingOf(x.sans, true), fam = openingFam(nm); if(!nm) return { i };
-  const names = REPERTOIRE[x.c].ch;
+  const names = REPERTOIRE[x.c] ? REPERTOIRE[x.c].ch : [];   // (no repertoire for that side yet: a new chapter)
   if(i >= 0 && repChFam(x.c, names[i])===fam) return { i };
   const o = names.findIndex(n=>repChFam(x.c, n)===fam); if(o >= 0) return { i:o };
   return { i:-1, name:nm };
@@ -14397,15 +14397,22 @@ function renderRepLine(){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   const step = dl=>{ const n = Math.max(0, Math.min(line.length, ply + dl)); if(n===ply) return; lv.ply = n; lv.sel = null; lv.rmWhy = false;
     if(dl > 0){ const mv = new Chess(fen).move(line[ply]); if(mv) repSlide(mv); } render(); };
-  on('repLineBack', ()=>{ rep.view = ed ? 'see' : opn || lv.from==='import' ? 'import' : 'review'; render(); });
+  on('repLineBack', ()=>{ if(lv.back) delete st.prop[x.id]; rep.view = lv.back && lv.back.edit ? 'see' : ed ? 'see' : opn || lv.from==='import' ? 'import' : 'review'; render(); });
   on('repPrev', ()=>step(-1)); on('repNextMv', ()=>step(1));
   // a step back, the line cut there (their move stays)
   on('repCut', ()=>{ if(!canCut) return; pr.line = line.slice(0, ply - 1); pr.auto = false; lv.ply = ply - 1; lv.sel = null; repSave(); render(); });
   on('repPop', ()=>{ st.o.pop = !popOn; repSave(); render(); });
   on('repLineXp', ()=>exploreFrom({ fen, sans:sansL, ply, flip:x.c==='b' }));
   // (an opening from Import's list: added for White or Black, the board turned to that side)
-  on('repEdFlip', ()=>{ lv.flipV = !lv.flipV; render(); });   // (Edit, and the beta's lines from your games: the board turned round)
-  on('repLineFlip', ()=>{ const c = x.c==='w' ? 'b' : 'w', op = Object.assign({}, x, { c, id:'o|' + c + '|' + x.name }); st.prop[op.id] = { line:pr.line.slice(), auto:false }; delete st.prop[x.id];
+  // (Edit, and the beta's lines from your games: flipped, the line for your other side, a new line there (as the openings
+  // list's); flipped again, back to it as it was, with the moves you played)
+  on('repEdFlip', ()=>{ const c = x.c==='w' ? 'b' : 'w', op = repOpOf(c, { name:openingOf(pr.line) || 'New line', sans:pr.line.slice(0, 1) }); op.id = 'o|' + c + '|flip';
+    st.prop[op.id] = { line:pr.line.slice(), auto:false }; rep.lv = { id:op.id, op, ply, from:lv.from, back:lv }; repSave(); render(); });
+  on('repLineFlip', ()=>{ const c = x.c==='w' ? 'b' : 'w';
+    if(lv.back){ const b = lv.back; delete st.prop[x.id];   // (flipped back: the line or Edit it came from, with these moves)
+      if(b.edit) b.pr = Object.assign({}, b.pr, { line:pr.line.slice() }); else st.prop[b.id] = { line:pr.line.slice(), auto:false };
+      rep.lv = Object.assign({}, b, { ply }); repSave(); render(); return; }
+    const op = Object.assign({}, x, { c, id:'o|' + c + '|' + x.name }); st.prop[op.id] = { line:pr.line.slice(), auto:false }; delete st.prop[x.id];
     rep.c = c; rep.lv = Object.assign({}, lv, { id:op.id, op }); repSave(); render(); });
   repLineKeys.step = step;
   on('repSkipLine', ()=>{
@@ -14452,7 +14459,7 @@ function renderRepLine(){
     // (back to your line as it is now; cut to nothing of its own: the tree)
     if(line.length <= ed.from){ rep.view = 'review'; render(); return; }
     rep.vw = Object.assign({}, ed, { line:line.slice(), p:line.join(' '), ply:Math.min(ply, line.length) }); rep.view = 'see'; render(); });
-  const common = opn && BETA && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' '));   // (the beta, from the openings list: this line alone, or with its common lines)
+  const common = opn && !lv.back && BETA && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' '));   // (the beta, from the openings list: this line alone, or with its common lines)
   on('repAddLine', ()=>{
     if(common){ repAddChoice(repStarterCounts(x.c, line), hasNew, addOne, layer=>{ repCommonAdd(x.c, line.slice(), layer); rep.view = 'import'; render(); }); return; }
     addOne();
@@ -14470,7 +14477,7 @@ function renderRepLine(){
       if(i >= (opn ? 0 : gapN - 1) && !repMoves(x.c, k).some(a=>a[0]===m)) st.add.push({ c:x.c, k, san:m, flag:side===x.c ? 1 : 0, ch:i===firstNew ? chI : -1 }); });   // (the first new move: the chapter of the line; the rest follow it)
     (st.lines = st.lines || []).push({ c:x.c, line:line.slice(), own:1, ...(ed ? { src:'edit' } : opn ? { src:'open' } : {}) });   // (own: added by you, line by line: an opening's Remove keeps it)
     if(st.study) (async()=>{ if(await repPushChapter(x.c, chI)) await repSplitCheck(x.c, chI); })();   // (into your Lichess study too; a chapter grown past 10 lines: split)
-    if(!ed) delete st.prop[x.id]; repSave(); repGames = null; rep.view = opn ? 'import' : 'review'; render();   // (an opening: back to the list, where you were)
+    if(!ed) delete st.prop[x.id]; repSave(); repGames = null; rep.view = lv.back ? (lv.back.edit ? 'see' : 'import') : opn || lv.from==='import' ? 'import' : 'review'; render();   // (an opening: back to the list, where you were)
   }
 }
 // (Add, from the openings list: this line alone, or with its common lines)

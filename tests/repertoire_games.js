@@ -5,7 +5,7 @@
 //  - Worth preparing: the engine's best or most played reply, met and answered well (1…c5), never answered (3…Nf6) or not met (2…Nf6);
 //  - not proposed: met and answered well, neither best nor most played (1…e6); your study's moves to avoid (2…f6);
 //  - each opening's lines as a tree, as Repertoire's (shared moves once);
-//  - no list of the openings you play; a line's screen titled as its badge, its flip button (no explorer button), Skip and Unskip, back to the list;
+//  - no list of the openings you play; a line's screen titled as its badge, its flip button (no explorer button: the line for your other side), Skip and Unskip, back to the list;
 //  - the checking: its count on the Games tab follows it (gone when done, nothing else redrawing); stopped with positions
 //    left (the engine held up), it starts again by itself; a check gives way at once to any other search.
 const { chromium, devices } = require('playwright');
@@ -18,8 +18,8 @@ const setup = () => {
   const A = at(['e4']), B = at(['e4', 'e5', 'Nf3']), C = at(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5']);
   const K = f => repKey(f), m = (san, flag) => [san, flag, -1, 0];
   repLoad();
-  REPERTOIRE.w = { n: { [K(at([]))]: [m('e4', 1)], [K(A)]: [m('e5', 0)], [K(at(['e4', 'e5']))]: [m('Nf3', 1)], [K(B)]: [m('Nc6', 0), m('f6', 2)], [K(at(['e4', 'e5', 'Nf3', 'Nc6']))]: [m('Bb5', 1)], [K(C)]: [m('a6', 0)], [K(at(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6']))]: [m('Ba4', 1)] }, ch: ['Ruy Lopez'], study: 'Mine' };
-  REPERTOIRE.b = null; repDataVer++; for (const c of ['w', 'b']) { delete repIdx[c]; delete repChunkIdx[c]; }
+  REPERTOIRE.w = { n: { [K(at([]))]: [m('e4', 1)], [K(A)]: [m('e5', 0)], [K(at(['e4', 'e5']))]: [m('Nf3', 1)], [K(B)]: [m('Nc6', 0), m('f6', 2)], [K(at(['e4', 'e5', 'Nf3', 'Nc6']))]: [m('Bb5', 1)], [K(C)]: [m('a6', 0)], [K(at(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6']))]: [m('Ba4', 1)] }, ch: ['Ruy Lopez'], c: [], mk: {}, study: 'Mine' };
+  REPERTOIRE.b = { n: {}, c: [], ch: [], mk: {} }; repDataVer++; for (const c of ['w', 'b']) { delete repIdx[c]; delete repChunkIdx[c]; }
   lichessAuth = { username: 'me', token: 't' };
   myGames.length = 0; const G = (id, s) => ({ id, me: 'w', sans: s.split(' '), evals: [] });
   myGames.push(G('1', 'e4 e6 d4 d5'), G('2', 'e4 g5 Ke2 d5'), G('3', 'e4 c5 Nf3 d6'), G('4', 'e4 e5 Nf3 Nc6 Bb5 Nf6'), G('5', 'e4 e5 Bc4 Nf6'), G('6', 'e4 e5 Bc4 Bc5'), G('7', 'd4 d5 c4 e6'), G('8', 'e4 e5 Nf3 Nc6 Bb5 a6 Bc4 Nf6'), G('9', 'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6'));
@@ -68,12 +68,14 @@ const setup = () => {
     const h = await p.evaluate(() => document.querySelector('.title-row h1').textContent);
     const f0 = await p.evaluate(() => ({ flip: !!document.getElementById('repEdFlip'), xp: !!document.getElementById('repLineXp'), b: boardFlipped() }));
     if (f0.flip) await p.tap('#repEdFlip'); await p.waitForTimeout(150);
-    const f1 = await p.evaluate(() => boardFlipped());
+    const f1 = await p.evaluate(() => boardFlipped()), nl = await p.evaluate(() => [document.querySelector('.title-row h1').textContent, document.querySelector('.pos-title').innerText.split('\n')[1] || '', rep.lv.op && rep.lv.op.c]);
+    if (f0.flip) await p.tap('#repLineFlip'); await p.waitForTimeout(150);
+    const h2 = await p.evaluate(() => document.querySelector('.title-row h1').textContent);
     await p.tap('#repLineBack'); await p.waitForTimeout(200);
-    t.push({ mv, badge, h, flip: f0.flip && !f0.xp && f1 !== f0.b, back: await p.evaluate(() => rep.view === 'import' && !!document.querySelector('.rep-gl')) });
+    t.push({ mv, badge, h, nl, h2, flip: f0.flip && !f0.xp && f1 !== f0.b && nl[0] === 'New line' && /^Into /.test(nl[1]) && nl[2] === 'b' && h2 === badge, back: await p.evaluate(() => rep.view === 'import' && !!document.querySelector('.rep-gl')) });
   }
   check('each line\'s screen titled as its badge, back to the list', t.every(x => x.h === x.badge && x.back), t);
-  check('a line\'s screen: the flip button in place of the explorer\'s, the board turned round', t.every(x => x.flip), t);
+  check('a line\'s screen: the flip button in place of the explorer\'s: a new line for your other side, its destination there; flipped again, back', t.every(x => x.flip), t);
   // Skip from a line's screen (opened from the list): Unskip there, the line under Skipped, back on Unskip
   { const i = await p.evaluate(() => [...document.querySelectorAll('button.rep-gl')].findIndex(r => r.querySelector('.rep-op-mv').textContent === '1. e4 g5'));
     await p.locator('button.rep-gl').nth(i).tap(); await p.waitForTimeout(200);
@@ -90,6 +92,12 @@ const setup = () => {
     if (un) await p.tap('#repSkipLine'); await p.tap('#repLineBack'); await p.waitForTimeout(200);
     const back = await p.evaluate(() => ({ fold: !!document.querySelector('[data-fold="w"]'), n: [...document.querySelectorAll('button.rep-gl .rep-op-mv')].filter(e => e.textContent === '1. e4 g5').length }));
     check('a skipped line: Unskip, back in the list', un === 'Unskip' && !back.fold && back.n === 1, { un, back }); }
+  // flipped and added: in your Black repertoire, back to the list
+  { const i = await p.evaluate(() => [...document.querySelectorAll('button.rep-gl')].findIndex(r => r.querySelector('.rep-op-mv').textContent === '1. e4 c5'));
+    await p.locator('button.rep-gl').nth(i).tap(); await p.waitForTimeout(200); await p.tap('#repEdFlip'); await p.waitForTimeout(150);
+    await p.tap('#repAddLine'); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => ({ b: repHasLine('b', ['e4', 'c5']), w: repHasLine('w', ['e4', 'c5']), view: rep.view, modal: !!document.getElementById('raModal') }));
+    check('flipped, Add: the line in your Black repertoire (not White\'s), back to the list', r.b && !r.w && r.view === 'import' && !r.modal, r); }
   if (process.env.SHOTS) await p.screenshot({ path: '/tmp/rep-games.png', fullPage: true });
   // the count follows the checks, on the Games tab, nothing else redrawing it
   await p.evaluate(() => { const st = repLoad(); st.chk = {}; repSave(); repPopMemo = null; render(); });
