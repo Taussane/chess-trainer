@@ -5,7 +5,7 @@
 //  - Worth preparing: the engine's best or most played reply, met and answered well (1…c5), never answered (3…Nf6) or not met (2…Nf6);
 //  - not proposed: met and answered well, neither best nor most played (1…e6); your study's moves to avoid (2…f6);
 //  - each opening's lines as a tree, as Repertoire's (shared moves once);
-//  - no list of the openings you play; a line's screen titled as its badge, back to the list;
+//  - no list of the openings you play; a line's screen titled as its badge, its flip button (no explorer button), back to the list;
 //  - the checking: its count on the Games tab follows it (gone when done, nothing else redrawing); stopped with positions
 //    left (the engine held up), it starts again by itself; a check gives way at once to any other search.
 const { chromium, devices } = require('playwright');
@@ -66,10 +66,14 @@ const setup = () => {
     const i = await p.evaluate(mv => [...document.querySelectorAll('button.rep-gl')].findIndex(r => r.querySelector('.rep-op-mv').textContent === mv), mv);
     await p.locator('button.rep-gl').nth(i).tap(); await p.waitForTimeout(200);
     const h = await p.evaluate(() => document.querySelector('.title-row h1').textContent);
+    const f0 = await p.evaluate(() => ({ flip: !!document.getElementById('repEdFlip'), xp: !!document.getElementById('repLineXp'), b: boardFlipped() }));
+    if (f0.flip) await p.tap('#repEdFlip'); await p.waitForTimeout(150);
+    const f1 = await p.evaluate(() => boardFlipped());
     await p.tap('#repLineBack'); await p.waitForTimeout(200);
-    t.push({ mv, badge, h, back: await p.evaluate(() => rep.view === 'import' && !!document.querySelector('.rep-gl')) });
+    t.push({ mv, badge, h, flip: f0.flip && !f0.xp && f1 !== f0.b, back: await p.evaluate(() => rep.view === 'import' && !!document.querySelector('.rep-gl')) });
   }
   check('each line\'s screen titled as its badge, back to the list', t.every(x => x.h === x.badge && x.back), t);
+  check('a line\'s screen: the flip button in place of the explorer\'s, the board turned round', t.every(x => x.flip), t);
   if (process.env.SHOTS) await p.screenshot({ path: '/tmp/rep-games.png', fullPage: true });
   // the count follows the checks, on the Games tab, nothing else redrawing it
   await p.evaluate(() => { const st = repLoad(); st.chk = {}; repSave(); repPopMemo = null; render(); });
