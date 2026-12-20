@@ -1,6 +1,6 @@
 // tests/repertoire_ownbest.js (node; needs playwright): the common lines' moves (beta): yours the engine's best, not the
 // most played among its sound moves (the Scotch after 3… d5: 4. Nxe5, though 4. exd5 is played more); theirs the most
-// played. Lichess's figures and the engine's moves are stand-ins.
+// played and the engine's best, then its other good moves the most played first (not a popular one that isn't good). Lichess's figures and the engine's moves are stand-ins.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
 const server = spawn('python3', ['-m', 'http.server', '8791'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
@@ -17,17 +17,20 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
     const at = s => { const g = new Chess(); s.split(' ').forEach(m => g.move(m)); return repKey(g.fen()); };
     const A = at('e4 e5 Nf3 Nc6 d4'), B = at('e4 e5 Nf3 Nc6 d4 d5');
     // (Lichess: after 3. d4, 3… exd4 and 3… d5; after 3… d5, 4. exd5 played most; then nothing more)
-    const pop = { [A]: [['exd4', 5000], ['d5', 2000]], [B]: [['exd5', 900], ['Nxe5', 300], ['dxe5', 100]] };
+    const pop = { [A]: [['exd4', 5000], ['d5', 2000], ['Bb4', 1500]], [B]: [['exd5', 900], ['Nxe5', 300], ['dxe5', 100]] };
     const moves = async fen => pop[repKey(fen)] || [];
     // (the engine: after 3… d5, 4. Nxe5 best, 4. exd5 and 4. dxe5 sound; after 3… exd4, 4. Nxd4)
-    window.repEngineTop = async (fen, n) => { const k = repKey(fen); return k === B ? ['Nxe5', 'exd5', 'dxe5'].slice(0, n) : k === at('e4 e5 Nf3 Nc6 d4 exd4') ? ['Nxd4'].slice(0, n) : []; };
+    // (after 3. d4: 3… Nf6 the engine's best though seldom played, 3… exd4 and 3… d5 good, 3… Bb4 played but not good)
+    const E = { [A]: ['Nf6', 'exd4', 'd5'], [B]: ['Nxe5', 'exd5', 'dxe5'], [at('e4 e5 Nf3 Nc6 d4 exd4')]: ['Nxd4'], [at('e4 e5 Nf3 Nc6 d4 Nf6')]: ['dxe5'] };
+    window.repEngineTop = async (fen, n) => (E[repKey(fen)] || []).slice(0, n);
     repXBlank = true;
     const ls = await repStarterLinesX('w', 'e4 e5 Nf3 Nc6 d4'.split(' '), null, null, 0.01, moves);
     repXBlank = false;
     return ls.map(l => l.join(' '));
   });
-  check('yours the engine\'s best (4. Nxe5 after 3… d5, not 4. exd5 played more); theirs the most played (3… exd4, 3… d5)',
-    r.includes('e4 e5 Nf3 Nc6 d4 d5 Nxe5') && !r.some(l => /d5 exd5/.test(l)) && r.includes('e4 e5 Nf3 Nc6 d4 exd4 Nxd4'), r);
+  check('yours the engine\'s best (4. Nxe5 after 3… d5, not 4. exd5 played more)', r.includes('e4 e5 Nf3 Nc6 d4 d5 Nxe5') && !r.some(l => /d5 exd5/.test(l)), r);
+  check('theirs: the most played (3… exd4) and the engine\'s best though seldom played (3… Nf6), then a good one played (3… d5); not one played but not good (3… Bb4)',
+    r.includes('e4 e5 Nf3 Nc6 d4 exd4 Nxd4') && r.includes('e4 e5 Nf3 Nc6 d4 Nf6 dxe5') && r.some(l => /^e4 e5 Nf3 Nc6 d4 d5/.test(l)) && !r.some(l => /Bb4/.test(l)), r);
   await b.close(); server.kill();
   if (fail.length) { console.log('\nFAILED:', fail.join('; ')); process.exit(1); }
   console.log('\nall passed');

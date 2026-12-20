@@ -118,7 +118,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
       'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -': [['e3', 5000], ['Nf3', 900]],
       'rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq c6': [['e3', 2500], ['c3', 400]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
-    repEngineTop = async () => ['Nf3', 'e3'];
+    repEngineTop = async (fen, n) => (fen => fen.split(' ')[1] === 'w' ? ['Nf3', 'e3'] : ['Nf6', 'c5', 'e6', 'Bf5', 'a6'])(fen).slice(0, n);   // (Black: its good replies, the most played kept)
     repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
     return ls.map(l => l.join(' '));
   });
@@ -143,7 +143,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   const wt = await p.evaluate(async () => {   // (weights: the main line 1, a reply its share of the games; under the layer asked, left out)
     const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 6000], ['c5', 3000], ['e6', 200]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
-    repEngineTop = async () => ['e3'];
+    repEngineTop = async (fen, n) => (fen.split(' ')[1] === 'w' ? ['e3'] : ['Nf6', 'c5', 'e6', 'Bf5', 'a6']).slice(0, n);
     repXBlank = true; const a = await repStarterLinesX('w', ['d4', 'd5', 'Bf4'], null, null, 0.015), b = await repStarterLinesX('w', ['d4', 'd5', 'Bf4'], null, null, 0.4); repXBlank = false;
     return [a.map(l => l.w.toFixed(3)), b.length];
   });
@@ -159,11 +159,11 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     const g = new Chess(); ['d4', 'd5', 'Bf4'].forEach(m => g.move(m));
     const T = { [g.fen().split(' ').slice(0, 4).join(' ')]: [['Nf6', 700], ['c5', 700], ['e6', 700], ['Bf5', 700], ['a6', 600]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
-    repEngineTop = async () => ['e3'];
+    repEngineTop = async (fen, n) => (fen.split(' ')[1] === 'w' ? ['e3'] : ['Nf6', 'c5', 'e6', 'Bf5', 'a6']).slice(0, n);
     repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
     return [ls.length, repEndAt(['d4'], 1), repEndAt(['d4'], 0.1), repEndAt('d4 Nf6 c4 e6 Nc3 Bb4'.split(' '), 0.1)];
   });
-  check("the opening's own position, many replies none most played: a line for each; depth caps 8 / 6 moves", nz.join() === '5,16,12,12', nz);
+  check("the opening's own position, many replies none most played: the most played and the best, then the good ones, 4 at most; depth caps 8 / 6 moves", nz.join() === '4,16,12,12', nz);
   await p.evaluate(() => { rep.view = 'stbuild'; render(); });
   check("the owner's builder: the wizard's 24 openings", await p.evaluate(() => document.querySelectorAll('.rep-wiz .card').length === 24), null);
   // A reset and your account: what another device still has from before is gone there too (nothing comes back)
