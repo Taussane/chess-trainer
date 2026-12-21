@@ -25,6 +25,7 @@ TESTS=(
   tests/repertoire_games.js
   tests/repertoire_readd.js
   tests/repertoire_ownbest.js
+  tests/repertoire_rules.js
   tests/repertoire_engine.js
   tests/repertoire_fenimport.js
   tests/explorer_engine.js

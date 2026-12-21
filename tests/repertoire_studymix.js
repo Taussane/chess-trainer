@@ -9,7 +9,7 @@ const fail=[], check=(name, ok, got)=>{ console.log((ok?'ok   ':'FAIL ')+name+(o
 (async()=>{ await new Promise(r=>setTimeout(r,800)); const b=await chromium.launch(); const res={};
  for(const ORD of ['after','before','generic']){ const p=await (await b.newContext({...devices['Pixel 5']})).newPage();
  p.on('pageerror',e=>fail.push('page error '+e.message));
- await p.route('**/*',r=>{const u=r.request().url(); if(u.startsWith(`http://localhost:${PORT}`)) return r.continue(); if(u.includes('chess.js')) return r.fulfill({body:cj,contentType:'application/javascript'}); return r.abort();});
+ await p.route('**/*',r=>{const u=r.request().url(); if(u.includes('rep-starters.json')) return r.fulfill({body:fs.readFileSync(path.join(__dirname,'data/rep-starters-scotch.json'),'utf8'),contentType:'application/json'}); /* (its own Scotch lines, whatever the site's are rebuilt to) */ if(u.startsWith(`http://localhost:${PORT}`)) return r.continue(); if(u.includes('chess.js')) return r.fulfill({body:cj,contentType:'application/javascript'}); return r.abort();});
  await p.goto(`http://localhost:${PORT}/beta/`); await p.waitForFunction(()=>typeof progressLoaded!=='undefined'&&progressLoaded,null,{timeout:60000});
  const r = await p.evaluate(async (ORDER)=>{
   const fake=window.__fake=[{id:'c0xxxxxx',name:'Empty',o:'white',body:'*'}]; let n=1; const id=()=>('c'+(n++)).padEnd(8,'x'), body=t=>t.replace(/^(\[[A-Za-z]+ "[^"]*"\]\s*\n)+/,'').trim();

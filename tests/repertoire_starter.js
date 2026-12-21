@@ -66,7 +66,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   // reached by the Slav's Modern Line too. Caro-Kann Advanced, then the Slav Solid, Core, Advanced, by the chips)
   await p.evaluate(() => { const b = 'd4 d5 c4 c6'.split(' '); repStarterNote('b', b, 'Slav Defense', 1); repAddLinesBulk('b', repStarterReady('b', b, 1), true); rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });
   for (const s of ['b|e4 c6|2', 'b|d4 d5 c4 c6|0', 'b|d4 d5 c4 c6|2']) { await p.click(`[data-rep-depth="${s}"]`); await p.waitForTimeout(300); }
-  const pv = await p.evaluate(() => [repChunks('b').filter(x => / exd5 cxd5 c4 /.test(x.key)).map(x => x.ch), repChunks('b').filter(x => x.ch.startsWith('Slav')).length, repStarterCounts('b', 'd4 d5 c4 c6'.split(' '))[2]]);
+  const pv = await p.evaluate(() => [repChunks('b').filter(x => / exd5 cxd5 c4 /.test(x.key)).map(x => x.ch), repChunks('b').filter(x => x.key.startsWith('d4 d5 c4 c6')).length, repStarterCounts('b', 'd4 d5 c4 c6'.split(' '))[2]]);
   check('the Panov stays in its chapter when the Slav reaches its position, the Slav\'s lines as its chip says', pv[0].length && pv[0].every(n => n === 'Caro-Kann Defense: Panov Attack') && pv[1] === pv[2], pv);
   await p.evaluate(() => { repSetDepth('b|d4 d5 c4 c6', -1); repSetDepth('b|e4 c6', -1); rep.view = 'review'; render(); });
   await p.click('#repImport'); await p.waitForTimeout(300);
@@ -111,60 +111,20 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.click('[data-ra-layer="1"]'); await p.waitForFunction(() => rep.view === 'import', null, { timeout: 120000 });
   const ss = await p.evaluate(() => repChunks('b').map(x => x.key));
   check('Import: the Semi-Slav\'s common lines, for Black', ss.length >= 3 && ss.every(k => k.startsWith('d4 d5 c4 c6 Nf3 Nf6 Nc3 e6')), ss.length);
-  // From Lichess's games (signed in): every move, not only the named ones (the explorer stubbed: two replies to 1. d4
-  // d5 2. Bf4, then yours the engine's best, whatever is played more)
-  const x = await p.evaluate(async () => {
-    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 6000], ['c5', 3000], ['e6', 100]],
-      'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq -': [['e3', 5000], ['Nf3', 900]],
-      'rnbqkbnr/pp2pppp/8/2pp4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq c6': [['e3', 2500], ['c3', 400]] };
-    repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
-    // (White: 3. Nf3 best, 3. e3 0.3 of a pawn behind (not a close call); Black: its good replies, the most played kept)
-    repEngineTop = async (fen, n, sound) => fen.split(' ')[1] === 'w' ? (sound === true || !sound ? ['Nf3', 'e3'] : sound >= 30 ? ['Nf3', 'e3'] : ['Nf3']).slice(0, n) : ['Nf6', 'c5', 'e6', 'Bf5', 'a6'].slice(0, n);
-    repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
-    return ls.map(l => l.join(' '));
-  });
-  check('from Lichess: both main replies, yours the engine\'s best (Nf3, though e3 is played more: 0.3 behind), a rare reply left out', x.length === 2 && x.includes('d4 d5 Bf4 Nf6 Nf3') && x.includes('d4 d5 Bf4 c5 Nf3'), x);
+  // (how the lines are worked out: tests/repertoire_rules.js)
   const slav = await p.evaluate(async () => {   // (the Slav: 4… e6, though more played, leads into the Semi-Slav: 4… dxc4)
     const T = { 'rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R b KQkq -': [['e6', 9000], ['dxc4', 5000], ['a6', 3000]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
     repEngineTop = async () => ['e6', 'dxc4', 'a6'];
-    repXBlank = true; const ls = await repStarterLinesX('b', ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3']); repXBlank = false;
-    return ls.map(l => l.join(' '));
+    const o = await repStarterLinesX('b', ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3']); return o.l.map(l => l[0]);
   });
   check('staying in the opening picked: the Slav, 4… dxc4 (not 4… e6, the Semi-Slav)', slav.length === 1 && slav[0].endsWith('Nc3 dxc4'), slav);
-  const ends = await p.evaluate(async () => {
-    const dev = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NPBN2/PPP2PPP/R2Q1RK1 b kq - 0 6'), notYet = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 5');
-    // (no consensus: their most played reply under 30%, the line ends there)
-    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 700], ['c5', 700], ['e6', 700], ['Bf5', 700], ['a6', 600]] };
-    repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
-    repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
-    return [repDevDone(dev, 'w'), repDevDone(notYet, 'w'), ls.map(l => l.join(' '))];
-  });
-  check('where a line ends: castled, not before', ends[0] && !ends[1], ends);
-  const wt = await p.evaluate(async () => {   // (weights: the main line 1, a reply its share of the games; under the layer asked, left out)
-    const T = { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 6000], ['c5', 3000], ['e6', 200]] };
-    repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
-    repEngineTop = async (fen, n) => (fen.split(' ')[1] === 'w' ? ['e3'] : ['Nf6', 'c5', 'e6', 'Bf5', 'a6']).slice(0, n);
-    repXBlank = true; const a = await repStarterLinesX('w', ['d4', 'd5', 'Bf4'], null, null, 0.015), b = await repStarterLinesX('w', ['d4', 'd5', 'Bf4'], null, null, 0.4); repXBlank = false;
-    return [a.map(l => l.w.toFixed(3)), b.length];
-  });
-  check('weights: the main line 1, a reply its share; a higher layer, fewer lines', wt[0].join() === '1.000,0.326,0.022' && wt[1] === 1, wt);
-  check('the depths: the lines in thirds (15: 5, 10, 15), in two under 15 (12: 6, 12)', await p.evaluate(() => repLayerSizes(15).join() === '5,10,15' && repLayerSizes(12).join() === '6,12,12'), null);
-  const ct = await p.evaluate(() => {   // (a tree: a, then b or c; after a b, d or e: Core ends at a, where it branches, not past it)
+  const ct = await p.evaluate(() => {   // (the file from before 21 December 2026; a tree: a, then b or c; after a b, d or e: Core ends at a, where it branches, not past it)
     const lines = ['a b d x', 'a b e', 'a c'], br = { 'a': 1, 'a b': 0.6 };
     return [repStarterCut(lines, br, 1).join('|'), repStarterCut(lines, br, 2).join('|'), repStarterCut(lines, br, 3).join('|')];
   });
   check('the depths cut at branchings: a line ends where its paths become several, then goes on into them', ct.join(' / ') === 'a / a b|a c / a b d x|a b e|a c', ct);
   check('the layer asked: lines from the stored ones', await p.evaluate(() => repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]]).length === 3 && repStarterLayer([['a b', 1], ['a c', 0.04], ['a d', 0.02]], 0).length === 2), null);
-  const nz = await p.evaluate(async () => {   // (the opening's own position, many replies none most played: each line still there; a depth cap)
-    const g = new Chess(); ['d4', 'd5', 'Bf4'].forEach(m => g.move(m));
-    const T = { [g.fen().split(' ').slice(0, 4).join(' ')]: [['Nf6', 700], ['c5', 700], ['e6', 700], ['Bf5', 700], ['a6', 600]] };
-    repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
-    repEngineTop = async (fen, n) => (fen.split(' ')[1] === 'w' ? ['e3'] : ['Nf6', 'c5', 'e6', 'Bf5', 'a6']).slice(0, n);
-    repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
-    return [ls.length, repEndAt(['d4'], 1), repEndAt(['d4'], 0.1), repEndAt('d4 Nf6 c4 e6 Nc3 Bb4'.split(' '), 0.1)];
-  });
-  check("the opening's own position, many replies none most played, all good: as many as before (a line each); depth caps 8 / 6 moves", nz.join() === '5,16,12,12', nz);
   await p.evaluate(() => { rep.view = 'stbuild'; render(); });
   check("the owner's builder: the wizard's 24 openings", await p.evaluate(() => document.querySelectorAll('.rep-wiz .card').length === 24), null);
   // A reset and your account: what another device still has from before is gone there too (nothing comes back)
@@ -185,11 +145,11 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   });
   check('connected and a repertoire: the study made by itself; not again once deleted on Lichess', au.join() === '1,1', au);
   const en = await p.evaluate(async () => {   // (without Lichess: the engine's sound moves, the same tree and depths)
-    lichessAuth = null; repEngMoves = async fen => { const k = fen.split(' ').slice(0, 4).join(' ');
+    lichessAuth = null; repEngineTop = async fen => fen.split(' ')[1] === 'w' ? ['e3'] : []; repEngMoves = async fen => { const k = fen.split(' ').slice(0, 4).join(' ');
       return { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 600000], ['c5', 400000]] }[k] || (fen.split(' ')[1] === 'w' ? [['e3', 1e6]] : []); };
     const ls = await repStarterLines('w', ['d4', 'd5', 'Bf4'], null, 2); return [ls.map(l => l.join(' ')).sort().join('|'), !!repStarters['w|d4 d5 Bf4'].eng];
   });
-  check('without Lichess: the engine\'s moves, the same tree, its depths', en[0] === 'd4 d5 Bf4 Nf6 e3|d4 d5 Bf4 c5 e3' && en[1], en);
+  check('without Lichess: the engine\'s moves, the same rules (the London both ways)', en[0] === 'd4 Nf6 Bf4|d4 d5 Bf4 Nf6 e3|d4 d5 Bf4 c5 e3' && en[1], en);
   // Reset
   await p.evaluate(() => { rep.view = 'review'; render(); }); await p.click('#repReset');
   const ask = await p.evaluate(() => [repChunks('w').length + repChunks('b').length, document.getElementById('repReset').textContent]);

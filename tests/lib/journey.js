@@ -32,8 +32,8 @@ async function device(browser, port, site, F, { signedIn = true, storage = null 
   D.toRepertoire = async () => { for (let i = 0; i < 6; i++) { const v = await p.evaluate(() => screen === 'repertoire' && rep ? rep.view : ''); if (v === 'review') return; if (v === 'train') await D.tap('#repReview'); else if (v === '') await D.open(); else await D.tap(['#repImBack', '#repSeeBack', '#repLineBack', '#homeBtn', '#wzBack'].join(',')); } };
   D.lines = () => p.evaluate(() => Object.fromEntries(['w', 'b'].map(c => [c, repChunks(c).map(x => x.ch + ' :: ' + x.key).sort()])));
   // your moves the drills ask: "position move", each colour (less a side line of your study that this device's engine
-  // graded Good: an alternative here, not on a device yet to check it)
-  D.asked = () => p.evaluate(() => { const alt = (c, k, m) => ((REPERTOIRE[c].n[k] || []).find(x => x[0] === m) || [])[1] === 2; return Object.fromEntries(['w', 'b'].map(c => { const s = new Set(); for (const x of repChunks(c)) { const g = new Chess(); let off = false; x.sans.forEach(m => { const k = repKey(g.fen()); if (g.turn() === c) { off = off || alt(c, k, m); if (!off) s.add(k + ' ' + m); } g.move(m); }); } return [c, [...s]]; })); });
+  // graded Good: an alternative here, not on a device yet to check it; every: those too)
+  D.asked = every => p.evaluate(every => { const alt = (c, k, m) => ((REPERTOIRE[c].n[k] || []).find(x => x[0] === m) || [])[1] === 2; return Object.fromEntries(['w', 'b'].map(c => { const s = new Set(); for (const x of repChunks(c)) { const g = new Chess(); let off = false; x.sans.forEach(m => { const k = repKey(g.fen()); if (g.turn() === c) { off = off || !every && alt(c, k, m); if (!off) s.add(k + ' ' + m); } g.move(m); }); } return [c, [...s]]; })); }, !!every);
   D.audit = async (what, { study = true } = {}) => {
     const a = await p.evaluate(() => { const bad = [], n = {}; for (const c of ['w', 'b']) { const L = repChunks(c), keys = L.map(x => x.key); n[c] = L.length;
         const dup = keys.filter((k, i) => keys.indexOf(k) !== i); if (dup.length) bad.push(['twice', dup]);
