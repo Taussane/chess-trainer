@@ -164,7 +164,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     repXBlank = true; const ls = await repStarterLinesX('w', ['d4', 'd5', 'Bf4']); repXBlank = false;
     return [ls.length, repEndAt(['d4'], 1), repEndAt(['d4'], 0.1), repEndAt('d4 Nf6 c4 e6 Nc3 Bb4'.split(' '), 0.1)];
   });
-  check("the opening's own position, many replies none most played: the most played and the best, then the good ones, 4 at most; depth caps 8 / 6 moves", nz.join() === '4,16,12,12', nz);
+  check("the opening's own position, many replies none most played, all good: as many as before (a line each); depth caps 8 / 6 moves", nz.join() === '5,16,12,12', nz);
   await p.evaluate(() => { rep.view = 'stbuild'; render(); });
   check("the owner's builder: the wizard's 24 openings", await p.evaluate(() => document.querySelectorAll('.rep-wiz .card').length === 24), null);
   // A reset and your account: what another device still has from before is gone there too (nothing comes back)
