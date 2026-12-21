@@ -13112,13 +13112,22 @@ function repFromStudy_(games){
       for(const s of shapes(v.com || '')) if(!ex.mk.includes(s)) ex.mk.push(s);
       graft(ex, v, label); } };
     const chNames = [];   // (every chapter of this side, also one whose moves another chapter has too)
+    const later = [];   // (chapters from a position)
     for(const g of games){
       const o = (g.headers.Orientation || '').toLowerCase(), name = (g.headers.ChapterName || g.headers.Event || '').replace(/^(White|Black) · /, '').replace(' · ', ': ');   // (a first study's chapters began with their colour)
       const col = o ? (o==='black' ? 'b' : 'w') : (REPERTOIRE.b && REPERTOIRE.b.ch.includes(name) ? 'b' : 'w');
       if(col!==c) continue;
+      chNames.push(name);
+      if(repKey(g.root.fen)!==repKey(EXPLORER_START)){ later.push([g, name]); continue; }   // (from a position: grafted where it's reached, below)
       for(const s of shapes(g.root.com || '')) if(!root.mk.includes(s)) root.mk.push(s);
-      graft(root, g.root, name); chNames.push(name);
+      graft(root, g.root, name);
     }
+    // (a chapter from a position (Lichess's FEN: the Sicilian's after 1. e4): grafted where your other chapters reach it,
+    // the first way found; one reaching another's position after it, next round; one never reached: not read)
+    const find = (n, k)=>{ if(repKey(n.fen)===k) return n; for(const x of n.kids){ const f = find(x, k); if(f) return f; } return null; };
+    for(let round = 0; round < 4 && later.length; round++) for(let i = later.length - 1; i >= 0; i--){ const [g, name] = later[i], at = find(root, repKey(g.root.fen)); if(!at) continue;
+      for(const s of shapes(g.root.com || '')) if(!at.mk.includes(s)) at.mk.push(s);
+      graft(at, g.root, name); later.splice(i, 1); }
     const nodes = {}, comments = [], names = [], marks = {}, all = [], goods = new Set();
     const walk = n=>{ all.push(n); n.kids.forEach(walk); }; walk(root);
     const cid = t=>{ if(!t) return -1; let i = comments.indexOf(t); if(i < 0){ comments.push(t); i = comments.length - 1; } return i; };
@@ -13249,8 +13258,11 @@ async function repPushChapter(c, chIdx, opt = {}){
     await repSyncStudy(true);
     chIdx = REPERTOIRE[c].ch.indexOf(nm0); if(chIdx < 0) return false;
     const ex = repPgnOf(c) || await (await fetch(LICHESS + `/api/study/${sid}.pgn`, { headers:H, cache:'no-store' })).text();
-    let chId = null; if(!opt.newName) for(const g of ex.split(/\n\s*\n(?=\[Event )/)){ const nm = (g.match(/\[ChapterName "([^"]*)"\]/) || [])[1], u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1]; if(u && (nm===shown || nm===name)){ chId = u; break; } }
-    if(!chId && repStudyChCount(c) >= REP_MAX_CH){ repStudyNote = REP_FULL; repRoomOpen = true; if(screen==='repertoire') render(); return false; }   // (a new chapter, the study full: room to make)
+    let chId = null, fromPos = false; if(!opt.newName) for(const g of ex.split(/\n\s*\n(?=\[Event )/)){ const nm = (g.match(/\[ChapterName "([^"]*)"\]/) || [])[1], u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1]; if(u && (nm===shown || nm===name)){ chId = u; fromPos = /\[SetUp "1"\]/.test(g); break; } }
+    // (a chapter from a position (your study's Sicilian after 1. e4): made again from the start, with the whole line, then
+    // the old one deleted; its moves aren't replaced in place)
+    const old = fromPos ? chId : null; if(old) chId = null;
+    if(!chId && !old && repStudyChCount(c) >= REP_MAX_CH){ repStudyNote = REP_FULL; repRoomOpen = true; if(screen==='repertoire') render(); return false; }   // (a new chapter, the study full: room to make)
     const pgn = repChapterPgn(c, chIdx, opt.keep);
     let r = chId ? await fetch(LICHESS + `/api/study/${sid}/${chId}/moves`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn }) })
       : await fetch(LICHESS + `/api/study/${sid}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn, name:shown, orientation:c==='w' ? 'white' : 'black', variant:'standard' }) });
@@ -13259,6 +13271,7 @@ async function repPushChapter(c, chIdx, opt = {}){
       r = await fetch(LICHESS + `/api/study/${sid}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn, name:shown, orientation:c==='w' ? 'white' : 'black', variant:'standard' }) }); }
     repStudyNote = r.ok ? '' : `Not updated in your Lichess study: ${r.status} ${(await r.text()).slice(0, 300)}`;
     if(r.ok && (st.blank || []).includes(sid)){ st.blank = st.blank.filter(x=>x!==sid); await repDropBlank(sid, H); }   // (after a reset: the empty chapter kept for Lichess, gone now)
+    if(r.ok && old) await fetch(LICHESS + `/api/study/${sid}/${old}`, { method:'DELETE', headers:H });
     ok = r.ok; st.studyAt = 0; repSave(); if(r.ok && !opt.quiet) repSyncStudy(true);
   }catch(e){ repStudyNote = `Not updated in your Lichess study: ${e.message}`; }
   if(screen==='repertoire') render();
