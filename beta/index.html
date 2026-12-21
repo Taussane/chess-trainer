@@ -13184,7 +13184,16 @@ function repChFrom(games){
 const repNamedWayMemo = new Map();
 function repNamedWay(fen){   // (the named openings' shortest way to a position, or null)
   const want = repKey(fen), start = repKey(EXPLORER_START); if(repNamedWayMemo.has(want)) return repNamedWayMemo.get(want);
-  const nodes = repNamedGraph(), from = new Map([[start, null]]); let level = [start], out = null;
+  // (first the named lines' own moves: those as long as the position's move number says, whose last move and captures fit
+  // it, replayed, the most lines' first; a few boards, not thousands: a whole search takes seconds on a phone)
+  const f = fen.split(' '), at = {}, men = f[0].replace(/[^a-z]/gi, '').length, ply = ((+f[5] || 1) - 1) * 2 + (f[1]==='b' ? 1 : 0), hits = [];
+  f[0].split('/').forEach((r, y)=>{ let x = 0; for(const ch of r) if(/\d/.test(ch)) x += +ch; else at['abcdefgh'[x++] + (8 - y)] = ch; });
+  const fits = (san, n)=>{ if(san[0]==='O') return true; const t = (san.match(/[a-h][1-8](?=[+#=]|$)/) || [])[0], p = /^[NBRQK]/.test(san) ? san[0] : 'P'; return /=/.test(san) || at[t]===(n % 2 ? p : p.toLowerCase()); };
+  const walk = (n, path, x)=>{ let lines = 1; for(const [san, k] of Object.entries(n.k || {})){ const p = path.concat(san), c = x + (san.includes('x') ? 1 : 0), w = walk(k, p, c); lines += w;
+    if(p.length % 2===ply % 2 && men===32 - c && fits(san, p.length)) hits.push([p, w]); } return lines; };
+  walk(openingRoot(), [], 0);
+  for(const [p] of hits.sort((a, b)=>Math.abs(a[0].length - ply) - Math.abs(b[0].length - ply) || b[1] - a[1]).slice(0, 150)){ const g = new Chess(); if(p.every(m=>g.move(m)) && repKey(g.fen())===want){ repNamedWayMemo.set(want, p); return p; } }
+  const nodes = repNamedGraph(), from = new Map([[start, null]]); let level = [start], out = null;   // (only by mixing named lines' orders of moves)
   while(level.length && !from.has(want)){ const next = [];
     for(const k of level) for(const [san, to] of [...((nodes.get(k) || { k:new Map() }).k)].sort((a, b)=>nodes.get(b[1]).w - nodes.get(a[1]).w)) if(!from.has(to)){ from.set(to, [k, san]); next.push(to); }
     level = next; }
@@ -13317,7 +13326,7 @@ function repSendAgain(){
 async function repPushChapter1(c, chIdx, opt){
   if(repResetting) await repResetting;   // (your study being emptied: what you add goes in after)
   const st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!st.study || !tok) return false;
-  const nm0 = typeof chIdx==='string' ? chIdx : REPERTOIRE[c].ch[chIdx];   // (by its name: reading your study again meanwhile can change the chapters' order)
+  const nm0 = typeof chIdx==='string' ? chIdx : REPERTOIRE[c].ch[chIdx];  if(!nm0) return false;   // (by its name: reading your study again meanwhile can change the chapters' order)
   const H = { Authorization:'Bearer ' + tok }, name = opt.newName || nm0, shown = name.split(': ').join(' · '), sid = repSid(c); let ok = false;
   if(!opt.newName && !opt.keep) repUnsent(c, [nm0]);
   try{
@@ -14742,7 +14751,7 @@ function repImChapters(text, fromStudy){
     let g; try{ g = pgnRead(part)[0]; }catch(e){ continue; } if(!g || !g.root.kids.length) continue;
     const main = []; for(let n = g.root; n.kids.length; n = n.kids[0]) main.push(n.kids[0].san);
     let lines = 0; const leaves = n=>{ if(!n.kids.length){ lines++; return; } n.kids.forEach(leaves); }; leaves(g.root);
-    const h = g.headers, o = (h.Orientation || '').toLowerCase(), op = openingOf(main);
+    const h = g.headers, o = (h.Orientation || '').toLowerCase(), op = openingOf((repKey(g.root.fen)===repKey(EXPLORER_START) ? [] : repNamedWay(g.root.fen) || []).concat(main));   // (from a position: named with the moves leading there)
     const name = fromStudy && h.ChapterName ? (h.StudyName ? h.StudyName + ' · ' : '') + h.ChapterName : op ? op.replace(': ', ' · ') : h.Event && h.Event!=='?' ? h.Event : 'Imported chapter';
     const fam = op && openingCatalog().root.kids.get(openingFam(op));   // (no orientation: the side that chooses its opening, or the repertoire's shown)
     out.push({ name, col:o ? (o==='black' ? 'b' : 'w') : (fam && fam.side) || rep.c || 'w', fixed:!!o, lines, main, pgn:part.replace(/^\[(Event|Site|ChapterName|ChapterURL|StudyName|Orientation|Annotator|UTCDate|UTCTime)\s.*\]\s*$/gm, '').trim() });
