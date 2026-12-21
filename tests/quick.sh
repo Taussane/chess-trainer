@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 export NODE_PATH="$(npm root -g)"
 python3 scripts/build-site.py > /dev/null || { echo "FAIL: the site doesn't build"; exit 1; }
 TESTS=(
+  tests/lint_comments.js
   tests/smoke.py
   tests/board_layout.js
   tests/repertoire.js

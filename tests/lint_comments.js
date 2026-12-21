@@ -1,0 +1,14 @@
+// tests/lint_comments.js (node): a "// (...)" comment followed by code on the same line hides that code (it happened
+// three times: a line's end cut off). Fails on any such line in app/index.html's scripts.
+const fs = require('fs'), path = require('path');
+const lines = fs.readFileSync(path.join(__dirname, '../app/index.html'), 'utf8').split('\n'), bad = [];
+// (only code, then the comment, then more code: a line that's a comment alone is fine)
+lines.forEach((l, i) => {
+  const j = l.indexOf('// ('); if (j < 0 || /https?:$/.test(l.slice(0, j)) || !l.slice(0, j).trim()) return;
+  let d = 0, k = j + 3;
+  for (; k < l.length; k++) { if (l[k] === '(') d++; else if (l[k] === ')' && --d === 0) break; }
+  const rest = l.slice(k + 1).trim();
+  if (d === 0 && rest && !rest.startsWith('//') && /[A-Za-z_$][\w$]*\s*[(.=]|[;{}]\s*$/.test(rest)) bad.push(`${i + 1}: …${rest.slice(0, 80)}`);
+});
+if (bad.length) { console.log('FAIL code after a comment (hidden):\n' + bad.join('\n')); process.exit(1); }
+console.log('no code hidden after a comment\n\nall passed');
