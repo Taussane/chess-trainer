@@ -5011,7 +5011,8 @@ function profileMoreSection(){
       <thead><tr><th scope="col">Lines</th><th scope="col">Checked today</th><th scope="col">Due</th></tr></thead><tbody><tr><td>${cn.total}</td><td>${cn.today}</td><td>${cn.due}</td></tr></tbody></table></div></section>`; }
   if(BETA && isOwner()) out += `<h2 class="pf-h">Beta <span class="title-badge">Owner</span></h2><section class="pf-card"><div class="set-row"><span class="set-label">Classic home: Rush, routine, Imbalance reading</span>
       <button class="set-toggle${classicHome ? ' on' : ''}" id="pfClassic" role="switch" aria-checked="${classicHome}" aria-label="Classic home"><span></span></button></div>
-      <div class="set-row"><span class="set-label">Starter lines, from Lichess's games</span><button class="btn secondary" id="pfStb">Build</button></div></section>`;   // (the old activities, kept reachable)
+      <div class="set-row"><span class="set-label">Starter lines, from Lichess's games</span><button class="btn secondary" id="pfStb">Build</button></div>
+      <div class="set-row"><span class="set-label">Lichess's figures, for the tests</span><button class="btn secondary" id="pfLxDl">Download</button></div></section>`;   // (the old activities, kept reachable)
   return out;
 }
 function renderAccount(){
@@ -5053,6 +5054,7 @@ function renderAccount(){
   on('lichessLogin', ()=>lichessLogin()); on('googleLogin', ()=>googleLogin());
   on('pfLogout', logout);
   on('pfClassic', ()=>{ setClassicHome(!classicHome); render(); });
+  on('pfLxDl', lxDownload);
   on('pfStb', ()=>{ screen = 'repertoire'; repLoad(); rep = rep || { c:repStore.c, drill:null, view:'train' }; rep.view = 'stbuild'; render(); window.scrollTo(0, 0); });
   on('pfDelete', ()=>{ pfConfirmDelete = true; render(); }); on('pfDeleteNo', ()=>{ pfConfirmDelete = false; render(); }); on('pfDeleteYes', deleteMyAccount);
   prog.wire(); wireGames(); if(isOwner()) wireTiming();
@@ -13219,6 +13221,12 @@ async function stbMeasure(){
 function stbSave(name, data){
   const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' })), l = document.createElement('a');
   l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url), 5000);
+}
+// (owner: the Lichess explorer figures this device fetched (the builder's and the trainer's), for tests on real figures)
+function lxDownload(){
+  const get = k=>{ try{ return JSON.parse(localStorage.getItem(k) || '{}'); }catch(e){ return {}; } };
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ v:1, at:new Date().toISOString().slice(0, 10), stpop:get('cst.stpop'), pop:get(POP_LS) })], { type:'application/json' })), l = document.createElement('a');
+  l.href = url; l.download = 'lichess-figures.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(url), 5000);
 }
 function stbDownload(){
   const S = stbLoad(), url = URL.createObjectURL(new Blob([JSON.stringify({ v:2, src:'lichess', at:new Date().toISOString().slice(0, 10), lines:S.lines })], { type:'application/json' })), l = document.createElement('a');
