@@ -12419,7 +12419,7 @@ function repChunks_(c, every){   // (every: no transposition cut, every path, fo
   { const recChs = new Set(recs.map(x=>x.ch).filter(Boolean)), made = new Set(((repStore && repStore.newCh) || []).filter(x=>x.c===c).map(x=>x.name)), mine = repStudyPaths(c).filter(([nm])=>!recChs.has(nm) && !made.has(nm) && REPERTOIRE[c].ch.includes(nm)).map(([nm, l])=>({ nm, k:l.join(' ') }));
     if(mine.length){
       for(const x of list){ const m = mine.find(y=>y.k===x.key); if(m) x.ch = m.nm; }
-      for(let i = list.length - 1; i >= 0; i--){ const x = list[i]; if(recs.some(r=>r.line.join(' ')===x.key) && mine.some(y=>(y.k + ' ').startsWith(x.key + ' ') && y.k!==x.key)) list.splice(i, 1); } }
+      for(let i = list.length - 1; i >= 0; i--){ const x = list[i]; if(recs.some(r=>r.line.join(' ')===x.key) && mine.some(y=>(y.k + ' ').startsWith(x.key + ' ') && y.k!==x.key) && list.some(y=>y!==x && (y.key + ' ').startsWith(x.key + ' '))) list.splice(i, 1); } }   // (yours drilled by the same moves, not only by another order)
     // (what's left of a removed opening's chapter: its first moves, which your lines go on from: not a line)
     for(let i = list.length - 1; i >= 0; i--){ const x = list[i]; if(made.has(x.ch) && !recChs.has(x.ch) && list.some(y=>y!==x && (y.key + ' ').startsWith(x.key + ' '))) list.splice(i, 1); } }
   // (a piece of a chapter that another chunk of it goes on from: only the longer one, e.g. 1.e4 alone in the Scotch's
@@ -12988,7 +12988,13 @@ function repChapterPgn(c, chIdx, keep){
   const marks = key=>{ const m = mk[key] || []; const cal = m.filter(x=>x.length===5).join(','), csl = m.filter(x=>x.length===3).join(',');
     return (cal ? `[%cal ${cal}]` : '') + (csl ? `[%csl ${csl}]` : ''); };
   const mainKeys = new Set(); for(const ch of repChunks(c, true)){ const g = new Chess(); mainKeys.add(repKey(g.fen())); ch.sans.forEach(m=>{ g.move(m); mainKeys.add(repKey(g.fen())); }); }
-  for(const ch of repChunks(c, true).filter(x=>x.ch===name && (!keep || keep(x)))){
+  // (one of your study's own chapters: every line it has there too, also those shown under another chapter now (a move
+  // order an opening's chapter has too), less the moves you removed: written back, nothing of yours lost)
+  const own = [], st = repLoad(), rm = new Set((st.rm || []).filter(x=>x.c===c).map(x=>x.k + ' ' + x.san));
+  if(!keep && !(st.newCh || []).some(x=>x.c===c && x.name===name)) for(const [nm, l] of repStudyPaths(c)) if(nm===name){ const g = new Chess(), sans = [];
+    for(const m of l){ const k = repKey(g.fen()), r = repMoves(c, k).find(x=>x[0]===m); if(rm.has(k + ' ' + m) || !r || r[1]===2 || !g.move(m)) break; sans.push(m); }   // (your moves to avoid: added below)
+    if(sans.length) own.push({ sans }); }
+  for(const ch of repChunks(c, true).filter(x=>x.ch===name && (!keep || keep(x))).concat(own)){
     let n = root; const g = new Chess();
     ch.sans.forEach(san=>{ const before = g.fen(), k = repKey(before), m = repMoves(c, k).find(x=>x[0]===san), side = g.turn(); g.move(san);
       const nn = kid(n, san); nn.key = repKey(g.fen()); nn.mine = side===c;
@@ -13031,7 +13037,7 @@ async function repNewStudy(name, H){
 async function repDropBlank(id, H){
   try{ const ex = await (await fetch(LICHESS + `/api/study/${id}.pgn`, { headers:H })).text();
     for(const g of ex.split(/\n\n(?=\[Event )/)){ const u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1];
-      if(u && !/\b1\.\s*\S/.test(g.replace(/^\[.*\]$/gm, ''))){ await fetch(LICHESS + `/api/study/${id}/${u}`, { method:'DELETE', headers:H }); break; } } }catch(e){}
+      if(u && !/\d\.+\s*[A-Za-z]/.test(g.replace(/^\[.*\]\s*$/gm, '').replace(/\{[^}]*\}/g, ''))){ await fetch(LICHESS + `/api/study/${id}/${u}`, { method:'DELETE', headers:H }); break; } } }catch(e){}
 }
 // (the beta: connected to Lichess with study access, and a repertoire: its study, made by itself; not again once it was
 // deleted on Lichess, or a reset couldn't empty it (noAuto): then Create study, yours to tap)
@@ -13058,7 +13064,7 @@ async function repCreateStudy(){
         body:new URLSearchParams({ pgn:repChapterPgn(ch.c, ch.i), name:t.join(' · '), orientation:ch.c==='w' ? 'white' : 'black', variant:'standard' }) });
       if(!rr.ok) throw new Error(`chapter "${ch.name}": ${rr.status} ${(await rr.text()).slice(0, 160)}`);
     }
-    await repDropBlank(id, H);
+    if(chs.length) await repDropBlank(id, H); else st.blank = [id];   // (nothing in it yet: Lichess keeps one chapter; out with the first ones in)
     st.study = id; st.studyAt = 0; st.noAuto = 0; repSave(); repStudySave(id); stat('rep', { a:'study' });
     say(`Study created on Lichess, ${chs.length} chapters: kept in sync from now on.`);
   }catch(e){ say(`The study couldn't be made: ${e.message}`); }
@@ -13114,7 +13120,7 @@ function repFromStudy_(games){
       for(const s of shapes(v.com || '')) if(!ex.mk.includes(s)) ex.mk.push(s);
       graft(ex, v, label); } };
     const chNames = [];   // (every chapter of this side, also one whose moves another chapter has too)
-    const later = [];   // (chapters from a position)
+    const later = [], chOf = new Set();   // (chapters from a position; those from the start)
     for(const g of games){
       const o = (g.headers.Orientation || '').toLowerCase(), name = (g.headers.ChapterName || g.headers.Event || '').replace(/^(White|Black) · /, '').replace(' · ', ': ');   // (a first study's chapters began with their colour)
       const col = o ? (o==='black' ? 'b' : 'w') : (REPERTOIRE.b && REPERTOIRE.b.ch.includes(name) ? 'b' : 'w');
@@ -13122,14 +13128,15 @@ function repFromStudy_(games){
       chNames.push(name);
       if(repKey(g.root.fen)!==repKey(EXPLORER_START)){ later.push([g, name]); continue; }   // (from a position: grafted where it's reached, below)
       for(const s of shapes(g.root.com || '')) if(!root.mk.includes(s)) root.mk.push(s);
-      graft(root, g.root, name);
+      graft(root, g.root, name); chOf.add(g);
     }
-    // (a chapter from a position (Lichess's FEN: the Sicilian's after 1. e4): grafted where your other chapters reach it,
-    // the first way found; one reaching another's position after it, next round; one never reached: not read)
-    const find = (n, k)=>{ if(repKey(n.fen)===k) return n; for(const x of n.kids){ const f = find(x, k); if(f) return f; } return null; };
-    for(let round = 0; round < 4 && later.length; round++) for(let i = later.length - 1; i >= 0; i--){ const [g, name] = later[i], at = find(root, repKey(g.root.fen)); if(!at) continue;
+    // (a chapter from a position (Lichess's FEN: the Sicilian's after 1. e4): put after the moves leading there, repChFrom)
+    const from = repChFrom(games.filter(g=>later.some(x=>x[0]===g) || chOf.has(g)));
+    for(const [g, name] of later.sort((a, b)=>from.order.indexOf(a[0]) - from.order.indexOf(b[0]))){ const pre = from.at.get(g); if(!pre) continue;
+      let at = root; const b = new Chess();
+      for(const san of pre){ const side = b.turn(); b.move(san); let k = at.kids.find(x=>x.san===san); if(!k){ k = { san, fen:b.fen(), kids:[], com:'', mk:[], ch:name }; if(side===c) k.mainIn = true; at.kids.push(k); } at = k; }
       for(const s of shapes(g.root.com || '')) if(!at.mk.includes(s)) at.mk.push(s);
-      graft(at, g.root, name); later.splice(i, 1); }
+      graft(at, g.root, name); }
     const nodes = {}, comments = [], names = [], marks = {}, all = [], goods = new Set();
     const walk = n=>{ all.push(n); n.kids.forEach(walk); }; walk(root);
     const cid = t=>{ if(!t) return -1; let i = comments.indexOf(t); if(i < 0){ comments.push(t); i = comments.length - 1; } return i; };
@@ -13155,17 +13162,47 @@ function repFromStudy_(games){
   }
   return data;
 }
-// (your study's lines, by chapter, read from the study itself (a move in two chapters counts in both): [name, sans])
+// Where a study's chapters start (one side's, as read by pgnRead): at, the moves leading to each chapter's first
+// position. From the start: none. From a position (Lichess's FEN): the first way another chapter reaches it, whichever
+// comes first in the study; none does (the Two Knights imported without the study's Setup): the named openings' shortest
+// way there, the most lines' first. Nowhere: not in at. order: each after the ones it's reached by.
+function repChFrom(games){
+  const at = new Map(), order = [], wait = [];
+  const put = (g, pre)=>{ at.set(g, pre); order.push(g); };
+  for(const g of games) repKey(g.root.fen)===repKey(EXPLORER_START) ? put(g, []) : wait.push(g);
+  const way = (n, k, path)=>{ if(repKey(n.fen)===k) return path; for(const x of n.kids){ const f = way(x, k, path.concat(x.san)); if(f) return f; } return null; };
+  while(wait.length){
+    let i = -1, pre = null;
+    for(let j = 0; j < wait.length && i < 0; j++) for(const g of order){ const w = way(g.root, repKey(wait[j].root.fen), []); if(w){ i = j; pre = at.get(g).concat(w); break; } }
+    if(i < 0) for(let j = 0; j < wait.length && i < 0; j++){ const w = repNamedWay(wait[j].root.fen); if(w){ i = j; pre = w; } }
+    if(i < 0) break;
+    put(wait.splice(i, 1)[0], pre); }
+  return { at, order };
+}
+const repNamedWayMemo = new Map();
+function repNamedWay(fen){   // (the named openings' shortest way to a position, or null)
+  const want = repKey(fen), start = repKey(EXPLORER_START); if(repNamedWayMemo.has(want)) return repNamedWayMemo.get(want);
+  const nodes = repNamedGraph(), from = new Map([[start, null]]); let level = [start], out = null;
+  while(level.length && !from.has(want)){ const next = [];
+    for(const k of level) for(const [san, to] of [...((nodes.get(k) || { k:new Map() }).k)].sort((a, b)=>nodes.get(b[1]).w - nodes.get(a[1]).w)) if(!from.has(to)){ from.set(to, [k, san]); next.push(to); }
+    level = next; }
+  if(from.has(want)){ out = []; for(let k = want; from.get(k); k = from.get(k)[0]) out.unshift(from.get(k)[1]); }
+  repNamedWayMemo.set(want, out); return out;
+}
+// (your study's lines, by chapter, from the start, read from the study itself (a move in two chapters counts in both): [name, sans])
 const repStudyPathsMemo = {};   // (read once per text of your study)
 function repStudyPaths(c){
   const txt = repPgnOf(c); if(!txt) return [];
   const m = repStudyPathsMemo[c]; if(m && m.txt===txt) return m.out;
-  const out = []; repStudyPathsMemo[c] = { txt, out };
+  const out = [], mine = []; repStudyPathsMemo[c] = { txt, out };
   for(const g of pgnRead(txt)){
     const o = (g.headers.Orientation || '').toLowerCase(), name = (g.headers.ChapterName || g.headers.Event || '').replace(/^(White|Black) · /, '').replace(' · ', ': ');
     if((o ? (o==='black' ? 'b' : 'w') : (REPERTOIRE.b && REPERTOIRE.b.ch.includes(name) ? 'b' : 'w'))!==c) continue;
-    const walk = (n, path)=>{ if(!n.kids.length){ if(path.length) out.push([name, path]); return; } for(const v of n.kids) walk(v, path.concat(v.san)); };
-    walk(g.root, []); }
+    mine.push([g, name]); }
+  const from = repChFrom(mine.map(x=>x[0])).at;
+  for(const [g, name] of mine){ const pre = from.get(g); if(!pre) continue;
+    const walk = (n, path)=>{ if(!n.kids.length){ if(path.length > pre.length) out.push([name, path]); return; } for(const v of n.kids) walk(v, path.concat(v.san)); };
+    walk(g.root, pre); }
   return out;
 }
 function repApplyData(data){
@@ -13206,7 +13243,7 @@ async function repSyncStudy(force){
     const get = id=>fetch(LICHESS + `/api/study/${id}.pgn?comments=true&variations=true&clocks=false&orientation=true`, { headers:{ Authorization:'Bearer ' + tok }, cache:'no-store' });
     const r = await get(st.study);
     // (deleted on Lichess: unlinked, and not made again by itself, noAuto)
-    if(r.status===404){ st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; st.noAuto = 1; repStudyNote = 'Your repertoire study was deleted on Lichess.'; repSave(); repStudySave(null); return; }
+    if(r.status===404){ st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; st.unsent = []; st.noAuto = 1; repStudyNote = 'Your repertoire study was deleted on Lichess.'; repSave(); repStudySave(null); return; }
     if(!r.ok) return;
     const was = repPgnAll(st), pgn = await r.text();
     if(st.studyB){ const rb = await get(st.studyB);
@@ -13217,7 +13254,7 @@ async function repSyncStudy(force){
     if(repPgnAll(st)!==was){ repApplyData(repFromStudy(pgnRead(repPgnAll(st))));
       st.rm = (st.rm || []).filter(x=>((REPERTOIRE[x.c] && REPERTOIRE[x.c].n[x.k]) || []).some(m=>m[0]===x.san));   // (removed there too: nothing left to hide)
       if(screen==='repertoire'){ if(rep && rep.view==='train' && rep.drill && !rep.drill.sans.length) repStart(); render(); } }
-    repSave(); setTimeout(repRenameChapters, 0);   // (once: chapters with their colour first)
+    repSave(); repSendAgain(); setTimeout(repRenameChapters, 0);   // (once: chapters with their colour first)
   }catch(e){} finally{ repSyncing = false; }
 }
 // Chapters named with their colour first (the first study): renamed through their ChapterName tag, if Lichess takes it
@@ -13251,12 +13288,38 @@ function repStudyChCount(c){
   if(p) return repChParts(p).length;
   return (one ? [c] : ['w', 'b']).reduce((t, x)=>t + (REPERTOIRE[x] ? REPERTOIRE[x].ch.length : 0), 0);
 }
-async function repPushChapter(c, chIdx, opt = {}){
+// (one chapter at a time, in turn: two at once could each make it. What Lichess doesn't have yet (unsent, kept on this
+// device): noted before it's sent, off once it's there; Lichess not reached, or the page closed meanwhile: sent again
+// after the next reading of your study, repSendAgain)
+let repPushQ = Promise.resolve(), repPushN = 0;
+function repPushChapter(c, chIdx, opt = {}){
+  repPushN++; const p = repPushQ.then(()=>repPushChapter1(c, chIdx, opt)).finally(()=>{ repPushN--; });
+  repPushQ = p.catch(()=>{}); return p;
+}
+function repUnsent(c, names, drop){   // (drop: a chapter to delete there once empty)
+  const st = repLoad(); if(!st.study) return; st.unsent = st.unsent || [];
+  for(const name of names) if(name && !st.unsent.some(x=>x.c===c && x.name===name)) st.unsent.push(drop ? { c, name, drop:1 } : { c, name });
+  repSave();
+}
+const repSent = (c, name)=>{ const st = repLoad(); if(st.unsent) st.unsent = st.unsent.filter(x=>!(x.c===c && x.name===name)); };
+let repSendT = 0;
+function repSendAgain(){
+  const st = repLoad(); if(repSendT || !(st.unsent || []).length || !st.study) return;
+  repSendT = setTimeout(async()=>{ repSendT = 0; if(repPushN || repResetting || repRoomBusy) return repSendAgain();   // (what's being sent first)
+    for(const x of (repLoad().unsent || []).slice()){
+      if(!(REPERTOIRE[x.c] && REPERTOIRE[x.c].ch.includes(x.name))){ repSent(x.c, x.name); repSave(); continue; }
+      if(!repChOnlyShared(x.c, x.name)){ if(!await repPushChapter(x.c, x.name)) return; }   // (still not reached: after the next reading)
+      else { await repDropEmptyChapter(x.c, x.name); if((repLoad().unsent || []).some(y=>y.c===x.c && y.name===x.name)) return; } }
+  }, 3000);
+}
+async function repPushChapter1(c, chIdx, opt){
   if(repResetting) await repResetting;   // (your study being emptied: what you add goes in after)
   const st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!st.study || !tok) return false;
   const nm0 = typeof chIdx==='string' ? chIdx : REPERTOIRE[c].ch[chIdx];   // (by its name: reading your study again meanwhile can change the chapters' order)
   const H = { Authorization:'Bearer ' + tok }, name = opt.newName || nm0, shown = name.split(': ').join(' · '), sid = repSid(c); let ok = false;
+  if(!opt.newName && !opt.keep) repUnsent(c, [nm0]);
   try{
+    for(let i = 0; i < 150 && repSyncing; i++) await new Promise(r=>setTimeout(r, 100));   // (a reading under way began before the last chapter sent: read again after it)
     await repSyncStudy(true);
     chIdx = REPERTOIRE[c].ch.indexOf(nm0); if(chIdx < 0) return false;
     const ex = repPgnOf(c) || await (await fetch(LICHESS + `/api/study/${sid}.pgn`, { headers:H, cache:'no-store' })).text();
@@ -13274,6 +13337,7 @@ async function repPushChapter(c, chIdx, opt = {}){
     repStudyNote = r.ok ? '' : `Not updated in your Lichess study: ${r.status} ${(await r.text()).slice(0, 300)}`;
     if(r.ok && (st.blank || []).includes(sid)){ st.blank = st.blank.filter(x=>x!==sid); await repDropBlank(sid, H); }   // (after a reset: the empty chapter kept for Lichess, gone now)
     if(r.ok && old) await fetch(LICHESS + `/api/study/${sid}/${old}`, { method:'DELETE', headers:H });
+    if(r.ok || r.status >= 400 && r.status < 500 && ![401, 403, 408, 429].includes(r.status)) repSent(c, nm0);   // (there, or refused for good (said): not again)
     ok = r.ok; st.studyAt = 0; repSave(); if(r.ok && !opt.quiet) repSyncStudy(true);
   }catch(e){ repStudyNote = `Not updated in your Lichess study: ${e.message}`; }
   if(screen==='repertoire') render();
@@ -13628,7 +13692,15 @@ async function repSplitCheck(c, chI){
 // (a chapter the app made, left with no line: deleted in your Lichess study, and from the chapters)
 // (a chapter left with only the first moves of another chapter's lines (a removed opening's, those moves kept for
 // your own lines): empty too)
-const repChOnlyShared = (c, name)=>{ const all = repChunks(c, true), mine = all.filter(x=>x.ch===name); return mine.every(x=>all.some(y=>y.ch!==name && (y.key + ' ').startsWith(x.key + ' '))); };
+// (nor one whose moves left are all in your study's other chapters, by another order of moves too (your Two Knights by
+// 2. Nc3 and by 2. Nf3); one of the lines you have, in this chapter: never empty)
+const repPairs = l=>{ const g = new Chess(), out = []; for(const m of l){ out.push(repKey(g.fen()) + ' ' + m); if(!g.move(m)) break; } return out; };
+const repChOnlyShared = (c, name)=>{
+  if((repLoad().lines || []).some(x=>x.c===c && x.ch===name)) return false;
+  const all = repChunks(c, true), left = all.filter(x=>x.ch===name && !all.some(y=>y.ch!==name && (y.key + ' ').startsWith(x.key + ' '))); if(!left.length) return true;
+  const there = new Set(repStudyPaths(c).filter(([nm])=>nm!==name).flatMap(([, l])=>repPairs(l)));
+  return left.every(x=>repPairs(x.sans).every(m=>there.has(m)));
+};
 async function repDropEmptyChapter(c, name){
   const st = repLoad(), tok = lichessAuth && lichessAuth.studyToken;
   if(!st.study || !tok || !name || !(st.newCh || []).some(x=>x.c===c && x.name===name) || !repChOnlyShared(c, name)) return;
@@ -13641,11 +13713,18 @@ async function repDropEmptyChapter(c, name){
     // (a line added there again while Lichess deleted it: the chapter kept here, made again there)
     if(!repChOnlyShared(c, name)){ await repPushChapter(c, name); return; }
     // (out of the chapters; the moves added in the ones after it keep theirs)
+    repSent(c, name);
     const i = REPERTOIRE[c].ch.indexOf(name); st.newCh = st.newCh.filter(x=>!(x.c===c && x.name===name));
     if(i >= 0){ REPERTOIRE[c].ch.splice(i, 1); for(const a of st.add) if(a.c===c && a.ch!=null && a.ch >= i) a.ch = a.ch===i ? -1 : a.ch - 1; }
     st.studyAt = 0; repSave();
     await repSyncStudy(true);
   }catch(e){}
+}
+// (an opening's chapter: never one of your study's own of the same name (your imported Scotch Game · Lolli Variation):
+// numbered beside it, as an import is beside the opening's)
+function repAppCh(c, name){
+  const st = repLoad(), yours = n=>REPERTOIRE[c].ch.includes(n) && !(st.newCh || []).some(x=>x.c===c && x.name===n);
+  let n = name, k = 2; while(yours(n)) n = `${name} (${k++})`; return n;
 }
 // (a chapter made for a line of a new opening: kept in the chapters, also before your study has it)
 function repEnsureCh(c, name){
@@ -13953,31 +14032,36 @@ function repSetDepth(k, to){
   const size = i=>i < 0 ? 0 : lay(i).length, diff = Math.abs(size(to) - size(from));   // (said as the opening's lines: some may be in already, by another order of moves)
   if(to > from){ const lines = repStarterReady(c, base, to); if(!lines) return; v.l = to; repAddLinesBulk(c, lines, true); render(); flashNote(`${diff} ${diff===1 ? 'line' : 'lines'} added`); return; }
   // (less deep, or out (to -1): the lines past it out, each move only some other line of yours doesn't use)
-  const bs = b + ' ', under = l=>(l.join(' ') + ' ').startsWith(bs);
+  // (a line of this opening: one through its position, by any order of moves (the Slav by 1. d4 c6 2. c4 d5 too))
+  const atBase = (()=>{ const g = new Chess(); base.forEach(m=>g.move(m)); return repKey(g.fen()); })(), underM = new Map();
+  const under = l=>{ const t = l.join(' '); if(underM.has(t)) return underM.get(t); const g = new Chess(); let on = false; for(const m of l){ if(!g.move(m)) break; if(repKey(g.fen())===atBase){ on = true; break; } } underM.set(t, on); return on; };
   // (out: every line of yours from the opening's first moves, whichever depth or device added it, your study's too;
   // less deep: the lines past the depth)
   const keepT = new Set(to < 0 ? [] : repStarterLayer(pre, to).map(l=>l.join(' '))), drop = to < 0 ? repChunks(c, true).map(x=>x.key.split(' ')).filter(under).concat(lay(from)) : repStarterLayer(pre, from).filter(l=>!keepT.has(l.join(' ')));
   const dropT = new Set(drop.map(l=>l.join(' '))), used = new Set();
-  const pairs = l=>{ const g = new Chess(), out = []; for(const m of l){ out.push(repKey(g.fen()) + ' ' + m); if(!g.move(m)) break; } return out; };
-  const mark = l=>pairs(l).forEach(x=>used.add(x));
-  // (the lines of yours kept: any but this depth's, even by another order of moves (a transposition's other path))
-  const ours = new Set(lay(from).flatMap(pairs));
-  for(const ch of repChunks(c)){ const ps = pairs(ch.key.split(' ')); if(!dropT.has(ch.key) && ps.some(x=>!ours.has(x)) && !(to < 0 && under(ch.key.split(' ')))) ps.forEach(x=>used.add(x)); }
+  const pairs = repPairs, mark = l=>pairs(l).forEach(x=>used.add(x));
   // (kept: another opening's lines through the same moves; and lines you added yourself, line by line (Just this line,
   // Edit, an answer), even from this opening's moves)
   const allPre = new Set(pre ? [0, 1, 2].flatMap(i=>repStarterLayer(pre, i).map(l=>l.join(' '))) : []);
   const own = x=>x.own || x.src==='edit' || (!x.ch && x.src!=='open') || (!x.ch && !allPre.has(x.line.join(' ')));
-  if(to < 0) for(const x of st.lines || []) if(x.c===c && (!under(x.line) || own(x))) mark(x.line);
+  // (your other openings' lines, at their own depths: the Semi-Slav's when the Slav goes)
+  const others = new Set(Object.entries(st.sto || {}).filter(([k2])=>k2!==k && k2.startsWith(c + '|')).flatMap(([k2, v2])=>repStarters && repStarters[k2] ? repStarterLayer(repStarters[k2], Math.min(v2.l, REP_LAYERS.length - 1)).map(l=>l.join(' ')) : []));
+  // (one whose worked-out lines aren't on this device: its lines by its longer first moves)
+  for(const k2 of Object.keys(st.sto || {})) if(k2!==k && k2.startsWith(c + '|') && !(repStarters && repStarters[k2]) && k2.length > k.length) for(const x of st.lines || []) if(x.c===c && (x.line.join(' ') + ' ').startsWith(k2.slice(2) + ' ')) others.add(x.line.join(' '));
+  for(const t of others) mark(t.split(' '));
+  for(const x of st.lines || []) if(x.c===c && (own(x) || !(to < 0 ? under(x.line) : allPre.has(x.line.join(' '))))) mark(x.line);
   // (and your study's own chapters you imported (My Scotch), from its moves too: kept; its chapters are the ones its
   // lines were put in)
-  const opChs = new Set((st.lines || []).filter(x=>x.c===c && x.ch && under(x.line) && !own(x)).map(x=>x.ch).concat(pre ? [0, 1, 2].flatMap(i=>repGroupNames(repStarterLayer(pre, i))) : []));
-  if(to < 0) for(const ch of repChunks(c, true)) if(under(ch.key.split(' ')) && ch.ch && !opChs.has(ch.ch)) mark(ch.key.split(' '));
-  if(to < 0) for(const [nm, l] of repStudyPaths(c)) if(!opChs.has(nm)) mark(l);   // (your own chapters' lines, each whole, though their moves show under the opening's chapters)
+  const opChs = new Set((st.lines || []).filter(x=>x.c===c && x.ch && under(x.line) && !own(x)).map(x=>x.ch).concat(pre ? [0, 1, 2].flatMap(i=>repGroupNames(repStarterLayer(pre, i)).map(n=>repAppCh(c, n))) : []));
+  for(const [nm, l] of repStudyPaths(c)) if(!opChs.has(nm)) mark(l);   // (your own chapters' lines, each whole, though their moves show under the opening's chapters)
   for(const t of keepT) mark(t.split(' '));   // (the depth's own lines kept whole, those the dropped ones went on from)
+  // (and any line with a move none of these has, nor this opening: yours from elsewhere (the built-in repertoire), whole)
+  const known = new Set([...used, ...lay(from).flatMap(pairs)]);
+  for(const ch of repChunks(c)){ const ps = pairs(ch.sans); if(ps.some(x=>!known.has(x)) && !(to < 0 && under(ch.sans))) ps.forEach(x=>used.add(x)); }
   const nCh = REPERTOIRE[c].ch.length, before = Array.from({ length:nCh }, (_, i)=>repChapterPgn(c, i));
   for(const l of drop){ const g = new Chess(); for(const m of l){ const pk = repKey(g.fen()); if(!g.move(m)) break; if(!used.has(pk + ' ' + m)) repDropMove(st, c, pk, m); } }
   const was = (st.lines || []).slice();
-  st.lines = (st.lines || []).filter(x=>!(x.c===c && (dropT.has(x.line.join(' ')) && !(to < 0 && own(x)) || to < 0 && under(x.line) && !own(x))));
+  st.lines = (st.lines || []).filter(x=>!(x.c===c && !own(x) && !others.has(x.line.join(' ')) && (dropT.has(x.line.join(' ')) || to < 0 && under(x.line))));
   if(to < 0){ const fam = v.n.split(' · ')[0].split(': ')[0]; for(const x of st.add) if(x.c===c && x.ch >= 0 && (REPERTOIRE[c].ch[x.ch] || '').startsWith(fam)) x.ch = -1;
     // (and its chapter starts there instead when one line goes on from it: 1. e4 in the Scandinavian's, not alone)
     const fr = st.add.filter(x=>x.c===c && x.ch < 0); let moved = true;
@@ -13985,12 +14069,14 @@ function repSetDepth(k, to){
       const kids = st.add.filter(y=>y.c===c && y.k===nk); if(kids.length===1 && kids[0].ch >= 0 && !(REPERTOIRE[c].n[nk] || []).some(m=>m[0]!==kids[0].san)){ x.ch = kids[0].ch; kids[0].ch = -1; moved = true; } } } }   // (a move kept for another opening (1. e4): no longer starting this one's chapter)
   // (a line cut back to this depth: the chapter this depth gives it, as when added at this depth (2. Nc3 d5: Other lines,
   // not the Exchange Variation a longer line of it reached))
-  const tl = to >= 0 ? lay(to) : [], gn = tl.length ? repGroupNames(tl) : [];
+  const tl = to >= 0 ? lay(to) : [], gn = tl.length ? repGroupNames(tl).map(n=>repAppCh(c, n)) : [];
   for(const t of keepT) if(!st.lines.some(x=>x.c===c && x.line.join(' ').startsWith(t))){ const i = tl.findIndex(l=>l.join(' ')===t), nm = i >= 0 ? gn[i] : null;
     st.lines.push({ c, line:t.split(' '), src:'open', ch:nm ? REPERTOIRE[c].ch[repEnsureCh(c, nm)] : undefined }); }   // (a line cut back: in again, shorter)
   if(to < 0) delete st.sto[k]; else v.l = to; repSave(); repGames = null;
-  const chs = before.map((t, i)=>t!==repChapterPgn(c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[c].ch[i]);
+  const made = new Set((st.newCh || []).filter(x=>x.c===c).map(x=>x.name));   // (the app's chapters only: your study's own never rewritten by an opening's depth)
+  const chs = before.map((t, i)=>made.has(REPERTOIRE[c].ch[i]) && t!==repChapterPgn(c, i) ? i : -1).filter(i=>i >= 0), nm = chs.map(i=>REPERTOIRE[c].ch[i]);
   const gone = ((st.newCh || []).filter(x=>x.c===c).map(x=>x.name)).filter(n=>!(st.lines || []).some(x=>x.c===c && x.ch===n));   // (the app's chapters no line of yours is in now: emptied on Lichess too)
+  if(st.study){ repUnsent(c, nm); repUnsent(c, gone, true); }
   if(st.study) (async()=>{ for(const t of nm) await repPushChapter(c, t); for(const t of new Set(nm.concat(gone))) await repDropEmptyChapter(c, t); })();
   render(); flashNote(to < 0 ? `${v.n}: out of your repertoire` : `${diff} ${diff===1 ? 'line' : 'lines'} taken out`);
 }
@@ -14025,9 +14111,9 @@ function repGroupNames(lines){
 const repLineName = line=>openingOf(line);
 function repAddLinesBulk(c, lines, group = false){
   const st = repLoad(), chs = new Set(); let n = 0;
-  const groups = group ? repGroupNames(lines) : null;
+  const groups = group ? repGroupNames(lines).map(n=>n && repAppCh(c, n)) : null;
   // (the named variations' chapters made first, Other lines last: so in your study too)
-  const order = lines.map((_, i)=>i); if(groups) order.sort((a, b)=>/: Other lines$/.test(groups[a]) - /: Other lines$/.test(groups[b]) || a - b);
+  const order = lines.map((_, i)=>i); if(groups) order.sort((a, b)=>/: Other lines( \(\d+\))?$/.test(groups[a]) - /: Other lines( \(\d+\))?$/.test(groups[b]) || a - b);
   for(const li of order){ const line = lines[li];
     const g = new Chess(); let firstNew = -1;
     line.forEach((m, i)=>{ if(firstNew < 0 && !repMoves(c, repKey(g.fen())).some(a=>a[0]===m)) firstNew = i; g.move(m); });
@@ -14043,7 +14129,7 @@ function repAddLinesBulk(c, lines, group = false){
   }
   repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; repPopMemo = null;
   repSave(); stat('rep', { a:'add', src:'new' });
-  if(st.study){ const nms = [...chs].map(i=>REPERTOIRE[c].ch[i]); (async()=>{ for(const t of nms) if(await repPushChapter(c, t)) await repSplitCheck(c, t); })(); }
+  if(st.study){ const nms = [...chs].map(i=>REPERTOIRE[c].ch[i]); repUnsent(c, nms); (async()=>{ for(const t of nms) if(await repPushChapter(c, t)) await repSplitCheck(c, t); })(); }
   return n;
 }
 // The starter wizard's openings: the 8 most played for each step (then any from the openings list), each with a few
@@ -14252,7 +14338,7 @@ let repResetting = null;
 function repReset(){
   const st = repLoad(), ids = { study:st.study, studyB:st.studyB };
   rep.resetAsk = false;
-  for(const f of ['add', 'skip', 'skipL', 'rm', 'newCh', 'lines']) st[f] = [];
+  for(const f of ['add', 'skip', 'skipL', 'rm', 'newCh', 'lines', 'unsent']) st[f] = [];
   for(const f of ['s', 'l', 'alt', 'prop', 'chk', 'eng', 'vg', 'sto']) st[f] = {};
   st.rz = Date.now();   // (the reset, for your other devices: what they have from before is gone too)
   if(st.study){ st.studyPgn = ''; if(st.studyB) st.studyPgnB = ''; st.studyAt = Date.now(); st.blank = [st.study, st.studyB].filter(Boolean); }   // (blank: the studies with their empty chapter, removed once a new one is in)
@@ -14697,6 +14783,7 @@ async function repImImport(){
       if(r.ok){ done++; took[xc]++; } else err = `${r.status} ${(await r.text()).slice(0, 200)}`; }catch(e){ err = e.message; }
   }
   if(done) stat('rep', { a:'import', n1:done });
+  for(const sid of (st.blank || []).slice()) if((sid===repSid('w') && took.w) || (sid===repSid('b') && took.b)){ st.blank = st.blank.filter(x=>x!==sid); await repDropBlank(sid, H); }
   repStudyNote = done ? `${done} ${done > 1 ? 'chapters' : 'chapter'} imported to your Lichess study.${err ? ' Not all: ' + err : ''}` : `Not imported: ${err}`;
   im.busy = ''; im.sel = null; st.studyAt = 0; repSave();
   for(let i = 0; i < 100 && repSyncing; i++) await new Promise(r=>setTimeout(r, 100));   // (a sync under way: after it, read again)
@@ -14711,7 +14798,8 @@ function renderRepImport(){
   if(im.src!=='open') return renderRepImportFrom(app, im);
   let node = cat.root; for(const l of im.path){ const k = node.go.get(l); if(!k){ im.path = []; node = cat.root; break; } node = k; }
   const q = im.q.trim(), words = repFold(q).split(/\s+/).filter(Boolean);
-  const hits = words.length && q.length >= 2 ? [...cat.best.keys()].filter(n=>{ const f = repFold(n); return words.every(w=>f.includes(w)); }).sort((a, b)=>a.localeCompare(b)).slice(0, 60) : null;
+  const near = n=>{ const f = repFold(n), t = repFold(q); return f===t ? 0 : f.startsWith(t) ? 1 : 2; };   // (the name typed first, then those starting with it: the Slav Defense before the Semi-Slav's)
+  const hits = words.length && q.length >= 2 ? [...cat.best.keys()].filter(n=>{ const f = repFold(n); return words.every(w=>f.includes(w)); }).sort((a, b)=>near(a) - near(b) || a.localeCompare(b)).slice(0, 60) : null;
   // (the families, for one colour: the openings that colour chooses (White's Italian, Black's Sicilian); then, at every
   // level, the most played first (how often its move is played on Lichess, all levels), once they're all in)
   const nodeOf = nm=>{ let n = cat.root; const i = nm.indexOf(': '), lv = [i < 0 ? nm : nm.slice(0, i)].concat(i < 0 ? [] : nm.slice(i + 2).split(', ')); for(const l of lv){ n = n.kids.get(l); if(!n) return null; } return n; };
