@@ -7,7 +7,7 @@
 //  - each opening's lines as a tree, as Repertoire's (shared moves once);
 //  - no list of the openings you play; a line's screen titled as its badge, its flip button (no explorer button: the line for your other side), Skip and Unskip, back to the list;
 //  - the checking: its count on the Games tab follows it (gone when done, nothing else redrawing); stopped with positions
-//    left (the engine held up), it starts again by itself; a check gives way at once to any other search.
+//    left (the engine held up), it starts again by itself; a check goes first while this tab is shown, and gives way at once to any other search elsewhere.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
 const server = spawn('python3', ['-m', 'http.server', '8787'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
@@ -111,14 +111,16 @@ const setup = () => {
   await p.waitForFunction(() => !repChkLeft(), null, { timeout: 90000 }).catch(() => {});
   const again = await p.evaluate(k => ({ left: repChkLeft(), eng: !!repLoad().eng[k], note: (document.querySelector('.rep-checking') || {}).textContent || '' }), stalled.k);
   check('a check held up past its wait: started again by itself, the count gone', stalled.left === 1 && again.left === 0 && again.eng && again.note === '', { stalled, again });
-  // a check gives way to any other search
-  const gw = await p.evaluate(async () => { await new Promise(r => { const t = () => sfState === 'ready' ? r() : setTimeout(t, 200); t(); });
+  // on this tab a check goes first (what you wait for here); anywhere else it gives way to any other search
+  const giveWay = view => p.evaluate(async view => { rep.view = view; render(); await new Promise(r => { const t = () => sfState === 'ready' ? r() : setTimeout(t, 200); t(); });
     const f1 = new Chess().fen(), g = new Chess(); g.move('e4'); const f2 = g.fen();
     let bgDone = null; const bg = repEval(f1, { multipv: 1, movetime: 3000, depth: 30, bg: true }).then(r => { bgDone = r; });
     await new Promise(r => setTimeout(r, 300)); const t0 = performance.now();
     const fg = await repEval(f2, { multipv: 1, movetime: 500, depth: 30 }); const ms = performance.now() - t0; await bg;
-    return { ms: Math.round(ms), fg: !evalFailed(fg), bgStopped: evalFailed(bgDone) }; });
-  check('a check gives way at once to another search', gw.fg && gw.bgStopped && gw.ms < 1800, gw);
+    return { ms: Math.round(ms), fg: !evalFailed(fg), bgStopped: evalFailed(bgDone) }; }, view);
+  const here = await giveWay('import'), gw = await giveWay('review');
+  check('on Import › Games a check finishes, the other search after it', here.fg && !here.bgStopped, here);
+  check('elsewhere a check gives way at once to another search', gw.fg && gw.bgStopped && gw.ms < 1800, gw);
 
   await b.close(); server.kill();
   if (fail.length) { console.log('\nFAILED:', fail.join('; ')); process.exit(1); }

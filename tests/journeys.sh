@@ -21,6 +21,7 @@ journey_lines.js|lines
 journey_lines.js|pgn
 journey_lines.js|two
 journey_lines.js|games
+journey_checks.js|
 J
 wait
 [[ -e $out/failed ]] && { echo "journeys: FAILED"; exit 1; }

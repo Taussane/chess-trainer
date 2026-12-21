@@ -2148,7 +2148,14 @@ const shippedTop = p=>p && masterEvals && masterEvals[p.key] ? [].concat(masterE
 // A long search prepared in advance gives way when the open position needs the engine, when a position
 // about to be needed was asked for since, or (prepared from the home page) when anything else is waiting:
 // it's stopped and searched again afterwards (kept if it had already run 3 s, see onEngineMessage).
+// (Import › Games on screen: its checks first, what you're waiting for there; a long search under way stopped and
+// searched again after, the short ones of your games' analysis let finish, then taking their turn as before. Off that
+// page, the checks give way to everything again)
+const checksFirst = ()=>typeof rep!=='undefined' && !!rep && screen==='repertoire' && rep.view==='import' && !!rep.im && rep.im.src==='games';
 function preemptForOpen(){
+  if(checksFirst()){
+    const j = sfCurrentJob; if(j && !j.bg && !j.movetime && !j.preempted && sfQueue.some(q=>q.bg)){ j.preempted = true; stopForWait(j); }
+    return; }
   if(sfCurrentJob && sfCurrentJob.bg && !sfCurrentJob.yielded && sfQueue.some(q=>!q.bg)){ repYieldBg(); return; }   // (a check of your games gives way to any other search, checked again later)
   const j = sfCurrentJob, cur = typeof curPos!=='undefined' && curPos && ACTIVITIES.includes(screen) ? curPos.fen : null;
   if(!j || j.movetime || j.preempted || (cur && j.fen===cur)) return;
@@ -2361,8 +2368,8 @@ function pumpEngineQueue(){
   const board = screen==='explorer' || (typeof repBoardShown==='function' && repBoardShown());   // (the explorer's or a repertoire board's position: first, as the open position's)
   const pick = [j=>board && !!j.explorer && !j.keep, j=>board && !!j.explorer, j=>!!cur && j.fen===cur && !!j.movetime, j=>!!cur && j.fen===cur, j=>!!j.movetime, j=>!j.low, ()=>true];
   for(let i = 0; i < 6; i++){ const f = pick[i]; pick[i] = j=>!j.bg && f(j); }   // (your games' checks (Opening trainer): after everything else)
-  let at = -1;
-  for(const [i, f] of pick.entries()){ if(i===4 && bgQueue.length && !sfLastWasBg) break; if(i===6 && bgQueue.length && !sfLastWasBg) break; at = sfQueue.findIndex(f); if(at >= 0) break; }   // (what the home page prepared takes turns with your games' analysis, like the rest)
+  let at = checksFirst() ? sfQueue.findIndex(j=>j.bg) : -1;
+  if(at < 0) for(const [i, f] of pick.entries()){ if(i===4 && bgQueue.length && !sfLastWasBg) break; if(i===6 && bgQueue.length && !sfLastWasBg) break; at = sfQueue.findIndex(f); if(at >= 0) break; }   // (what the home page prepared takes turns with your games' analysis, like the rest)
   const job = at >= 0 ? sfQueue.splice(at, 1)[0] : bgQueue.length ? bgQueue.shift() : null;
   if(job) sfLastWasBg = at < 0;
   if(!job) return;
