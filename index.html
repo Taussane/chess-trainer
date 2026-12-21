@@ -13343,6 +13343,8 @@ async function repPushChapter1(c, chIdx, opt){
     // (a chapter from a position (your study's Sicilian after 1. e4): made again from the start, with the whole line, then
     // the old one deleted; its moves aren't replaced in place)
     const old = fromPos ? chId : null; if(old) chId = null;
+    // (not there, and no line in it (a depth's chapter whose moves are all in others): nothing to make, an empty chapter)
+    if(!chId && !old && !opt.newName && !opt.keep && repChOnlyShared(c, nm0)){ repSent(c, nm0); repSave(); return true; }
     if(!chId && !old && repStudyChCount(c) >= REP_MAX_CH){ repStudyNote = REP_FULL; repRoomOpen = true; if(screen==='repertoire') render(); return false; }   // (a new chapter, the study full: room to make)
     const pgn = repChapterPgn(c, chIdx, opt.keep);
     let r = chId ? await fetch(LICHESS + `/api/study/${sid}/${chId}/moves`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn }) })
@@ -13757,7 +13759,7 @@ const REP_OWN_CLOSE = 20;   // (your move: the moves within 0.2 of a pawn of the
 const REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Advanced'];
 // (the depths: their replies met in this share of the opening's games or more, and never more lines than this; set on the
 // wizard's 24 openings, 21 December 2026, for 7-8, 15 and 22-23 lines on average)
-const REP_LAYERS = [0.057, 0.029, 0.018], REP_LAYER_MAX = [10, 20, 30];
+const REP_LAYERS = [0.057, 0.029, 0.0195], REP_LAYER_MAX = [10, 20, 30];
 const REP_END_GAMES = 200, REP_END_TOP = 0.25, REP_END_PLY = 24;
 // (how deep at most, as in those studies: the main line 8 moves, the others 6; a few moves past an opening's own first
 // moves when they're long; past it, only to finish an exchange or answer a check)
@@ -13802,7 +13804,7 @@ function repNamedMoves(nodes, fen){
 }
 // (an opening's common lines built here: signed in with Lichess, every move as played there; otherwise the engine's
 // sound moves; either way the complete tree, kept on the device, and the depth asked)
-const REP_TREE_V = 11;   // (a rule changed: the lines kept on devices worked out again)
+const REP_TREE_V = 12;   // (a rule changed: the lines kept on devices worked out again)
 async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
   const lich = !!(lichessAuth && lichessAuth.token), pre = Object.assign(await repStarterLinesX(c, repStarterBases(c, base), onStep, null, lich ? repMixMoves : async f=>Object.assign((await repEngMoves(f)) || [], { eng:true })), { eng:lich ? undefined : 1, v:REP_TREE_V });   // (without Lichess: the engine's moves, the same rules)
   repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (its depths, as for the openings worked out ahead)
@@ -14135,6 +14137,7 @@ function repAddLinesBulk(c, lines, group = false){
     line.forEach((m, i)=>{ if(firstNew < 0 && !repMoves(c, repKey(g.fen())).some(a=>a[0]===m)) firstNew = i; g.move(m); });
     if(firstNew < 0){   // (its moves all in already, by other orders: a line of yours all the same, in its chapter)
       if(!group || st.lines.some(x=>x.c===c && x.line.join(' ')===line.join(' '))) continue;
+      st.lines = st.lines.filter(x=>!(x.c===c && x.line.length < line.length && x.line.every((m, i)=>line[i]===m)));   // (the line it goes on from: this one in its place, as below)
       const ci = repEnsureCh(c, groups[li]); st.lines.push({ c, line:line.slice(), src:'open', ch:REPERTOIRE[c].ch[ci] }); n++; continue; }
     const x = { c, kind:'open', name:openingOf(line) || openingOf(line.slice(0, firstNew + 1)) || 'Openings' };
     const pl = groups && groups[li] ? { i:-1, name:groups[li] } : repOpenPlace(x, line, firstNew), chI = pl.i >= 0 ? pl.i : pl.name ? repEnsureCh(c, pl.name) : -1, g2 = new Chess();
