@@ -19,4 +19,8 @@ const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = req
   await D.tap(`[data-rep-drop="${K}"]`); await D.tap(`[data-rep-drop="${K}"]`); check('taken out: worked out again when added', await D.p.evaluate(K => !repStarters[K] && !repChunks('w').length, K), null);
   at('saved the old way: '); const o2 = JSON.parse(JSON.stringify(st)); const tr = o2.sto[K].t; delete o2.sto[K].t; const E = await T.device('/beta/', lichess(), { signedIn: false, storage: { 'cst.rep': JSON.stringify(o2), 'cst.repTrees': JSON.stringify({ [K]: { ...tr, v: 12 } }) } }); t = await card(E); check('its depths back', ok(t), t);
   const F = await T.device('/beta/', lichess(), { signedIn: false, storage: { 'cst.rep': JSON.stringify(o2) } }); t = await card(F); check('lost already: its number of lines said', /2 lines/.test(t || ''), t);
+  at('refresh while two are being added: '); const G = await T.device('/beta/', lichess(), { signedIn: false }); await G.open(); const slow = () => G.p.evaluate(() => { repStarterLines = () => new Promise(() => {}); });
+  await slow(); await G.p.evaluate(() => { repQueueBuild('w', ['g4'], 'Grob Opening', 1); repQueueBuild('w', ['Na3'], 'Sodium Attack', 1); }); await G.reload(); await slow(); await G.open(); await G.p.waitForTimeout(500);
+  const q = () => G.p.evaluate(() => repBuilds.filter(b => !b.cancel).map(b => b.name)); check('both start again', (await q()).join() === 'Grob Opening,Sodium Attack', await q());
+  await G.p.evaluate(() => repCancelBuild('w|Na3')); await G.reload(); await slow(); await G.open(); await G.p.waitForTimeout(500); check('one cancelled: not back', (await q()).join() === 'Grob Opening', await q());
   await T.stop(); })().catch(e => { console.log('CRASH', e.stack); process.exit(2); });

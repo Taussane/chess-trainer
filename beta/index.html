@@ -12686,6 +12686,7 @@ function repWelcomeWire(){
 function renderRepertoire(){ const t0 = performance.now(); try{ return renderRepertoire_(); } finally{ diagJob('trainer: page drawn', performance.now() - t0); } }
 function renderRepertoire_(){
   repSyncStudy();   // (your Lichess study: its latest, when it changed)
+  if(BETA) repBuildsResume();
   repAutoStudy();   // (the beta: connected with a repertoire and no study yet: made)
   if(repOn() && !repCheckAll.t && !repChkRun) repCheckAll.t = setTimeout(()=>{ repCheckAll.t = 0; repCheckAll(); }, 3000);   // (your games' replies checked in the background, ready for Review)
   repLoad();
@@ -14330,13 +14331,18 @@ async function repWizardBuild(wz){
 // it's done, with the same note from the wizard or Import
 const REP_BUILD_WAIT = 'takes a few minutes';
 let repBuilds = [];
+// (the openings being added, kept on this device: a refresh, or the page closed, and they start again when the trainer opens)
+const repBuildsKeep = ()=>{ try{ const L = repBuilds.filter(b=>!b.cancel).map(b=>({ c:b.c, sans:b.sans, name:b.name, layer:b.layer })); if(L.length) localStorage.setItem('cst.repBuilds', JSON.stringify(L)); else localStorage.removeItem('cst.repBuilds'); }catch(e){} };
+let repBuildsBack = false;
+function repBuildsResume(){ if(repBuildsBack) return; repBuildsBack = true; let L = []; try{ L = JSON.parse(localStorage.getItem('cst.repBuilds') || '[]'); }catch(e){}
+  if(L.length) setTimeout(()=>L.forEach(b=>repQueueBuild(b.c, b.sans, b.name, b.layer)), 0); }
 const repBuildDraw = ()=>{ if(screen==='repertoire' && rep && rep.view!=='wizard') render(); };
 function repQueueBuild(c, sans, name, layer = REP_LAYER_DEF){
   const key = c + '|' + sans.join(' '); if(repBuilds.some(b=>b.key===key)) return;
   // (its lines worked out already, ahead or on this device before: in at once, not waiting behind another opening)
   const ready = repStarters && repStarterReady(c, sans, layer);
   if(ready){ repStarterNote(c, sans, name, layer); const n = repAddLinesBulk(c, ready, true); flashNote(n ? `${name}: ${n} ${n===1 ? 'line' : 'lines'} added` : `${name}: in your repertoire already`); repBuildDraw(); return; }
-  repBuilds.push({ key, c, sans:sans.slice(), name, layer, prog:0 }); if(!repBuildRun) repRunBuilds(); repBuildDraw();
+  repBuilds.push({ key, c, sans:sans.slice(), name, layer, prog:0 }); repBuildsKeep(); if(!repBuildRun) repRunBuilds(); repBuildDraw();
 }
 let repBuildRun = false;
 async function repRunBuilds(){
@@ -14349,14 +14355,14 @@ async function repRunBuilds(){
       repStarterNote(b.c, b.sans, b.name, b.layer); const n = repAddLinesBulk(b.c, lines || [], true);
       flashNote(n ? `${b.name}: ${n} ${n===1 ? 'line' : 'lines'} added` : `${b.name}: in your repertoire already`);
     } catch(e){ if(!b.cancel) flashNote(`${b.name}: its lines couldn't be worked out`); }
-    repBuilds = repBuilds.filter(x=>x!==b); repBuildDraw(); }
+    repBuilds = repBuilds.filter(x=>x!==b); repBuildsKeep(); repBuildDraw(); }
   repBuildRun = false;
 }
 // (the openings being worked out: name, what happens, progress; the next ones waiting)
 const repBuildsHtml = (cancel)=>repBuilds.length ? `<div class="cards rep-builds">${repBuilds.map((b, i)=>`<div class="card rep-wcard rep-wiz-sum"><span>${cancel ? `<span class="rep-depth-top"><span class="card-title">${escHtml(b.name)}</span><button class="title-chip rep-rm" data-rep-cancel="${escHtml(b.key)}">${rep && rep.cancelAsk===b.key ? 'Confirm' : 'Cancel'}</button></span>` : `<span class="card-title">${escHtml(b.name)}</span>`}${i ? `<p class="rep-sub">Its common lines next, once ${escHtml(repBuilds[0].name)} is done.</p>` : repProgHtml(b.prog, `Adding its common lines (${REP_BUILD_WAIT}).`)}</span></div>`).join('')}</div>` : '';
 // (Cancel, then Confirm: one waiting, out of the queue; the one being worked out, stopped at its next step)
 function repCancelBuild(key){ const i = repBuilds.findIndex(b=>b.key===key); if(i < 0) return; rep.cancelAsk = null;
-  if(i) repBuilds.splice(i, 1); else repBuilds[0].cancel = true; repBuildDraw(); }
+  if(i) repBuilds.splice(i, 1); else repBuilds[0].cancel = true; repBuildsKeep(); repBuildDraw(); }
 // (an opening added: back to Your openings, its card in view, being worked out or in already)
 function repShowAdded(key){
   rep.view = 'import'; rep.im = { path:[], q:'', src:'open' }; render(); window.scrollTo(0, 0);
@@ -14391,7 +14397,7 @@ function repReset(){
   st.rz = Date.now();   // (the reset, for your other devices: what they have from before is gone too)
   if(st.study){ st.studyPgn = ''; if(st.studyB) st.studyPgnB = ''; st.studyAt = Date.now(); st.blank = [st.study, st.studyB].filter(Boolean); }   // (blank: the studies with their empty chapter, removed once a new one is in)
   st.nb = 1;   // (nb: no built-in repertoire, the owner's own studies)
-  repBuilds.forEach(b=>b.cancel = true); repBuilds = [];   // (openings being added: dropped too, the one being worked out stopped)
+  repBuilds.forEach(b=>b.cancel = true); repBuilds = []; repBuildsKeep();   // (openings being added: dropped too, the one being worked out stopped)
   repSave();   // (saved as a change: each removal stamped, so your account and other devices take it)
   repStore = null; repLoad();   // (loaded again: the repertoire rebuilt without them)
   rep = { c:repStore.c, drill:null, view:'train' }; render();
