@@ -136,14 +136,11 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     return { add: mine.add.map(x => x.san), lines: mine.lines.length, s: Object.keys(mine.s), nb: mine.nb };
   });
   check('a reset and your account: nothing from before comes back (lines, progress), built-in off', mg.add.join() === 'e4' && !mg.lines && mg.s.join() === 'a' && mg.nb === 1, mg);
-  const au = await p.evaluate(async () => {   // (connected with study access and a repertoire: its study made by itself; not after it was deleted)
-    const calls = []; const f0 = repCreateStudy; repCreateStudy = async () => { calls.push(1); };
-    lichessAuth = { token: 't', studyToken: 's' }; const st = repLoad(), keep = st.study; st.study = null; st.noAuto = 0;
-    repAutoStudy(); await new Promise(r => setTimeout(r, 50)); const a = calls.length;
-    st.noAuto = 1; repAutoStudy(); await new Promise(r => setTimeout(r, 50)); const b = calls.length;
-    repCreateStudy = f0; lichessAuth = null; st.study = keep; st.noAuto = 0; return [a, b];
-  });
-  check('connected and a repertoire: the study made by itself; not again once deleted on Lichess', au.join() === '1,1', au);
+  const au = await p.evaluate(async () => {   // (connected with study access and a repertoire: no study until Create study is tapped)
+    let calls = 0; const f0 = repCreateStudy, a0 = lichessAuth, st = repLoad(), keep = st.study; repCreateStudy = async () => { calls++; }; lichessAuth = { token: 't', studyToken: 's' }; st.study = null; if (!repChunks('w').length) repAddLinesBulk('w', [['e4', 'e5', 'Nf3']], true);
+    screen = 'repertoire'; rep = rep || { c: 'both', drill: null }; rep.view = 'review'; render(); await new Promise(r => setTimeout(r, 200)); const a = calls, b = document.getElementById('repStudy'), t = b && b.innerText.trim(); if (b) b.click(); await new Promise(r => setTimeout(r, 50));
+    const out = [a, t, calls]; repCreateStudy = f0; lichessAuth = a0; st.study = keep; return out; });
+  check('connected and a repertoire: no study by itself, Create study makes it', au.join() === '0,Create study,1', au);
   const en = await p.evaluate(async () => {   // (without Lichess: the engine's sound moves, the same tree and depths)
     lichessAuth = null; repEngineTop = async fen => fen.split(' ')[1] === 'w' ? ['e3'] : []; repEngMoves = async fen => { const k = fen.split(' ').slice(0, 4).join(' ');
       return { 'rnbqkbnr/ppp1pppp/8/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR b KQkq -': [['Nf6', 600000], ['c5', 400000]] }[k] || (fen.split(' ')[1] === 'w' ? [['e3', 1e6]] : []); };

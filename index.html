@@ -6101,7 +6101,7 @@ async function finishLichessLogin(){
     }catch(e){ repStudyNote = "Lichess didn't give the permission. Try again."; }
     if(pending.ret==='welcome' && lichessAuth && lichessAuth.studyToken){   // (from the trainer's welcome: your study made, then your studies to import)
       rep = rep || { c:'both', drill:null, view:'train' }; repLoad();
-      if(!repStore.study) await repCreateStudy();
+      if(!BETA && !repStore.study) await repCreateStudy();   // (the beta: Create study's tap only)
       let back = null; try{ back = JSON.parse(sessionStorage.getItem('cst.repIm') || 'null'); sessionStorage.removeItem('cst.repIm'); }catch(e){}   // (Import's tab and what you pasted, from before)
       rep.view = 'import'; rep.im = Object.assign({ path:[], q:'', src:'study' }, back || {}); render(); return;
     }
@@ -12171,7 +12171,7 @@ function repSave(){ repStamp(); try{ localStorage.setItem('cst.rep', JSON.string
 // makes its own) and the study as last read (Lichess has it).
 const REP_SYNC_LISTS = { skip:x=>typeof x==='string' ? x : x.id,   // (a skip from before November: its id alone)
   skipL:x=>x.c + '|' + x.p, rm:x=>x.c + '|' + x.k + '|' + x.san, add:x=>x.c + '|' + x.k + '|' + x.san, lines:x=>x.c + '|' + x.line.join(' '), newCh:x=>x.c + '|' + x.name };
-const REP_SYNC_MAPS = ['alt', 'prop', 'sto'], REP_SYNC_ONE = ['c', 'o', 'r', 'nb', 'rz', 'noAuto'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
+const REP_SYNC_MAPS = ['alt', 'prop', 'sto'], REP_SYNC_ONE = ['c', 'o', 'r', 'nb', 'rz'], REP_SYNC_TIMED = ['s', 'l'];   // (timed: by their own time, [3])
 let repSnap = null, repPushTimer = null, repPullAt = 0, repPulling = null;
 function repItems(st){   // every stamped item: key -> its value as text
   const m = new Map();
@@ -12685,7 +12685,6 @@ function renderRepertoire(){ const t0 = performance.now(); try{ return renderRep
 function renderRepertoire_(){
   repSyncStudy();   // (your Lichess study: its latest, when it changed)
   if(BETA) repBuildsResume();
-  repAutoStudy();   // (the beta: connected with a repertoire and no study yet: made)
   if(repOn() && !repCheckAll.t && !repChkRun) repCheckAll.t = setTimeout(()=>{ repCheckAll.t = 0; repCheckAll(); }, 3000);   // (your games' replies checked in the background, ready for Review)
   repLoad();
   if(!rep) rep = { c: repStore.c, drill:null, view:'train' };
@@ -13047,14 +13046,7 @@ async function repDropBlank(id, H){
     for(const g of ex.split(/\n\n(?=\[Event )/)){ const u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1];
       if(u && !/\d\.+\s*[A-Za-z]/.test(g.replace(/^\[.*\]\s*$/gm, '').replace(/\{[^}]*\}/g, ''))){ await fetch(LICHESS + `/api/study/${id}/${u}`, { method:'DELETE', headers:H }); break; } } }catch(e){}
 }
-// (the beta: connected to Lichess with study access, and a repertoire: its study, made by itself; not again once it was
-// deleted on Lichess, or a reset couldn't empty it (noAuto): then Create study, yours to tap)
-let repAutoBusy = false;
-function repAutoStudy(){
-  if(!BETA || repAutoBusy || !(lichessAuth && lichessAuth.studyToken)) return;
-  const st = repLoad(); if(st.study || st.noAuto || !(repChunks('w').length || repChunks('b').length)) return;
-  repAutoBusy = true; repCreateStudy().finally(()=>{ repAutoBusy = false; });
-}
+// (made only when you tap Create study; kept in sync from then on)
 async function repCreateStudy(){
   const tok = lichessAuth && lichessAuth.studyToken;
   if(!tok){ lichessLogin(false, 'study:read study:write'); return; }
@@ -13073,7 +13065,7 @@ async function repCreateStudy(){
       if(!rr.ok) throw new Error(`chapter "${ch.name}": ${rr.status} ${(await rr.text()).slice(0, 160)}`);
     }
     if(chs.length) await repDropBlank(id, H); else st.blank = [id];   // (nothing in it yet: Lichess keeps one chapter; out with the first ones in)
-    st.study = id; st.studyAt = 0; st.noAuto = 0; repSave(); repStudySave(id); stat('rep', { a:'study' });
+    st.study = id; st.studyAt = 0; repSave(); repStudySave(id); stat('rep', { a:'study' });
     say(`Study created on Lichess, ${chs.length} chapters: kept in sync from now on.`);
   }catch(e){ say(`The study couldn't be made: ${e.message}`); }
 }
@@ -13259,8 +13251,8 @@ async function repSyncStudy(force){
   try{
     const get = id=>fetch(LICHESS + `/api/study/${id}.pgn?comments=true&variations=true&clocks=false&orientation=true`, { headers:{ Authorization:'Bearer ' + tok }, cache:'no-store' });
     const r = await get(st.study);
-    // (deleted on Lichess: unlinked, and not made again by itself, noAuto)
-    if(r.status===404){ st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; st.unsent = []; st.noAuto = 1; repStudyNote = 'Your repertoire study was deleted on Lichess.'; repSave(); repStudySave(null); return; }
+    // (deleted on Lichess: unlinked)
+    if(r.status===404){ st.study = null; st.studyB = null; st.studyPgn = null; st.studyPgnB = null; st.unsent = []; repStudyNote = 'Your repertoire study was deleted on Lichess.'; repSave(); repStudySave(null); return; }
     if(!r.ok) return;
     const was = repPgnAll(st), pgn = await r.text();
     if(st.studyB){ const rb = await get(st.studyB);
@@ -14401,7 +14393,7 @@ function repReset(){
   rep = { c:repStore.c, drill:null, view:'train' }; render();
   if(!ids.study) return;
   repResetting = repResetStudy(ids).then(kept=>{ repResetting = null; const s2 = repLoad();
-    if(!kept && s2.study===ids.study){ s2.study = null; s2.studyB = null; s2.studyPgn = null; s2.studyPgnB = null; s2.noAuto = 1; repSave(); flashNote('Your Lichess study is no longer linked: it stays on Lichess as it was'); }
+    if(!kept && s2.study===ids.study){ s2.study = null; s2.studyB = null; s2.studyPgn = null; s2.studyPgnB = null; repSave(); flashNote('Your Lichess study is no longer linked: it stays on Lichess as it was'); }
     repSyncStudy(true); });
 }
 // The chapter a proposal belongs to: the one your study's own moves take from its position (3. c5 after 1. d4 c6 2. c4
@@ -15011,7 +15003,7 @@ function repGamesHtml(xs){
 }
 function renderRepImportGamesB(app, im){
   const props = myGames.length ? repOffers().filter(x=>!x.skipped) : [], skipped = myGames.length ? repSkippedGames() : [], left = myGames.length ? repChkLeft() : 0;
-  const body = !myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: your games are compared with your repertoire.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
+  const body = !myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account to see them here.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
     : !props.length && !skipped.length ? (left ? '' : `<p class="rep-sub">Nothing to examine: your games follow your repertoire.</p>`)
     : ['w', 'b'].map(c=>{ const pr = props.filter(x=>x.c===c), sk = skipped.filter(x=>x.c===c), open = repSkipOpen(c); if(!pr.length && !sk.length) return '';
       return `<h2 class="rep-hc">${c==='w' ? 'White' : 'Black'}</h2>${repGamesHtml(pr)}${sk.length ? `<button class="rep-fold" data-fold="${c}" aria-expanded="${open}"><span>Skipped</span><span class="rep-op-pct">${sk.length}</span><span class="rep-chev" aria-hidden="true"></span></button>${open ? repGamesHtml(sk) : ''}` : ''}`; }).join('');
@@ -15022,6 +15014,7 @@ function renderRepImportGamesB(app, im){
     </div>
     <div class="rep-review rep-import rep-games">
       ${repImTabs(im)}
+      <p class="rep-sub rep-games-why">Your games compared with your repertoire: where you didn't follow it, and your opponents' moves worth preparing for or punishing.</p>
       ${left ? `<p class="rep-sub rep-checking">Checking ${left} more ${left > 1 ? "positions" : "position"} of your games…</p>` : ''}
       ${body}
     </div>`;
