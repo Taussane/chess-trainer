@@ -26,6 +26,7 @@ TESTS=(
   tests/repertoire_readd.js
   tests/repertoire_notation.js
   tests/repertoire_kept.js
+  tests/repertoire_clean.js
   tests/repertoire_ownbest.js
   tests/repertoire_rules.js
   tests/repertoire_engine.js

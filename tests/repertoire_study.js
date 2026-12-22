@@ -30,8 +30,9 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
       const m = u.match(/abcdefgh\/(\w{8})\/moves/); if (m) { const ch = fake.find(x => x.id === m[1]); if (!ch) return { ok: false, status: 404, text: async () => '' }; ch.body = body(q.pgn); return { ok: true, status: 200, text: async () => '{}' }; }
       return { ok: false, status: 404, text: async () => '' }; };
     st.study = 'abcdefgh'; lichessAuth = { username: 'me', studyToken: 's' }; repSave();
-    const out = { before: repChunks('w').length + '/' + repChunks('b').length };
-    await repSyncStudy(true); out.after = repChunks('w').length + '/' + repChunks('b').length;
+    const asked = () => ['w', 'b'].map(c => [...new Set(repChunks(c).flatMap(x => x.mv))].sort().join('|')).join(' / ');   // (your moves drilled: a line shown once, however many ways mix into it)
+    const out = { before: asked() };
+    await repSyncStudy(true); out.after = asked();
     // (lines of the Italian from Import's list, each Added)
     const cat = openingCatalog(), names = [...cat.best.keys()].filter(x => /^Italian Game: (Evans Gambit|Two Knights Defense)/.test(x)).filter((x, i) => i % 2 === 0).slice(0, 40);
     out.order = cat.best.get('Italian Game: Two Knights Defense, Open Variation').join(' ');
@@ -59,7 +60,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
     out.scotch = fake.filter(x => /^Scotch/.test(x.name)).map(x => leaves(x)).join(',');
     return out;
   });
-  check('the study read back as it was', r.before === r.after, r.before + ' / ' + r.after);
+  check('the study read back as it was', r.before === r.after, [r.before.length, r.after.length]);
   check("an opening's move order through its own family", r.order === 'e4 e5 Nf3 Nc6 Bc4 Nf6 d4', r.order);
   check('lines of the Italian in chapters of their own, split by variation past 10 lines', r.chapters.some(c => /^Italian Game · Two Knights Defense=\d+$/.test(c)) && r.chapters.some(c => /^Italian Game · Evans Gambit=\d+$/.test(c)), r.chapters);
   check('3. Bc4, another move of yours: still an alternative after the round trips', r.bc4 === 1, r.bc4);

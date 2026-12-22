@@ -42,7 +42,7 @@ const fail=[], check=(name, ok, got)=>{ console.log((ok?'ok   ':'FAIL ')+name+(o
   repSetDepth('w|e4 e5 Nf3 Nc6 d4',-1); await wait();
   out.afterRemove=repChunks('w').map(x=>x.ch+' :: '+x.key).sort(); out.notesAfter=notes(); out.chaptersAfter=fake.map(x=>x.name);
   // (then as on another device: only your study, read again)
-  const s2=repLoad(); s2.add=[]; s2.studyPgn=''; repSave(); repStore=null; repLoad(); s2.studyAt=0; await repSyncStudy(true); await new Promise(r=>setTimeout(r,500));
+  const s2=repLoad(); s2.studyPgn=''; repSave(); repStore=null; repLoad(); s2.studyAt=0; await repSyncStudy(true); await new Promise(r=>setTimeout(r,500));
   out.reread=repChunks('w').map(x=>x.ch+' :: '+x.key).sort(); return out; }, ORD);
   res[ORD]=r; }
  const A=res.after, B=res.before;

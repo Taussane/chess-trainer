@@ -111,9 +111,9 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
     for (let i = 0; i < 100 && !repRoomOpen; i++) await new Promise(r => setTimeout(r, 50));
     const modal = document.querySelector('.modal-box'), btns = modal ? [...modal.querySelectorAll('[data-room]')].map(x => x.textContent) : [];
     window._pause = null; if (window._snap) await window._snap2();
-    const chs0 = LI.count('abcdefgh'), pre = [...new Set(repChunks('w').map(x => x.ch))].filter(x => /Bishop/.test(x)), preAdds = repLoad().add.map(a => a.san + ':' + a.ch + ':' + a.flag);
+    const chs0 = LI.count('abcdefgh'), pre = [...new Set(repChunks('w').map(x => x.ch))].filter(x => /Bishop/.test(x)), preAdds = repLoad().lines.map(a => a.ch);
     await repMakeRoom('merge');
-    return { pre, preAdds, chs0, btns, open: repRoomOpen, bishop: LI.studies.abcdefgh.chs.filter(c => /^Bishop's Opening/.test(c.name)).map(c => c.name), n: LI.count('abcdefgh'), inRep: REPERTOIRE.w.ch.includes("Bishop's Opening"), note: repStudyNote, chunks: [...new Set(repChunks('w').map(x => x.ch))].filter(x => /Bishop/.test(x)), adds: repLoad().add.map(a => a.san + ':' + a.ch + ':' + REPERTOIRE.w.ch[a.ch]) };
+    return { pre, preAdds, chs0, btns, open: repRoomOpen, bishop: LI.studies.abcdefgh.chs.filter(c => /^Bishop's Opening/.test(c.name)).map(c => c.name), n: LI.count('abcdefgh'), inRep: REPERTOIRE.w.ch.includes("Bishop's Opening"), note: repStudyNote, chunks: [...new Set(repChunks('w').map(x => x.ch))].filter(x => /Bishop/.test(x)), adds: repLoad().lines.map(a => a.ch) };
   });
   check('full: the line waits, the choice asked (split not enough: merge only)', f.chs0 === 64 && f.btns.length === 2 && (!en || f.btns.join() === 'Merge chapters,Not now'), f);
   check('full: merged, then the line\'s chapter made', f.bishop.length === 1 && f.inRep && !f.open && f.n === 20, f);

@@ -94,7 +94,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   check('Remove › Confirm, Games tab, Openings tab: Remove again', d2 === 'Remove', d2);
   // (lines of the Scotch no opening of yours records: from another device's older add, or your study; and another
   // opening's line through 1. e4: Remove takes out the first, keeps the second)
-  await p.evaluate(() => { const st = repLoad(), g = new Chess(); for (const m of 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nc3'.split(' ')) { const k = repKey(g.fen()), side = g.turn(); g.move(m); if (!repMoves('w', k).some(a => a[0] === m)) st.add.push({ c: 'w', k, san: m, flag: side === 'w' ? 1 : 0, ch: -1 }); } repSave(); repStore = null; repLoad();
+  await p.evaluate(() => { const st = repLoad(); st.lines.push({ c: 'w', line: 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Qh4 Nc3'.split(' '), src: 'open' }); repSave(); repStore = null; repLoad();
     repAddLinesBulk('w', [['e4', 'd5', 'exd5', 'Qxd5', 'Nc3']]); render(); });
   await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.click('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'); await p.waitForTimeout(300);
   const left = await p.evaluate(() => [repChunks('w', true).map(x => x.key), repChunks('w').map(x => x.ch + ': ' + x.key), REPERTOIRE.w.ch]);
@@ -130,12 +130,12 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   // A reset and your account: what another device still has from before is gone there too (nothing comes back)
   const mg = await p.evaluate(() => {
     const t0 = Date.now() - 86400000, rz = Date.now();
-    const mine = { v: 1, rz, nb: 1, add: [{ c: 'w', k: 'K1', san: 'e4' }], lines: [], s: { a: [1, 0, 0, rz + 5] }, l: {}, tm: { 'add|w|K1|e4': rz + 5, nb: rz } };
-    const theirs = { v: 1, add: [{ c: 'w', k: 'K0', san: 'd4' }, { c: 'b', k: 'K2', san: 'c5' }], lines: [{ c: 'w', line: ['d4'] }], s: { b: [1, 0, 0, t0] }, l: {}, tm: { 'add|b|K2|c5': t0 } };
+    const mine = { v: 1, rz, nb: 1, lines: [{ c: 'w', line: ['e4'] }], s: { a: [1, 0, 0, rz + 5] }, l: {}, tm: { 'lines|w|e4': rz + 5, nb: rz } };
+    const theirs = { v: 1, lines: [{ c: 'w', line: ['d4'] }, { c: 'b', line: ['e4', 'c5'] }], s: { b: [1, 0, 0, t0] }, l: {}, tm: { 'lines|b|e4 c5': t0 } };
     repMerge(mine, theirs);
-    return { add: mine.add.map(x => x.san), lines: mine.lines.length, s: Object.keys(mine.s), nb: mine.nb };
+    return { lines: mine.lines.map(x => x.line.join(' ')), s: Object.keys(mine.s), nb: mine.nb };
   });
-  check('a reset and your account: nothing from before comes back (lines, progress), built-in off', mg.add.join() === 'e4' && !mg.lines && mg.s.join() === 'a' && mg.nb === 1, mg);
+  check('a reset and your account: nothing from before comes back (lines, progress), built-in off', mg.lines.join() === 'e4' && mg.s.join() === 'a' && mg.nb === 1, mg);
   const au = await p.evaluate(async () => {   // (connected with study access and a repertoire: no study until Create study is tapped)
     let calls = 0; const f0 = repCreateStudy, a0 = lichessAuth, st = repLoad(), keep = st.study; repCreateStudy = async () => { calls++; }; lichessAuth = { token: 't', studyToken: 's' }; st.study = null; if (!repChunks('w').length) repAddLinesBulk('w', [['e4', 'e5', 'Nf3']], true);
     screen = 'repertoire'; rep = rep || { c: 'both', drill: null }; rep.view = 'review'; render(); await new Promise(r => setTimeout(r, 200)); const a = calls, b = document.getElementById('repStudy'), t = b && b.innerText.trim(); if (b) b.click(); await new Promise(r => setTimeout(r, 50));

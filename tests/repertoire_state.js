@@ -44,7 +44,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
 
   // proposals: an added line, at once and after a reload
   const add = await p.evaluate(() => { const x = repCandidates().find(x => x.kind === 'gap' && x.c === 'w') || repCandidates()[0]; if (!x) return null;
-    const st = repLoad(); st.add.push({ c: x.c, k: x.k, san: x.san, at: Date.now() }); repDataVer++; repSave(); return { id: x.id, still: repCandidates().some(y => y.id === x.id) }; });
+    const st = repLoad(); st.lines.push({ c: x.c, line: x.sans.slice(), own: 1 }); repDataVer++; repSave(); return { id: x.id, still: repCandidates().some(y => y.id === x.id) }; });
   if (add) {
     check('a line added: no longer proposed', add.still === false, add);
     await open(); const again = await p.evaluate(id => repCandidates().some(y => y.id === id), add.id);

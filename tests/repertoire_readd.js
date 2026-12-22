@@ -48,12 +48,11 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   await p.waitForFunction(() => window.__del === 2, null, { timeout: 30000 }); await p.waitForTimeout(8000);
   const a2 = await shown(); check('added again while Lichess deleted its chapter: shown in Repertoire, its chapter kept, made again on Lichess', a2.has && a2.shown.length === 1 && /^Ruy Lopez/.test(a2.shown[0]) && a2.lichess.some(n => /^Ruy Lopez/.test(n)), a2);
   // a move added whose chapter is gone (as that re-add left it before): its chapter made again on load
-  const h = await p.evaluate(RUY => { window.__slow = false; const st = repLoad(), a = st.add.find(x => x.c === 'w' && x.san === 'Bb5'); const nm = REPERTOIRE.w.ch[a.ch];
-    REPERTOIRE.w.ch = REPERTOIRE.w.ch.filter(n => n !== nm); if (REPERTOIRE.w.n[a.k]) REPERTOIRE.w.n[a.k] = REPERTOIRE.w.n[a.k].filter(m => m[0] !== 'Bb5');   // (in what you added only, not yet in your study)
-    st.newCh = st.newCh.filter(x => x.name !== nm); a.ch = 9; repSave(); repDataVer++; delete repIdx.w; delete repChunkIdx.w;
-    const before = repChunks('w').filter(c => c.sans.join(' ') === RUY.join(' ')).map(c => c.ch); repNewChapters();
-    return { before, after: repChunks('w').filter(c => c.sans.join(' ') === RUY.join(' ')).map(c => c.ch), ch: REPERTOIRE.w.ch[a.ch] }; }, RUY);
-  check('a move whose chapter was gone (shown in a Scotch chapter): its chapter made again, the line back in it', !h.before.some(n => /Ruy/.test(n)) && h.after.length === 1 && /^Ruy Lopez/.test(h.after[0]), h);
+  const h = await p.evaluate(RUY => { window.__slow = false; const st = repLoad(), a = st.lines.find(x => x.c === 'w' && x.line.includes('Bb5')); const nm = a.ch, k = repPairs(a.line).find(t => t.endsWith(' Bb5')).slice(0, -4); st.studyPgn = st.studyPgn.split(/\n\s*\n(?=\[Event )/).filter(t => !/ChapterName "Ruy/.test(t)).join('\n\n'); repApplyData(repFromStudy(pgnRead(st.studyPgn)));
+    st.newCh = st.newCh.filter(x => x.name !== nm);   // (its chapter gone, here and on Lichess; your study just read)
+    repTidy(true);
+    return { made: st.newCh.some(x => x.name === nm), again: (st.unsent || []).some(x => x.name === nm), after: repChunks('w').filter(c => c.sans.join(' ') === RUY.join(' ')).map(c => c.ch) }; }, RUY);
+  check('a line whose chapter is gone: its chapter made again, the line in it, to send to Lichess', h.made && h.again && h.after.length === 1 && /^Ruy Lopez/.test(h.after[0]), h);
   await b.close(); server.kill();
   if (fail.length) { console.log('\nFAILED:', fail.join('; ')); process.exit(1); }
   console.log('\nall passed');
