@@ -4,7 +4,7 @@ A mobile-first chess trainer around a **Position of the day** (one master positi
 
 The project has two parts:
 
-1. **The app** (`app/index.html`): a single page. Its data (training positions, master games, opening names and popularity, piece images) is kept apart in `app/data/`, one file per block, and put back in by the build (`scripts/appsrc.py` / `appsrc.js`: scripts that rewrite a block read and write through them). It runs as a website (`index.html`, served by GitHub Pages) and inside Claude, where it was first built.
+1. **The app** (`app/index.html`): a single page. Its data (training positions, master games, opening names and popularity, piece images) is kept apart in `app/data/`, one file per block, and put back in by the build (`scripts/appsrc.py` / `appsrc.js`: scripts that rewrite a block read and write through them). The Opening trainer's code is in `app/trainer/` (`lines.js` the data and its rules, `games.js`, `study.js` the Lichess study, `openings.js`, `import.js`), put in the same way. It runs as a website (`index.html`, served by GitHub Pages) and inside Claude, where it was first built.
 2. **The position finder** (`finder/`): turns games from the library into training positions, using the rules in `finder/rules.js`.
 
 On the website, players **log in with Lichess** (Lichess's own sign-in, OAuth with PKCE: no password reaches the site, nothing asked beyond the public profile) or, without a Lichess account, **with Google**. In the Profile they can add a Chess.com username (Chess.com offers no sign-in to other sites yet, so its public games are read through the account server). The last 100 games of each site, bullet to classical, then sync by themselves, with Lichess's analysis where there is one. Inside Claude, where the page can't reach Lichess, players download their games file and add it. Either way the app finds positions in the games itself, in the browser.
@@ -57,7 +57,9 @@ npm run inject                # copies data/pools.json into app/index.html
 node scripts/strategy-pass.js # Imbalance reading's positions (about an hour)
 python3 scripts/starters.py   # the first positions offered to a new player
 npm run site                  # rebuilds index.html from the app
-npm run test:quick            # before every push: builds, runs the main tests, stops at the first failing one
+npm run check                 # before every push: the tests a change needs, chosen from the files changed (under a minute; add names for an area: npm run check games)
+npm run test:quick            # a batch of changes done: the main tests, two at a time
+npm run test:release          # before going live: everything about the trainer, at length
 npm run test:all              # every test
 ```
 
