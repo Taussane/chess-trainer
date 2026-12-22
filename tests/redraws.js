@@ -4,11 +4,11 @@
 const { chromium } = require('playwright');
 let failed=false;
 const { spawn } = require('child_process'), path = require('path');
-const server = spawn('python3', ['-m', 'http.server', '8791'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
+const server = spawn('python3', ['-m', 'http.server', '8902'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
 (async()=>{await new Promise(r=>setTimeout(r, 800));const b=await chromium.launch();const p=await b.newPage({viewport:{width:360,height:740}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const cj=require('fs').readFileSync(path.join(__dirname, '../vendor/chess.js/chess.js'),'utf8');await p.route('**/*',r=>{const u=r.request().url();if(u.startsWith('http://localhost'))return r.continue();if(u.includes('chess.js'))return r.fulfill({body:cj,contentType:'application/javascript'});return r.abort();});
-await p.goto('http://localhost:8791/');await p.waitForTimeout(2500);
+await p.goto('http://localhost:8902/');await p.waitForTimeout(2500);
 const sample=async(label, ms, setup)=>{
   const res=await p.evaluate(async([ms,setup])=>{
     if(setup) (0,eval)(setup);

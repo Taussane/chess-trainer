@@ -3,7 +3,7 @@
 // often met, good or not, and the engine's best though seldom played. Lichess's figures and the engine's moves are stand-ins.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
-const server = spawn('python3', ['-m', 'http.server', '8791'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
+const server = spawn('python3', ['-m', 'http.server', '8907'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
 const cj = fs.readFileSync(path.join(__dirname, '../vendor/chess.js/chess.js'), 'utf8');
 const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL ') + what + ':', JSON.stringify(got)); if (!ok) fail.push(what); };
 (async () => {
@@ -11,7 +11,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   const b = await chromium.launch(), p = await b.newPage();
   p.on('pageerror', e => fail.push('page error: ' + e.message));
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
-  await p.goto('http://localhost:8791/beta/');
+  await p.goto('http://localhost:8907/beta/');
   await p.waitForFunction(() => typeof progressLoaded !== 'undefined' && progressLoaded, null, { timeout: 60000 });
   const r = await p.evaluate(async () => {
     const at = s => { const g = new Chess(); s.split(' ').forEach(m => g.move(m)); return repKey(g.fen()); };

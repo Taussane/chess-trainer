@@ -5,7 +5,7 @@
 // app chapter's last line removed: the chapter deleted.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
-const server = spawn('python3', ['-m', 'http.server', '8796'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
+const server = spawn('python3', ['-m', 'http.server', '8912'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
 const cj = fs.readFileSync(path.join(__dirname, '../vendor/chess.js/chess.js'), 'utf8');
 const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL ') + what + ':', JSON.stringify(got)); if (!ok) fail.push(what); };
 (async () => {
@@ -14,7 +14,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   await p.addInitScript(() => { try { localStorage.setItem('cst.repBuiltin', '1'); } catch (e) {} });   // (the repertoire built into the app: the tests', as the owner's)
   p.on('pageerror', e => fail.push('page error: ' + e.message));
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
-  await p.goto('http://localhost:8796/beta/');
+  await p.goto('http://localhost:8912/beta/');
   await p.waitForFunction(() => typeof renderRepertoire === 'function', null, { timeout: 60000 });
   const r = await p.evaluate(async () => {
     localStorage.removeItem('cst.rep'); repStore = null; rep = null; screen = 'repertoire'; render();

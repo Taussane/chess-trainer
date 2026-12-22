@@ -8,7 +8,7 @@
 //  - Reset: a second tap empties it (still empty after a reload), the starter again.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
-const PORT = 8771, ROOT = path.join(__dirname, '..');
+const PORT = 8910, ROOT = path.join(__dirname, '..');
 const server = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: ROOT, stdio: 'ignore' });
 const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
 const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : ' — got ' + JSON.stringify(got))); if (!ok) fail.push(name); };

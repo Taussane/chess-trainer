@@ -9,7 +9,7 @@
 //  - the master games' review and evaluations: fetched at an address carrying the number of games.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
-const PORT = 8772, ROOT = path.join(__dirname, '..');
+const PORT = 8911, ROOT = path.join(__dirname, '..');
 const server = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: ROOT, stdio: 'ignore' });
 const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
 const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL ') + what + ':', JSON.stringify(got)); if (!ok) fail.push(what); };

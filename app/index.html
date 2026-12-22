@@ -7016,6 +7016,12 @@ function syncHistory(){
     if(histDepth > want){ histIgnore++; history.go(want - histDepth); histDepth = want; }
   }catch(e){}
 }
+// (to the page's top, for good: a step back in the history under way, the browser puts back that page's old scroll after it)
+function pageTop(){
+  window.scrollTo(0, 0); if(!histIgnore) return;
+  const top = ()=>{ window.scrollTo(0, 0); requestAnimationFrame(()=>{ window.scrollTo(0, 0); requestAnimationFrame(()=>window.scrollTo(0, 0)); }); };
+  window.addEventListener('popstate', top, { once:true });
+}
 window.addEventListener('popstate', e=>{
   const target = (e.state && (e.state.cstDepth || (e.state.cstDeep ? 1 : 0))) || 0;
   // Our own step back (the page's arrow): where it landed is the truth (a tap in between may have added a

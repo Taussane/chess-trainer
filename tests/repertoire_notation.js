@@ -1,7 +1,7 @@
 // tests/repertoire_notation.js (node; needs playwright): Settings' notation (symbols, your language's letters) followed on
 // every trainer screen, in English and French: no move left in English letters, sentences still translated.
 const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = require('./lib/journey.js');
-(async () => { const T = await start(8797);
+(async () => { const T = await start(8906);
   for (const [nt, lang] of [['symbols', 'en'], ['symbols', 'fr'], ['local', 'fr']]) { at(nt + ' ' + lang + ': ');
     const D = await T.device('/beta/', lichess(), { signedIn: false }), p = D.p; await p.evaluate(([n, l]) => { settings.notation = n; settings.lang = l; saveSettings(); setLanguage(); render(); }, [nt, lang]);
     const seen = [], look = async what => { await p.waitForTimeout(350); const r = await p.evaluate(nt => { const t = document.body.innerText, raw = nt === 'local' ? /(^|[^A-Za-zÀ-ÿ])([QNKB][a-h1-8]?x?[a-h][1-8][+#]?)(?![a-z0-9])/g : /(^|[^A-Za-zÀ-ÿ])([KQRBN][a-h1-8]?x?[a-h][1-8][+#]?)(?![a-z0-9])/g;

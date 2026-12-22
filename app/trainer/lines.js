@@ -49,7 +49,7 @@ function repLoad(){
   if(!repStore.lt) repStore.lt = Date.now();
   for(const c of ['w', 'b']) REPERTOIRE[c] = repBuiltinOn() ? Object.assign(JSON.parse(JSON.stringify(REP_BUILTIN[c])), { bi:1 }) : { n:{}, c:[], ch:[], mk:{} };
   repDataVer++; for(const c of ['w', 'b']){ delete repIdx[c]; delete repChunkIdx[c]; } repGames = null;   // (loaded again: nothing kept from before)
-  if(repStore.study && repStore.studyPgn) try{ repApplyData(repFromStudy(pgnRead(repPgnAll(repStore)))); }catch(e){}   // (the study as last read)
+  if(repStore.study && repStore.studyPgn) try{ repApplyData(repReadStudy()); }catch(e){}   // (the study as last read)
   repTidy();
   // (from before the gaps followed the repertoire's size: checked no longer than its longest gap; boxes past it at it)
   try{ const gaps = repGaps(), lim = repMidnight(Date.now()) + gaps[gaps.length - 1] * REP_DAY;
@@ -77,7 +77,7 @@ function repTidy(fresh){
   const at = new Map();
   st.lines = st.lines.filter(x=>{ if(!x || !REPERTOIRE[x.c] || !Array.isArray(x.line) || !x.line.length || repPairs(x.line).length!==x.line.length) return false;
     const k = x.c + '|' + x.line.join(' '), y = at.get(k); if(y){ if(x.own) y.own = 1; return false; } at.set(k, x); return true; });
-  const made = (c, n)=>st.newCh.some(x=>x.c===c && x.name===n), read = (c, n)=>{ const R = REPERTOIRE[c]; return R.ch.slice(0, R.base ?? R.ch.length).includes(n); };
+  const made = (c, n)=>st.newCh.some(x=>x.c===c && x.name===n), read = (c, n)=>repStudyNames(c).has(n) || !!REPERTOIRE[c].bi && REPERTOIRE[c].ch.includes(n);
   if(!(st.dv >= 2) && (sure ? st.lines.length || st.addOld || st.study : repPgnAll(st))){   // (once: from before)
     if(st.addOld) repFromAdds(st.addOld); delete st.addOld; st.dv = 2;
     for(const c of ['w', 'b']){ const mine = new Set(repStudyPaths(c).filter(([n])=>!made(c, n)).flatMap(([, l])=>repPairs(l))); st.rm = st.rm.filter(x=>x.c!==c || !mine.has(x.k + ' ' + x.san)); } }
@@ -388,7 +388,7 @@ function repChunks_(c, every){   // (every: no transposition cut, every path, fo
   }
   // (a way found by mixing two lines, through a position both reach: not a line of yours; each of your lines with a move
   // only such a mix had: whole)
-  if(REPERTOIRE[c] && !REPERTOIRE[c].bi && !every){ const rm = new Set(repStore.rm.filter(x=>x.c===c).map(x=>x.k + ' ' + x.san)), own = repStudyPaths(c).map(x=>x[1]).filter(l=>!repPairs(l).some(p=>rm.has(p))), real = own.map(l=>l.join(' ') + ' ').concat(recs.map(x=>x.line.join(' ') + ' '));
+  if(REPERTOIRE[c] && !REPERTOIRE[c].bi && !every){ const rm = new Set(repStore.rm.filter(x=>x.c===c).map(x=>x.k + ' ' + x.san)), madeCh = repStore.newCh.filter(x=>x.c===c).map(x=>x.name), own = repStudyPaths(c).filter(x=>!madeCh.includes(x[0])).map(x=>x[1]).filter(l=>!repPairs(l).some(p=>rm.has(p))).concat(madeCh.flatMap(n=>repExtras(c, n))), real = own.map(l=>l.join(' ') + ' ').concat(recs.map(x=>x.line.join(' ') + ' '));
     const n0 = list.length; for(let i = list.length - 1; i >= 0; i--) if(!real.some(t=>t.startsWith(list[i].key + ' '))) list.splice(i, 1);
     if(list.length < n0){ const has = new Set(list.flatMap(x=>x.mv));
       for(const l of own){ const g = repGame(), path = [];

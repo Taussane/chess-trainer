@@ -103,11 +103,12 @@ async function repImStudies(){
 async function repImImport(){
   const im = rep.im, st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!im.sel || !st.study || !tok) return;
   const pick = im.sel.ch.filter((x, i)=>im.sel.on.has(i)); if(!pick.length) return;
-  im.busy = `Importing ${pick.length} ${pick.length > 1 ? 'chapters' : 'chapter'}…`; render();
+  const say = i=>{ im.busy = pick.length > 1 ? `Importing chapter ${i} of ${pick.length}…` : 'Importing 1 chapter…'; if(screen==='repertoire') render(); }; say(1);
   const H = { Authorization:'Bearer ' + tok }, taken = new Set(['w', 'b'].flatMap(c=>(REPERTOIRE[c] ? REPERTOIRE[c].ch : []).map(n=>n.split(': ').join(' · '))));
   let done = 0, err = '';
   const room = st.studyB ? { w:REP_MAX_CH - repStudyChCount('w'), b:REP_MAX_CH - repStudyChCount('b') } : null, room1 = REP_MAX_CH - repStudyChCount(), took = { w:0, b:0 };   // (Lichess's limit: as many as fit)
   for(const x of pick){
+    if(x!==pick[0]) say(pick.indexOf(x) + 1);
     const xc = x.col==='b' ? 'b' : 'w';
     if(room ? took[xc] >= room[xc] : done >= room1){ err = REP_FULL; repRoomOpen = true; if(room) continue; break; }
     let name = x.name, k = 2; while(taken.has(name)) name = `${x.name} (${k++})`; taken.add(name);   // (a name already there: numbered)
@@ -117,10 +118,10 @@ async function repImImport(){
   if(done) stat('rep', { a:'import', n1:done });
   for(const sid of (st.blank || []).slice()) if((sid===repSid('w') && took.w) || (sid===repSid('b') && took.b)){ st.blank = st.blank.filter(x=>x!==sid); await repDropBlank(sid, H); }
   repStudyNote = done ? `${done} ${done > 1 ? 'chapters' : 'chapter'} imported to your Lichess study.${err ? ' Not all: ' + err : ''}` : `Not imported: ${err}`;
-  im.busy = ''; im.sel = null; st.studyAt = 0; repSave();
+  st.studyAt = 0; repSave();   // (said until your lines are read back: then straight to Repertoire)
   for(let i = 0; i < 100 && repSyncing; i++) await new Promise(r=>setTimeout(r, 100));   // (a sync under way: after it, read again)
   try{ await repSyncStudy(true); }catch(e){}
-  rep.view = 'review'; render();
+  im.busy = ''; im.sel = null; const here = screen==='repertoire' && rep.view==='import'; if(rep.view==='import') rep.view = 'review'; if(screen==='repertoire') render(); if(here) pageTop();
 }
 function renderRepImport(){
   const app = document.getElementById('app'), im = rep.im = rep.im || { path:[], q:'' }, cat = openingCatalog();
@@ -359,7 +360,7 @@ function renderRepImportFrom(app, im){
   const n = im.sel ? im.sel.on.size : 0;
   // (what Import needs: your repertoire study, signed in with Lichess and studies allowed; asked at Import, the forms
   // open to all; what you pasted kept through the sign-in)
-  const gate = `<p class="rep-sub">${!lichessAuth ? 'Imports go into a repertoire study of your own on Lichess: sign in with Lichess first.' : !lichessAuth.studyToken ? 'Imports go into your repertoire study on Lichess: allow studies first.' : 'Imports go into your repertoire study on Lichess: create it first.'}</p><div class="actions-row rep-im-go"><button class="btn" id="repImStudy">${!lichessAuth ? 'Sign in with Lichess' : !lichessAuth.studyToken ? 'Allow studies' : 'Create my study'}</button></div>`   /* (signed in before studies were asked for: asked now) */;
+  const gate = `<p class="rep-sub">${repMaking ? escHtml(repMaking) : /couldn't be made/.test(repStudyNote) ? escHtml(repStudyNote) : !lichessAuth ? 'Imports go into a repertoire study of your own on Lichess: sign in with Lichess first.' : !lichessAuth.studyToken ? 'Imports go into your repertoire study on Lichess: allow studies first.' : 'Imports go into your repertoire study on Lichess: create it first.'}</p><div class="actions-row rep-im-go"><button class="btn" id="repImStudy"${repMaking ? ' disabled' : ''}>${!lichessAuth ? 'Sign in with Lichess' : !lichessAuth.studyToken ? 'Allow studies' : 'Create my study'}</button></div>`   /* (signed in before studies were asked for: asked now) */;
   const body = im.busy ? `<p class="rep-sub">${escHtml(im.busy)}</p>`
     : im.sel ? `<p class="rep-op-path"><button class="rep-op-crumb" id="repImBackSrc">${im.src==='pgn' ? 'PGN' : 'Studies'}</button> › ${escHtml(im.sel.title)}</p>
         <div class="rep-op-list">${im.sel.ch.length > 1 ? `<button class="rep-op-row rep-im-ch rep-im-all${im.sel.on.size===im.sel.ch.length ? ' on' : ''}" id="repImAll"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">All chapters</span></span></button>` : ''}${chRows}</div>

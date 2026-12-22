@@ -2,7 +2,7 @@
 // agreed 21 December 2026), one check per rule, on a made-up opening tree (every position: 8 replies, their shares
 // falling; the engine's best the 8th, seldom played), and on the shipped file and Import together.
 const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = require('./lib/journey.js');
-(async () => { const T = await start(8797), D = await T.device('/beta/', lichess(), { signedIn: false }), p = D.p; at('');
+(async () => { const T = await start(8909), D = await T.device('/beta/', lichess(), { signedIn: false }), p = D.p; at('');
   const r = await p.evaluate(async () => { const real = repEngineTop, calls = { n: 0 };
     const share = [30, 22, 16, 12, 8, 6, 4, 0.2], big = async fen => { calls.n++; return new Chess(fen).moves().sort().slice(0, 8).map((m, i) => [m, Math.round(share[i] * 1e6)]); };
     repEngineTop = async (fen, n) => { const m = new Chess(fen).moves().sort(); return fen.split(' ')[1] === 'w' ? m.slice(0, n) : [m[Math.min(7, m.length - 1)]]; };

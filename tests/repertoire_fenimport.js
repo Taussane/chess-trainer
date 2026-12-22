@@ -4,7 +4,7 @@
 // other chapters reach its position; such a chapter written back: made again from the start with the whole line, the
 // old one deleted, its lines still shown.
 const { chromium, devices } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), port = '8799';
+const root = path.join(__dirname, '..'), port = '8904';
 const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL ') + what + ':', JSON.stringify(got)); if (!ok) fail.push(what); };
 const server = spawn('python3', ['-m', 'http.server', port], { cwd: root, stdio: 'ignore' });
 const cj = fs.readFileSync(root + '/vendor/chess.js/chess.js', 'utf8'), SRC = fs.readFileSync(path.join(__dirname, 'data/study_alternatives_after_e4.pgn'), 'utf8');

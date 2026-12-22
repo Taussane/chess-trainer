@@ -586,11 +586,7 @@ const repBuildsHtml = (cancel)=>repBuilds.length ? `<div class="cards rep-builds
 function repCancelBuild(key){ const i = repBuilds.findIndex(b=>b.key===key); if(i < 0) return; rep.cancelAsk = null;
   if(i) repBuilds.splice(i, 1); else repBuilds[0].cancel = true; repBuildsKeep(); repBuildDraw(); }
 // (an opening added: back to Your openings, its card in view, being worked out or in already)
-function repShowAdded(key){
-  rep.view = 'import'; rep.im = { path:[], q:'', src:'open' }; render(); window.scrollTo(0, 0);
-  const b = [...document.querySelectorAll('[data-rep-cancel], [data-rep-drop]')].find(x=>(x.dataset.repCancel || x.dataset.repDrop)===key), card = b && b.closest('.card');
-  if(card && card.getBoundingClientRect().bottom > innerHeight - 80) card.scrollIntoView({ block:'center' });
-}
+function repShowAdded(){ rep.view = 'import'; rep.im = { path:[], q:'', src:'open' }; render(); pageTop(); }
 function repCommonAdd(c, sans, layer){ repQueueBuild(c, sans, (openingOf(sans) || 'Openings').replace(': ', ' · '), layer); }
 // Reset: your repertoire emptied (lines, progress, skips). Your Lichess study: its chapters deleted, the study kept and
 // still linked, so what you add next goes straight into it (Lichess keeps one chapter at least: an empty one is made
@@ -874,7 +870,7 @@ function renderRepLine(){
     rep.vw = Object.assign({}, ed, { line:line.slice(), p:line.join(' '), ply:Math.min(ply, line.length) }); rep.view = 'see'; render(); });
   const common = opn && !lv.back && BETA && !repBuilds.some(b=>b.key===x.c + '|' + repWizBase(x.c, line).join(' '));   // (the beta, from the openings list: this line alone, or with its common lines)
   on('repAddLine', ()=>{
-    if(common){ const wb = repWizBase(x.c, line); repAddChoice(repStarterCounts(x.c, wb), hasNew, addOne, layer=>{ repCommonAdd(x.c, wb.slice(), layer); repShowAdded(x.c + '|' + wb.join(' ')); }); return; }
+    if(common){ const wb = repWizBase(x.c, line); repAddChoice(repStarterCounts(x.c, wb), hasNew, addOne, layer=>{ repCommonAdd(x.c, wb.slice(), layer); repShowAdded(); }); return; }
     addOne();
   });
   function addOne(){

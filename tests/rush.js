@@ -8,7 +8,7 @@
 // the averages.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
-const server = spawn('python3', ['-m', 'http.server', '8798'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
+const server = spawn('python3', ['-m', 'http.server', '8913'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
 const cj = fs.readFileSync(path.join(__dirname, '../vendor/chess.js/chess.js'), 'utf8');
 const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL ') + what + ':', JSON.stringify(got)); if (!ok) fail.push(what); };
 (async () => {
@@ -17,7 +17,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => { try { localStorage.setItem('cst.classicHome', '1'); } catch (e) {} });   // (Rush: the beta's classic home now)
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
-  await p.goto('http://localhost:8798/beta/'); await p.waitForFunction(() => typeof sfState !== 'undefined' && sfState === 'ready' && progressLoaded, null, { timeout: 60000 });
+  await p.goto('http://localhost:8913/beta/'); await p.waitForFunction(() => typeof sfState !== 'undefined' && sfState === 'ready' && progressLoaded, null, { timeout: 60000 });
   await p.evaluate(() => { firstVisit = null; screen = 'home'; render(); }); await p.waitForTimeout(300);
   // the switch
   check('the Rush switch on the home page, off', await p.evaluate(() => { const t = document.getElementById('rushToggle'); return !!t && t.getAttribute('aria-pressed') === 'false'; }), null);

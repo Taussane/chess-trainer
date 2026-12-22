@@ -48,6 +48,7 @@ function lichess({ user = 'JourneyTester', others = {} } = {}) {
   };
   F.handle = handle;
   F.route = async r => { const q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    if (F.delay) await new Promise(r => setTimeout(r, F.delay));   // (as slow as the real one)
     const [status, b] = handle(q.method(), q.url(), q.postData(), q.headers().authorization); return r.fulfill({ status, body: b, headers: { ...CORS, 'content-type': 'text/plain' } }); };
   return F;
 }

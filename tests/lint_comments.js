@@ -12,4 +12,8 @@ lines.forEach((l, i) => {
   if (d === 0 && rest && !rest.startsWith('//') && /[A-Za-z_$][\w$]*\s*[(.=]|[;{}]\s*$/.test(rest)) bad.push(`${f} ${i + 1}: …${rest.slice(0, 80)}`);
 }); }
 if (bad.length) { console.log('FAIL code after a comment (hidden):\n' + bad.join('\n')); process.exit(1); }
+// (two tests on one port: run side by side, the first to end stops the other's server)
+{ const fs = require('fs'), at = {}, twice = [];
+  for (const f of fs.readdirSync(__dirname).filter(x => /\.(js|py)$/.test(x))) for (const n of new Set(fs.readFileSync(__dirname + '/' + f, 'utf8').match(/\b8[789]\d\d\b/g) || [])) { if (at[n]) twice.push(`${n}: ${at[n]}, ${f}`); at[n] = f; }
+  if (twice.length) { console.log('FAIL two tests on one port:\n' + twice.join('\n')); process.exit(1); } }
 console.log('no code hidden after a comment\n\nall passed');

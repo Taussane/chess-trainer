@@ -70,11 +70,14 @@ async function repDropBlank(id, H){
       if(u && !/\d\.+\s*[A-Za-z]/.test(g.replace(/^\[.*\]\s*$/gm, '').replace(/\{[^}]*\}/g, ''))){ await fetch(LICHESS + `/api/study/${id}/${u}`, { method:'DELETE', headers:H }); break; } } }catch(e){}
 }
 // (made only when you tap Create study; kept in sync from then on)
-async function repCreateStudy(){
+// (repMaking: what it's doing, said where you tapped; tapped again meanwhile: the same one)
+let repMaking = '', repMakingP = null;
+function repCreateStudy(){ return repMakingP = repMakingP || repCreateStudy1().finally(()=>{ repMakingP = null; repMaking = ''; if(screen==='repertoire') render(); }); }
+async function repCreateStudy1(){
   const tok = lichessAuth && lichessAuth.studyToken;
   if(!tok){ lichessLogin(false, 'study:read study:write'); return; }
   const H = { Authorization:'Bearer ' + tok }, st = repLoad();
-  const say = t=>{ repStudyNote = t; if(repChkShown()) render(); };
+  const say = (t, end)=>{ repStudyNote = t; repMaking = end ? '' : t; if(screen==='repertoire' && rep && ['review', 'import', 'train'].includes(rep.view) && !(rep.drill && repChunks(rep.drill.c).length && rep.view==='train')) render(); }, sent = new Map();
   try{
     say('Creating the study on Lichess…');
     const id = await repNewStudy('ChessStrategy.org', H), chs = [];
@@ -83,14 +86,17 @@ async function repCreateStudy(){
     for(let i = 0; i < chs.length; i++){
       const ch = chs[i], t = ch.name.split(': ');
       say(`Creating the study on Lichess… chapter ${i + 1} of ${chs.length}`);
+      const text = repChapterPgn(ch.c, REPERTOIRE[ch.c].ch.indexOf(ch.name)); sent.set(ch.c + '|' + ch.name, text);
       const rr = await fetch(LICHESS + `/api/study/${id}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H),
-        body:new URLSearchParams({ pgn:repChapterPgn(ch.c, ch.i), name:t.join(' · '), orientation:ch.c==='w' ? 'white' : 'black', variant:'standard' }) });
+        body:new URLSearchParams({ pgn:text, name:t.join(' · '), orientation:ch.c==='w' ? 'white' : 'black', variant:'standard' }) });
       if(!rr.ok) throw new Error(`chapter "${ch.name}": ${rr.status} ${(await rr.text()).slice(0, 160)}`);
     }
     if(chs.length) await repDropBlank(id, H); else st.blank = [id];   // (nothing in it yet: Lichess keeps one chapter; out with the first ones in)
     st.study = id; st.studyAt = 0; repSave(); repStudySave(id); stat('rep', { a:'study' });
-    say(`Study created on Lichess, ${chs.length} chapters: kept in sync from now on.`);
-  }catch(e){ say(`The study couldn't be made: ${e.message}`); }
+    say(`Study created on Lichess, ${chs.length} chapters: kept in sync from now on.`, true);
+    // (what you changed meanwhile: sent too)
+    for(const c of ['w', 'b']){ const late = [...new Set(st.lines.filter(x=>x.c===c && x.ch).map(x=>x.ch).concat(chs.filter(x=>x.c===c).map(x=>x.name)))].filter(n=>{ const i = REPERTOIRE[c].ch.indexOf(n); return i < 0 || sent.get(c + '|' + n)!==repChapterPgn(c, i); }); if(late.length) repSendChapters(c, late); }
+  }catch(e){ say(`The study couldn't be made: ${e.message}`, true); }
 }
 // ---- Kept in sync with that study. Your edits on Lichess (comments, arrows, new lines, a chapter added) come back
 // here each time you open the repertoire (asked at most every 2 minutes; only when it changed): the study read with
@@ -226,6 +232,13 @@ function repNamedWay(fen){   // (the named openings' shortest way to a position,
 }
 // (your study's lines, by chapter, from the start, read from the study itself (a move in two chapters counts in both): [name, sans])
 const repStudyPathsMemo = {};   // (read once per text of your study)
+// (an opening's chapter you took out, still on Lichess until it's deleted there: not read, so your lines have their
+// order at once)
+const repGone = (c, name)=>repStore.newCh.some(x=>x.c===c && x.name===name) && repChOnlyShared(c, name);
+function repReadStudy(){ return repFromStudy(pgnRead(repPgnAll(repStore)).filter(g=>!repGone((g.headers.Orientation || '').toLowerCase()==='black' ? 'b' : 'w', repPartName({ shown:g.headers.ChapterName || '' })))); }
+// (the names of a colour's chapters in your study as last read; read once per text)
+const repStudyNamesMemo = {};
+function repStudyNames(c){ const t = repPgnOf(c), m = repStudyNamesMemo[c]; return m && m.t===t ? m.n : (repStudyNamesMemo[c] = { t, n:new Set(repChParts(t).filter(p=>p.col===c).map(repPartName)) }).n; }
 function repStudyPaths(c, all){   // (all: also those taken out, still on Lichess)
   const out = repStudyPaths_(c), gone = (repStore.rmL || []).filter(x=>x.c===c); return all || !gone.length ? out : out.filter(([n, l])=>!gone.some(x=>x.ch===n && x.p===l.join(' ')));
 }
@@ -287,7 +300,7 @@ async function repSyncStudy(force){
       else if(!rb.ok) return;
       else st.studyPgnB = await rb.text(); }
     st.studyAt = Date.now(); st.studyPgn = pgn;
-    if(repPgnAll(st)!==was){ repStudyDiff(was, repPgnAll(st)); repApplyData(repFromStudy(pgnRead(repPgnAll(st)))); repTidy(true);
+    if(repPgnAll(st)!==was){ repStudyDiff(was, repPgnAll(st)); repApplyData(repReadStudy()); repTidy(true);
       if(screen==='repertoire'){ if(rep && rep.view==='train' && rep.drill && !rep.drill.sans.length) repStart(); render(); } }
     else repTidy(true);
     repSave(); repSendAgain(); setTimeout(repRenameChapters, 0);   // (once: chapters with their colour first)
@@ -398,7 +411,7 @@ function repForgetChapter(c, name, id){
   const st = repLoad(), f = c==='b' && st.studyB ? 'studyPgnB' : 'studyPgn';
   if(id) st[f] = (st[f] || '').split(/\n\s*\n(?=\[Event )/).filter(g=>!g.includes('/' + id + '"')).join('\n\n');
   st.newCh = st.newCh.filter(x=>!(x.c===c && x.name===name) || st.lines.some(l=>l.c===c && l.ch===name));
-  repApplyData(repFromStudy(pgnRead(repPgnAll(st)))); st.studyAt = 0; repSave();
+  repApplyData(repReadStudy()); st.studyAt = 0; repSave();
 }
 // ---- Room in your study. Lichess allows 64 chapters a study: from 60, and when a line or an import needs one more,
 // the ways to make room that help, to pick from: Black's chapters moved to a study of their own (White's stay in
@@ -627,7 +640,7 @@ function renderRepReview(){
         if(!BETA) return '';
         const reset = `<button class="btn danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>`;
         const tok = lichessAuth && lichessAuth.studyToken, open = (id, t)=>`<a class="btn secondary lichess-btn" href="${LICHESS}/study/${escHtml(id)}" target="_blank" rel="noopener">${LICHESS_LOGO} ${t}</a>`;
-        const study = st.study && tok ? (st.studyB ? open(st.study, 'White study') + open(st.studyB, 'Black study') : open(st.study, 'Open study')) : `<button class="btn secondary lichess-btn" id="repStudy">${LICHESS_LOGO} ${st.study ? 'Open study' : 'Create study'}</button>`;
+        const study = st.study && tok ? (st.studyB ? open(st.study, 'White study') + open(st.studyB, 'Black study') : open(st.study, 'Open study')) : `<button class="btn secondary lichess-btn" id="repStudy"${repMaking ? ' disabled' : ''}>${LICHESS_LOGO} ${st.study ? 'Open study' : 'Create study'}</button>`;
         if(!repChunks('w').length && !repChunks('b').length) return '';   // (empty: Start again above; no study to open or make)
         return `${repStudyNote ? `<p class="rep-sub rep-study-note">${escHtml(repStudyNote)}</p>` : ''}<div class="rep-foot">${reset}<span class="rep-room-links">${study}</span></div>`; })()}
       ${!BETA && lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study && !lichessAuth.studyToken ? 'Allow studies to keep your repertoire study in sync' : st.study ? 'Your repertoire study synced on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study && lichessAuth.studyToken ? (st.studyB ? `<span class="rep-room-links"><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">White</a><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.studyB)}" target="_blank" rel="noopener">Black</a></span>` : `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</a>`) : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}

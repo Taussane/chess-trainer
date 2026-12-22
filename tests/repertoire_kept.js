@@ -3,7 +3,7 @@
 // (REP_TREE_V); taken out, worked out again when added. Lichess's figures out of the small storage. (The engine's part
 // stood in: the lines given.)
 const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = require('./lib/journey.js');
-(async () => { const T = await start(8798), K = 'w|g4', L = [['g4 d5 Bg2 e5 d4', 1], ['g4 e5 d4', 0.5], ['g4 c5 d4', 0.3]], lv = [[L[0][0]], [L[0][0], L[1][0]]];
+(async () => { const T = await start(8905), K = 'w|g4', L = [['g4 d5 Bg2 e5 d4', 1], ['g4 e5 d4', 0.5], ['g4 c5 d4', 0.3]], lv = [[L[0][0]], [L[0][0], L[1][0]]];
   const card = async D => { await D.p.evaluate(() => { screen = 'home'; render(); }); await D.open(); await D.toImport('open'); await D.p.waitForTimeout(900); return D.p.evaluate(K => { const b = document.querySelector(`[data-rep-drop="${K}"]`); return b ? b.closest('.card').innerText.replace(/\s+/g, ' ') : null; }, K); }, ok = t => /Core 1 Solid 2 Advanced 3/.test(t || '');
   const build = D => D.p.evaluate(async ([L, lv]) => { repStarterLinesX = async () => ({ l: L, lv }); repQueueBuild('w', ['g4'], 'Grob Opening', 1); await new Promise(r => setTimeout(r, 2000)); }, [L, lv]);
   at('refresh: '); const A = await T.device('/beta/', lichess(), { signedIn: false }); await A.open(); await build(A); await A.reload(); let t = await card(A); check('its depths still there', ok(t), t);
