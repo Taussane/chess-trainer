@@ -39,7 +39,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await tap('[data-wz="Caro-Kann Defense"]'); await tap('#wzSkip');
   const t5 = await txt();
   check('last step: "How deep for each, you can change it later from Import."', t5.includes('How deep for each, you can change it later from Import.'), t5);
-  const sum = await p.evaluate(() => [...document.querySelectorAll('.rep-wiz-sum')].map(c => [c.querySelector('.card-title').textContent, c.querySelectorAll('[data-wz-layer]').length, c.innerText.includes('With its common lines (takes a minute or two).')]));
+  const sum = await p.evaluate(() => [...document.querySelectorAll('.rep-wiz-sum')].map(c => [c.querySelector('.card-title').textContent, c.querySelectorAll('[data-wz-layer]').length, c.innerText.includes('With its common lines (takes a few minutes).')]));
   check('last step: the Rapport-Jobava, not worked out ahead, says so, no depths; the Caro-Kann its depths', JSON.stringify(sum) === JSON.stringify([[RJ, 0, true], ['Caro-Kann Defense', 3, false]]), sum);
   const panel = await p.evaluate(() => { const d = document.createElement('div'); d.style.background = 'var(--panel)'; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; });
   const box = await (await p.$('.rep-wiz-sum .card-title')).boundingBox(); await p.touchscreen.tap(box.x + 5, box.y + 5); await p.waitForTimeout(500);
@@ -78,7 +78,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length, from: 'import' }; rep.im = { path: [], q: '', src: 'open' }; render(); }, RJ);
   await tap('#repAddLine');
   const m = await p.evaluate(() => { const d = document.getElementById('raModal'); return d && [!!document.getElementById('raOne'), !d.querySelector('.ra-h') && !d.querySelector('.ra-note'), [...d.querySelectorAll('[data-ra-layer]')].map(x => [x.querySelector('.ra-t').textContent, x.querySelector('.ra-d') && x.querySelector('.ra-d').textContent].join(' / '))]; });
-  check('Add on the Rapport-Jobava, with e6: this line, or one button "With its common lines", "Takes a minute or two." below as Just this line\'s, no heading or note', m && m[0] && m[1] && m[2].join() === 'With its common lines / Takes a minute or two.', m);
+  check('Add on the Rapport-Jobava, with e6: this line, or one button "With its common lines", "Takes a few minutes." below as Just this line\'s, no heading or note', m && m[0] && m[1] && m[2].join() === 'With its common lines / Takes a few minutes.', m);
   await p.screenshot({ path: '/home/claude/work/addchoice.png' });
   await tap('[data-ra-layer]');
   // (meanwhile, an opening worked out already (the Scotch) added from its line: in at once, not waiting behind it)
@@ -94,6 +94,15 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.evaluate(() => { repSetDepth('w|e4 e5 Nf3 Nc6 d4', -1); });
   const a1 = await p.evaluate(() => [rep.view, document.querySelector('.rep-depth .rep-prog') ? 1 : 0, repBuilds.length && repBuilds[0].layer]);
   check('Add them: back to Import, the same card with its progress, Solid', a1[0] === 'import' && a1[1] === 1 && a1[2] === 1, a1);
+  // (from deep in the list or a search: back to Your openings, the card on screen; one worked out already too)
+  for (const im of ["{ path: ['Scotch Game'], q: '', src: 'open' }", "{ path: [], q: 'scotch', src: 'open', y: 900 }"]) {
+    await p.evaluate(im => { const sans = 'e4 e5 Nf3 Nc6 d4'.split(' '), g = new Chess(); sans.slice(0, -1).forEach(m => g.move(m));
+      const op = { id: 'o|w|Scotch Game', kind: 'open', c: 'w', name: 'Scotch Game', sans, k: repKey(g.fen()), san: 'd4', replies: {}, n: 0 };
+      rep.im = eval('(' + im + ')'); rep.view = 'line'; rep.lv = { id: op.id, op, ply: sans.length, from: 'import' }; render(); }, im);
+    await tap('#repAddLine'); await tap('[data-ra-layer="1"]'); await p.waitForTimeout(400);
+    const yo = await p.evaluate(() => { const b = document.querySelector('[data-rep-drop="w|e4 e5 Nf3 Nc6 d4"]'), r = b && b.closest('.card').getBoundingClientRect(); return [rep.view, rep.im.path.length, rep.im.q, !!document.querySelector('.rep-depth-h'), r && r.top >= 0 && r.bottom <= innerHeight]; });
+    check('Add, from ' + im + ': back to Your openings, its card on screen', yo[0] === 'import' && !yo[1] && !yo[2] && yo[3] && yo[4], yo);
+    await p.evaluate(() => { repSetDepth('w|e4 e5 Nf3 Nc6 d4', -1); }); }
   // (Cancel, then Confirm: one waiting, out; the one being worked out, stopped; nothing of either added)
   await p.evaluate(() => { repQueueBuild('b', ['d4', 'Nf6', 'c4', 'c5', 'd5', 'b5'], 'Benko Gambit'); rep.view = 'import'; render(); }); await p.waitForTimeout(300);
   await tap('[data-rep-cancel="b|d4 Nf6 c4 c5 d5 b5"]');
