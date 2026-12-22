@@ -15,8 +15,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   await p.waitForFunction(() => typeof progressLoaded !== 'undefined' && progressLoaded && sfState === 'ready', null, { timeout: 120000 });
   const r = await p.evaluate(async () => {
     const top = await repEngineTop(new Chess().fen(), 3, true);
-    const xm = async fen => { const d = (+fen.split(' ')[5]) * 2; if (d > 14) return []; const t = await repEngineTop(fen, 3); return t.map((m, i) => [m, Math.round(50000 / Math.pow(2.5, d / 2) / (i + 1))]); };
-    REP_LAYERS.splice(0, 3, 0.3, 0.2, 0.12);   // (a small tree: a minute, not four)
+    const xm = async fen => { const d = (+fen.split(' ')[5]) * 2; if (d > 14) return []; const t = await repEngineTop(fen, 3); return t.slice(0, 2).map((m, i) => [m, Math.round(50000 / Math.pow(2.5, d / 2) / (i + 1))]); };
     const ls = (await repStarterLinesX('w', 'e4 e5 Nf3 Nc6 Bc4'.split(' '), null, null, xm)).l.map(l => l[0].split(' '));
     const legal = ls.every(l => { const g = new Chess(); return l.every(m => typeof m === 'string' && g.move(m)); });
     return { top, n: ls.length, legal, some: ls.slice(0, 4).map(l => l.join(' ')) };

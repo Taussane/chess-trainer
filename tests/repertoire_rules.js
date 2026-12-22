@@ -19,9 +19,9 @@ const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = req
     const list = openingCatalog().best.get('London System');
     return { pg, dep, w: o.l.map(l => l[1]), few: few.l.map(l => l[0]), same: imp.map(l => l.join(' ')).sort().join('|') === dep[2].slice().sort().join('|'), kept: repChunks('w').some(x => x.sans[6] === other), off: [off.lv[0].length, off.lv[1].length, off.l.length], strict, lon: lon.l.map(l => l[0]), wb: repWizBase('w', list).join(' '), other: repWizBase('w', ['e4', 'e5', 'Nf3']).join(' ') }; });
   const n = r.dep.map(d => d.length), rep1 = L => new Set(L.map(l => l.split(' ')[5]));
-  check('size: 10, 20 and 30 lines at most', n[0] <= 10 && n[1] <= 20 && n[2] <= 30 && n[0] < n[1] && n[1] < n[2], n);
+  check('size: 30 lines at most, Core a third, Solid two thirds', n[2] <= 30 && Math.abs(n[0] - n[2] / 3) <= 1 && Math.abs(n[1] - n[2] * 2 / 3) <= 1, n);
   check('each depth goes on from the one before', [[0, 1], [1, 2]].every(([a, b]) => r.dep[a].every(x => r.dep[b].some(y => (y + ' ').startsWith(x + ' ')))), n);
-  check('the progress: never back, near the end when done', r.pg.length > 20 && r.pg.every((x, i) => !i || x >= r.pg[i - 1]) && r.pg[0] < 0.1 && r.pg[r.pg.length - 1] > 0.85, [r.pg[0], r.pg[r.pg.length - 1]]);
+  check('the progress: never back, near the end when done', r.pg.length > 20 && r.pg.every((x, i) => !i || x >= r.pg[i - 1]) && r.pg[0] < 0.1 && r.pg[r.pg.length - 1] > 0.9, [r.pg[0], r.pg[r.pg.length - 1]]);
   const first = [...rep1(r.dep[0])]; check('theirs: the most often met first; the engine\'s best too, though seldom played', first.length >= 5, first);
   const all = r.dep[2].map(l => l.split(' ')), by = {}; all.forEach(l => { (by[l.slice(0, 5).join(' ')] = by[l.slice(0, 5).join(' ')] || []).push(l); }); const bestLine = all.filter(l => l.length === 7);
   check('the engine\'s best seldom played: its line ends on your answer', bestLine.length >= 1, all.map(l => l.length));
