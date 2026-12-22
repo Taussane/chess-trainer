@@ -4,7 +4,7 @@
 // stood in: the lines given.)
 const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = require('./lib/journey.js');
 (async () => { const T = await start(8798), K = 'w|g4', L = [['g4 d5 Bg2 e5 d4', 1], ['g4 e5 d4', 0.5], ['g4 c5 d4', 0.3]], lv = [[L[0][0]], [L[0][0], L[1][0]]];
-  const card = async D => { await D.open(); await D.toImport('open'); await D.p.waitForTimeout(900); return D.p.evaluate(K => { const b = document.querySelector(`[data-rep-drop="${K}"]`); return b ? b.closest('.card').innerText.replace(/\s+/g, ' ') : null; }, K); }, ok = t => /Core 1 Solid 2 Advanced 3/.test(t || '');
+  const card = async D => { await D.p.evaluate(() => { screen = 'home'; render(); }); await D.open(); await D.toImport('open'); await D.p.waitForTimeout(900); return D.p.evaluate(K => { const b = document.querySelector(`[data-rep-drop="${K}"]`); return b ? b.closest('.card').innerText.replace(/\s+/g, ' ') : null; }, K); }, ok = t => /Core 1 Solid 2 Advanced 3/.test(t || '');
   const build = D => D.p.evaluate(async ([L, lv]) => { repStarterLinesX = async () => ({ l: L, lv }); repQueueBuild('w', ['g4'], 'Grob Opening', 1); await new Promise(r => setTimeout(r, 2000)); }, [L, lv]);
   at('refresh: '); const A = await T.device('/beta/', lichess(), { signedIn: false }); await A.open(); await build(A); await A.reload(); let t = await card(A); check('its depths still there', ok(t), t);
   const st = await A.p.evaluate(() => JSON.parse(localStorage.getItem('cst.rep')));
@@ -23,4 +23,10 @@ const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = req
   await slow(); await G.p.evaluate(() => { repQueueBuild('w', ['g4'], 'Grob Opening', 1); repQueueBuild('w', ['Na3'], 'Sodium Attack', 1); }); await G.reload(); await slow(); await G.open(); await G.p.waitForTimeout(500);
   const q = () => G.p.evaluate(() => repBuilds.filter(b => !b.cancel).map(b => b.name)); check('both start again', (await q()).join() === 'Grob Opening,Sodium Attack', await q());
   await G.p.evaluate(() => repCancelBuild('w|Na3')); await G.reload(); await slow(); await G.open(); await G.p.waitForTimeout(500); check('one cancelled: not back', (await q()).join() === 'Grob Opening', await q());
+  at('added on the desktop before its depths were sent, one account: '); let remote = null; const acct = async (D) => { await D.p.exposeFunction('__get', () => remote).catch(() => {}); await D.p.exposeFunction('__set', v => { remote = v; }).catch(() => {}); };
+  const join = D => D.p.evaluate(async () => { metaCol = { doc: () => ({ get: async () => { const v = await window.__get(); return { exists: !!v, data: () => v && JSON.parse(v) }; }, set: async v => window.__set(JSON.stringify(v)) }) }; await repPull(true); });
+  const o3 = JSON.parse(JSON.stringify(o2)); o3.tm = { ['sto|' + K]: 1000 }; remote = JSON.stringify({ v: 1, tm: o3.tm, sto: o3.sto, lines: o3.lines, add: o3.add, newCh: o3.newCh });
+  const phone = await T.device('/beta/', lichess(), { signedIn: false, storage: { 'cst.rep': JSON.stringify(o3) } }); await acct(phone); await join(phone); t = await card(phone); check('the phone: its number of lines only', /2 lines/.test(t || ''), t);
+  const desk = await T.device('/beta/', lichess(), { signedIn: false, storage: { 'cst.rep': JSON.stringify(o3), 'cst.repTrees': JSON.stringify({ [K]: { ...tr, v: 13 } }) } }); await acct(desk); await join(desk); t = await card(desk); check('the desktop, opened again: its depths', ok(t), t);
+  await desk.p.waitForTimeout(5500); check('sent to the account', !!((JSON.parse(remote).sto || {})[K] || {}).t, null); await phone.p.evaluate(() => repPull(true)); await phone.p.waitForTimeout(600); t = await card(phone); check('the phone: its depths too', ok(t), t);
   await T.stop(); })().catch(e => { console.log('CRASH', e.stack); process.exit(2); });
