@@ -11173,16 +11173,16 @@ function mateBadge(x){
   outer.appendChild(b);
 }
 // Above the board, as an exercise shows its position: where it comes from (the game loaded, the exercise's game, else
-// Free play), then the move just played with its grade and the evaluation bar's value;
+// Free play), then the move just played with its grade (its evaluation: the bar's);
 // "(Off the game)" after a move the game didn't play
-function gamePosBar(x, info){   // (info: the bar's reading; until its first one, the game's own evaluation)
+function gamePosBar(x){
   const G = x.game, k = x.at, line = G && onGameLine(x);
   const src = G ? posSource(G.src==='mine' ? { gameId:G.id } : { game:G.id }) : x.source || 'Free play';
   let mv;
   if(!k) mv = toPlay(explorerPos());
   else {
     const f = x.fens[k - 1], side = f.split(' ')[1], n = +f.split(' ')[5] || 1, gr = xpMoveGrade(x, k);
-    mv = `${n}${side==='w' ? '.' : '...'} ${fmtSan(x.sans[k - 1], true, side)}${gr ? ` <span class="xpg-grade" style="color:${labelColor(gr.label)}">${gr.label}</span> <span class="xpg-ev">${barNum(info || gr.a)}</span>` : x.engineOn ? ' <span class="xpg-ev">…</span>' : ''}${G && !line ? ' (<span>Off the game</span>)' : ''}`;
+    mv = `${n}${side==='w' ? '.' : '...'} ${fmtSan(x.sans[k - 1], true, side)}${gr ? ` <span class="xpg-grade" style="color:${labelColor(gr.label)}">${gr.label}</span>` : x.engineOn ? ' <span class="xpg-ev">…</span>' : ''}${G && !line ? ' (<span>Off the game</span>)' : ''}`;
   }
   return `<div class="posbar"><div class="pos-title">${src}<br>${mv}</div><button class="icon-btn xp-help" id="xpHelp" aria-label="How it works">?</button></div>`;   // (the beta: its ?, below Load a game)
 }
@@ -11353,10 +11353,8 @@ function xpBarEase(target){
   };
   xpBar.raf = requestAnimationFrame(step);
 }
-// (the bar's number, also beside the move just played; mate on the board: "#")
-const barNum = info=>info ? (info.mate!=null ? '#' + (info.mate ? Math.abs(info.mate) : '') : fmtBarScore(info)) : '…';
 function explorerHbarHtml(info, pct, flip, off){   // flip (playing Black): White's share from the right; off: the engine off (no bar, its room kept)
-  const num = barNum(info), whiteAhead = pct >= 50;
+  const num = info ? (info.mate!=null ? '#' + (info.mate ? Math.abs(info.mate) : '') : fmtBarScore(info)) : '…', whiteAhead = pct >= 50;   // (mate on the board: "#")
   const from = xpBar.shown ?? pct;   // where it stands now; it eases to pct (xpBarEase), across redraws
   return `<div class="pl-line xp-hbar-line"><div class="xp-hbar${flip ? ' flip' : ''}"${off ? ' style="visibility:hidden"' : ''} role="img" aria-label="Evaluation ${num}"><div class="xp-hbar-w" id="xpBarW" style="--w:${from}%"></div>
       <span class="xp-hbar-num ${whiteAhead ? 'w' : 'b'}">${num}</span></div></div>`;
@@ -11403,7 +11401,7 @@ function renderExplorer(){
       <h1>Strategy explorer</h1>
       <button class="title-chip" id="xpLoad" aria-label="Load a game"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="xl-t">Load a game</span></button>
     </div>
-    ${gamePosBar(x, info)}
+    ${gamePosBar(x)}
     ${sidesInNameLine(explorerBoardHtml(x, explorerHbarHtml(info || x.lastInfo, pct, x.flip, !x.engineOn)), explorerSidesHtml(x))}
     ${explorerSidesHtml(x).replace('class="xp-sides"', 'class="xp-sides sides-desk"')}
     ${stackedPanel(`${explorerModesHtml(x)}${body}${explorerNavHtml(x, depth)}`,
