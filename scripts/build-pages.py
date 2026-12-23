@@ -91,70 +91,70 @@ GUIDES = [
   dict(play='repertoire', img='opening-trainer', tool=True,
     en=dict(slug='chess-opening-trainer', name='Opening trainer', sub='Learn your repertoire line by line',
       title='Chess opening trainer: learn your repertoire line by line',
-      desc='A free chess opening trainer: build your repertoire from your Lichess studies, your games or the book, then drill each line, graded by Stockfish, until it sticks.',
+      desc='A free chess opening trainer: pick your openings, get their most common lines, then drill each one, graded by Stockfish, until it sticks. Add your Lichess studies and learn from your games.',
       lead='Knowing an opening means playing its moves without hesitating, and knowing why. The trainer brings each line of your repertoire back just before you would forget it.',
       alt='Opening trainer on an Italian Game line: a move not in the line, graded a Blunder, with its refutation',
       caption='Not the move: Stockfish grades it, then try again or see the move.',
       body="""
 <h2>Build your repertoire</h2>
 <ul>
-  <li><strong>Your Lichess studies</strong>: import their chapters. Your repertoire is kept in a study of its own on your Lichess account, in sync both ways.</li>
-  <li><strong>Your games</strong>: the openings you play with no line yet, from your Lichess or Chess.com games, ready to add.</li>
-  <li><strong>The book</strong>: the named openings, the most played first.</li>
+  <li><strong>Start from openings</strong>: pick one as White, and one as Black against 1. e4 and 1. d4. Each comes with its most common lines, your moves being the engine's best.</li>
+  <li><strong>Choose how deep</strong>: Core, Solid or Advanced, about 7, 15 or 22 lines an opening. You can change it at any time under Import.</li>
+  <li><strong>Add your own</strong>: another opening, a single line, or chapters of your Lichess studies.</li>
 </ul>
+<p>Create study keeps your repertoire as a study in your Lichess account, in sync both ways.</p>
 
 <h2>The drill</h2>
-<p>A line runs from your first move to its end. You play your moves, and your opponent's are played for you. A wrong move is graded by Stockfish: try again, or see the move.</p>
+<p>A line runs from your first move to its end. You play your moves, and your opponent's are played for you. An opening's first moves are a line of their own, so the others start right after them. A wrong move is graded by Stockfish: try again, or see the move.</p>
 <p>A line played without a slip comes back later each time: after 1 day, then 3, 7, 14, 30 and more. A retry or a move shown brings it back sooner. Every line comes once before any comes back.</p>
 
 <h2>Your games</h2>
-<p>Your games are compared with your repertoire, and what they find is proposed under Repertoire, each case with its move to add:</p>
+<p>Your games are compared with your repertoire. Import › Games shows what's worth a look, by opening:</p>
 <ul>
-  <li><strong>New answer</strong>: a reply you have no line for, that your games show you missed, or that you'll likely meet: the engine's best or the most played (signed in with Lichess). Add plans your reply.</li>
-  <li><strong>Alternative</strong>: you played a good move of your own instead of your line's. Add keeps it as a second choice; your line stays the main one.</li>
-  <li><strong>Off your line</strong>: you left your line with a weaker move. Your line's move is the one to remember: nothing to add.</li>
+  <li><strong>Off your line</strong>: you played another move than your line's. If it's a good one, you can add it as a second choice.</li>
+  <li><strong>Weak answer</strong>: a reply you have no line for, and answered badly. Add plans your answer.</li>
+  <li><strong>Worth preparing</strong>: a reply you're likely to meet, the engine's best or the most played.</li>
 </ul>
-<p>A reply you already answer well in your games isn't proposed.</p>
-<p>Not for you? Skip it: it leaves Repertoire for Import › Games, under Skipped, and comes back if more games meet it.</p>
+<p>Not for you? Skip it: it goes under Skipped, and comes back if more games meet it.</p>
 
 <h2>Tips</h2>
 <ul>
   <li>Read the comments: a move you understand stays longer than one you memorised.</li>
-  <li>Start small: a few lines per colour, extended where your games leave them.</li>
+  <li>Start small: Core first, deeper once its lines hold.</li>
 </ul>
 """),
     fr=dict(slug='entrainement-aux-ouvertures', name='Ouvertures', sub='Apprendre son répertoire ligne par ligne',
       title='Entraînement aux ouvertures : apprendre son répertoire ligne par ligne',
-      desc="Un entraînement gratuit aux ouvertures : construisez votre répertoire à partir de vos études Lichess, de vos parties ou de la théorie, puis révisez chaque ligne, notée par Stockfish, jusqu'à la retenir.",
+      desc="Un entraînement gratuit aux ouvertures : choisissez vos ouvertures, recevez leurs lignes les plus courantes, puis révisez chacune, notée par Stockfish, jusqu'à la retenir. Ajoutez vos études Lichess et apprenez de vos parties.",
       lead="Connaître une ouverture, c'est jouer ses coups sans hésiter, et savoir pourquoi. L'entraînement ramène chaque ligne de votre répertoire juste avant que vous ne l'oubliiez.",
       alt='Entraînement aux ouvertures sur une ligne de la partie italienne : un coup hors de la ligne, noté Gaffe, avec sa réfutation',
       caption='Pas le coup : Stockfish le note, puis réessayez ou voyez le coup.',
       body="""
 <h2>Construire votre répertoire</h2>
 <ul>
-  <li><strong>Vos études Lichess</strong> : importez leurs chapitres. Votre répertoire est gardé dans une étude à part sur votre compte Lichess, synchronisée dans les deux sens.</li>
-  <li><strong>Vos parties</strong> : les ouvertures que vous jouez sans ligne pour l'instant, tirées de vos parties Lichess ou Chess.com, prêtes à ajouter.</li>
-  <li><strong>La théorie</strong> : les ouvertures nommées, les plus jouées d'abord.</li>
+  <li><strong>Partez d'ouvertures</strong> : choisissez-en une avec les Blancs, et une avec les Noirs contre 1. e4 et 1. d4. Chacune vient avec ses lignes les plus courantes, vos coups étant les meilleurs du moteur.</li>
+  <li><strong>Choisissez la profondeur</strong> : Essentiel, Solide ou Avancé, environ 7, 15 ou 22 lignes par ouverture. Vous pouvez la changer à tout moment dans Importer.</li>
+  <li><strong>Ajoutez les vôtres</strong> : une autre ouverture, une seule ligne, ou des chapitres de vos études Lichess.</li>
 </ul>
+<p>Créer l'étude garde votre répertoire dans une étude sur votre compte Lichess, synchronisée dans les deux sens.</p>
 
 <h2>La révision</h2>
-<p>Une ligne va de votre premier coup à sa fin. Vous jouez vos coups, ceux de l'adversaire sont joués pour vous. Un mauvais coup est noté par Stockfish : réessayez, ou voyez le coup.</p>
+<p>Une ligne va de votre premier coup à sa fin. Vous jouez vos coups, ceux de l'adversaire sont joués pour vous. Les premiers coups d'une ouverture forment une ligne à part : les autres commencent juste après. Un mauvais coup est noté par Stockfish : réessayez, ou voyez le coup.</p>
 <p>Une ligne jouée sans faute revient de plus en plus tard : après 1 jour, puis 3, 7, 14, 30 et plus. Un nouvel essai ou un coup montré la fait revenir plus tôt. Chaque ligne passe une fois avant qu'une autre ne revienne.</p>
 
 <h2>Vos parties</h2>
-<p>Vos parties sont comparées à votre répertoire, et ce qu'elles révèlent est proposé dans Répertoire, chaque cas avec son coup à ajouter :</p>
+<p>Vos parties sont comparées à votre répertoire. Importer › Parties montre ce qui mérite un coup d'œil, par ouverture :</p>
 <ul>
-  <li><strong>Nouvelle réponse</strong> : une réponse sans ligne dans votre répertoire, que vos parties montrent mal jouée, ou que vous rencontrerez probablement : le meilleur coup du moteur ou le plus joué (connecté avec Lichess). Ajouter prévoit votre réponse.</li>
-  <li><strong>Alternative</strong> : vous avez joué un bon coup à vous au lieu de celui de votre ligne. Ajouter le garde comme second choix ; votre ligne reste la principale.</li>
-  <li><strong>Hors de votre ligne</strong> : vous avez quitté votre ligne avec un coup plus faible. C'est le coup de votre ligne à retenir : rien à ajouter.</li>
+  <li><strong>Hors de votre ligne</strong> : vous avez joué un autre coup que celui de votre ligne. S'il est bon, vous pouvez l'ajouter comme second choix.</li>
+  <li><strong>Réponse faible</strong> : un coup adverse sans ligne dans votre répertoire, auquel vous avez mal répondu. Ajouter prévoit votre réponse.</li>
+  <li><strong>À préparer</strong> : un coup adverse que vous rencontrerez probablement, le meilleur du moteur ou le plus joué.</li>
 </ul>
-<p>Une réponse que vous jouez déjà bien dans vos parties n'est pas proposée.</p>
-<p>Pas pour vous ? Ignorez-la : elle quitte Répertoire pour Importer › Parties, dans Ignorées, et revient si elle apparaît dans d'autres parties.</p>
+<p>Pas pour vous ? Ignorez-la : elle passe dans Ignorées, et revient si elle apparaît dans d'autres parties.</p>
 
 <h2>Conseils</h2>
 <ul>
   <li>Lisez les commentaires : un coup compris se retient mieux qu'un coup appris par cœur.</li>
-  <li>Commencez petit : quelques lignes par couleur, prolongées là où vos parties les quittent.</li>
+  <li>Commencez petit : Essentiel d'abord, plus profond une fois ses lignes acquises.</li>
 </ul>
 """)),
   dict(play='explorer', img='strategy-explorer', tool=True,
@@ -241,7 +241,7 @@ FAQ = {
     ('Who is it for?', "Club players who already know their tactics and feel stuck when the position is quiet: no plan, or a plan that doesn't fit the position."),
     ('How does it teach?', "By practice on real positions, with a review after each answer. Every idea is made concrete: an imbalance is a count of things on the board, drawn when you tap it, and every answer is checked by an engine or by a counted rule. The exercises follow the order of questions strong players ask."),
     ('Where do the ideas come from?', "From the classic books on strategy (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) and from Stockfish's former evaluation, which counts the same things in its own way."),
-    ('Why is the repertoire a Lichess study?', 'Your repertoire stays yours: you can edit it on Lichess, and every change is synced both ways.'),
+    ('Can I keep my repertoire on Lichess?', 'Yes, if you want to. Create study, under Repertoire, makes it a study in your Lichess account: you can edit it there, and every change is synced both ways.'),
   ]),
   ('The thinking process', [
     ('Is there an order to thinking about a position?', "Yes. The books agree on one, and the exercises follow it:<ol><li><b>Is anything urgent?</b> Checks, captures and threats, for both sides.</li><li><b>What's different between the two sides?</b> The imbalances (the Strategy explorer shows them).</li><li><b>Who's better?</b> The imbalances weighed together decide your attitude: the side with the edge plays to use it, the other defends.</li><li><b>What's the plan?</b> Trade or keep pieces; open and attack, or keep it closed and improve.</li><li><b>Which moves?</b> Candidate moves that serve the plan, then the choice, checking each for a blunder (Candidate moves, Move selection).</li></ol>"),
@@ -270,7 +270,7 @@ FAQ = {
     ("À qui s'adresse-t-elle ?", "Aux joueurs de club qui connaissent déjà leur tactique et se sentent perdus quand la position est calme : pas de plan, ou un plan qui ne colle pas à la position."),
     ("Comment enseigne-t-elle ?", "Par la pratique sur de vraies positions, avec une correction après chaque réponse. Chaque idée est rendue concrète : un déséquilibre est un compte de choses sur l'échiquier, dessiné quand vous le touchez, et chaque réponse est vérifiée par un moteur ou par une règle de calcul. Les exercices suivent l'ordre des questions que se posent les joueurs forts."),
     ("D'où viennent les idées ?", "Des livres classiques de stratégie (Steinitz, Nimzowitsch, Capablanca, Kotov, Silman, Dvoretsky, Aagaard, Shereshevsky) et de l'ancienne évaluation de Stockfish, qui compte les mêmes choses à sa façon."),
-    ('Pourquoi le répertoire est-il une étude Lichess ?', 'Votre répertoire reste le vôtre : vous pouvez le modifier sur Lichess, et chaque changement est synchronisé dans les deux sens.'),
+    ('Puis-je garder mon répertoire sur Lichess ?', "Oui, si vous le souhaitez. Créer l'étude, dans Répertoire, en fait une étude sur votre compte Lichess : vous pouvez la modifier là-bas, et chaque changement est synchronisé dans les deux sens."),
   ]),
   ("La démarche de réflexion", [
     ("Y a-t-il un ordre pour réfléchir à une position ?", "Oui. Les livres s'accordent sur un ordre, et les exercices le suivent :<ol><li><b>Une urgence ?</b> Échecs, prises et menaces, des deux côtés.</li><li><b>Qu'est-ce qui diffère entre les deux camps ?</b> Les déséquilibres (l'Explorateur stratégique les montre).</li><li><b>Qui est mieux ?</b> Les déséquilibres pesés ensemble décident de votre attitude : le camp qui a l'avantage joue pour s'en servir, l'autre se défend.</li><li><b>Quel plan ?</b> Échanger ou garder les pièces ; ouvrir et attaquer, ou garder fermé et améliorer.</li><li><b>Quels coups ?</b> Des coups candidats qui servent le plan, puis le choix, en vérifiant chacun contre la gaffe (Coups candidats, Choix du coup).</li></ol>"),

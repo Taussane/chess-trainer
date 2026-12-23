@@ -1,6 +1,6 @@
 # Chess Strategy
 
-A mobile-first chess trainer around a **Position of the day** (one master position a day, Candidate moves and Move selection in turn, its score to share), two exercises, **Candidate moves** and **Move selection**; an **Opening trainer** for your repertoire (from your Lichess studies or your games) and a **Strategy explorer** that reads the imbalances (who has the edge in material, pawns, space, activity, king safety and threats). The beta keeps the classic home (Rush, the daily routine, Imbalance reading) behind Profile › Beta. Free and open: positions from master games, and from your own Lichess and Chess.com games. In English, French, German, Spanish and Italian (the browser's language first, then the player's choice).
+A mobile-first chess trainer around a **Position of the day** (one master position a day, Candidate moves and Move selection in turn, its score to share), two exercises, **Candidate moves** and **Move selection**; an **Opening trainer** for your repertoire (ready-made openings at three depths, your Lichess studies, what your games show) and a **Strategy explorer** that reads the imbalances (who has the edge in material, pawns, space, activity, king safety and threats). The beta keeps the classic home (Rush, the daily routine, Imbalance reading) behind Profile › Beta. Free and open: positions from master games, and from your own Lichess and Chess.com games. In English, French, German, Spanish and Italian (the browser's language first, then the player's choice).
 
 The project has two parts:
 

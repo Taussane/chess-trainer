@@ -762,7 +762,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .rep-branch{margin-left:calc(min(var(--d), 4) * 14px + max(var(--d) - 4, 0) * 7px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
   .rep-im-tabs{display:flex; gap:8px; margin:6px 0 4px; flex-wrap:wrap;} .rep-im-tabs .title-chip{margin-left:0;} .rep-im-tabs .title-chip.on{background:var(--accent); border-color:var(--accent); color:#1b1b1b;}
   .rep-im-link{display:flex; gap:8px; align-items:center; margin:10px 0;} .rep-im-link .cc-field{flex:1; min-width:0; margin:0;} .rep-im-link .title-chip{margin-left:0;}
-  .rep-im-pgn{display:block; width:100%; box-sizing:border-box; min-height:150px; margin:10px 0; font-family:ui-monospace, monospace; font-size:0.8rem; resize:vertical;} .rep-im-go{margin-top:12px;}
+  .rep-im-go{margin-top:12px;}
   .rep-im-ch{width:100%; background:none; border:0; border-bottom:1px solid var(--border); font:inherit; color:var(--text); text-align:left; cursor:pointer;} .rep-im-box{flex:none; width:18px; height:18px; border:2px solid var(--text-mute); border-radius:4px; box-sizing:border-box;} .rep-im-ch.on .rep-im-box{background:var(--accent); border-color:var(--accent);}
   .rep-op-q{display:block; width:100%; box-sizing:border-box; margin:10px 0;}   /* (where the study's link and the PGN's field sit) */ .rep-op-path{margin:0 0 8px; color:var(--text-mute); font-size:0.9rem;} .rep-op-crumb{background:none; border:0; padding:0; font:inherit; color:var(--accent); cursor:pointer;}
   .rep-op-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);} .rep-op-main{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:none; border:0; padding:0; font:inherit; color:var(--text); text-align:left; cursor:pointer;}
@@ -1176,7 +1176,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
 </style>
 
 <div class="wrap">
-  <div id="app"><main class="intro-static" style="max-width:640px;margin:0 auto;padding:32px 16px;color:#EDE7DC;font:16px/1.6 system-ui,sans-serif"><h1 style="font-family:Georgia,serif">Chess strategy training</h1><p>Free exercises that train what comes before the move: reading the position, finding good moves and picking the best one. On positions from master games, such as World Championship matches, and from your own Lichess and Chess.com games. Open source, no ads.</p><ul><li>Position of the day: one master position a day, Candidate moves or Move selection, with your score to share.</li><li><a style="color:#C9A227" href="learn/candidate-moves/">Candidate moves</a>: find up to 3 strong moves, graded by Stockfish.</li><li><a style="color:#C9A227" href="learn/move-selection/">Move selection</a>: rank four moves, best first.</li><li><a style="color:#C9A227" href="learn/chess-opening-trainer/">Opening trainer</a>: learn your repertoire line by line, from your Lichess studies or your games.</li><li><a style="color:#C9A227" href="learn/strategy-explorer/">Strategy explorer</a>: play moves and see how the imbalances change.</li></ul><p><a style="color:#C9A227" href="learn/">All the guides</a></p></main></div>
+  <div id="app"><main class="intro-static" style="max-width:640px;margin:0 auto;padding:32px 16px;color:#EDE7DC;font:16px/1.6 system-ui,sans-serif"><h1 style="font-family:Georgia,serif">Chess strategy training</h1><p>Free exercises that train what comes before the move: reading the position, finding good moves and picking the best one. On positions from master games, such as World Championship matches, and from your own Lichess and Chess.com games. Open source, no ads.</p><ul><li>Position of the day: one master position a day, Candidate moves or Move selection, with your score to share.</li><li><a style="color:#C9A227" href="learn/candidate-moves/">Candidate moves</a>: find up to 3 strong moves, graded by Stockfish.</li><li><a style="color:#C9A227" href="learn/move-selection/">Move selection</a>: rank four moves, best first.</li><li><a style="color:#C9A227" href="learn/chess-opening-trainer/">Opening trainer</a>: pick your openings, get their common lines and learn them one by one.</li><li><a style="color:#C9A227" href="learn/strategy-explorer/">Strategy explorer</a>: play moves and see how the imbalances change.</li></ul><p><a style="color:#C9A227" href="learn/">All the guides</a></p></main></div>
   <!-- the pieces' thin white outline (notation, material): the piece grown by 0.35 px, moved 0.05 px right and down, in white, under it -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pcOutline" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
     <feMorphology in="SourceAlpha" operator="dilate" radius="0.35" result="d"/><feOffset in="d" dx="0.05" dy="0.05" result="o"/>
@@ -5207,7 +5207,7 @@ let results = (cached || []).filter(r=>r.a!=='planq');   // every recorded posit
 // averages stay hidden until the database answers, then fade in — never an empty state first.
 let progressLoaded = !!cached, progressJustLoaded = false;
 function progressReady(){ if(!progressLoaded){ progressLoaded = true; progressJustLoaded = true; diagMark('progress loaded');
-  if(BETA) setTimeout(repPosNamesIdle, 1500); } }   // (the openings' names by position: ready before the trainer is opened, in quiet moments)
+  setTimeout(repPosNamesIdle, 1500); } }   // (the openings' names by position: ready before the trainer is opened, in quiet moments)
 // ---- The version in use and the screen (the owner's, in the profile, above the timing log): when this page was put online,
 // the room it has now, and with the browser's bars shown (svh) or hidden (lvh)
 function versionLine(){
@@ -6111,7 +6111,6 @@ async function finishLichessLogin(){
     }catch(e){ repStudyNote = "Lichess didn't give the permission. Try again."; }
     if(pending.ret==='welcome' && lichessAuth && lichessAuth.studyToken){   // (from the trainer's welcome: your study made, then your studies to import)
       rep = rep || { c:'both', drill:null, view:'train' }; repLoad();
-      if(!BETA && !repStore.study) await repCreateStudy();   // (the beta: Create study's tap only)
       let back = null; try{ back = JSON.parse(sessionStorage.getItem('cst.repIm') || 'null'); sessionStorage.removeItem('cst.repIm'); }catch(e){}   // (Import's tab and what you pasted, from before)
       rep.view = 'import'; rep.im = Object.assign({ path:[], q:'', src:'study' }, back || {}); render(); return;
     }
@@ -8009,7 +8008,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "New answer": "Nouvelle réponse",
 "Alternative": "Alternative",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Les imports vont dans votre étude de répertoire sur Lichess : autorisez d'abord les études.",
-"Allow studies to keep your repertoire study in sync": "Autorisez les études pour garder votre étude de répertoire synchronisée",
 "As White": "Avec les Blancs",
 "As Black": "Avec les Noirs",
 "In your Black repertoire": "Dans votre répertoire Noirs",
@@ -8032,8 +8030,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 ", but not your move.": ", mais pas votre coup.",
 "Line complete.": "Ligne terminée.",
 "Next line": "Ligne suivante",
-"Your repertoire as a study in your Lichess account": "Votre répertoire en étude sur votre compte Lichess",
-"Your repertoire study synced on Lichess": "Votre étude de répertoire, synchronisée sur Lichess",
 "Allow studies": "Autoriser les études",
 "Your line": "Votre ligne",
 "Edit": "Modifier",
@@ -8070,7 +8066,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "A study's link": "Le lien d'une étude",
 "Your studies": "Vos études",
 "Looking…": "Recherche…",
-"Paste a PGN: each game, a chapter": "Collez un PGN : chaque partie, un chapitre",
 "Choose a file": "Choisir un fichier",
 "Save the file": "Enregistrer le fichier",
 "Looking at your games…": "Analyse de vos parties…",
@@ -8813,7 +8808,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "New answer": "Neue Antwort",
 "Alternative": "Alternative",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Importe landen in deiner Repertoire-Studie auf Lichess: erlaube zuerst Studien.",
-"Allow studies to keep your repertoire study in sync": "Erlaube Studien, um deine Repertoire-Studie synchron zu halten",
 "As White": "Mit Weiß",
 "As Black": "Mit Schwarz",
 "In your Black repertoire": "In deinem Schwarz-Repertoire",
@@ -8836,8 +8830,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 ", but not your move.": ", aber nicht dein Zug.",
 "Line complete.": "Linie abgeschlossen.",
 "Next line": "Nächste Linie",
-"Your repertoire as a study in your Lichess account": "Dein Repertoire als Studie in deinem Lichess-Konto",
-"Your repertoire study synced on Lichess": "Deine Repertoire-Studie, synchron mit Lichess",
 "Allow studies": "Studien erlauben",
 "Your line": "Deine Linie",
 "Edit": "Bearbeiten",
@@ -8874,7 +8866,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "A study's link": "Link einer Studie",
 "Your studies": "Deine Studien",
 "Looking…": "Suche…",
-"Paste a PGN: each game, a chapter": "Füge ein PGN ein: jede Partie ein Kapitel",
 "Choose a file": "Datei wählen",
 "Save the file": "Datei speichern",
 "Looking at your games…": "Deine Partien werden durchgesehen…",
@@ -9493,7 +9484,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "New answer": "Respuesta nueva",
 "Alternative": "Alternativa",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Lo importado va a tu estudio de repertorio en Lichess: primero permite los estudios.",
-"Allow studies to keep your repertoire study in sync": "Permite los estudios para mantener tu estudio de repertorio sincronizado",
 "As White": "Con blancas",
 "As Black": "Con negras",
 "In your Black repertoire": "En tu repertorio con negras",
@@ -9516,8 +9506,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 ", but not your move.": ", pero no es tu jugada.",
 "Line complete.": "Línea completada.",
 "Next line": "Siguiente línea",
-"Your repertoire as a study in your Lichess account": "Tu repertorio como estudio en tu cuenta de Lichess",
-"Your repertoire study synced on Lichess": "Tu estudio de repertorio, sincronizado en Lichess",
 "Allow studies": "Permitir estudios",
 "Your line": "Tu línea",
 "Edit": "Editar",
@@ -9554,7 +9542,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "A study's link": "El enlace de un estudio",
 "Your studies": "Tus estudios",
 "Looking…": "Buscando…",
-"Paste a PGN: each game, a chapter": "Pega un PGN: cada partida, un capítulo",
 "Choose a file": "Elegir un archivo",
 "Save the file": "Guardar el archivo",
 "Looking at your games…": "Revisando tus partidas…",
@@ -10173,7 +10160,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "New answer": "Nuova risposta",
 "Alternative": "Alternativa",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Le importazioni vanno nel tuo studio di repertorio su Lichess: prima consenti gli studi.",
-"Allow studies to keep your repertoire study in sync": "Consenti gli studi per tenere sincronizzato il tuo studio di repertorio",
 "As White": "Col Bianco",
 "As Black": "Col Nero",
 "In your Black repertoire": "Nel tuo repertorio col Nero",
@@ -10196,8 +10182,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 ", but not your move.": ", ma non è la tua mossa.",
 "Line complete.": "Linea completata.",
 "Next line": "Linea successiva",
-"Your repertoire as a study in your Lichess account": "Il tuo repertorio come studio nel tuo account Lichess",
-"Your repertoire study synced on Lichess": "Il tuo studio di repertorio, sincronizzato su Lichess",
 "Allow studies": "Consenti gli studi",
 "Your line": "La tua linea",
 "Edit": "Modifica",
@@ -10234,7 +10218,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "A study's link": "Il link di uno studio",
 "Your studies": "I tuoi studi",
 "Looking…": "Ricerca…",
-"Paste a PGN: each game, a chapter": "Incolla un PGN: ogni partita, un capitolo",
 "Choose a file": "Scegli un file",
 "Save the file": "Salva il file",
 "Looking at your games…": "Esame delle tue partite…",
@@ -12740,7 +12723,7 @@ function repFromSetups(c){
 }
 function repDrillChunks(c){ const t0 = performance.now(); try{ return repDrillChunks_(c); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repDrillChunks', ms); } }   // (timed, for the Timing log)
 function repDrillChunks_(c){
-  const list = BETA ? repFromSetups(c) : repChunks(c), sk = new Set((repLoad().skipL || []).filter(x=>x.c===c).map(x=>x.p)); if(!sk.size) return list;
+  const list = repFromSetups(c), sk = new Set((repLoad().skipL || []).filter(x=>x.c===c).map(x=>x.p)); if(!sk.size) return list;
   const on = (x, y)=>y.key===x.key || y.key.startsWith(x.key + ' ');
   const ends = list.filter(x=>!list.some(y=>y!==x && on(x, y)));
   return list.filter(ch=>{ const ls = ends.filter(e=>on(ch, e)); return !ls.length || !ls.every(e=>sk.has(e.key)); });
@@ -12797,8 +12780,8 @@ function repChunks_(c, every){   // (every: no transposition cut, every path, fo
   const walk = (fen, path, seen)=>{
     const k = repKey(fen), mine = k.split(' ')[1]===c;
     let chNow = ''; for(const x of path){ const n = repChapter(c, x.m); if(n) chNow = n; }
-    const ms = seen.has(k) || path.length > 80 || BETA && !every && done.get(k)===chNow ? [] : repMoves(c, k).filter(m=>mine ? m[1]===1 : m[1]===0);
-    if(BETA && ms.length && !done.has(k)) done.set(k, chNow);
+    const ms = seen.has(k) || path.length > 80 || !every && done.get(k)===chNow ? [] : repMoves(c, k).filter(m=>mine ? m[1]===1 : m[1]===0);
+    if(ms.length && !done.has(k)) done.set(k, chNow);
     if(!ms.length){ cut(path); return; }
     const seen2 = new Set(seen); seen2.add(k);
     for(const m of ms){ const g = repGame(fen), mv = g.move(m[0]); if(mv) walk(g.fen(), path.concat({ m, san:mv.san, fen, mine }), seen2); }
@@ -13188,8 +13171,8 @@ function repWelcomeWire(){
 function renderRepertoire(){ const t0 = performance.now(); try{ return renderRepertoire_(); } finally{ diagJob('trainer: page drawn', performance.now() - t0); } }
 function renderRepertoire_(){
   repSyncStudy();   // (your Lichess study: its latest, when it changed)
-  if(BETA) repBuildsResume();
-  if(BETA && !repRefiled){ repRefiled = true; setTimeout(()=>{ repWait(()=>repPushN || repBuilds.length ? null : true, 600000).then(repRefile); }, 5000); }   // (once a visit, nothing being sent)
+  repBuildsResume();
+  if(!repRefiled){ repRefiled = true; setTimeout(()=>{ repWait(()=>repPushN || repBuilds.length ? null : true, 600000).then(repRefile); }, 5000); }   // (once a visit, nothing being sent)
   if(repOn() && !repCheckAll.t && !repChkRun) repCheckAll.t = setTimeout(()=>{ repCheckAll.t = 0; repCheckAll(); }, 3000);   // (your games' replies checked in the background, ready for Review)
   repLoad();
   if(!rep) rep = { c: repStore.c, drill:null, view:'train' };
@@ -13200,7 +13183,7 @@ function renderRepertoire_(){
   if(rep.view==='see') return renderRepSee();
   if(rep.view==='import') return renderRepImport();
   const empty = !repChunks('w').length && !repChunks('b').length;
-  if(empty && BETA && rep.view==='train' && !repBuilds.length){ rep.view = 'wizard'; rep.wz = null; }   // (the beta: nothing yet, the starter's first step at once)
+  if(empty && rep.view==='train' && !repBuilds.length){ rep.view = 'wizard'; rep.wz = null; }   // (the beta: nothing yet, the starter's first step at once)
   if(empty && repBuilds.length && rep.view==='train'){ rep.view = 'review'; return renderRepReview(); }   // (nothing to drill yet: the list of lines, the opening coming there)
   if(rep.view==='stbuild') return renderRepStarterBuild();
   if(rep.view==='wizard') return renderRepWizard();
@@ -14095,14 +14078,14 @@ function renderRepReview(){
   const where = {};    // gap id -> row
   for(const c of repColours()){
     // (the beta: each opening picked, its first moves then its lines by variation; your study's own lines, by chapter)
-    const SU = BETA ? repSetups(c) : null;
+    const SU = repSetups(c);
     if(SU) for(const s of SU.all) groups.push({ c, ch:s.shown || s.name || openingOf(s.sans) || 'Openings', s, first:true, rows:[{ ch:{ c, key:s.sans.join(' '), sans:s.sans, start:0, ch:([...SU.of].find(([, h])=>h.s===s)[0] || {}).ch }, props:[], keys:new Set() }] });
     for(const ch of repChunks(c)){
       const h = SU && SU.of.get(ch), lab = h ? repVarLabel(h.s, ch.sans) : null, fam0 = h ? (h.s.shown || h.s.name || '').split(': ')[0] : '', dch = h ? (lab ? fam0 + ': ' + lab : groups.find(x=>x.s===h.s).ch) : repShownCh(ch);
       if(h){ let gr = groups.find(x=>lab ? x.c===c && !x.first && x.ch===dch && (!x.s || x.s===h.s) : x.s===h.s && x.first); if(!gr) groups.push(gr = { c, ch:dch, s:h.s, rows:[] }); gr.s = h.s;   // (a variation of your study's too: one heading)
         gr.rows.push({ ch, props:[], keys:new Set(), grey:h.n }); continue; }
       let gr = groups.find(x=>x.c===c && !x.first && x.ch===dch); if(!gr) groups.push(gr = { c, ch:dch, rows:[] });
-      const row = { ch, props:[], keys:new Set(), grey:BETA ? Math.max(0, ch.start - (ch.start ? 1 : 0)) : 0 }; gr.rows.push(row);
+      const row = { ch, props:[], keys:new Set(), grey:Math.max(0, ch.start - (ch.start ? 1 : 0)) }; gr.rows.push(row);
       const g = repGame(); ch.sans.forEach((m, i)=>{ if(i >= Math.max(0, ch.start - 1)) row.keys.add(repKey(g.fen())); g.move(m); });
     }
   }
@@ -14129,7 +14112,7 @@ function renderRepReview(){
     <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repGamesInImport ? 0 : repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];   // (the beta: what your games bring, and its checking, in Import › Games)
         // (its size first, chapters and lines, to see a reorganization coming; then what's to examine)
-        const all = c=>BETA ? repFromSetups(c) : repChunks(c), lines = cs.reduce((n, c)=>n + all(c).length, 0), chs = groups.length;   // (the chapters with lines in them)
+        const all = c=>repFromSetups(c), lines = cs.reduce((n, c)=>n + all(c).length, 0), chs = groups.length;   // (the chapters with lines in them)
         const skipped = lines - cs.reduce((n, c)=>n + repDrillChunks(c).length, 0);   // (out of the drills)
         const size = `${chs} ${chs===1 ? 'chapter' : 'chapters'} · ${lines} ${lines===1 ? 'line' : 'lines'}${skipped > 0 ? ` · ${skipped} skipped` : ''}`;
         return `<div class="posbar rep-pb"><div class="pos-title">${left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
@@ -14150,13 +14133,11 @@ function renderRepReview(){
       ${loose.length ? `<h2>Other</h2><div class="rep-lines">${loose.map(propRow).join('')}</div>` : ''}
       ${repRoomHtml(false)}
       ${(()=>{   // (the beta: Reset left, the study right, the Lichess logo; a note only when it says something (an error, a wait))
-        if(!BETA) return '';
         const reset = `<button class="btn danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>`;
         const tok = lichessAuth && lichessAuth.studyToken, open = (id, t)=>`<a class="btn secondary lichess-btn" href="${LICHESS}/study/${escHtml(id)}" target="_blank" rel="noopener">${LICHESS_LOGO} ${t}</a>`;
         const study = st.study && tok ? (st.studyB ? open(st.study, 'White study') + open(st.studyB, 'Black study') : open(st.study, 'Open study')) : `<button class="btn secondary lichess-btn" id="repStudy"${repMaking ? ' disabled' : ''}>${LICHESS_LOGO} ${st.study ? 'Open study' : 'Create study'}</button>`;
         if(!repChunks('w').length && !repChunks('b').length) return '';   // (empty: Start again above; no study to open or make)
         return `${repStudyNote ? `<p class="rep-sub rep-study-note">${escHtml(repStudyNote)}</p>` : ''}<div class="rep-foot">${reset}<span class="rep-room-links">${study}</span></div>`; })()}
-      ${!BETA && lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study && !lichessAuth.studyToken ? 'Allow studies to keep your repertoire study in sync' : st.study ? 'Your repertoire study synced on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study && lichessAuth.studyToken ? (st.studyB ? `<span class="rep-room-links"><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">White</a><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.studyB)}" target="_blank" rel="noopener">Black</a></span>` : `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</a>`) : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}
     </div>`;
   // (each opening a card: its name, then its chapters, a hairline between them; one being added too)
   { const R = app.querySelector('.rep-review'); let op = null, ch = null;
@@ -15154,7 +15135,7 @@ function renderRepLine(){
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>${ed ? 'Edit line' : opn ? 'New line' : repGamesInImport && x.kind!=='var' ? REP_CAUSE[repCause(x)] : bad && x.kind==='dev' ? 'Off your line' : yours ? 'Alternative' : 'New answer'}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
-       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew || opn && BETA && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? '' : 'disabled'} aria-label="Add"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="xl-t">Add</span></button>`}${opn || lv.from==='import' && !repGamesInImport ? '' : `<button class="title-chip rep-skipc" id="repSkipLine" aria-label="${skipped ? 'Unskip' : 'Skip'}"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${skipped ? 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3' : 'M6 5l9 7-9 7zM19 5v14'}"/></svg><span class="xl-t">${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
+       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew || opn && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? '' : 'disabled'} aria-label="Add"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="xl-t">Add</span></button>`}${opn || lv.from==='import' && !repGamesInImport ? '' : `<button class="title-chip rep-skipc" id="repSkipLine" aria-label="${skipped ? 'Unskip' : 'Skip'}"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${skipped ? 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3' : 'M6 5l9 7-9 7zM19 5v14'}"/></svg><span class="xl-t">${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
     ${repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? `<div class="rep-add-busy">${repProgHtml(repBuilds[0].key===x.c + '|' + line.join(' ') ? repBuilds[0].prog : 0, `Adding its common lines (${REP_BUILD_WAIT}).`)}</div>` : ''}
@@ -15238,7 +15219,7 @@ function renderRepLine(){
     // (back to your line as it is now; cut to nothing of its own: the tree)
     if(line.length <= ed.from){ rep.view = 'review'; render(); return; }
     rep.vw = Object.assign({}, ed, { line:line.slice(), p:line.join(' '), ply:Math.min(ply, line.length) }); rep.view = 'see'; render(); });
-  const common = opn && !lv.back && BETA && !repBuilds.some(b=>b.key===x.c + '|' + repWizBase(x.c, line).join(' '));   // (the beta, from the openings list: this line alone, or with its common lines)
+  const common = opn && !lv.back && !repBuilds.some(b=>b.key===x.c + '|' + repWizBase(x.c, line).join(' '));   // (the beta, from the openings list: this line alone, or with its common lines)
   on('repAddLine', ()=>{
     if(common){ const wb = repWizBase(x.c, line); repAddChoice(repStarterCounts(x.c, wb), hasNew, addOne, layer=>{ repCommonAdd(x.c, wb.slice(), layer); repShowAdded(); }); return; }
     addOne();
@@ -15447,7 +15428,7 @@ function renderRepImport(){
     </div>
     <div class="rep-review rep-import">
       ${repImTabs(im)}
-      ${BETA && !im.path.length && !im.q ? repDepthHtml() : ''}
+      ${!im.path.length && !im.q ? repDepthHtml() : ''}
       <input class="cc-field rep-op-q" id="repOpQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search openings" aria-label="Search openings" value="${escHtml(im.q)}">
       ${crumbs}
       <div class="rep-op-list">${list}</div>
@@ -15470,7 +15451,7 @@ function renderRepImport(){
     delete repLoad().prop[op.id];   // (picked from the list: its own moves, not the ones last played after it)
     im.y = window.scrollY; rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
 }
-const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['games', 'Games'], ['study', 'Study']].concat(BETA ? [] : [['pgn', 'PGN']]).map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
+const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['games', 'Games'], ['study', 'Study']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
 function repImWire(app, im){
   app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>{ if(im.src!==b.dataset.src) im.sel = null; im.src = b.dataset.src; im.err = ''; render(); });   // (another tab: not the chapters picked in this one)
 }
@@ -15548,7 +15529,7 @@ function repSkipOpen(c, v){ const k = 'cst.repSkipOpen.' + c; repSkipOpen.m = re
   try{ if(v!==undefined){ localStorage.setItem(k, v ? '1' : ''); return v; } return localStorage.getItem(k)==='1'; }catch(e){ if(v!==undefined) repSkipOpen.m[c] = v; return !!(v ?? repSkipOpen.m[c]); } }
 // (back from a line opened in Import's lists: the list where you left it)
 const repImScroll = im=>{ if(im.y!=null){ const y = im.y; im.y = null; requestAnimationFrame(()=>window.scrollTo(0, y)); } };
-let repGamesInImport = BETA;   // (the beta: your games' proposals in Import › Games, not in Repertoire)
+let repGamesInImport = true;   // (your games' proposals in Import › Games, not in Repertoire)
 // The beta: your games' proposals as a repertoire of their own, by colour and opening (the line's own opening name),
 // each opening's lines as a tree, each with why it's proposed; your games counted at opening only
 const REP_CAUSE = { off:'Off your line', weak:'Weak answer', common:'Worth preparing' };
@@ -15649,7 +15630,7 @@ function renderRepImportFrom(app, im){
   // open to all; what you pasted kept through the sign-in)
   const gate = `<p class="rep-sub">${repMaking ? escHtml(repMaking) : /couldn't be made/.test(repStudyNote) ? escHtml(repStudyNote) : !lichessAuth ? 'Imports go into a repertoire study of your own on Lichess: sign in with Lichess first.' : !lichessAuth.studyToken ? 'Imports go into your repertoire study on Lichess: allow studies first.' : 'Imports go into your repertoire study on Lichess: create it first.'}</p><div class="actions-row rep-im-go"><button class="btn" id="repImStudy"${repMaking ? ' disabled' : ''}>${!lichessAuth ? 'Sign in with Lichess' : !lichessAuth.studyToken ? 'Allow studies' : 'Create my study'}</button></div>`   /* (signed in before studies were asked for: asked now) */;
   const body = im.busy ? `<p class="rep-sub">${escHtml(im.busy)}</p>`
-    : im.sel ? `<p class="rep-op-path"><button class="rep-op-crumb" id="repImBackSrc">${im.src==='pgn' ? 'PGN' : 'Studies'}</button> › ${escHtml(im.sel.title)}</p>
+    : im.sel ? `<p class="rep-op-path"><button class="rep-op-crumb" id="repImBackSrc">Studies</button> › ${escHtml(im.sel.title)}</p>
         <div class="rep-op-list">${im.sel.ch.length > 1 ? `<button class="rep-op-row rep-im-ch rep-im-all${im.sel.on.size===im.sel.ch.length ? ' on' : ''}" id="repImAll"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">All chapters</span></span></button>` : ''}${chRows}</div>
         ${canWrite ? `<div class="actions-row rep-im-go"><button class="btn" id="repImGo" ${n ? '' : 'disabled'}>${n ? `Import ${n} ${n > 1 ? 'chapters' : 'chapter'}` : 'Tick the chapters to import'}</button></div>` : gate}`
     : im.src==='study' ? `<div class="rep-im-link"><input class="cc-field" id="repImLink" type="url" autocomplete="off" spellcheck="false" placeholder="A study's link" aria-label="A study's link" value="${escHtml(im.link || '')}"><button class="title-chip" id="repImOpen" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</button></div>
@@ -15657,9 +15638,7 @@ function renderRepImportFrom(app, im){
         <h3 class="rep-hs">Your studies</h3>
         ${!lichessAuth ? '<p class="rep-sub">Sign in with Lichess to see your studies.</p>' : im.studies==='loading' ? '<p class="rep-sub">Looking…</p>' : !im.studies.length ? '<p class="rep-sub">No other study of yours.</p>'
           : `<div class="rep-op-list">${im.studies.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-study="${escHtml(x.id)}"><span class="rep-op-name">${escHtml(x.name)}</span></button></div>`).join('')}</div>`}`
-    : `<textarea class="cc-field rep-im-pgn" id="repImPgn" spellcheck="false" placeholder="Paste a PGN: each game, a chapter" aria-label="PGN">${escHtml(im.pgn || '')}</textarea>
-        <div class="actions-row rep-im-go"><label class="btn secondary" for="repImFile">Choose a file<input type="file" id="repImFile" accept=".pgn,text/plain" hidden></label><button class="btn" id="repImRead">Read</button></div>
-        ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}`;
+    : '';
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
@@ -15673,16 +15652,12 @@ function renderRepImportFrom(app, im){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ if(im.sel){ im.sel = null; render(); return; } rep.view = 'review'; render(); });
   on('repImBackSrc', ()=>{ im.sel = null; render(); });
-  on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ try{ sessionStorage.setItem('cst.repIm', JSON.stringify({ src:im.src, pgn:im.pgn || '', link:im.link || '' })); }catch(e){} lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
+  on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ try{ sessionStorage.setItem('cst.repIm', JSON.stringify({ src:im.src, link:im.link || '' })); }catch(e){} lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
   on('repImOpen', ()=>{ const v = (document.getElementById('repImLink') || {}).value || ''; im.link = v; const m = v.match(/study\/([A-Za-z0-9]{8})/); if(!m){ im.err = "That isn't a Lichess study's link."; render(); return; } repImLoadStudy(m[1]); });
   app.querySelectorAll('[data-study]').forEach(b=>b.onclick = ()=>repImLoadStudy(b.dataset.study));
   on('repImAll', ()=>{ im.sel.on = im.sel.on.size===im.sel.ch.length ? new Set() : new Set(im.sel.ch.map((x, i)=>i)); render(); });   // (all ticked: none; else all)
   app.querySelectorAll('[data-ch]').forEach(b=>b.onclick = ()=>{ const i = +b.dataset.ch; im.sel.on.has(i) ? im.sel.on.delete(i) : im.sel.on.add(i); render(); });
   on('repImGo', ()=>repImImport());
-  const ta = document.getElementById('repImPgn'); if(ta) ta.oninput = ()=>{ im.pgn = ta.value; };
-  const f = document.getElementById('repImFile'); if(f) f.onchange = async ()=>{ const file = f.files && f.files[0]; if(!file) return; im.pgn = await file.text(); render(); };
-  on('repImRead', ()=>{ const ch = repImChapters(im.pgn || '', false);
-    if(!ch.length){ im.err = 'No game with moves in it.'; render(); return; } im.err = ''; im.sel = { title:`${ch.length} ${ch.length > 1 ? 'chapters' : 'chapter'}`, ch, on:new Set(ch.map((x, i)=>i)) }; render(); });
 }
 // The line screens' text (Your line, Edit, Proposition, Import line): its first line on the panel's top line, then an
 // item a row, four lines in all; more: cut, a toggle by the first line showing it all, grown up over the moves and board

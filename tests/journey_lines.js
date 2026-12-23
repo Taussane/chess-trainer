@@ -1,6 +1,6 @@
 // tests/journey_lines.js (node; needs playwright): single lines, live and beta, on a phone by taps, with the owner's real
 // studies and Lichess stood in at the network: an opening's line added, a line of your study gone on from, then removed;
-// your study's other lines and comments kept, on Lichess too. The PGN tab (live); two devices on one account (beta); your
+// your study's other lines and comments kept, on Lichess too. Two devices on one account (beta); your
 // games' proposals with the real engine and Lichess's real figures.
 const fs = require('fs'), path = require('path');
 const { lichess, ROOT } = require('./lib/lichess_fake.js'), { start, check, at, missing, extra } = require('./lib/journey.js');
@@ -23,10 +23,6 @@ const ONLY = process.argv[2];
     // removed again, whole
     await see(D, 'b', K + ' c3 Nf6'); await D.tap('#repSeeEdit', 500); if (!await D.p.$('#repRmLine')) await D.tap('#repSkipLine', 600); if (await D.p.$('#repSeeEdit')) await D.tap('#repSeeEdit', 500); if (!await D.p.$('#repRmLine')) { await see(D, 'b', K + ' c3 Nf6'); await D.tap('#repSeeEdit', 500); } await D.tap('#repRmLine', 300); await D.tap('#repRmLine', 800); await D.settle();
     a = await D.asked(); const ms = missing(a, ...N); check('Remove: only that line out', ms.length === 1 && /3B4.*Nc6$/.test(ms[0]) && !(await D.lines()).b.some(x => x.includes('Bd3')), ms); await D.audit('removed'); await same(D, F, 'Remove'); await D.reload(); await D.open(); await D.settle(); check('Remove: still out after a reload', !(await D.lines()).b.some(x => x.includes('Bd3')), null); await D.cx.close(); }
-  // the PGN tab: a study's file pasted, its chapters from a position
-  if (!ONLY || ONLY === 'pgn') { at('live PGN'); const F = lichess(), D = await T.device('/', F); await D.toImport('pgn'); await D.p.fill('#repImPgn', fs.readFileSync(path.join(ROOT, 'library/repertoire/caro-kann.pgn'), 'utf8')); await D.tap('#repImRead', 500);
-    const names = await D.p.evaluate(() => rep.im.sel.ch.map(x => [x.name, x.col])); check('its 5 chapters offered, as Black, named after the Caro-Kann', names.length === 5 && names.every(x => x[1] === 'b' && /Caro-Kann/.test(x[0])), names);
-    if (await D.p.$('#repImStudy')) { await D.tap('#repImStudy', 500); await D.settle(); } await D.tap('#repImGo', 800); await D.settle(); const a = await D.asked(); check('every move of it drilled', !missing(a, 'caro-kann').length, missing(a, 'caro-kann')); await D.audit('imported'); await D.cx.close(); }
   // two devices, one account
   if (!ONLY || ONLY === 'two') { at('two devices'); const F = lichess(); let doc = null; const link = async D => { await D.p.exposeFunction('__get', () => doc); await D.p.exposeFunction('__set', v => { doc = v; });
       D.link = () => D.p.evaluate(() => { metaCol = { doc: () => ({ get: async () => { const v = await window.__get(); return { exists: !!v, data: () => v && JSON.parse(v) }; }, set: async v => window.__set(JSON.stringify(v)) }) }; repLoad(); return repPull(true); }); await D.link(); };

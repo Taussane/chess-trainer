@@ -76,7 +76,7 @@ const state = () => {
   const lp = await ctx.newPage(); await lp.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   lp.on('pageerror', e => fail.push('live page error: ' + e.message));
   await lp.goto('http://localhost:8786/'); await lp.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 });
-  await lp.evaluate(setup(false)); await lp.evaluate(() => repOffers());
+  await lp.evaluate(() => { repGamesInImport = false; }); await lp.evaluate(setup(false)); await lp.evaluate(() => repOffers());
   await lp.waitForFunction(() => !repChkLeft() && !repChkRun, null, { timeout: 300000 });
   const live = await lp.evaluate(state);
   const wantL = want.filter(w => w !== 'e4 e5 Nf3 Nf6 [best]');   // (2…Nf6: added above, the same storage)

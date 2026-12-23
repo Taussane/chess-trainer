@@ -36,7 +36,7 @@ INTRO = ('<div id="app"><main class="intro-static" style="max-width:640px;margin
   '<ul><li>Position of the day: one master position a day, Candidate moves or Move selection, with your score to share.</li>'
   '<li><a style="color:#C9A227" href="learn/candidate-moves/">Candidate moves</a>: find up to 3 strong moves, graded by Stockfish.</li>'
   '<li><a style="color:#C9A227" href="learn/move-selection/">Move selection</a>: rank four moves, best first.</li>'
-  '<li><a style="color:#C9A227" href="learn/chess-opening-trainer/">Opening trainer</a>: learn your repertoire line by line, from your Lichess studies or your games.</li>'
+  '<li><a style="color:#C9A227" href="learn/chess-opening-trainer/">Opening trainer</a>: pick your openings, get their common lines and learn them one by one.</li>'
   '<li><a style="color:#C9A227" href="learn/strategy-explorer/">Strategy explorer</a>: play moves and see how the imbalances change.</li></ul>'
   '<p><a style="color:#C9A227" href="learn/">All the guides</a></p></main></div>')
 assert app.count('<div id="app"></div>') == 1

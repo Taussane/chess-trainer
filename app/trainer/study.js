@@ -598,14 +598,14 @@ function renderRepReview(){
   const where = {};    // gap id -> row
   for(const c of repColours()){
     // (the beta: each opening picked, its first moves then its lines by variation; your study's own lines, by chapter)
-    const SU = BETA ? repSetups(c) : null;
+    const SU = repSetups(c);
     if(SU) for(const s of SU.all) groups.push({ c, ch:s.shown || s.name || openingOf(s.sans) || 'Openings', s, first:true, rows:[{ ch:{ c, key:s.sans.join(' '), sans:s.sans, start:0, ch:([...SU.of].find(([, h])=>h.s===s)[0] || {}).ch }, props:[], keys:new Set() }] });
     for(const ch of repChunks(c)){
       const h = SU && SU.of.get(ch), lab = h ? repVarLabel(h.s, ch.sans) : null, fam0 = h ? (h.s.shown || h.s.name || '').split(': ')[0] : '', dch = h ? (lab ? fam0 + ': ' + lab : groups.find(x=>x.s===h.s).ch) : repShownCh(ch);
       if(h){ let gr = groups.find(x=>lab ? x.c===c && !x.first && x.ch===dch && (!x.s || x.s===h.s) : x.s===h.s && x.first); if(!gr) groups.push(gr = { c, ch:dch, s:h.s, rows:[] }); gr.s = h.s;   // (a variation of your study's too: one heading)
         gr.rows.push({ ch, props:[], keys:new Set(), grey:h.n }); continue; }
       let gr = groups.find(x=>x.c===c && !x.first && x.ch===dch); if(!gr) groups.push(gr = { c, ch:dch, rows:[] });
-      const row = { ch, props:[], keys:new Set(), grey:BETA ? Math.max(0, ch.start - (ch.start ? 1 : 0)) : 0 }; gr.rows.push(row);
+      const row = { ch, props:[], keys:new Set(), grey:Math.max(0, ch.start - (ch.start ? 1 : 0)) }; gr.rows.push(row);
       const g = repGame(); ch.sans.forEach((m, i)=>{ if(i >= Math.max(0, ch.start - 1)) row.keys.add(repKey(g.fen())); g.move(m); });
     }
   }
@@ -632,7 +632,7 @@ function renderRepReview(){
     <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repGamesInImport ? 0 : repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];   // (the beta: what your games bring, and its checking, in Import › Games)
         // (its size first, chapters and lines, to see a reorganization coming; then what's to examine)
-        const all = c=>BETA ? repFromSetups(c) : repChunks(c), lines = cs.reduce((n, c)=>n + all(c).length, 0), chs = groups.length;   // (the chapters with lines in them)
+        const all = c=>repFromSetups(c), lines = cs.reduce((n, c)=>n + all(c).length, 0), chs = groups.length;   // (the chapters with lines in them)
         const skipped = lines - cs.reduce((n, c)=>n + repDrillChunks(c).length, 0);   // (out of the drills)
         const size = `${chs} ${chs===1 ? 'chapter' : 'chapters'} · ${lines} ${lines===1 ? 'line' : 'lines'}${skipped > 0 ? ` · ${skipped} skipped` : ''}`;
         return `<div class="posbar rep-pb"><div class="pos-title">${left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
@@ -653,13 +653,11 @@ function renderRepReview(){
       ${loose.length ? `<h2>Other</h2><div class="rep-lines">${loose.map(propRow).join('')}</div>` : ''}
       ${repRoomHtml(false)}
       ${(()=>{   // (the beta: Reset left, the study right, the Lichess logo; a note only when it says something (an error, a wait))
-        if(!BETA) return '';
         const reset = `<button class="btn danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>`;
         const tok = lichessAuth && lichessAuth.studyToken, open = (id, t)=>`<a class="btn secondary lichess-btn" href="${LICHESS}/study/${escHtml(id)}" target="_blank" rel="noopener">${LICHESS_LOGO} ${t}</a>`;
         const study = st.study && tok ? (st.studyB ? open(st.study, 'White study') + open(st.studyB, 'Black study') : open(st.study, 'Open study')) : `<button class="btn secondary lichess-btn" id="repStudy"${repMaking ? ' disabled' : ''}>${LICHESS_LOGO} ${st.study ? 'Open study' : 'Create study'}</button>`;
         if(!repChunks('w').length && !repChunks('b').length) return '';   // (empty: Start again above; no study to open or make)
         return `${repStudyNote ? `<p class="rep-sub rep-study-note">${escHtml(repStudyNote)}</p>` : ''}<div class="rep-foot">${reset}<span class="rep-room-links">${study}</span></div>`; })()}
-      ${!BETA && lichessAuth ? `<div class="rep-added"><span class="rep-sub">${repStudyNote ? escHtml(repStudyNote) : st.study && !lichessAuth.studyToken ? 'Allow studies to keep your repertoire study in sync' : st.study ? 'Your repertoire study synced on Lichess' : 'Your repertoire as a study in your Lichess account'}</span>${st.study && lichessAuth.studyToken ? (st.studyB ? `<span class="rep-room-links"><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener">White</a><a class="btn secondary" href="${LICHESS}/study/${escHtml(st.studyB)}" target="_blank" rel="noopener">Black</a></span>` : `<a class="btn secondary" href="${LICHESS}/study/${escHtml(st.study)}" target="_blank" rel="noopener" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</a>`) : `<button class="btn secondary" id="repStudy">${lichessAuth.studyToken ? 'Create study' : 'Allow studies'}</button>`}</div>` : ''}
     </div>`;
   // (each opening a card: its name, then its chapters, a hairline between them; one being added too)
   { const R = app.querySelector('.rep-review'); let op = null, ch = null;

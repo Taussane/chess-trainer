@@ -321,7 +321,7 @@ function repFromSetups(c){
 }
 function repDrillChunks(c){ const t0 = performance.now(); try{ return repDrillChunks_(c); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repDrillChunks', ms); } }   // (timed, for the Timing log)
 function repDrillChunks_(c){
-  const list = BETA ? repFromSetups(c) : repChunks(c), sk = new Set((repLoad().skipL || []).filter(x=>x.c===c).map(x=>x.p)); if(!sk.size) return list;
+  const list = repFromSetups(c), sk = new Set((repLoad().skipL || []).filter(x=>x.c===c).map(x=>x.p)); if(!sk.size) return list;
   const on = (x, y)=>y.key===x.key || y.key.startsWith(x.key + ' ');
   const ends = list.filter(x=>!list.some(y=>y!==x && on(x, y)));
   return list.filter(ch=>{ const ls = ends.filter(e=>on(ch, e)); return !ls.length || !ls.every(e=>sk.has(e.key)); });
@@ -378,8 +378,8 @@ function repChunks_(c, every){   // (every: no transposition cut, every path, fo
   const walk = (fen, path, seen)=>{
     const k = repKey(fen), mine = k.split(' ')[1]===c;
     let chNow = ''; for(const x of path){ const n = repChapter(c, x.m); if(n) chNow = n; }
-    const ms = seen.has(k) || path.length > 80 || BETA && !every && done.get(k)===chNow ? [] : repMoves(c, k).filter(m=>mine ? m[1]===1 : m[1]===0);
-    if(BETA && ms.length && !done.has(k)) done.set(k, chNow);
+    const ms = seen.has(k) || path.length > 80 || !every && done.get(k)===chNow ? [] : repMoves(c, k).filter(m=>mine ? m[1]===1 : m[1]===0);
+    if(ms.length && !done.has(k)) done.set(k, chNow);
     if(!ms.length){ cut(path); return; }
     const seen2 = new Set(seen); seen2.add(k);
     for(const m of ms){ const g = repGame(fen), mv = g.move(m[0]); if(mv) walk(g.fen(), path.concat({ m, san:mv.san, fen, mine }), seen2); }
@@ -769,8 +769,8 @@ function repWelcomeWire(){
 function renderRepertoire(){ const t0 = performance.now(); try{ return renderRepertoire_(); } finally{ diagJob('trainer: page drawn', performance.now() - t0); } }
 function renderRepertoire_(){
   repSyncStudy();   // (your Lichess study: its latest, when it changed)
-  if(BETA) repBuildsResume();
-  if(BETA && !repRefiled){ repRefiled = true; setTimeout(()=>{ repWait(()=>repPushN || repBuilds.length ? null : true, 600000).then(repRefile); }, 5000); }   // (once a visit, nothing being sent)
+  repBuildsResume();
+  if(!repRefiled){ repRefiled = true; setTimeout(()=>{ repWait(()=>repPushN || repBuilds.length ? null : true, 600000).then(repRefile); }, 5000); }   // (once a visit, nothing being sent)
   if(repOn() && !repCheckAll.t && !repChkRun) repCheckAll.t = setTimeout(()=>{ repCheckAll.t = 0; repCheckAll(); }, 3000);   // (your games' replies checked in the background, ready for Review)
   repLoad();
   if(!rep) rep = { c: repStore.c, drill:null, view:'train' };
@@ -781,7 +781,7 @@ function renderRepertoire_(){
   if(rep.view==='see') return renderRepSee();
   if(rep.view==='import') return renderRepImport();
   const empty = !repChunks('w').length && !repChunks('b').length;
-  if(empty && BETA && rep.view==='train' && !repBuilds.length){ rep.view = 'wizard'; rep.wz = null; }   // (the beta: nothing yet, the starter's first step at once)
+  if(empty && rep.view==='train' && !repBuilds.length){ rep.view = 'wizard'; rep.wz = null; }   // (the beta: nothing yet, the starter's first step at once)
   if(empty && repBuilds.length && rep.view==='train'){ rep.view = 'review'; return renderRepReview(); }   // (nothing to drill yet: the list of lines, the opening coming there)
   if(rep.view==='stbuild') return renderRepStarterBuild();
   if(rep.view==='wizard') return renderRepWizard();

@@ -682,7 +682,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .rep-branch{margin-left:calc(min(var(--d), 4) * 14px + max(var(--d) - 4, 0) * 7px); padding-left:8px; border-left:1px solid var(--border);} .rep-branch[style*="--d:0"]{border-left:0; padding-left:0;}   /* (a branch: indented where it leaves the line above) */
   .rep-im-tabs{display:flex; gap:8px; margin:6px 0 4px; flex-wrap:wrap;} .rep-im-tabs .title-chip{margin-left:0;} .rep-im-tabs .title-chip.on{background:var(--accent); border-color:var(--accent); color:#1b1b1b;}
   .rep-im-link{display:flex; gap:8px; align-items:center; margin:10px 0;} .rep-im-link .cc-field{flex:1; min-width:0; margin:0;} .rep-im-link .title-chip{margin-left:0;}
-  .rep-im-pgn{display:block; width:100%; box-sizing:border-box; min-height:150px; margin:10px 0; font-family:ui-monospace, monospace; font-size:0.8rem; resize:vertical;} .rep-im-go{margin-top:12px;}
+  .rep-im-go{margin-top:12px;}
   .rep-im-ch{width:100%; background:none; border:0; border-bottom:1px solid var(--border); font:inherit; color:var(--text); text-align:left; cursor:pointer;} .rep-im-box{flex:none; width:18px; height:18px; border:2px solid var(--text-mute); border-radius:4px; box-sizing:border-box;} .rep-im-ch.on .rep-im-box{background:var(--accent); border-color:var(--accent);}
   .rep-op-q{display:block; width:100%; box-sizing:border-box; margin:10px 0;}   /* (where the study's link and the PGN's field sit) */ .rep-op-path{margin:0 0 8px; color:var(--text-mute); font-size:0.9rem;} .rep-op-crumb{background:none; border:0; padding:0; font:inherit; color:var(--accent); cursor:pointer;}
   .rep-op-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--border);} .rep-op-main{flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; background:none; border:0; padding:0; font:inherit; color:var(--text); text-align:left; cursor:pointer;}
@@ -4529,7 +4529,7 @@ let results = (cached || []).filter(r=>r.a!=='planq');   // every recorded posit
 // averages stay hidden until the database answers, then fade in — never an empty state first.
 let progressLoaded = !!cached, progressJustLoaded = false;
 function progressReady(){ if(!progressLoaded){ progressLoaded = true; progressJustLoaded = true; diagMark('progress loaded');
-  if(BETA) setTimeout(repPosNamesIdle, 1500); } }   // (the openings' names by position: ready before the trainer is opened, in quiet moments)
+  setTimeout(repPosNamesIdle, 1500); } }   // (the openings' names by position: ready before the trainer is opened, in quiet moments)
 // ---- The version in use and the screen (the owner's, in the profile, above the timing log): when this page was put online,
 // the room it has now, and with the browser's bars shown (svh) or hidden (lvh)
 function versionLine(){
@@ -5433,7 +5433,6 @@ async function finishLichessLogin(){
     }catch(e){ repStudyNote = "Lichess didn't give the permission. Try again."; }
     if(pending.ret==='welcome' && lichessAuth && lichessAuth.studyToken){   // (from the trainer's welcome: your study made, then your studies to import)
       rep = rep || { c:'both', drill:null, view:'train' }; repLoad();
-      if(!BETA && !repStore.study) await repCreateStudy();   // (the beta: Create study's tap only)
       let back = null; try{ back = JSON.parse(sessionStorage.getItem('cst.repIm') || 'null'); sessionStorage.removeItem('cst.repIm'); }catch(e){}   // (Import's tab and what you pasted, from before)
       rep.view = 'import'; rep.im = Object.assign({ path:[], q:'', src:'study' }, back || {}); render(); return;
     }
@@ -7331,7 +7330,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "New answer": "Nouvelle réponse",
 "Alternative": "Alternative",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Les imports vont dans votre étude de répertoire sur Lichess : autorisez d'abord les études.",
-"Allow studies to keep your repertoire study in sync": "Autorisez les études pour garder votre étude de répertoire synchronisée",
 "As White": "Avec les Blancs",
 "As Black": "Avec les Noirs",
 "In your Black repertoire": "Dans votre répertoire Noirs",
@@ -7354,8 +7352,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 ", but not your move.": ", mais pas votre coup.",
 "Line complete.": "Ligne terminée.",
 "Next line": "Ligne suivante",
-"Your repertoire as a study in your Lichess account": "Votre répertoire en étude sur votre compte Lichess",
-"Your repertoire study synced on Lichess": "Votre étude de répertoire, synchronisée sur Lichess",
 "Allow studies": "Autoriser les études",
 "Your line": "Votre ligne",
 "Edit": "Modifier",
@@ -7392,7 +7388,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "A study's link": "Le lien d'une étude",
 "Your studies": "Vos études",
 "Looking…": "Recherche…",
-"Paste a PGN: each game, a chapter": "Collez un PGN : chaque partie, un chapitre",
 "Choose a file": "Choisir un fichier",
 "Save the file": "Enregistrer le fichier",
 "Looking at your games…": "Analyse de vos parties…",
@@ -8135,7 +8130,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "New answer": "Neue Antwort",
 "Alternative": "Alternative",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Importe landen in deiner Repertoire-Studie auf Lichess: erlaube zuerst Studien.",
-"Allow studies to keep your repertoire study in sync": "Erlaube Studien, um deine Repertoire-Studie synchron zu halten",
 "As White": "Mit Weiß",
 "As Black": "Mit Schwarz",
 "In your Black repertoire": "In deinem Schwarz-Repertoire",
@@ -8158,8 +8152,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 ", but not your move.": ", aber nicht dein Zug.",
 "Line complete.": "Linie abgeschlossen.",
 "Next line": "Nächste Linie",
-"Your repertoire as a study in your Lichess account": "Dein Repertoire als Studie in deinem Lichess-Konto",
-"Your repertoire study synced on Lichess": "Deine Repertoire-Studie, synchron mit Lichess",
 "Allow studies": "Studien erlauben",
 "Your line": "Deine Linie",
 "Edit": "Bearbeiten",
@@ -8196,7 +8188,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "A study's link": "Link einer Studie",
 "Your studies": "Deine Studien",
 "Looking…": "Suche…",
-"Paste a PGN: each game, a chapter": "Füge ein PGN ein: jede Partie ein Kapitel",
 "Choose a file": "Datei wählen",
 "Save the file": "Datei speichern",
 "Looking at your games…": "Deine Partien werden durchgesehen…",
@@ -8815,7 +8806,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "New answer": "Respuesta nueva",
 "Alternative": "Alternativa",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Lo importado va a tu estudio de repertorio en Lichess: primero permite los estudios.",
-"Allow studies to keep your repertoire study in sync": "Permite los estudios para mantener tu estudio de repertorio sincronizado",
 "As White": "Con blancas",
 "As Black": "Con negras",
 "In your Black repertoire": "En tu repertorio con negras",
@@ -8838,8 +8828,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 ", but not your move.": ", pero no es tu jugada.",
 "Line complete.": "Línea completada.",
 "Next line": "Siguiente línea",
-"Your repertoire as a study in your Lichess account": "Tu repertorio como estudio en tu cuenta de Lichess",
-"Your repertoire study synced on Lichess": "Tu estudio de repertorio, sincronizado en Lichess",
 "Allow studies": "Permitir estudios",
 "Your line": "Tu línea",
 "Edit": "Editar",
@@ -8876,7 +8864,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "A study's link": "El enlace de un estudio",
 "Your studies": "Tus estudios",
 "Looking…": "Buscando…",
-"Paste a PGN: each game, a chapter": "Pega un PGN: cada partida, un capítulo",
 "Choose a file": "Elegir un archivo",
 "Save the file": "Guardar el archivo",
 "Looking at your games…": "Revisando tus partidas…",
@@ -9495,7 +9482,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "New answer": "Nuova risposta",
 "Alternative": "Alternativa",
 "Imports go into your repertoire study on Lichess: allow studies first.": "Le importazioni vanno nel tuo studio di repertorio su Lichess: prima consenti gli studi.",
-"Allow studies to keep your repertoire study in sync": "Consenti gli studi per tenere sincronizzato il tuo studio di repertorio",
 "As White": "Col Bianco",
 "As Black": "Col Nero",
 "In your Black repertoire": "Nel tuo repertorio col Nero",
@@ -9518,8 +9504,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 ", but not your move.": ", ma non è la tua mossa.",
 "Line complete.": "Linea completata.",
 "Next line": "Linea successiva",
-"Your repertoire as a study in your Lichess account": "Il tuo repertorio come studio nel tuo account Lichess",
-"Your repertoire study synced on Lichess": "Il tuo studio di repertorio, sincronizzato su Lichess",
 "Allow studies": "Consenti gli studi",
 "Your line": "La tua linea",
 "Edit": "Modifica",
@@ -9556,7 +9540,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "A study's link": "Il link di uno studio",
 "Your studies": "I tuoi studi",
 "Looking…": "Ricerca…",
-"Paste a PGN: each game, a chapter": "Incolla un PGN: ogni partita, un capitolo",
 "Choose a file": "Scegli un file",
 "Save the file": "Salva il file",
 "Looking at your games…": "Esame delle tue partite…",

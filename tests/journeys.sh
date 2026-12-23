@@ -18,7 +18,6 @@ journey_mix.js|inside
 journey_mix.js|down
 journey_studies.js|
 journey_lines.js|lines
-journey_lines.js|pgn
 journey_lines.js|two
 journey_lines.js|games
 journey_checks.js|

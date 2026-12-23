@@ -160,7 +160,7 @@ function renderRepImport(){
     </div>
     <div class="rep-review rep-import">
       ${repImTabs(im)}
-      ${BETA && !im.path.length && !im.q ? repDepthHtml() : ''}
+      ${!im.path.length && !im.q ? repDepthHtml() : ''}
       <input class="cc-field rep-op-q" id="repOpQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search openings" aria-label="Search openings" value="${escHtml(im.q)}">
       ${crumbs}
       <div class="rep-op-list">${list}</div>
@@ -183,7 +183,7 @@ function renderRepImport(){
     delete repLoad().prop[op.id];   // (picked from the list: its own moves, not the ones last played after it)
     im.y = window.scrollY; rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
 }
-const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['games', 'Games'], ['study', 'Study']].concat(BETA ? [] : [['pgn', 'PGN']]).map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
+const repImTabs = im=>`<div class="rep-im-tabs">${[['open', 'Openings'], ['games', 'Games'], ['study', 'Study']].map(([k, l])=>`<button class="title-chip${im.src===k ? ' on' : ''}" data-src="${k}">${l}</button>`).join('')}</div>`;
 function repImWire(app, im){
   app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>{ if(im.src!==b.dataset.src) im.sel = null; im.src = b.dataset.src; im.err = ''; render(); });   // (another tab: not the chapters picked in this one)
 }
@@ -261,7 +261,7 @@ function repSkipOpen(c, v){ const k = 'cst.repSkipOpen.' + c; repSkipOpen.m = re
   try{ if(v!==undefined){ localStorage.setItem(k, v ? '1' : ''); return v; } return localStorage.getItem(k)==='1'; }catch(e){ if(v!==undefined) repSkipOpen.m[c] = v; return !!(v ?? repSkipOpen.m[c]); } }
 // (back from a line opened in Import's lists: the list where you left it)
 const repImScroll = im=>{ if(im.y!=null){ const y = im.y; im.y = null; requestAnimationFrame(()=>window.scrollTo(0, y)); } };
-let repGamesInImport = BETA;   // (the beta: your games' proposals in Import › Games, not in Repertoire)
+let repGamesInImport = true;   // (your games' proposals in Import › Games, not in Repertoire)
 // The beta: your games' proposals as a repertoire of their own, by colour and opening (the line's own opening name),
 // each opening's lines as a tree, each with why it's proposed; your games counted at opening only
 const REP_CAUSE = { off:'Off your line', weak:'Weak answer', common:'Worth preparing' };
@@ -362,7 +362,7 @@ function renderRepImportFrom(app, im){
   // open to all; what you pasted kept through the sign-in)
   const gate = `<p class="rep-sub">${repMaking ? escHtml(repMaking) : /couldn't be made/.test(repStudyNote) ? escHtml(repStudyNote) : !lichessAuth ? 'Imports go into a repertoire study of your own on Lichess: sign in with Lichess first.' : !lichessAuth.studyToken ? 'Imports go into your repertoire study on Lichess: allow studies first.' : 'Imports go into your repertoire study on Lichess: create it first.'}</p><div class="actions-row rep-im-go"><button class="btn" id="repImStudy"${repMaking ? ' disabled' : ''}>${!lichessAuth ? 'Sign in with Lichess' : !lichessAuth.studyToken ? 'Allow studies' : 'Create my study'}</button></div>`   /* (signed in before studies were asked for: asked now) */;
   const body = im.busy ? `<p class="rep-sub">${escHtml(im.busy)}</p>`
-    : im.sel ? `<p class="rep-op-path"><button class="rep-op-crumb" id="repImBackSrc">${im.src==='pgn' ? 'PGN' : 'Studies'}</button> › ${escHtml(im.sel.title)}</p>
+    : im.sel ? `<p class="rep-op-path"><button class="rep-op-crumb" id="repImBackSrc">Studies</button> › ${escHtml(im.sel.title)}</p>
         <div class="rep-op-list">${im.sel.ch.length > 1 ? `<button class="rep-op-row rep-im-ch rep-im-all${im.sel.on.size===im.sel.ch.length ? ' on' : ''}" id="repImAll"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">All chapters</span></span></button>` : ''}${chRows}</div>
         ${canWrite ? `<div class="actions-row rep-im-go"><button class="btn" id="repImGo" ${n ? '' : 'disabled'}>${n ? `Import ${n} ${n > 1 ? 'chapters' : 'chapter'}` : 'Tick the chapters to import'}</button></div>` : gate}`
     : im.src==='study' ? `<div class="rep-im-link"><input class="cc-field" id="repImLink" type="url" autocomplete="off" spellcheck="false" placeholder="A study's link" aria-label="A study's link" value="${escHtml(im.link || '')}"><button class="title-chip" id="repImOpen" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</button></div>
@@ -370,9 +370,7 @@ function renderRepImportFrom(app, im){
         <h3 class="rep-hs">Your studies</h3>
         ${!lichessAuth ? '<p class="rep-sub">Sign in with Lichess to see your studies.</p>' : im.studies==='loading' ? '<p class="rep-sub">Looking…</p>' : !im.studies.length ? '<p class="rep-sub">No other study of yours.</p>'
           : `<div class="rep-op-list">${im.studies.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-study="${escHtml(x.id)}"><span class="rep-op-name">${escHtml(x.name)}</span></button></div>`).join('')}</div>`}`
-    : `<textarea class="cc-field rep-im-pgn" id="repImPgn" spellcheck="false" placeholder="Paste a PGN: each game, a chapter" aria-label="PGN">${escHtml(im.pgn || '')}</textarea>
-        <div class="actions-row rep-im-go"><label class="btn secondary" for="repImFile">Choose a file<input type="file" id="repImFile" accept=".pgn,text/plain" hidden></label><button class="btn" id="repImRead">Read</button></div>
-        ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}`;
+    : '';
   app.innerHTML = `
     <div class="title-row">
       <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
@@ -386,16 +384,12 @@ function renderRepImportFrom(app, im){
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repImBack', ()=>{ if(im.sel){ im.sel = null; render(); return; } rep.view = 'review'; render(); });
   on('repImBackSrc', ()=>{ im.sel = null; render(); });
-  on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ try{ sessionStorage.setItem('cst.repIm', JSON.stringify({ src:im.src, pgn:im.pgn || '', link:im.link || '' })); }catch(e){} lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
+  on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ try{ sessionStorage.setItem('cst.repIm', JSON.stringify({ src:im.src, link:im.link || '' })); }catch(e){} lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
   on('repImOpen', ()=>{ const v = (document.getElementById('repImLink') || {}).value || ''; im.link = v; const m = v.match(/study\/([A-Za-z0-9]{8})/); if(!m){ im.err = "That isn't a Lichess study's link."; render(); return; } repImLoadStudy(m[1]); });
   app.querySelectorAll('[data-study]').forEach(b=>b.onclick = ()=>repImLoadStudy(b.dataset.study));
   on('repImAll', ()=>{ im.sel.on = im.sel.on.size===im.sel.ch.length ? new Set() : new Set(im.sel.ch.map((x, i)=>i)); render(); });   // (all ticked: none; else all)
   app.querySelectorAll('[data-ch]').forEach(b=>b.onclick = ()=>{ const i = +b.dataset.ch; im.sel.on.has(i) ? im.sel.on.delete(i) : im.sel.on.add(i); render(); });
   on('repImGo', ()=>repImImport());
-  const ta = document.getElementById('repImPgn'); if(ta) ta.oninput = ()=>{ im.pgn = ta.value; };
-  const f = document.getElementById('repImFile'); if(f) f.onchange = async ()=>{ const file = f.files && f.files[0]; if(!file) return; im.pgn = await file.text(); render(); };
-  on('repImRead', ()=>{ const ch = repImChapters(im.pgn || '', false);
-    if(!ch.length){ im.err = 'No game with moves in it.'; render(); return; } im.err = ''; im.sel = { title:`${ch.length} ${ch.length > 1 ? 'chapters' : 'chapter'}`, ch, on:new Set(ch.map((x, i)=>i)) }; render(); });
 }
 // The line screens' text (Your line, Edit, Proposition, Import line): its first line on the panel's top line, then an
 // item a row, four lines in all; more: cut, a toggle by the first line showing it all, grown up over the moves and board
