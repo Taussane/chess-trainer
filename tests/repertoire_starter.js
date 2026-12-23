@@ -115,7 +115,7 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   const slav = await p.evaluate(async () => {   // (the Slav: 4… e6, though more played, leads into the Semi-Slav: 4… dxc4)
     const T = { 'rnbqkb1r/pp2pppp/2p2n2/3p4/2PP4/2N2N2/PP2PPPP/R1BQKB1R b KQkq -': [['e6', 9000], ['dxc4', 5000], ['a6', 3000]] };
     repXMoves = async fen => T[fen.split(' ').slice(0, 4).join(' ')] || [];
-    repEngineTop = async () => ['e6', 'dxc4', 'a6'];
+    repEngineTop = async () => ['e6', 'dxc4', 'a6']; repEngMoves = async () => Object.assign([], { eng: true });   // (their replies: none, the line stops on your move)
     const o = await repStarterLinesX('b', ['d4', 'd5', 'c4', 'c6', 'Nf3', 'Nf6', 'Nc3']); return o.l.map(l => l[0]);
   });
   check('staying in the opening picked: the Slav, 4… dxc4 (not 4… e6, the Semi-Slav)', slav.length === 1 && slav[0].endsWith('Nc3 dxc4'), slav);
