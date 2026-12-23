@@ -1,8 +1,10 @@
 // ---- A starter repertoire (the beta): the common lines of one opening at once (the rules: repStarterLinesX).
 const REP_STARTER_MAX = 20;
 // (the common lines' rules, the wizard's file and Import alike: repStarterLinesX)
-const REP_REPLY_MS = 1000;   // (the search for their good replies, shorter than yours)
-const REP_OWN_MS = 3000;   // (the search for your move: its 3 best, as deep as 5 in 5 s)
+// (one short look a position, yours or theirs, as you'd do in the explorer: half a second while you wait, a second for the
+// owner's builder. Three seconds chose no better, 59 positions against a 5 second search, 23 December 2026: 0.01 of a pawn
+// lost on average either way)
+const REP_LIVE_MS = 500, REP_BUILD_MS = 1000;
 const REP_OWN_CLOSE = 20;   // (your move: the moves within 0.2 of a pawn of the engine's best, a close call: the most played)
 const REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Advanced'];
 // (the complete list, Advanced: their replies met in this share of the opening's games or more, 30 lines at most (22-23 on
@@ -57,7 +59,7 @@ function repNamedMoves(nodes, fen){
 // sound moves; either way the complete tree, kept on the device, and the depth asked)
 const REP_TREE_V = 16;   // (a rule changed: the lines kept on devices worked out again)
 async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
-  const lich = !!(lichessAuth && lichessAuth.token), pre = Object.assign(await repStarterLinesX(c, repStarterBases(c, base), onStep, null, lich ? repMixMoves : async f=>Object.assign((await repEngMoves(f)) || [], { eng:true })), { eng:lich ? undefined : 1, v:REP_TREE_V });   // (without Lichess: the engine's moves, the same rules)
+  const lich = !!(lichessAuth && lichessAuth.token), pre = Object.assign(await repStarterLinesX(c, repStarterBases(c, base), onStep, null, lich ? repMixMoves : async ()=>Object.assign([], { eng:true })), { eng:lich ? undefined : 1, v:REP_TREE_V });   // (without Lichess: the engine's moves, the same rules)
   repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (its depths, as for the openings worked out ahead)
   try{ const T = JSON.parse(localStorage.getItem('cst.repTrees') || '{}'); T[c + '|' + base.join(' ')] = pre; localStorage.setItem('cst.repTrees', JSON.stringify(T)); }catch(e){}   // (kept on this device)
   return repStarterLayer(pre, layer);
@@ -120,21 +122,28 @@ function repPosNamesIdle(){ if(repPosNames) return; const t0 = performance.now()
 // weighted as if played, the better the more (each 0.3 of a pawn lost, about a third as often): the same rules, the
 // same depths, without how often people play them)
 const repEngMemo = new Map();
-// (Lichess's games, or the engine's moves while Lichess isn't reached)
-let repXDown = 0;
-async function repMixMoves(fen, onWait){
-  const mv = Date.now() - repXDown < 600000 ? null : await repXMoves(fen, onWait);
-  if(mv===null){ repXDown = Date.now(); return repEngMoves(fen); }
-  return mv;
+// Import's openings, worked out while you wait: Lichess's games never hold them up. A position it doesn't answer in 4
+// seconds, or while it asks for a pause (a minute), goes on without its games: the engine alone decides there, as it does
+// everywhere without Lichess (eng), left alone for 10 minutes after two such in a row.
+let repXDown = 0, repXLate = 0, repXPatience = 4000;
+async function repMixMoves(fen){
+  const P = await repXLoad(), k = fen.split(' ').slice(0, 4).join(' '), none = ()=>Object.assign([], { eng:true });
+  if(P.has(k)) return P.get(k);
+  if(Date.now() - repXDown < 600000) return none();
+  if(repXPause > Date.now()) return [];
+  const mv = await Promise.race([repXMoves(fen), new Promise(r=>setTimeout(r, repXPatience, 'late'))]);
+  if(mv && mv!=='late'){ repXLate = 0; return mv; }
+  if(mv===null || repXPause <= Date.now() && ++repXLate >= 2){ repXDown = Date.now(); repXLate = 0; return none(); }
+  return [];
 }
-async function repEngMoves(fen){
+async function repEngMoves(fen, ms = REP_LIVE_MS){
   const k = fen.split(' ').slice(0, 4).join(' '); if(repEngMemo.has(k)) return repEngMemo.get(k);
   if(sfState!=='ready') await repWait(()=>sfState==='ready' || sfState==='error' ? true : null, 30000);
-  const ask = ()=>repEval(fen, { multipv:5, movetime:REP_REPLY_MS, depth:LIVE_DEPTH }), none = r=>evalFailed(r) || !r.lines || !r.lines.length; let r = await ask(); if(none(r)) r = await ask();   // (a search that failed: once more)
+  const ask = ()=>repEval(fen, { multipv:5, movetime:ms, depth:LIVE_DEPTH }), none = r=>evalFailed(r) || !r.lines || !r.lines.length; let r = await ask(); if(none(r)) r = await ask();   // (a search that failed: once more)
   if(none(r)){ return Object.assign([], { eng:true }); }
   const v = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp, best = v(r.lines[0]);
-  const ms = r.lines.filter(l=>best - v(l) <= 80).map(l=>{ const m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined }); return m && [m.san, Math.exp(-(best - v(l)) / 30)]; }).filter(Boolean);
-  const sum = ms.reduce((a, m)=>a + m[1], 0), out = ms.map(m=>[m[0], Math.round(1e6 * m[1] / sum)]);
+  const good = r.lines.filter(l=>best - v(l) <= 80).map(l=>{ const m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined }); return m && [m.san, Math.exp(-(best - v(l)) / 30)]; }).filter(Boolean);
+  const sum = good.reduce((a, m)=>a + m[1], 0), out = good.map(m=>[m[0], Math.round(1e6 * m[1] / sum)]);
   out.eng = true; repEngMemo.set(k, out); return out;
 }
 // An opening's common lines, one way for all: the wizard's file (the owner's builder) and Import; only where the moves'
@@ -157,16 +166,20 @@ async function repStarterLinesX(c, bases, onStep, onWait, moves = repXMoves){
   // (the progress: the work done against the work left, in seconds of search: first estimated from the replies still to
   // open (fitted on 48 builds, common and rare openings, 21 December 2026), then from the lines left to finish and how
   // long this opening's take; shown a little ahead at first, slower near the end, never back)
-  let work = 0, left = 200, leftAt = 0, prog = 0;
-  const step = ms=>{ work += ms / 1000; const p = work / (work + Math.max(0.6, left - (work - leftAt))); prog = Math.max(prog, Math.min(0.99, 1 - Math.pow(1 - p, 1.35))); onStep && onStep(++asked, prog); };
+  const ms = moves===repXMoves ? REP_BUILD_MS : REP_LIVE_MS, unit = ms / 2000;   // (unit: the estimates were fitted on longer searches)
+  let work = 0, left = 200 * unit, leftAt = 0, prog = 0;
+  const step = ()=>{ work += ms / 1000; const p = work / (work + Math.max(0.6 * unit, left - (work - leftAt))); prog = Math.max(prog, Math.min(0.99, 1 - Math.pow(1 - p, 1.35))); onStep && onStep(++asked, prog); };
   const toGo = s=>{ left = s; leftAt = work; };
   const count = async fen=>{ const mv = await moves(fen, onWait); if(mv===null) throw new Error('Lichess not reached'); return mv; };
   const sum = mv=>mv.reduce((a, m)=>a + m[1], 0);
+    let engOnly = false;   // (Lichess and the engine asked at the same time; Lichess not reached: the engine alone, one after the other)
   const own = async (g, n)=>{ const k = repKey(g.fen()); if(chosen.has(k)) return chosen.get(k); if(!g.moves().length) return null;
-    const mv = await count(g.fen()), close = mv.eng ? true : REP_OWN_CLOSE; step(REP_OWN_MS); let top = await repEngineTop(g.fen(), 3, close, REP_OWN_MS);
+    const best = close=>{ step(); return repEngineTop(g.fen(), 3, close, ms); }; let mv, top;
+    if(engOnly) mv = await count(g.fen()); else [mv, top] = await Promise.all([count(g.fen()), best(REP_OWN_CLOSE)]);
+    const close = mv.eng ? true : REP_OWN_CLOSE; if(mv.eng || !top) top = await best(close); engOnly = !!mv.eng;
     // (staying in the opening picked: not a move into another one by its position, the Slav's 4… e6 into the Semi-Slav)
     const stays = m=>{ if(!n.fam || !g.move(m)) return true; const nm = repNameAtPos(g.fen()); g.undo(); return !nm || openingFam(nm)===n.fam; };
-    let ok = top.filter(stays); if(top.length && !ok.length){ step(1500); const more = await repEngineTop(g.fen(), 5, close); ok = more.filter(stays); }   // (none of them stays in the opening: a wider look)
+    let ok = top.filter(stays); if(top.length && !ok.length){ step(); const more = await repEngineTop(g.fen(), 5, close, ms); ok = more.filter(stays); }   // (none of them stays in the opening: a wider look)
     const sound = ok.length ? ok : top, games = m=>(mv.find(x=>x[0]===m) || [0, 0])[1];
     const pick = (mv.eng ? sound[0] : sound.slice().sort((a, b)=>games(b) - games(a))[0]) || (mv[0] && mv[0][0]) || null;
     const legal = pick && g.move(pick) ? (g.undo(), pick) : null; chosen.set(k, legal); return legal; };
@@ -174,7 +187,7 @@ async function repStarterLinesX(c, bases, onStep, onWait, moves = repXMoves){
   const replies = async n=>{ if(n.rep) return n.rep; const g = at(n.sans); if(!g.moves().length || g.turn()===c) return n.rep = [];   // (over, or no answer found for you: the line ends there)
    
     // (the engine's good replies, and the most played one whatever it's worth; between them, the games decide)
-    const mv = await count(g.fen()), seen = mv.eng ? [] : mv; step(REP_REPLY_MS); const good = await repEngMoves(g.fen()), eng = new Map(good.map(m=>[m[0], m[1] / 1e6]));
+    step(); const [mv, good] = engOnly ? [await count(g.fen()), await repEngMoves(g.fen(), ms)] : await Promise.all([count(g.fen()), repEngMoves(g.fen(), ms)]), seen = mv.eng ? [] : mv, eng = new Map(good.map(m=>[m[0], m[1] / 1e6]));
     const list = good.map(m=>m[0]); if(seen.length && !list.includes(seen[0][0])) list.push(seen[0][0]);
     const pts = list.map(m=>((seen.find(x=>x[0]===m) || [0, 0])[1]) + REP_PRIOR * (eng.get(m) || 0)), all = pts.reduce((a, x)=>a + x, 0);
     if(!all) return n.rep = [];
@@ -193,7 +206,7 @@ async function repStarterLinesX(c, bases, onStep, onWait, moves = repXMoves){
   const wait = async n=>{ if(n.sans.length >= plyOf(n)) return; const k = posOf(n); if(owner.has(k)) return; owner.set(k, n); for(const r of await replies(n)) if(r.w >= REP_SHARE / 8) q.push([n, r]); };
   for(const n of roots) await wait(n);
   while(q.length){
-    q.sort((a, b)=>b[1].w - a[1].w); const [n, r] = q[0], often = q.filter(x=>x[1].w >= REP_SHARE); toGo(Math.max(3, 4.1 * lines + 3.6 * often.length + 8.8 * often.reduce((z, x)=>z + Math.log(x[1].w / REP_SHARE), 0) - 34.7)); q.shift();
+    q.sort((a, b)=>b[1].w - a[1].w); const [n, r] = q[0], often = q.filter(x=>x[1].w >= REP_SHARE); toGo(unit * Math.max(3, 4.1 * lines + 3.6 * often.length + 8.8 * often.reduce((z, x)=>z + Math.log(x[1].w / REP_SHARE), 0) - 34.7)); q.shift();
     if(r.w < repShareAt(lines)) break; if(n.kids.some(x=>x.m===r.m)) continue;
     // (a line branching: their most played reply too, always)
     const top = n.rep[0], add = n.kids.length || r===top ? [r] : [top, r], more = lines + add.length - (n.kids.length ? 0 : 1);
@@ -206,7 +219,7 @@ async function repStarterLinesX(c, bases, onStep, onWait, moves = repXMoves){
   const fin = new Map(closed.flatMap(endsAt).map(n=>[n, Math.max(0, (plyOf(n) - n.sans.length) / 2)])), at0 = work; let moves0 = 0, moves1 = [...fin.values()].reduce((a, b)=>a + b, 0);   // (the lines to finish, all depths, each once: its moves to go)
   for(const upto of closed){ const ends = []; const walk = n=>{ const ks = n.kids.filter(x=>x.i < upto); if(!ks.length){ ends.push(n); return; } const k = posOf(n); if(!owner.has(k)) owner.set(k, n); ks.forEach(x=>walk(x.n)); };
     roots.forEach(walk); const ls = [];
-    for(let n of ends.sort((a, b)=>b.w - a.w)){ const w = n.w; toGo((13 + work - at0) / (6 + moves0) * moves1); const f = fin.get(n) || 0; moves0 += f; moves1 -= f; fin.set(n, 0);
+    for(let n of ends.sort((a, b)=>b.w - a.w)){ const w = n.w; toGo((26 * unit + work - at0) / (6 + moves0) * moves1); const f = fin.get(n) || 0; moves0 += f; moves1 -= f; fin.set(n, 0);
       for(;;){ const g = at(n.sans), quiet = !repLoud(n.sans, g), k = repKey(g.fen()); if(n.sans.length >= REP_END_PLY || quiet && (n.sans.length >= plyOf(n) || owner.has(k) && owner.get(k)!==n)) break;
         if(!owner.has(k)) owner.set(k, n); const r = (await replies(n))[0]; if(!r) break; n = await kid(n, r); }
       ls.push([n.sans.join(' '), Math.round(w * 10000) / 10000]); }
@@ -284,7 +297,7 @@ function renderRepStarterBuild(){
   const app = document.getElementById('app'), S = stbLoad(), L = stbList(), n = L.filter(o=>S.lines[o.key]).length, signed = lichessAuth && lichessAuth.token;
   app.innerHTML = `<div class="title-row"><button class="icon-btn back keep" id="repBack" aria-label="Back">${BACK_ARROW}</button><h1>Starter lines</h1></div>
     <div class="rep-review rep-wiz">
-      <p class="rep-sub">The starter's lines for the ${L.length} openings of the wizard, from Lichess's games (blitz, rapid, classical) and the engine, built in this browser. About two hours; it goes on where it stopped. Keep this page open.</p>
+      <p class="rep-sub">The starter's lines for the ${L.length} openings of the wizard, from Lichess's games (blitz, rapid, classical) and the engine, built in this browser. About an hour; it goes on where it stopped. Keep this page open.</p>
       ${S.run ? repProgHtml((n + S.prog) / L.length, S.now) : `<p class="rep-sub">${n} of ${L.length} done.${S.err ? ' Stopped: ' + escHtml(S.err) : ''}</p>`}
       <div class="actions-row">${!signed ? `<button class="btn" id="stbSign">Sign in with Lichess</button>` : S.run ? `<button class="btn secondary" id="stbStop">Pause</button>` : n < L.length ? `<button class="btn" id="stbGo">${n ? 'Go on' : 'Build'}</button>` : ''}
         ${signed && !S.run ? `<button class="btn secondary" id="stbMeasure">Measure my studies</button>` : ''}

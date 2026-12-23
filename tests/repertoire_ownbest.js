@@ -1,6 +1,6 @@
 // tests/repertoire_ownbest.js (node; needs playwright): the common lines' moves (beta): yours the engine's best, or in a
-// close call (within 0.2 of a pawn) the most played; never a weaker one more played (the Scotch after 3… d5: 4. Nxe5, though 4. exd5 is played more); theirs the most
-// often met, good or not, and the engine's best though seldom played. Lichess's figures and the engine's moves are stand-ins.
+// close call (within 0.2 of a pawn) the most played; never a weaker one more played (the Scotch after 3… d5: 4. Nxe5, though 4. exd5 is played more); theirs the
+// engine's good ones, its best though seldom played, and the most played one; no other. Lichess's figures and the engine's moves are stand-ins.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
 const server = spawn('python3', ['-m', 'http.server', '8907'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' });
@@ -25,12 +25,13 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
     // (in hundredths of a pawn; after 3… exd4, 4. Bc4 a close call (0.08 behind 4. Nxd4) and more played: picked)
     const E = { [A]: [['Nf6', 40], ['exd4', 30], ['d5', 0]], [B]: [['Nxe5', 77], ['exd5', 31], ['dxe5', 25]], [C]: [['Nxd4', 38], ['Bc4', 30]], [at('e4 e5 Nf3 Nc6 d4 Nf6')]: [['dxe5', 50]] };
     window.repEngineTop = async (fen, n, sound) => { const l = E[repKey(fen)] || [], m = sound === true ? 80 : sound || 1e9; return l.filter(x => l[0][1] - x[1] <= m).slice(0, n).map(x => x[0]); };
+    window.repEngMoves = async fen => { const l = E[repKey(fen)] || []; return Object.assign(l.filter(x => l[0][1] - x[1] <= 80).map((x, i, a) => [x[0], Math.round(1e6 / a.length)]), { eng: true }); };   // (after your move, nothing more: the line ends there)
     return (await repStarterLinesX('w', 'e4 e5 Nf3 Nc6 d4'.split(' '), null, null, moves)).l.map(l => l[0]);
   });
   check('yours the engine\'s best (4. Nxe5 after 3… d5, not 4. exd5 played more: 0.46 behind)', r.includes('e4 e5 Nf3 Nc6 d4 d5 Nxe5') && !r.some(l => /d5 exd5/.test(l)), r);
   check('a close call (within 0.2 of a pawn): the most played (4. Bc4, 0.08 behind 4. Nxd4)', r.includes('e4 e5 Nf3 Nc6 d4 exd4 Bc4'), r);
-  check('theirs: the most often met (3… exd4, 3… d5, 3… Bb4 though not good), and the engine\'s best though seldom played (3… Nf6), its line ending on your answer',
-    ['exd4', 'd5', 'Bb4'].every(m => r.some(l => l.startsWith('e4 e5 Nf3 Nc6 d4 ' + m))) && r.includes('e4 e5 Nf3 Nc6 d4 Nf6 dxe5'), r);
+  check('theirs: the good ones (3… exd4, 3… d5), the engine\'s best though seldom played (3… Nf6); not 3… Bb4, played but not good',
+    ['exd4', 'd5'].every(m => r.some(l => l.startsWith('e4 e5 Nf3 Nc6 d4 ' + m))) && r.includes('e4 e5 Nf3 Nc6 d4 Nf6 dxe5') && !r.some(l => /d4 Bb4/.test(l)), r);
   await b.close(); server.kill();
   if (fail.length) { console.log('\nFAILED:', fail.join('; ')); process.exit(1); }
   console.log('\nall passed');

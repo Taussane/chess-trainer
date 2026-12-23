@@ -45,4 +45,11 @@ const len = L => L.reduce((a, l) => a + l.split(' ').length, 0) / L.length, n0 =
     let n = 0; repStarterLinesX = async (c, b) => { if (++n >= 3 && n <= 7) throw new Error('Lichess not reached'); return { l: [[b[0].join(' '), 1]], lv: [[], []] }; };
     await stbRun(); const done = Object.keys(stb.lines).length, err = stb.err; stb = null; const kept = Object.keys(stbLoad().lines).length; repStarterLinesX = real; return { old, done, err, kept, all: all.length, n }; });
   check('Build: lines from older rules not kept; Lichess away for a while: it goes on by itself, to the last opening', nb.old === 0 && nb.done === nb.all && !nb.err && nb.kept === nb.all && nb.n === nb.all + 5, nb);
+  // (worked out while you wait: Lichess slow, or asking for a pause, never holds it up)
+  const hold = await p.evaluate(async () => { const real = repXMoves, r = []; const fen = i => `8/8/8/8/8/8/8/${i} w - - 0 1`; repXPatience = 50; repXDown = repXLate = repXPause = 0; let asked = 0;
+    const T = async i => { const t = performance.now(), m = await repMixMoves(fen(i)); return [m.length, !!m.eng, performance.now() - t < 400]; };
+    repXMoves = () => { asked++; repXPause = Date.now() + 61000; return new Promise(() => {}); }; r.push(await T('k7'), await T('1k6')); const inPause = asked;
+    repXPause = 0; repXMoves = () => { asked++; return new Promise(() => {}); }; r.push(await T('2k5'), await T('3k4'), await T('4k3')); const late = asked - inPause;
+    repXDown = 0; repXMoves = async () => [['Kb1', 5]]; r.push(await T('5k2')); repXMoves = real; repXPatience = 4000; return { r, inPause, late }; });
+  check('Lichess pausing or not answering: no wait, the engine goes on; then its games again', JSON.stringify(hold.r) === JSON.stringify([[0, false, true], [0, false, true], [0, false, true], [0, true, true], [0, true, true], [1, false, true]]) && hold.inPause === 1 && hold.late === 2, hold);
   await T.stop(); })().catch(e => { console.log('CRASH', e.stack); process.exit(2); });
