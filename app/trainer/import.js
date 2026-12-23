@@ -178,7 +178,7 @@ function renderRepImport(){
   app.querySelectorAll('[data-up]').forEach(b=>b.onclick = ()=>{ im.path = im.path.slice(0, +b.dataset.up); render(); });
   app.querySelectorAll('[data-add]').forEach(b=>b.onclick = e=>{ e.stopPropagation(); const name = b.dataset.add, sans = cat.best.get(name); if(!sans) return;
     const g = new Chess(); sans.slice(0, -1).forEach(m=>g.move(m));
-    const fam = cat.root.kids.get(openingFam(name)), c = (fam && fam.side) || 'w';   // (the colour that chooses its opening; the line's flip button for the other)
+    const c = sans.length % 2 ? 'w' : 'b';   // (the side that played its last move; the line's flip button for the other)
     const op = { id:'o|' + c + '|' + name, kind:'open', c, name, sans:sans.slice(), k:repKey(g.fen()), san:sans[sans.length - 1], replies:{}, n:0 };
     delete repLoad().prop[op.id];   // (picked from the list: its own moves, not the ones last played after it)
     im.y = window.scrollY; rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:sans.length }; render(); });
