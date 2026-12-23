@@ -56,6 +56,8 @@ node finder/baseline.js data/pools.json   # how a no-thinking player scores (50/
 npm run inject                # copies data/pools.json into app/index.html
 node scripts/strategy-pass.js # Imbalance reading's positions (about an hour)
 python3 scripts/starters.py   # the first positions offered to a new player
+node scripts/starters-build.js    # rep-starters.json, the Opening trainer's 24 ready-made openings (about 25 minutes, see its header)
+python3 scripts/starters-check.py FILE.json   # a new one against the site's: sizes, common replies left out, the owner's studies
 npm run site                  # rebuilds index.html from the app
 npm run check                 # before every push: the tests a change needs, chosen from the files changed (under a minute; add names for an area: npm run check games)
 npm run test:quick            # a batch of changes done: the main tests, two at a time
