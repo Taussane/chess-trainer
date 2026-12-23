@@ -745,7 +745,7 @@
   .rep-wiz .cards{gap:8px;} .rep-wiz-op{text-align:left; width:100%;} .rep-wiz-step{margin:4px 0 0; color:var(--text-mute); font-size:.85rem;} .rep-wiz-q{margin:2px 0 12px;}
   .rep-wiz-more{margin-top:10px;}  .rep-add-busy{margin:4px 0 8px;}
   .rep-wiz-sum .card-desc{display:block; margin-top:2px;} .rep-wiz > .cards:first-child{margin-top:12px;} .rep-layers{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;} .rep-layer{font:inherit; font-size:.8rem; padding:4px 10px; border-radius:999px; border:1px solid transparent; background:var(--panel-2); color:var(--text-dim); cursor:pointer;} .rep-layer b{color:var(--text); font-weight:600; margin-left:2px;} .rep-layer.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); color:var(--text);}
-  .rep-foot{display:flex; align-items:stretch; justify-content:space-between; gap:10px; margin:28px 0 8px;} .rep-foot .rep-room-links{display:flex; gap:8px;} .rep-study-note{margin:24px 0 0;} .rep-depth-h{font-size:1rem; margin:14px 0 10px;} .rep-depth .rep-wcard > span{flex:1; min-width:0;} .rep-empty .actions-row{justify-content:center; margin-top:20px;}
+  .rep-foot{display:flex; align-items:stretch; justify-content:space-between; gap:10px; margin:28px 0 8px;} .rep-foot .rep-room-links{display:flex; gap:8px;} .rep-study-note{margin:24px 0 0;} .rep-depth-h{font-size:1rem; margin:14px 0 6px;} .rep-depth-c{font-size:0.92rem; font-weight:600; color:var(--text-mute); margin:0 0 8px;} .rep-depth + .rep-depth-c{margin-top:16px;} .rep-depth .rep-wcard > span{flex:1; min-width:0;} .rep-empty .actions-row{justify-content:center; margin-top:20px;}
 /* (cards only shown, nothing to tap: never lit, by a mouse over them or a phone's tap) */
 html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .rep-depth .card.rep-wcard:active, html .rep-depth .card.rep-wcard:focus, html .card.rep-wiz-sum, html .card.rep-wiz-sum:hover, html .card.rep-wiz-sum:active, html .card.rep-wiz-sum:focus, html .rep-review .card.rep-op, html .rep-review .card.rep-op:hover, html .rep-review .card.rep-op:active{cursor:default; transform:none; background:var(--panel); border-color:transparent; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.22); transition:none; -webkit-tap-highlight-color:transparent;} .rep-op{display:flex; flex-direction:column; align-items:stretch; text-align:left; gap:8px; padding:12px 14px 14px;} .rep-review .rep-op > h3.rep-hs{margin:0;} .rep-review .rep-op h4.rep-hch{color:var(--accent);} .rep-op .rep-ch + .rep-ch, .rep-op > .rep-lines + .rep-ch{border-top:1px solid rgba(255,255,255,.06); padding-top:10px;} .rep-ch{display:flex; flex-direction:column; gap:6px;} .rep-review .rep-ch > h4.rep-hch{margin:0;}
 .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
@@ -14636,13 +14636,14 @@ function repTreesIn(){ if(!repStarters) return; for(const [k, v] of Object.entri
 // depth, its lines added, or the ones past it taken out)
 function repDepthHtml(){
   repTreesIn(); if(!repStarters) repStartersLoad();   // (the depths need the starter's lines: after a reload, fetched, then drawn)
-  const st = repLoad(), rows = Object.entries(st.sto || {}).map(([k, v])=>{ const [c, b] = k.split('|'), n = repStarterCounts(c, b.split(' '));   // (its lines not here (worked out on another device): Remove only)
+  const st = repLoad(), rows = c0=>Object.entries(st.sto || {}).filter(([k])=>k[0]===c0).map(([k, v])=>{ const [c, b] = k.split('|'), n = repStarterCounts(c, b.split(' '));   // (its lines not here (worked out on another device): Remove only)
     const l = Math.min(v.l, REP_LAYER_NAMES.length - 1);
     const ask = rep.dropAsk===k;
     return `<div class="card rep-wcard rep-wiz-sum"><span><span class="rep-depth-top"><span class="card-title">${escHtml(v.n)}</span><button class="title-chip rep-rm" data-rep-drop="${escHtml(k)}">${ask ? 'Confirm' : 'Remove'}</button></span>
       ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}"><span data-no-i18n>${repLayerNm(i)}</span> <b>${n[i]}</b></button>`).join('')}</span>` : repStarters ? (m=>`<p class="rep-sub">${m} ${m===1 ? 'line' : 'lines'}</p>`)((st.lines || []).filter(x=>x.c===c && (x.line.join(' ') + ' ').startsWith(b + ' ')).length) : ''}</span></div>`; }).join('');
-  const busy = repBuildsHtml(true).replace(/^<div class="cards rep-builds">|<\/div>$/g, '');
-  return rows || busy ? `<h2 class="rep-depth-h">Your openings</h2><div class="cards rep-depth">${busy}${rows}</div>` : '';
+  const busy = c0=>repBuildsHtml(true, c0).replace(/^<div class="cards rep-builds">|<\/div>$/g, '');
+  const out = ['w', 'b'].map(c0=>{ const h = busy(c0) + rows(c0); return h ? `<h3 class="rep-depth-c">${c0==='w' ? 'White' : 'Black'}</h3><div class="cards rep-depth">${h}</div>` : ''; }).join('');   // (by colour, as Repertoire)
+  return out ? `<h2 class="rep-depth-h">Your openings</h2>${out}` : '';
 }
 // (an opening's lines at its depth, no other of its depths' (a shorter one a deeper goes on from): yours and other openings' kept)
 function repDepthOnly(k){
@@ -14931,7 +14932,7 @@ async function repRunBuilds(){
   repBuildRun = false;
 }
 // (the openings being worked out: name, what happens, progress; the next ones waiting)
-const repBuildsHtml = (cancel)=>repBuilds.length ? `<div class="cards rep-builds">${repBuilds.map((b, i)=>`<div class="card rep-wcard rep-wiz-sum"><span>${cancel ? `<span class="rep-depth-top"><span class="card-title">${escHtml(b.name)}</span><button class="title-chip rep-rm" data-rep-cancel="${escHtml(b.key)}">${rep && rep.cancelAsk===b.key ? 'Confirm' : 'Cancel'}</button></span>` : `<span class="card-title">${escHtml(b.name)}</span>`}${i ? `<p class="rep-sub">Its common lines next, once ${escHtml(repBuilds[0].name)} is done.</p>` : repProgHtml(b.prog, `Adding its common lines (${REP_BUILD_WAIT}).`)}</span></div>`).join('')}</div>` : '';
+const repBuildsHtml = (cancel, c0)=>repBuilds.some(b=>!c0 || b.c===c0) ? `<div class="cards rep-builds">${repBuilds.map((b, i)=>c0 && b.c!==c0 ? '' : `<div class="card rep-wcard rep-wiz-sum"><span>${cancel ? `<span class="rep-depth-top"><span class="card-title">${escHtml(b.name)}</span><button class="title-chip rep-rm" data-rep-cancel="${escHtml(b.key)}">${rep && rep.cancelAsk===b.key ? 'Confirm' : 'Cancel'}</button></span>` : `<span class="card-title">${escHtml(b.name)}</span>`}${i ? `<p class="rep-sub">Its common lines next, once ${escHtml(repBuilds[0].name)} is done.</p>` : repProgHtml(b.prog, `Adding its common lines (${REP_BUILD_WAIT}).`)}</span></div>`).join('')}</div>` : '';
 // (Cancel, then Confirm: one waiting, out of the queue; the one being worked out, stopped at its next step)
 function repCancelBuild(key){ const i = repBuilds.findIndex(b=>b.key===key); if(i < 0) return; rep.cancelAsk = null;
   if(i) repBuilds.splice(i, 1); else repBuilds[0].cancel = true; repBuildsKeep(); repBuildDraw(); }

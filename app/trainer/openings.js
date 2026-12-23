@@ -341,13 +341,14 @@ function repTreesIn(){ if(!repStarters) return; for(const [k, v] of Object.entri
 // depth, its lines added, or the ones past it taken out)
 function repDepthHtml(){
   repTreesIn(); if(!repStarters) repStartersLoad();   // (the depths need the starter's lines: after a reload, fetched, then drawn)
-  const st = repLoad(), rows = Object.entries(st.sto || {}).map(([k, v])=>{ const [c, b] = k.split('|'), n = repStarterCounts(c, b.split(' '));   // (its lines not here (worked out on another device): Remove only)
+  const st = repLoad(), rows = c0=>Object.entries(st.sto || {}).filter(([k])=>k[0]===c0).map(([k, v])=>{ const [c, b] = k.split('|'), n = repStarterCounts(c, b.split(' '));   // (its lines not here (worked out on another device): Remove only)
     const l = Math.min(v.l, REP_LAYER_NAMES.length - 1);
     const ask = rep.dropAsk===k;
     return `<div class="card rep-wcard rep-wiz-sum"><span><span class="rep-depth-top"><span class="card-title">${escHtml(v.n)}</span><button class="title-chip rep-rm" data-rep-drop="${escHtml(k)}">${ask ? 'Confirm' : 'Remove'}</button></span>
       ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}"><span data-no-i18n>${repLayerNm(i)}</span> <b>${n[i]}</b></button>`).join('')}</span>` : repStarters ? (m=>`<p class="rep-sub">${m} ${m===1 ? 'line' : 'lines'}</p>`)((st.lines || []).filter(x=>x.c===c && (x.line.join(' ') + ' ').startsWith(b + ' ')).length) : ''}</span></div>`; }).join('');
-  const busy = repBuildsHtml(true).replace(/^<div class="cards rep-builds">|<\/div>$/g, '');
-  return rows || busy ? `<h2 class="rep-depth-h">Your openings</h2><div class="cards rep-depth">${busy}${rows}</div>` : '';
+  const busy = c0=>repBuildsHtml(true, c0).replace(/^<div class="cards rep-builds">|<\/div>$/g, '');
+  const out = ['w', 'b'].map(c0=>{ const h = busy(c0) + rows(c0); return h ? `<h3 class="rep-depth-c">${c0==='w' ? 'White' : 'Black'}</h3><div class="cards rep-depth">${h}</div>` : ''; }).join('');   // (by colour, as Repertoire)
+  return out ? `<h2 class="rep-depth-h">Your openings</h2>${out}` : '';
 }
 // (an opening's lines at its depth, no other of its depths' (a shorter one a deeper goes on from): yours and other openings' kept)
 function repDepthOnly(k){
@@ -636,7 +637,7 @@ async function repRunBuilds(){
   repBuildRun = false;
 }
 // (the openings being worked out: name, what happens, progress; the next ones waiting)
-const repBuildsHtml = (cancel)=>repBuilds.length ? `<div class="cards rep-builds">${repBuilds.map((b, i)=>`<div class="card rep-wcard rep-wiz-sum"><span>${cancel ? `<span class="rep-depth-top"><span class="card-title">${escHtml(b.name)}</span><button class="title-chip rep-rm" data-rep-cancel="${escHtml(b.key)}">${rep && rep.cancelAsk===b.key ? 'Confirm' : 'Cancel'}</button></span>` : `<span class="card-title">${escHtml(b.name)}</span>`}${i ? `<p class="rep-sub">Its common lines next, once ${escHtml(repBuilds[0].name)} is done.</p>` : repProgHtml(b.prog, `Adding its common lines (${REP_BUILD_WAIT}).`)}</span></div>`).join('')}</div>` : '';
+const repBuildsHtml = (cancel, c0)=>repBuilds.some(b=>!c0 || b.c===c0) ? `<div class="cards rep-builds">${repBuilds.map((b, i)=>c0 && b.c!==c0 ? '' : `<div class="card rep-wcard rep-wiz-sum"><span>${cancel ? `<span class="rep-depth-top"><span class="card-title">${escHtml(b.name)}</span><button class="title-chip rep-rm" data-rep-cancel="${escHtml(b.key)}">${rep && rep.cancelAsk===b.key ? 'Confirm' : 'Cancel'}</button></span>` : `<span class="card-title">${escHtml(b.name)}</span>`}${i ? `<p class="rep-sub">Its common lines next, once ${escHtml(repBuilds[0].name)} is done.</p>` : repProgHtml(b.prog, `Adding its common lines (${REP_BUILD_WAIT}).`)}</span></div>`).join('')}</div>` : '';
 // (Cancel, then Confirm: one waiting, out of the queue; the one being worked out, stopped at its next step)
 function repCancelBuild(key){ const i = repBuilds.findIndex(b=>b.key===key); if(i < 0) return; rep.cancelAsk = null;
   if(i) repBuilds.splice(i, 1); else repBuilds[0].cancel = true; repBuildsKeep(); repBuildDraw(); }
