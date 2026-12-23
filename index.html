@@ -11894,7 +11894,7 @@ const explorerModesHtml = x=>`<div class="seg seg-sm xp-modes" role="radiogroup"
   </div>`;
 // ---- Game review (beta): a whole game in the explorer, a master's or one of yours. Each position gets an evaluation
 // (yours: Lichess's analysis or the pass; the rest searched here, 0.4 s each, in the background), each move its grade
-// (the reviews' own: Best, Good, Ok, Inaccuracy, Mistake, Blunder), and a chart of the game shows where it turned: tap
+// (reviewLabel: Lichess's rules, on Best, Good, Ok, Inaccuracy, Mistake, Blunder), and a chart of the game shows where it turned: tap
 // it to go there. x.game: { src: 'masters' | 'mine', id, title, fens, sans, moves, E: [evaluations, White's view] }.
 const GAME_MS = 400, GAME_EVALS = new Map();   // (each game's evaluations, kept for the visit: reopened, it isn't searched again)
 // A game's positions, moves and the evaluations known so far (yours: Lichess's, the pass's, the review's; a master
@@ -11914,17 +11914,17 @@ function gameData(src, id){
     d = { fens, moves, sans: played, E: GAME_EVALS.get(ck) || [{ cp:20, mate:null }] };   // (the start: White a little better)
     GAME_EVALS.set(ck, d.E); GAME_DATA.set(ck, d);
   }
-  const { fens, E } = d, g = src==='mine' ? myGames.find(y=>y.id===id) : null;
+  const { fens, E } = d, g = src==='mine' ? myGames.find(y=>y.id===id) : null, li = !!g && lichessEvals(g);
   if(src==='masters' && masterPassData){ const ls = String(masterPassData[id] || '').split(' ');
     for(let k = 0; k < fens.length && k < ls.length; k++) if(ls[k] && !(E[k] && E[k].best!==undefined)) E[k] = reviewEntry(ls[k], fens[k]); }
   for(let k = E.length; k < fens.length; k++){
-    let e = g && g.evals && g.evals[k - 1] ? { ...g.evals[k - 1] } : null;
+    let e = g && g.evals && g.evals[k - 1] ? { ...g.evals[k - 1], ...(li ? { li:true } : {}) } : null;
     if(g){ const ls = passLines(g, k), rv = reviewLine(g, k);
       if(ls && ls.length){ const w = fens[k].split(' ')[1]==='w' ? 1 : -1; e = e || (ls[0].mate!=null ? { cp:null, mate:w * ls[0].mate } : { cp:w * ls[0].cp, mate:null }); e.best = ls[0].uci; }
       else if(rv){ const r = reviewEntry(rv, fens[k]); e = e ? { ...e, best:r.best } : r; } }
     E.push(e);
   }
-  if(g && E[0].best===undefined){ const rv = reviewLine(g, 0); if(rv) E[0] = reviewEntry(rv, fens[0]); }
+  if(g && E[0].best===undefined){ const rv = reviewLine(g, 0); if(rv) E[0] = reviewEntry(rv, fens[0]); if(li) E[0] = { ...E[0], cp:15, mate:null, li:true }; }   // (Lichess's own: the start at +0.15)
   return d;
 }
 // how many moves each side got Inaccuracy or worse (the chart's dots), from the evaluations known so far
@@ -12009,7 +12009,47 @@ function gameGrade(G, k){
   const b = G.E[k - 1], a = G.E[k]; if(!b || !a || k < 1) return null;
   const turn = G.fens[k - 1].split(' ')[1], m = G.moves[k - 1], uci = m.from + m.to + (m.promo || '');
   const drop = winForMover(b, turn) - winForMover(a, turn);
-  return { ...labelFromWinDrop(Math.max(0, drop), !!b.best && b.best.slice(0, 4)===uci.slice(0, 4)), drop };
+  return { ...reviewLabel(b, a, turn, !!b.best && b.best.slice(0, 4)===uci.slice(0, 4)), drop };
+}
+// A move's grade in a game's review, by Lichess's own rules (lila, Advice.scala). Its thresholds, 0.1, 0.2 and 0.3, are
+// on a scale from -1 (lost) to +1 (won): 5, 10 and 15 points of winning chances. A mate allowed or lost has rules of its
+// own, and the engine's best move is never an error. Good or Ok isn't Lichess's: halfway to an Inaccuracy, 2.5 points.
+// In a game Lichess analysed (e.li), the evaluations are its own but the best move is our engine's: it only counts where a
+// mate comes or goes (a long mate seen in one position and not in the next), the evaluations decide otherwise.
+const REVIEW_GRADES = [[15, 'Blunder', 'bad'], [10, 'Mistake', 'bad'], [5, 'Inaccuracy', 'dubious'], [2.5, 'Ok', 'ok']];
+function reviewLabel(b, a, turn, isBest){
+  const s = turn==='w' ? 1 : -1, cpB = b.mate!=null ? null : s * b.cp, cpA = a.mate!=null ? null : s * a.cp, mB = b.mate!=null ? s * b.mate : null, mA = a.mate!=null ? s * a.mate : null;
+  const best = { label:'Best', category:'good' }, good = isBest ? best : { label:'Good', category:'good' };
+  if(cpB!=null && cpA!=null){
+    if(isBest && !(b.li && a.li)) return best;
+    const d = winPercent(cpB, null) - winPercent(cpA, null) + 1e-9, g = REVIEW_GRADES.find(x=>d >= x[0]);
+    return !g || isBest && g[1]==='Ok' ? good : { label:g[1], category:g[2] };
+  }
+  if(isBest) return best;
+  const by = v=>v > 999 ? { label:'Inaccuracy', category:'dubious' } : v > 700 ? { label:'Mistake', category:'bad' } : { label:'Blunder', category:'bad' };
+  if(cpB!=null) return mA < 0 ? by(-cpB) : good;                 // a mate allowed: less serious when already lost
+  if(mB > 0 && !(mA > 0)) return by(cpA!=null ? cpA : 0);        // a mate let go: less serious when still winning easily
+  return good;
+}
+// Each player's accuracy over a game, by Lichess's own formula (lila, AccuracyPercent.scala): each move's, from its drop in
+// winning chances, then the average of two means: one where moves of the game's sharp moments weigh more, and the harmonic
+// one, which bad moves pull down. { w, b }, null where no move is evaluated yet.
+function gameAccuracy(G){
+  const E = G.E.slice(0, G.fens.length), L = G.fens.length - 1;
+  if(E[L] && new Chess(G.fens[L]).in_checkmate()) E.length = L;   // (Lichess has no evaluation of the mate itself)
+  const W = Array.from(E, e=>e ? winPercent(Math.max(-1000, Math.min(1000, e.mate!=null ? Math.sign(e.mate) * 1000 : e.cp)), null) : null), n = W.length;
+  const size = Math.max(2, Math.min(8, Math.floor((n - 1) / 10))), wins = [];
+  for(let i = 0; i < Math.min(size, n) - 2; i++) wins.push(W.slice(0, size));
+  for(let i = 0; i + size <= n; i++) wins.push(W.slice(i, i + size));
+  const weight = x=>{ if(x.includes(null)) return null; const m = x.reduce((t, v)=>t + v, 0) / x.length; return Math.max(0.5, Math.min(12, Math.sqrt(x.reduce((t, v)=>t + (v - m) ** 2, 0) / x.length))); };
+  const by = { w:[], b:[] };
+  for(let i = 0; i + 1 < n && i < wins.length; i++){
+    const t = G.fens[i].split(' ')[1], k = weight(wins[i]); if(W[i]==null || W[i + 1]==null || k==null) continue;
+    const drop = (W[i] - W[i + 1]) * (t==='w' ? 1 : -1);
+    by[t].push([drop <= 0 ? 100 : Math.max(0, Math.min(100, 103.1668100711649 * Math.exp(-0.04354415386753951 * drop) - 3.166924740191411 + 1)), k]);
+  }
+  const mean = l=>l.length ? Math.round((l.reduce((t, [x, k])=>t + x * k, 0) / l.reduce((t, [, k])=>t + k, 0) + l.length / l.reduce((t, [x])=>t + 1 / Math.max(1, x), 0)) / 2) : null;
+  return { w:mean(by.w), b:mean(by.b) };
 }
 // back on the game's line (its move played, or back to a position of the game): it follows the game again
 function gameResync(x){
@@ -12048,23 +12088,22 @@ function gameProgHtml(G){
   const n = G.fens.length, done = G.E.filter(e=>e && e.best!==undefined).length + (G.E.failed ? G.E.failed.size : 0);
   return done < n ? `<span class="xpg-prog">${Math.round(100 * done / n)}%</span>` : '';
 }
-// Statistics: each player's accuracy (per move, from the drop in winning chances, as Lichess counts it; averaged)
+// Statistics: each player's accuracy (gameAccuracy: Lichess's formula)
 // and how many moves got each grade
 const GRADE_ORDER = ['Best', 'Good', 'Ok', 'Inaccuracy', 'Mistake', 'Blunder'];
 function gameStatsHtml(x){
   const G = x.game;
   if(!G) return gameReviewHtml(x);
-  const st = { w:{ acc:[], n:{} }, b:{ acc:[], n:{} } };
+  const st = { w:{ n:{} }, b:{ n:{} } }, ac = gameAccuracy(G);
   for(let k = 1; k < G.fens.length; k++){
     const gr = gameGrade(G, k); if(!gr) continue;
     const s = st[G.fens[k - 1].split(' ')[1]];
-    s.acc.push(Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, gr.drop)) - 3.1669)));
     s.n[gr.label] = (s.n[gr.label] || 0) + 1;
   }
-  const acc = s=>s.acc.length ? Math.round(s.acc.reduce((a, b)=>a + b, 0) / s.acc.length) + '%' : '…';
+  const acc = v=>v!=null ? v + '%' : '…';
   const row = (l, w, b, cls)=>`<span class="w ${cls || ''}">${w}</span><span class="l ${cls || ''}">${l}</span><span class="b ${cls || ''}">${b}</span>`, nm = gameNames(G);
   return `<div class="xpg xpg-stats">
-      ${row(gameResult(G), `<span class="nm" data-no-i18n>${escHtml(nm[0] || '?')}</span>`, `<span class="nm" data-no-i18n>${escHtml(nm[1] || '?')}</span>`, 'h')}${row('Accuracy', acc(st.w), acc(st.b), 'acc')}
+      ${row(gameResult(G), `<span class="nm" data-no-i18n>${escHtml(nm[0] || '?')}</span>`, `<span class="nm" data-no-i18n>${escHtml(nm[1] || '?')}</span>`, 'h')}${row('Accuracy', acc(ac.w), acc(ac.b), 'acc')}
       ${GRADE_ORDER.map(l=>{ const c = n=>`<span style="color:${n ? labelColor(l) : 'var(--text-mute)'}">${n}</span>`;   // (the grade's colour; none: grey)
         return row(`<span style="color:${labelColor(l)}">${l}</span>`, c(st.w.n[l] || 0), c(st.b.n[l] || 0)); }).join('')}
       ${gameProgHtml(G)}
