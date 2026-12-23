@@ -3348,7 +3348,7 @@ function quickTop(p){
     if(nx && nx.length) gm = { uci:p.hist.uci, cp: nx[0].cp==null ? null : -nx[0].cp, mate: nx[0].mate==null ? null : -nx[0].mate };
   } else {
     const m = masterEvals && masterEvals[p.key];
-    if(m && m[3]){ top = parse(m[3]); if(m[4]) gm = { uci:p.hist.uci, ...parse('x:' + m[4])[0] }; }
+    if(m && m[3]){ top = parse(m[3]); if(m[4]) gm = { ...parse('x:' + m[4])[0], uci:p.hist.uci }; }
   }
   if(!top || top.length < 2 || !p.hist) return null;
   const lines = top.slice();
