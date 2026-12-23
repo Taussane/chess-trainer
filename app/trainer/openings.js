@@ -7,6 +7,8 @@ const REP_STARTER_MAX = 20;
 const REP_LIVE_MS = 500, REP_BUILD_MS = 1000;
 const REP_OWN_CLOSE = 20;   // (your move: the moves within 0.2 of a pawn of the engine's best, a close call: the most played)
 const REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Advanced'];
+// (each depth's name in the language shown: "Advanced" is a pawn's elsewhere)
+const repLayerNm = i=>L({ en:REP_LAYER_NAMES, fr:['Essentiel', 'Solide', 'Avancé'], de:['Kern', 'Solide', 'Erweitert'], es:['Esencial', 'Sólido', 'Avanzado'], it:['Base', 'Solido', 'Avanzato'] })[i];
 // (the complete list, Advanced: their replies met in this share of the opening's games or more, 30 lines at most (22-23 on
 // average for the wizard's 24, 21 December 2026); Core a third of it, Solid two thirds, whatever its size)
 const REP_SHARE = 0.0195, REP_MID_LINES = 22, REP_MAX_LINES = 30;
@@ -343,7 +345,7 @@ function repDepthHtml(){
     const l = Math.min(v.l, REP_LAYER_NAMES.length - 1);
     const ask = rep.dropAsk===k;
     return `<div class="card rep-wcard rep-wiz-sum"><span><span class="rep-depth-top"><span class="card-title">${escHtml(v.n)}</span><button class="title-chip rep-rm" data-rep-drop="${escHtml(k)}">${ask ? 'Confirm' : 'Remove'}</button></span>
-      ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}">${nm} <b>${n[i]}</b></button>`).join('')}</span>` : repStarters ? (m=>`<p class="rep-sub">${m} ${m===1 ? 'line' : 'lines'}</p>`)((st.lines || []).filter(x=>x.c===c && (x.line.join(' ') + ' ').startsWith(b + ' ')).length) : ''}</span></div>`; }).join('');
+      ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}"><span data-no-i18n>${repLayerNm(i)}</span> <b>${n[i]}</b></button>`).join('')}</span>` : repStarters ? (m=>`<p class="rep-sub">${m} ${m===1 ? 'line' : 'lines'}</p>`)((st.lines || []).filter(x=>x.c===c && (x.line.join(' ') + ' ').startsWith(b + ' ')).length) : ''}</span></div>`; }).join('');
   const busy = repBuildsHtml(true).replace(/^<div class="cards rep-builds">|<\/div>$/g, '');
   return rows || busy ? `<h2 class="rep-depth-h">Your openings</h2><div class="cards rep-depth">${busy}${rows}</div>` : '';
 }
@@ -465,7 +467,7 @@ const REP_WIZ = {
 const REP_WIZ_STEPS = ['w', 'e4', 'd4'];
 // (badges: green, easier to start with; amber, more to learn or riskier; the others plain)
 const REP_BADGE_EASY = new Set(['Good for beginners']), REP_BADGE_HARD = new Set(['Sharp', 'Gambit', 'Provocative']);
-const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<span class="rep-badge${REP_BADGE_EASY.has(b) ? ' easy' : REP_BADGE_HARD.has(b) ? ' hard' : ''}">${escHtml(b)}</span>`).join('')}</span>` : '';
+const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<span class="rep-badge${REP_BADGE_EASY.has(b) ? ' easy' : REP_BADGE_HARD.has(b) ? ' hard' : ''}"${b==='Classical' ? ' data-no-i18n' : ''}>${b==='Classical' ? L({ en:'Classical', fr:'Classique', de:'Klassisch', es:'Clásica', it:'Classica' }) : escHtml(b)}</span>`).join('')}</span>` : '';   // (Classical: an opening's, not a game's time control)
 // The starter's lines worked out ahead (scripts/rep-starters.js, for an empty repertoire): colour|first moves -> its
 // lines; used when your repertoire agrees with them (your own move kept wherever you have one), otherwise worked out here
 let repStarters = null;
@@ -555,7 +557,7 @@ function renderRepWizard(){
     app.innerHTML = `${head}<div class="rep-review rep-wiz">
       ${picks.length ? `<div class="cards">${picks.map(k=>{ const pk = wz.pick[k], n = repStarterCounts(REP_WIZ[k].c, pk.sans), lay = wz.layer[k] ?? REP_LAYER_DEF;
         return `<div class="card rep-wcard rep-wiz-sum"><span><span class="card-title">${escHtml(pk.name)}</span><span class="card-desc">${k==='w' ? 'As White' : k==='e4' ? 'As Black, against 1. e4' : 'As Black, against 1. d4'}</span>
-          ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===lay ? ' on' : ''}" data-wz-layer="${k}|${i}" aria-pressed="${i===lay}">${nm} <b>${n[i]}</b></button>`).join('')}</span>` : `<span class="rep-sub rep-wiz-later">With its common lines (${REP_BUILD_WAIT}).</span>`}</span></div>`; }).join('')}</div>
+          ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===lay ? ' on' : ''}" data-wz-layer="${k}|${i}" aria-pressed="${i===lay}"><span data-no-i18n>${repLayerNm(i)}</span> <b>${n[i]}</b></button>`).join('')}</span>` : `<span class="rep-sub rep-wiz-later">With its common lines (${REP_BUILD_WAIT}).</span>`}</span></div>`; }).join('')}</div>
       <p class="rep-sub">How deep for each, you can change it later from Import.</p>
       <div class="actions-row"><button class="btn" id="wzBuild">Create my repertoire</button></div>` : `<p class="rep-sub">Nothing picked yet.</p>`}
     </div>`;
@@ -840,7 +842,7 @@ function renderRepLine(){
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>${ed ? 'Edit line' : opn ? 'New line' : repGamesInImport && x.kind!=='var' ? REP_CAUSE[repCause(x)] : bad && x.kind==='dev' ? 'Off your line' : yours ? 'Alternative' : 'New answer'}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
-       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew || opn && BETA && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? '' : 'disabled'}>Add</button>`}${opn || lv.from==='import' && !repGamesInImport ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
+       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew || opn && BETA && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? '' : 'disabled'} aria-label="Add"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="xl-t">Add</span></button>`}${opn || lv.from==='import' && !repGamesInImport ? '' : `<button class="title-chip rep-skipc" id="repSkipLine" aria-label="${skipped ? 'Unskip' : 'Skip'}"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${skipped ? 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3' : 'M6 5l9 7-9 7zM19 5v14'}"/></svg><span class="xl-t">${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
     ${repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? `<div class="rep-add-busy">${repProgHtml(repBuilds[0].key===x.c + '|' + line.join(' ') ? repBuilds[0].prog : 0, `Adding its common lines (${REP_BUILD_WAIT}).`)}</div>` : ''}

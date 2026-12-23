@@ -363,7 +363,7 @@
   .mx-note{margin:0; color:var(--text-mute); font-size:0.8rem; line-height:1.45;}
   .title-chip + .title-chip{margin-left:8px;}
   .posbar .xp-help{align-self:flex-start; margin-left:auto;} .posbar:has(.xp-help) > .pos-title{flex:1; min-width:0;}
-  .title-chip .xl-ic{display:none; width:15px; height:15px;} .title-chip.compact{width:28px; height:28px; padding:0; justify-content:center; border-radius:50%;} .title-chip.compact .xl-ic{display:block;} .title-chip.compact .xl-t{display:none;}   /* (Load a game: an icon when the title needs the room) */
+  .title-chip .xl-ic{display:none; width:15px; height:15px;} .title-chip.compact{width:28px; height:28px; padding:0; justify-content:center; border-radius:50%;} .title-chip.compact .xl-ic{display:block;} .title-chip.compact .xl-t{display:none;} .rep-skipc.compact::after{display:none;} .title-row .title-chip.rep-skipc.compact{display:inline-flex;}   /* (Load a game: an icon when the title needs the room) */
   .title-chip:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
   select.title-chip:focus-visible{outline:none;} html.kb select.title-chip:focus-visible{outline:2px solid var(--accent);}   /* (a dropdown keeps the focus after a click outside closes it: its ring only when using the keyboard) */
   .test-list{display:flex; flex-direction:column; gap:8px; overflow-y:auto; padding-bottom:16px;}
@@ -7594,9 +7594,9 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' || e.key==='Enter'
 // line height kept (the board doesn't move), then cut with "…"
 function fitPosTitles(){
   for(const h of document.querySelectorAll('.wrap.ex > #app > .title-row h1')){   // (a board screen's title: on one line, down to 80%; longer, it wraps as before)
-    const chip = h.parentNode.querySelector('#xpLoad'), k = ()=>h.clientWidth / h.scrollWidth;
-    h.style.fontSize = ''; h.style.flexWrap = 'nowrap'; h.style.whiteSpace = 'nowrap'; if(chip) chip.classList.remove('compact');
-    if(chip && k() < 0.8) chip.classList.add('compact');   // (the explorer: Load a game as an icon first)
+    const chips = ['#xpLoad', '#repSkipLine', '#repAddLine'].map(q=>h.parentNode.querySelector(q)).filter(Boolean), k = ()=>h.clientWidth / h.scrollWidth;
+    h.style.fontSize = ''; h.style.flexWrap = 'nowrap'; h.style.whiteSpace = 'nowrap'; chips.forEach(c=>c.classList.remove('compact'));
+    for(const c of chips) if(k() < 0.8) c.classList.add('compact');   // (first its buttons as icons, one at a time: Load a game; Skip, then Add)
     if(h.scrollWidth > h.clientWidth + 1){ if(k() >= 0.8) h.style.fontSize = Math.floor(parseFloat(getComputedStyle(h).fontSize) * k() * 10) / 10 + 'px'; else { h.style.flexWrap = ''; h.style.whiteSpace = ''; } }
   }
   for(const t of document.querySelectorAll('.posbar .pos-title')){
@@ -7932,6 +7932,61 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"No repertoire yet. A starter one in a few taps: your openings, with their most common lines.": "Pas encore de répertoire. Créez-en un en quelques gestes : vos ouvertures, avec leurs lignes les plus courantes.",
+"As White, what do you play?": "Avec les Blancs, que jouez-vous ?",
+"As Black, against 1. e4?": "Avec les Noirs, contre 1. e4 ?",
+"As Black, against 1. d4?": "Avec les Noirs, contre 1. d4 ?",
+"As Black, against 1. e4": "Avec les Noirs, contre 1. e4",
+"As Black, against 1. d4": "Avec les Noirs, contre 1. d4",
+"Most played": "La plus jouée",
+"Good for beginners": "Idéale pour débuter",
+"Open game": "Jeu ouvert",
+"Aggressive": "Agressive",
+"Safe": "Sûre",
+"Positional": "Positionnelle",
+"Flexible": "Flexible",
+"Sharp": "Tranchante",
+"Gambit": "Gambit",
+"Counterattack": "Contre-attaque",
+"Provocative": "Provocante",
+"Less common": "Moins courante",
+"More openings": "Autres ouvertures",
+"Skip for now": "Passer pour l'instant",
+"Your repertoire can be completed later.": "Votre répertoire pourra être complété plus tard.",
+"Your pick": "Votre choix",
+"No opening of that name here.": "Aucune ouverture de ce nom ici.",
+"Your starter repertoire": "Votre premier répertoire",
+"Starter repertoire": "Premier répertoire",
+"How deep for each, you can change it later from Import.": "La profondeur de chacune, modifiable plus tard dans Importer.",
+"Create my repertoire": "Créer mon répertoire",
+"Nothing picked yet.": "Rien de choisi pour l'instant.",
+"With its common lines (takes a few minutes).": "Avec ses lignes courantes (prend quelques minutes).",
+"Adding its common lines (takes a few minutes).": "Ajout de ses lignes courantes (prend quelques minutes).",
+"Adding its common lines…": "Ajout de ses lignes courantes…",
+"Its common lines next.": "Ses lignes courantes ensuite.",
+"With its common lines": "Avec ses lignes courantes",
+"Takes a few minutes.": "Prend quelques minutes.",
+"Already worked out.": "Déjà prêtes.",
+"Just this line": "Cette ligne seulement",
+"The moves shown, as they are.": "Les coups affichés, tels quels.",
+"In your repertoire already.": "Déjà dans votre répertoire.",
+"Your openings": "Vos ouvertures",
+"Your repertoire is empty. Start again with the wizard, or add openings one by one from Import.": "Votre répertoire est vide. Repartez du début, ou ajoutez des ouvertures une par une depuis Importer.",
+"Start again": "Recommencer",
+"Weak answer": "Réponse faible",
+"Worth preparing": "À préparer",
+"Other lines": "Autres lignes",
+"Where you didn't follow your repertoire, and your opponents' moves worth preparing for or punishing.": "Là où vous n'avez pas suivi votre répertoire, et les coups adverses à préparer ou à punir.",
+"Connect your Lichess or Chess.com account to see them here.": "Connectez votre compte Lichess ou Chess.com pour les voir ici.",
+"Nothing to examine: your games follow your repertoire.": "Rien à examiner : vos parties suivent votre répertoire.",
+"The engine's best move and the most played here.": "Le meilleur coup du moteur et le plus joué ici.",
+"The engine's best move here.": "Le meilleur coup du moteur ici.",
+"The most played here.": "Le coup le plus joué ici.",
+"Open study": "Ouvrir l'étude",
+"White study": "Étude Blancs",
+"Black study": "Étude Noirs",
+"Flip the board": "Retourner l'échiquier",
+"Your Lichess study is no longer linked: it stays on Lichess as it was": "Votre étude Lichess n'est plus liée : elle reste telle quelle sur Lichess",
 "Lines": "Lignes",
 "Checked today": "Vérifiées aujourd'hui",
 "Due": "À revoir",
@@ -8556,6 +8611,20 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analyse plus en profondeur sur ses serveurs : ses chiffres peuvent donc un peu différer."
 }/*END I18N_FR*/));
 const I18N_FR_RE = [
+  [/^(.+) · Other lines$/, '$1 · Autres lignes'],
+  // the starter, its openings and their depths
+  [/^(\d+) lines?$/, (m, n)=>`${n} ${n==='1' ? 'ligne' : 'lignes'}`],
+  [/^(\d+) lines? added$/, (m, n)=>`${n} ${n==='1' ? 'ligne' : 'lignes'} ${n==='1' ? 'ajoutée' : 'ajoutées'}`],
+  [/^(\d+) lines? taken out$/, (m, n)=>`${n} ${n==='1' ? 'ligne' : 'lignes'} ${n==='1' ? 'retirée' : 'retirées'}`],
+  [/^(\d+) lines? in your repertoire$/, (m, n)=>`${n} ${n==='1' ? 'ligne' : 'lignes'} dans votre répertoire`],
+  [/^(.+): (\d+) lines? added$/, (m, o, n)=>`${o} : ${n} ${n==='1' ? 'ligne' : 'lignes'} ${n==='1' ? 'ajoutée' : 'ajoutées'}`],
+  [/^(.+): in your repertoire already$/, '$1 : déjà dans votre répertoire'],
+  [/^(.+): its lines couldn't be worked out$/, '$1 : ses lignes n\u2019ont pas pu être préparées'],
+  [/^(.+): out of your repertoire$/, '$1 : retirée de votre répertoire'],
+  [/^(1\. .+) · (\d+) lines?$/, (m, o, n)=>`${o} · ${n} ${n==='1' ? 'ligne' : 'lignes'}`],
+  [/^Its common lines next, once (.+) is done\.$/, 'Ses lignes courantes ensuite, après $1.'],
+  [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Vérification de ${n} ${n==='1' ? 'position' : 'positions'} de vos parties…`],
+  [/^Importing chapter (\d+) of (\d+)…$/, 'Import du chapitre $1 sur $2…'],
   // the line screens' question
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'Le meilleur coup du moteur et le plus joué ici ($1 %).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'Le meilleur coup du moteur ici ($1 %).'],
@@ -8667,6 +8736,61 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"No repertoire yet. A starter one in a few taps: your openings, with their most common lines.": "Noch kein Repertoire. Ein erstes in wenigen Schritten: deine Eröffnungen mit ihren häufigsten Linien.",
+"As White, what do you play?": "Was spielst du mit Weiß?",
+"As Black, against 1. e4?": "Mit Schwarz, gegen 1. e4?",
+"As Black, against 1. d4?": "Mit Schwarz, gegen 1. d4?",
+"As Black, against 1. e4": "Mit Schwarz, gegen 1. e4",
+"As Black, against 1. d4": "Mit Schwarz, gegen 1. d4",
+"Most played": "Am meisten gespielt",
+"Good for beginners": "Gut für Einsteiger",
+"Open game": "Offenes Spiel",
+"Aggressive": "Aggressiv",
+"Safe": "Sicher",
+"Positional": "Positionell",
+"Flexible": "Flexibel",
+"Sharp": "Scharf",
+"Gambit": "Gambit",
+"Counterattack": "Gegenangriff",
+"Provocative": "Provokant",
+"Less common": "Seltener",
+"More openings": "Weitere Eröffnungen",
+"Skip for now": "Vorerst überspringen",
+"Your repertoire can be completed later.": "Dein Repertoire lässt sich später ergänzen.",
+"Your pick": "Deine Wahl",
+"No opening of that name here.": "Keine Eröffnung mit diesem Namen.",
+"Your starter repertoire": "Dein erstes Repertoire",
+"Starter repertoire": "Erstes Repertoire",
+"How deep for each, you can change it later from Import.": "Wie tief bei jeder, später unter Importieren änderbar.",
+"Create my repertoire": "Mein Repertoire erstellen",
+"Nothing picked yet.": "Noch nichts ausgewählt.",
+"With its common lines (takes a few minutes).": "Mit ihren häufigen Linien (dauert ein paar Minuten).",
+"Adding its common lines (takes a few minutes).": "Ihre häufigen Linien kommen hinzu (dauert ein paar Minuten).",
+"Adding its common lines…": "Ihre häufigen Linien kommen hinzu…",
+"Its common lines next.": "Danach ihre häufigen Linien.",
+"With its common lines": "Mit ihren häufigen Linien",
+"Takes a few minutes.": "Dauert ein paar Minuten.",
+"Already worked out.": "Schon fertig.",
+"Just this line": "Nur diese Linie",
+"The moves shown, as they are.": "Die gezeigten Züge, wie sie sind.",
+"In your repertoire already.": "Schon in deinem Repertoire.",
+"Your openings": "Deine Eröffnungen",
+"Your repertoire is empty. Start again with the wizard, or add openings one by one from Import.": "Dein Repertoire ist leer. Fang neu an oder füge Eröffnungen einzeln unter Importieren hinzu.",
+"Start again": "Neu anfangen",
+"Weak answer": "Schwache Antwort",
+"Worth preparing": "Vorbereiten",
+"Other lines": "Andere Linien",
+"Where you didn't follow your repertoire, and your opponents' moves worth preparing for or punishing.": "Wo du von deinem Repertoire abgewichen bist, und gegnerische Züge, die du vorbereiten oder bestrafen solltest.",
+"Connect your Lichess or Chess.com account to see them here.": "Verbinde dein Lichess- oder Chess.com-Konto, um sie hier zu sehen.",
+"Nothing to examine: your games follow your repertoire.": "Nichts zu prüfen: deine Partien folgen deinem Repertoire.",
+"The engine's best move and the most played here.": "Der beste Zug der Engine und hier der meistgespielte.",
+"The engine's best move here.": "Der beste Zug der Engine hier.",
+"The most played here.": "Der meistgespielte Zug hier.",
+"Open study": "Studie öffnen",
+"White study": "Weiß-Studie",
+"Black study": "Schwarz-Studie",
+"Flip the board": "Brett drehen",
+"Your Lichess study is no longer linked: it stays on Lichess as it was": "Deine Lichess-Studie ist nicht mehr verknüpft: sie bleibt auf Lichess, wie sie war",
 "Lines": "Linien",
 "Checked today": "Heute geprüft",
 "Due": "Fällig",
@@ -9292,6 +9416,61 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"No repertoire yet. A starter one in a few taps: your openings, with their most common lines.": "Aún no hay repertorio. Crea uno en pocos toques: tus aperturas, con sus líneas más comunes.",
+"As White, what do you play?": "Con blancas, ¿qué juegas?",
+"As Black, against 1. e4?": "Con negras, ¿contra 1. e4?",
+"As Black, against 1. d4?": "Con negras, ¿contra 1. d4?",
+"As Black, against 1. e4": "Con negras, contra 1. e4",
+"As Black, against 1. d4": "Con negras, contra 1. d4",
+"Most played": "La más jugada",
+"Good for beginners": "Buena para empezar",
+"Open game": "Juego abierto",
+"Aggressive": "Agresiva",
+"Safe": "Segura",
+"Positional": "Posicional",
+"Flexible": "Flexible",
+"Sharp": "Aguda",
+"Gambit": "Gambito",
+"Counterattack": "Contraataque",
+"Provocative": "Provocadora",
+"Less common": "Menos común",
+"More openings": "Más aperturas",
+"Skip for now": "Omitir por ahora",
+"Your repertoire can be completed later.": "Podrás completar tu repertorio más tarde.",
+"Your pick": "Tu elección",
+"No opening of that name here.": "Ninguna apertura con ese nombre.",
+"Your starter repertoire": "Tu primer repertorio",
+"Starter repertoire": "Primer repertorio",
+"How deep for each, you can change it later from Import.": "La profundidad de cada una se puede cambiar luego en Importar.",
+"Create my repertoire": "Crear mi repertorio",
+"Nothing picked yet.": "Aún no has elegido nada.",
+"With its common lines (takes a few minutes).": "Con sus líneas comunes (tarda unos minutos).",
+"Adding its common lines (takes a few minutes).": "Añadiendo sus líneas comunes (tarda unos minutos).",
+"Adding its common lines…": "Añadiendo sus líneas comunes…",
+"Its common lines next.": "Después, sus líneas comunes.",
+"With its common lines": "Con sus líneas comunes",
+"Takes a few minutes.": "Tarda unos minutos.",
+"Already worked out.": "Ya están listas.",
+"Just this line": "Solo esta línea",
+"The moves shown, as they are.": "Las jugadas mostradas, tal cual.",
+"In your repertoire already.": "Ya está en tu repertorio.",
+"Your openings": "Tus aperturas",
+"Your repertoire is empty. Start again with the wizard, or add openings one by one from Import.": "Tu repertorio está vacío. Empieza de nuevo o añade aperturas una a una desde Importar.",
+"Start again": "Empezar de nuevo",
+"Weak answer": "Respuesta débil",
+"Worth preparing": "Para preparar",
+"Other lines": "Otras líneas",
+"Where you didn't follow your repertoire, and your opponents' moves worth preparing for or punishing.": "Dónde no seguiste tu repertorio, y las jugadas rivales que conviene preparar o castigar.",
+"Connect your Lichess or Chess.com account to see them here.": "Conecta tu cuenta de Lichess o Chess.com para verlas aquí.",
+"Nothing to examine: your games follow your repertoire.": "Nada que examinar: tus partidas siguen tu repertorio.",
+"The engine's best move and the most played here.": "La mejor jugada del motor y la más jugada aquí.",
+"The engine's best move here.": "La mejor jugada del motor aquí.",
+"The most played here.": "La jugada más jugada aquí.",
+"Open study": "Abrir estudio",
+"White study": "Estudio blancas",
+"Black study": "Estudio negras",
+"Flip the board": "Girar el tablero",
+"Your Lichess study is no longer linked: it stays on Lichess as it was": "Tu estudio de Lichess ya no está vinculado: sigue en Lichess tal como estaba",
 "Lines": "Líneas",
 "Checked today": "Revisadas hoy",
 "Due": "Pendientes",
@@ -9917,6 +10096,61 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"No repertoire yet. A starter one in a few taps: your openings, with their most common lines.": "Ancora nessun repertorio. Creane uno in pochi tocchi: le tue aperture, con le loro linee più comuni.",
+"As White, what do you play?": "Col Bianco, cosa giochi?",
+"As Black, against 1. e4?": "Col Nero, contro 1. e4?",
+"As Black, against 1. d4?": "Col Nero, contro 1. d4?",
+"As Black, against 1. e4": "Col Nero, contro 1. e4",
+"As Black, against 1. d4": "Col Nero, contro 1. d4",
+"Most played": "La più giocata",
+"Good for beginners": "Adatta a chi inizia",
+"Open game": "Gioco aperto",
+"Aggressive": "Aggressiva",
+"Safe": "Sicura",
+"Positional": "Posizionale",
+"Flexible": "Flessibile",
+"Sharp": "Tagliente",
+"Gambit": "Gambetto",
+"Counterattack": "Contrattacco",
+"Provocative": "Provocatoria",
+"Less common": "Meno comune",
+"More openings": "Altre aperture",
+"Skip for now": "Salta per ora",
+"Your repertoire can be completed later.": "Potrai completare il tuo repertorio più avanti.",
+"Your pick": "La tua scelta",
+"No opening of that name here.": "Nessuna apertura con questo nome.",
+"Your starter repertoire": "Il tuo primo repertorio",
+"Starter repertoire": "Primo repertorio",
+"How deep for each, you can change it later from Import.": "La profondità di ciascuna si può cambiare poi da Importa.",
+"Create my repertoire": "Crea il mio repertorio",
+"Nothing picked yet.": "Ancora nessuna scelta.",
+"With its common lines (takes a few minutes).": "Con le sue linee comuni (richiede qualche minuto).",
+"Adding its common lines (takes a few minutes).": "Aggiunta delle sue linee comuni (richiede qualche minuto).",
+"Adding its common lines…": "Aggiunta delle sue linee comuni…",
+"Its common lines next.": "Poi le sue linee comuni.",
+"With its common lines": "Con le sue linee comuni",
+"Takes a few minutes.": "Richiede qualche minuto.",
+"Already worked out.": "Già pronte.",
+"Just this line": "Solo questa linea",
+"The moves shown, as they are.": "Le mosse mostrate, così come sono.",
+"In your repertoire already.": "Già nel tuo repertorio.",
+"Your openings": "Le tue aperture",
+"Your repertoire is empty. Start again with the wizard, or add openings one by one from Import.": "Il tuo repertorio è vuoto. Ricomincia da capo o aggiungi le aperture una alla volta da Importa.",
+"Start again": "Ricomincia",
+"Weak answer": "Risposta debole",
+"Worth preparing": "Da preparare",
+"Other lines": "Altre linee",
+"Where you didn't follow your repertoire, and your opponents' moves worth preparing for or punishing.": "Dove non hai seguito il tuo repertorio, e le mosse avversarie da preparare o punire.",
+"Connect your Lichess or Chess.com account to see them here.": "Collega il tuo account Lichess o Chess.com per vederle qui.",
+"Nothing to examine: your games follow your repertoire.": "Niente da esaminare: le tue partite seguono il tuo repertorio.",
+"The engine's best move and the most played here.": "La mossa migliore del motore e la più giocata qui.",
+"The engine's best move here.": "La mossa migliore del motore qui.",
+"The most played here.": "La mossa più giocata qui.",
+"Open study": "Apri lo studio",
+"White study": "Studio Bianco",
+"Black study": "Studio Nero",
+"Flip the board": "Gira la scacchiera",
+"Your Lichess study is no longer linked: it stays on Lichess as it was": "Il tuo studio Lichess non è più collegato: resta su Lichess com'era",
 "Lines": "Linee",
 "Checked today": "Verificate oggi",
 "Due": "Da rivedere",
@@ -10545,6 +10779,20 @@ const i18nSide = { de:{ White:'Weiß', Black:'Schwarz' }, es:{ White:'las blanca
 const capFirst = t=>t.charAt(0).toUpperCase() + t.slice(1);
 const decComma = v=>String(v).replace(/(\d)\.(\d)/g, '$1,$2');
 const I18N_DE_RE = [
+  [/^(.+) · Other lines$/, '$1 · Andere Linien'],
+  // the starter, its openings and their depths
+  [/^(\d+) lines?$/, (m, n)=>`${n} ${n==='1' ? 'Linie' : 'Linien'}`],
+  [/^(\d+) lines? added$/, (m, n)=>`${n} ${n==='1' ? 'Linie' : 'Linien'} hinzugefügt`],
+  [/^(\d+) lines? taken out$/, (m, n)=>`${n} ${n==='1' ? 'Linie' : 'Linien'} entfernt`],
+  [/^(\d+) lines? in your repertoire$/, (m, n)=>`${n} ${n==='1' ? 'Linie' : 'Linien'} in deinem Repertoire`],
+  [/^(.+): (\d+) lines? added$/, (m, o, n)=>`${o}: ${n} ${n==='1' ? 'Linie' : 'Linien'} hinzugefügt`],
+  [/^(.+): in your repertoire already$/, '$1: schon in deinem Repertoire'],
+  [/^(.+): its lines couldn't be worked out$/, '$1: die Linien ließen sich nicht berechnen'],
+  [/^(.+): out of your repertoire$/, '$1: nicht mehr in deinem Repertoire'],
+  [/^(1\. .+) · (\d+) lines?$/, (m, o, n)=>`${o} · ${n} ${n==='1' ? 'Linie' : 'Linien'}`],
+  [/^Its common lines next, once (.+) is done\.$/, 'Danach ihre häufigen Linien, sobald $1 fertig ist.'],
+  [/^Checking (\d+) more positions? of your games…$/, (m, n)=>n==='1' ? 'Noch 1 Stellung deiner Partien wird geprüft…' : `Noch ${n} Stellungen deiner Partien werden geprüft…`],
+  [/^Importing chapter (\d+) of (\d+)…$/, 'Kapitel $1 von $2 wird importiert…'],
   // the line screens' question
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'Der beste Zug der Engine und der meistgespielte hier ($1 %).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'Der beste Zug der Engine hier ($1 %).'],
@@ -10656,6 +10904,20 @@ const I18N_DE_RE = [
     .replace(/Finished (\d+) games? that (?:was|were) cut short last time\./g, (m, n)=>`${n} beim letzten Mal unterbrochene ${n==='1' ? 'Partie' : 'Partien'} abgeschlossen.`)],
 ];
 const I18N_ES_RE = [
+  [/^(.+) · Other lines$/, '$1 · Otras líneas'],
+  // the starter, its openings and their depths
+  [/^(\d+) lines?$/, (m, n)=>`${n} ${n==='1' ? 'línea' : 'líneas'}`],
+  [/^(\d+) lines? added$/, (m, n)=>`${n} ${n==='1' ? 'línea' : 'líneas'} ${n==='1' ? 'añadida' : 'añadidas'}`],
+  [/^(\d+) lines? taken out$/, (m, n)=>`${n} ${n==='1' ? 'línea' : 'líneas'} ${n==='1' ? 'quitada' : 'quitadas'}`],
+  [/^(\d+) lines? in your repertoire$/, (m, n)=>`${n} ${n==='1' ? 'línea' : 'líneas'} en tu repertorio`],
+  [/^(.+): (\d+) lines? added$/, (m, o, n)=>`${o}: ${n} ${n==='1' ? 'línea' : 'líneas'} ${n==='1' ? 'añadida' : 'añadidas'}`],
+  [/^(.+): in your repertoire already$/, '$1: ya en tu repertorio'],
+  [/^(.+): its lines couldn't be worked out$/, '$1: no se pudieron calcular sus líneas'],
+  [/^(.+): out of your repertoire$/, '$1: fuera de tu repertorio'],
+  [/^(1\. .+) · (\d+) lines?$/, (m, o, n)=>`${o} · ${n} ${n==='1' ? 'línea' : 'líneas'}`],
+  [/^Its common lines next, once (.+) is done\.$/, 'Después, sus líneas comunes, cuando termine $1.'],
+  [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Comprobando ${n} ${n==='1' ? 'posición' : 'posiciones'} más de tus partidas…`],
+  [/^Importing chapter (\d+) of (\d+)…$/, 'Importando el capítulo $1 de $2…'],
   // the line screens' question
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'La mejor jugada del motor y la más jugada aquí ($1 %).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'La mejor jugada del motor aquí ($1 %).'],
@@ -10766,6 +11028,20 @@ const I18N_ES_RE = [
     .replace(/Finished (\d+) games? that (?:was|were) cut short last time\./g, (m, n)=>`${n} ${n==='1' ? 'partida interrumpida' : 'partidas interrumpidas'} la última vez, ${n==='1' ? 'terminada' : 'terminadas'}.`)],
 ];
 const I18N_IT_RE = [
+  [/^(.+) · Other lines$/, '$1 · Altre linee'],
+  // the starter, its openings and their depths
+  [/^(\d+) lines?$/, (m, n)=>`${n} ${n==='1' ? 'linea' : 'linee'}`],
+  [/^(\d+) lines? added$/, (m, n)=>`${n} ${n==='1' ? 'linea' : 'linee'} ${n==='1' ? 'aggiunta' : 'aggiunte'}`],
+  [/^(\d+) lines? taken out$/, (m, n)=>`${n} ${n==='1' ? 'linea' : 'linee'} ${n==='1' ? 'tolta' : 'tolte'}`],
+  [/^(\d+) lines? in your repertoire$/, (m, n)=>`${n} ${n==='1' ? 'linea' : 'linee'} nel tuo repertorio`],
+  [/^(.+): (\d+) lines? added$/, (m, o, n)=>`${o}: ${n} ${n==='1' ? 'linea' : 'linee'} ${n==='1' ? 'aggiunta' : 'aggiunte'}`],
+  [/^(.+): in your repertoire already$/, '$1: già nel tuo repertorio'],
+  [/^(.+): its lines couldn't be worked out$/, '$1: non è stato possibile calcolare le sue linee'],
+  [/^(.+): out of your repertoire$/, '$1: fuori dal tuo repertorio'],
+  [/^(1\. .+) · (\d+) lines?$/, (m, o, n)=>`${o} · ${n} ${n==='1' ? 'linea' : 'linee'}`],
+  [/^Its common lines next, once (.+) is done\.$/, 'Poi le sue linee comuni, quando $1 è pronta.'],
+  [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Verifica di ${n==='1' ? "un'altra posizione" : `altre ${n} posizioni`} delle tue partite…`],
+  [/^Importing chapter (\d+) of (\d+)…$/, 'Importazione del capitolo $1 di $2…'],
   // the line screens' question
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'La mossa migliore del motore e la più giocata qui ($1%).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'La mossa migliore del motore qui ($1%).'],
@@ -10885,6 +11161,7 @@ function tr(s){
   let out = D.get(t);
   if(out==null) for(const [re, to] of I18N_RES[LANG]){ if(re.test(t)){ out = t.replace(re, to); break; } }
   if(out==null) return s;
+  if(LANG==='fr') out = out.replace(/ ([?!])/g, '\u00a0$1');   // (never alone at the start of a line)
   I18N_DONE.add(out.trim());
   return String(s).replace(t, out);
 }
@@ -14042,6 +14319,8 @@ const REP_STARTER_MAX = 20;
 const REP_LIVE_MS = 500, REP_BUILD_MS = 1000;
 const REP_OWN_CLOSE = 20;   // (your move: the moves within 0.2 of a pawn of the engine's best, a close call: the most played)
 const REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Advanced'];
+// (each depth's name in the language shown: "Advanced" is a pawn's elsewhere)
+const repLayerNm = i=>L({ en:REP_LAYER_NAMES, fr:['Essentiel', 'Solide', 'Avancé'], de:['Kern', 'Solide', 'Erweitert'], es:['Esencial', 'Sólido', 'Avanzado'], it:['Base', 'Solido', 'Avanzato'] })[i];
 // (the complete list, Advanced: their replies met in this share of the opening's games or more, 30 lines at most (22-23 on
 // average for the wizard's 24, 21 December 2026); Core a third of it, Solid two thirds, whatever its size)
 const REP_SHARE = 0.0195, REP_MID_LINES = 22, REP_MAX_LINES = 30;
@@ -14378,7 +14657,7 @@ function repDepthHtml(){
     const l = Math.min(v.l, REP_LAYER_NAMES.length - 1);
     const ask = rep.dropAsk===k;
     return `<div class="card rep-wcard rep-wiz-sum"><span><span class="rep-depth-top"><span class="card-title">${escHtml(v.n)}</span><button class="title-chip rep-rm" data-rep-drop="${escHtml(k)}">${ask ? 'Confirm' : 'Remove'}</button></span>
-      ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}">${nm} <b>${n[i]}</b></button>`).join('')}</span>` : repStarters ? (m=>`<p class="rep-sub">${m} ${m===1 ? 'line' : 'lines'}</p>`)((st.lines || []).filter(x=>x.c===c && (x.line.join(' ') + ' ').startsWith(b + ' ')).length) : ''}</span></div>`; }).join('');
+      ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===l ? ' on' : ''}" data-rep-depth="${escHtml(k)}|${i}" aria-pressed="${i===l}"><span data-no-i18n>${repLayerNm(i)}</span> <b>${n[i]}</b></button>`).join('')}</span>` : repStarters ? (m=>`<p class="rep-sub">${m} ${m===1 ? 'line' : 'lines'}</p>`)((st.lines || []).filter(x=>x.c===c && (x.line.join(' ') + ' ').startsWith(b + ' ')).length) : ''}</span></div>`; }).join('');
   const busy = repBuildsHtml(true).replace(/^<div class="cards rep-builds">|<\/div>$/g, '');
   return rows || busy ? `<h2 class="rep-depth-h">Your openings</h2><div class="cards rep-depth">${busy}${rows}</div>` : '';
 }
@@ -14500,7 +14779,7 @@ const REP_WIZ = {
 const REP_WIZ_STEPS = ['w', 'e4', 'd4'];
 // (badges: green, easier to start with; amber, more to learn or riskier; the others plain)
 const REP_BADGE_EASY = new Set(['Good for beginners']), REP_BADGE_HARD = new Set(['Sharp', 'Gambit', 'Provocative']);
-const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<span class="rep-badge${REP_BADGE_EASY.has(b) ? ' easy' : REP_BADGE_HARD.has(b) ? ' hard' : ''}">${escHtml(b)}</span>`).join('')}</span>` : '';
+const repBadges = bs=>bs && bs.length ? `<span class="rep-badges">${bs.map(b=>`<span class="rep-badge${REP_BADGE_EASY.has(b) ? ' easy' : REP_BADGE_HARD.has(b) ? ' hard' : ''}"${b==='Classical' ? ' data-no-i18n' : ''}>${b==='Classical' ? L({ en:'Classical', fr:'Classique', de:'Klassisch', es:'Clásica', it:'Classica' }) : escHtml(b)}</span>`).join('')}</span>` : '';   // (Classical: an opening's, not a game's time control)
 // The starter's lines worked out ahead (scripts/rep-starters.js, for an empty repertoire): colour|first moves -> its
 // lines; used when your repertoire agrees with them (your own move kept wherever you have one), otherwise worked out here
 let repStarters = null;
@@ -14590,7 +14869,7 @@ function renderRepWizard(){
     app.innerHTML = `${head}<div class="rep-review rep-wiz">
       ${picks.length ? `<div class="cards">${picks.map(k=>{ const pk = wz.pick[k], n = repStarterCounts(REP_WIZ[k].c, pk.sans), lay = wz.layer[k] ?? REP_LAYER_DEF;
         return `<div class="card rep-wcard rep-wiz-sum"><span><span class="card-title">${escHtml(pk.name)}</span><span class="card-desc">${k==='w' ? 'As White' : k==='e4' ? 'As Black, against 1. e4' : 'As Black, against 1. d4'}</span>
-          ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===lay ? ' on' : ''}" data-wz-layer="${k}|${i}" aria-pressed="${i===lay}">${nm} <b>${n[i]}</b></button>`).join('')}</span>` : `<span class="rep-sub rep-wiz-later">With its common lines (${REP_BUILD_WAIT}).</span>`}</span></div>`; }).join('')}</div>
+          ${n ? `<span class="rep-layers">${REP_LAYER_NAMES.map((nm, i)=>i && n[i]===n[i - 1] ? '' : `<button class="rep-layer${i===lay ? ' on' : ''}" data-wz-layer="${k}|${i}" aria-pressed="${i===lay}"><span data-no-i18n>${repLayerNm(i)}</span> <b>${n[i]}</b></button>`).join('')}</span>` : `<span class="rep-sub rep-wiz-later">With its common lines (${REP_BUILD_WAIT}).</span>`}</span></div>`; }).join('')}</div>
       <p class="rep-sub">How deep for each, you can change it later from Import.</p>
       <div class="actions-row"><button class="btn" id="wzBuild">Create my repertoire</button></div>` : `<p class="rep-sub">Nothing picked yet.</p>`}
     </div>`;
@@ -14875,7 +15154,7 @@ function renderRepLine(){
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
       <h1>${ed ? 'Edit line' : opn ? 'New line' : repGamesInImport && x.kind!=='var' ? REP_CAUSE[repCause(x)] : bad && x.kind==='dev' ? 'Off your line' : yours ? 'Alternative' : 'New answer'}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
-       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew || opn && BETA && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? '' : 'disabled'}>Add</button>`}${opn || lv.from==='import' && !repGamesInImport ? '' : `<button class="title-chip rep-skipc" id="repSkipLine"><span>${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
+       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add" id="repAddLine" ${hasNew || opn && BETA && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? '' : 'disabled'} aria-label="Add"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="xl-t">Add</span></button>`}${opn || lv.from==='import' && !repGamesInImport ? '' : `<button class="title-chip rep-skipc" id="repSkipLine" aria-label="${skipped ? 'Unskip' : 'Skip'}"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${skipped ? 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3' : 'M6 5l9 7-9 7zM19 5v14'}"/></svg><span class="xl-t">${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}
     </div>
     ${repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? `<div class="rep-add-busy">${repProgHtml(repBuilds[0].key===x.c + '|' + line.join(' ') ? repBuilds[0].prog : 0, `Adding its common lines (${REP_BUILD_WAIT}).`)}</div>` : ''}
