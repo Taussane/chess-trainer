@@ -253,12 +253,12 @@ async function stbRun(){
   try{
     const L = stbList();
     for(let j = 0; j < L.length && on(); j++){ const o = L[j]; if(S.lines[o.key]) continue;
-      S.now = o.name; S.prog = 0; draw();
+      S.now = o.name; S.prog = 0; draw(); const t0 = performance.now(); let looks = 0, paused = 0;   // (kept with its lines, and in the file: seconds in all, positions looked at, seconds of pauses Lichess asked for)
       // (Lichess or the connection away for a while: the same opening again a minute later, for half an hour; what was
       // fetched is kept)
       for(let tries = 0; on(); tries++){
-        try{ const t = await repStarterLinesX(o.c, repStarterBases(o.c, o.sans), (i, f)=>{ if(S.id!==id) throw new Error('replaced'); S.now = `${o.name} · engine (${i})`; S.prog = f || 0; draw(); }, sec=>{ if(S.id!==id) return; S.now = `${o.name} · Lichess asks for a pause (${sec} s)`; draw(); });
-          if(S.id!==id) return; if(sfState==='error') throw new Error('The engine stopped: refresh the page, then Go on'); S.lines[o.key] = t; stbKeep(); break; }
+        try{ const t = await repStarterLinesX(o.c, repStarterBases(o.c, o.sans), (i, f)=>{ if(S.id!==id) throw new Error('replaced'); looks = i; S.now = `${o.name} · engine (${i})`; S.prog = f || 0; draw(); }, sec=>{ if(S.id!==id) return; paused += sec; S.now = `${o.name} · Lichess asks for a pause (${sec} s)`; draw(); });
+          if(S.id!==id) return; if(sfState==='error') throw new Error('The engine stopped: refresh the page, then Go on'); S.lines[o.key] = Object.assign(t, { t:[Math.round((performance.now() - t0) / 1000), looks, paused] }); stbKeep(); break; }
         catch(e){ if(S.id!==id) return; if(sfState==='error' || tries >= 30) throw e; S.now = `${o.name} · ${e.message}, trying again`; draw(); await new Promise(r=>setTimeout(r, stbPause)); } }
     }
   }catch(e){ S.err = e.message; }
@@ -305,7 +305,7 @@ function renderRepStarterBuild(){
         ${signed && !S.run ? `<button class="btn secondary" id="stbMeasure">Measure my studies</button>` : ''}
         ${signed && (n || S.run) && !S.measure ? `<button class="btn secondary" id="stbRedo">${S.ask ? 'Confirm' : 'Rebuild all'}</button>` : ''}
         ${n===L.length && !S.run ? `<button class="btn" id="stbDl">Download rep-starters.json</button>` : ''}</div>
-      <div class="cards">${L.map(o=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(o.name)}</span><span class="card-desc">${S.lines[o.key] ? REP_LAYER_NAMES.map((x, i)=>repStarterLayer(S.lines[o.key], i).length).join(' / ') + ' lines' : S.run && S.now.startsWith(o.name) ? 'Building…' : 'To do'}</span></span>${S.lines[o.key] && !S.run ? `<button class="btn secondary" data-stb-redo="${escHtml(o.key)}">Again</button>` : ''}</div>`).join('')}</div>
+      <div class="cards">${L.map(o=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(o.name)}</span><span class="card-desc">${S.lines[o.key] ? REP_LAYER_NAMES.map((x, i)=>repStarterLayer(S.lines[o.key], i).length).join(' / ') + ' lines' + (S.lines[o.key].t ? ` · ${Math.floor(S.lines[o.key].t[0] / 60)}:${String(S.lines[o.key].t[0] % 60).padStart(2, '0')}` : '') : S.run && S.now.startsWith(o.name) ? 'Building…' : 'To do'}</span></span>${S.lines[o.key] && !S.run ? `<button class="btn secondary" data-stb-redo="${escHtml(o.key)}">Again</button>` : ''}</div>`).join('')}</div>
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
   on('repBack', ()=>{ screen = 'account'; rep.view = 'train'; render(); });
