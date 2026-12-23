@@ -7,7 +7,10 @@ const REP_OWN_CLOSE = 20;   // (your move: the moves within 0.2 of a pawn of the
 const REP_LAYER_DEF = 1, REP_LAYER_NAMES = ['Core', 'Solid', 'Advanced'];
 // (the complete list, Advanced: their replies met in this share of the opening's games or more, 30 lines at most (22-23 on
 // average for the wizard's 24, 21 December 2026); Core a third of it, Solid two thirds, whatever its size)
-const REP_SHARE = 0.0195, REP_MAX_LINES = 30;
+const REP_SHARE = 0.0195, REP_MID_LINES = 22, REP_MAX_LINES = 30;
+// (how often a reply must be met to be the next line: more, the more lines the opening has already, so that one with few
+// good replies and one with many come out about the same size)
+const repShareAt = lines=>REP_SHARE * Math.pow(lines / REP_MID_LINES, 3);
 const REP_PRIOR = 200, REP_END_PLY = 24;   // (the engine's view of their replies counts as this many games: it leads where few are played, the games where many are)
 // (how deep at most, as in those studies: the main line 8 moves, the others 6; a few moves past an opening's own first
 // moves when they're long; past it, only to finish an exchange or answer a check)
@@ -52,7 +55,7 @@ function repNamedMoves(nodes, fen){
 }
 // (an opening's common lines built here: signed in with Lichess, every move as played there; otherwise the engine's
 // sound moves; either way the complete tree, kept on the device, and the depth asked)
-const REP_TREE_V = 15;   // (a rule changed: the lines kept on devices worked out again)
+const REP_TREE_V = 16;   // (a rule changed: the lines kept on devices worked out again)
 async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
   const lich = !!(lichessAuth && lichessAuth.token), pre = Object.assign(await repStarterLinesX(c, repStarterBases(c, base), onStep, null, lich ? repMixMoves : async f=>Object.assign((await repEngMoves(f)) || [], { eng:true })), { eng:lich ? undefined : 1, v:REP_TREE_V });   // (without Lichess: the engine's moves, the same rules)
   repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (its depths, as for the openings worked out ahead)
@@ -140,7 +143,7 @@ async function repEngMoves(fen){
 //  - theirs (decided 22 December 2026): the engine's good replies (within 0.8 of a pawn of its best), and the most
 //    played one, good or not; no other. Between them, the games decide which come first, the engine where few are played
 //    (REP_PRIOR); the engine's best weighed as half its position at least;
-//  - the depths: those replies met often enough (REP_SHARE), 30 lines at most: Advanced; the first third of them opened,
+//  - the depths: those replies met often enough (repShareAt), about 22 lines, 30 at most: Advanced; the first third of them opened,
 //    Core, two thirds, Solid, each depth going on from the one before;
 //  - a line goes on through their first reply, however few the games, to move 8 for the main line, 6 for
 //    the others (repEndAt), further to finish an exchange or answer a check; it ends at a position another line goes
@@ -187,10 +190,11 @@ async function repStarterLinesX(c, bases, onStep, onWait, moves = repXMoves){
   // the replies opened, the weightiest first, to the share or the number of lines
   const plyOf = n=>repEndAt(n.base, n.main ? 1 : 0), owner = new Map(), posOf = n=>repKey(at(n.sans).fen());
   const q = [], order = [], marks = [[0, roots.length]]; let lines = roots.length;
-  const wait = async n=>{ if(n.sans.length >= plyOf(n)) return; const k = posOf(n); if(owner.has(k)) return; owner.set(k, n); for(const r of await replies(n)) if(r.w >= REP_SHARE) q.push([n, r]); };
+  const wait = async n=>{ if(n.sans.length >= plyOf(n)) return; const k = posOf(n); if(owner.has(k)) return; owner.set(k, n); for(const r of await replies(n)) if(r.w >= REP_SHARE / 8) q.push([n, r]); };
   for(const n of roots) await wait(n);
   while(q.length){
-    q.sort((a, b)=>b[1].w - a[1].w); const [n, r] = q[0]; toGo(Math.max(3, 4.1 * lines + 3.6 * q.length + 8.8 * q.reduce((z, x)=>z + Math.log(x[1].w / REP_SHARE), 0) - 34.7)); q.shift(); if(n.kids.some(x=>x.m===r.m)) continue;
+    q.sort((a, b)=>b[1].w - a[1].w); const [n, r] = q[0], often = q.filter(x=>x[1].w >= REP_SHARE); toGo(Math.max(3, 4.1 * lines + 3.6 * often.length + 8.8 * often.reduce((z, x)=>z + Math.log(x[1].w / REP_SHARE), 0) - 34.7)); q.shift();
+    if(r.w < repShareAt(lines)) break; if(n.kids.some(x=>x.m===r.m)) continue;
     // (a line branching: their most played reply too, always)
     const top = n.rep[0], add = n.kids.length || r===top ? [r] : [top, r], more = lines + add.length - (n.kids.length ? 0 : 1);
     if(more > REP_MAX_LINES) break;

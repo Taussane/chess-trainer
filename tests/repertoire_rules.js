@@ -11,6 +11,8 @@ const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = req
     const pg = [], base = 'e4 e5 Nf3 Nc6 d4'.split(' '), o = await repStarterLinesX('w', base, (i, f) => pg.push(f), null, big), dep = [o.lv[0], o.lv[1], o.l.map(l => l[0])];
     const few = await repStarterLinesX('w', base, null, null, async fen => (await big(fen)).map(([m, n]) => [m, fen.split(' ')[5] > 4 ? 10 : n]));
     const none = await repStarterLinesX('w', base, null, null, async () => []), at5 = (() => { const g = new Chess(); base.forEach(m => g.move(m)); return g.moves().sort(); })();
+    const eq = n => async fen => Object.assign(new Chess(fen).moves().sort().slice(0, n).map((m, i) => [m, Math.round(1e6 / (i + 1))]), { eng: true }), keepE = repEngMoves, sizes = [];
+    for (const n of [2, 5]) { repEngMoves = eq(n); sizes.push((await repStarterLinesX('w', base, null, null, async () => [])).l.length); } repEngMoves = keepE;
     // Import, beside another move of yours there: the same lines
     const own = o.l[0][0].split(' '), g = new Chess(); own.slice(0, 6).forEach(m => g.move(m)); const other = g.moves().find(m => m !== own[6]);
     repLoad(); repAddLinesBulk('w', [own.slice(0, 6).concat(other)]); lichessAuth = { username: 'me', token: 't' }; const mix = repXMoves; repXMoves = big;
@@ -20,9 +22,10 @@ const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = req
     // the London, two ways
     const lon = await repStarterLinesX('w', repStarterBases('w', 'd4 d5 Bf4'.split(' ')), null, null, big); repEngineTop = real; repEngMoves = realE;
     const list = openingCatalog().best.get('London System');
-    return { pg, dep, w: o.l.map(l => l[1]), few: few.l.map(l => l[0]), none: none.l.map(l => l[0]), at5, same: imp.map(l => l.join(' ')).sort().join('|') === dep[2].slice().sort().join('|'), kept: repChunks('w').some(x => x.sans[6] === other), off: [off.lv[0].length, off.lv[1].length, off.l.length], strict, lon: lon.l.map(l => l[0]), wb: repWizBase('w', list).join(' '), other: repWizBase('w', ['e4', 'e5', 'Nf3']).join(' ') }; });
+    return { pg, dep, w: o.l.map(l => l[1]), few: few.l.map(l => l[0]), none: none.l.map(l => l[0]), at5, sizes, same: imp.map(l => l.join(' ')).sort().join('|') === dep[2].slice().sort().join('|'), kept: repChunks('w').some(x => x.sans[6] === other), off: [off.lv[0].length, off.lv[1].length, off.l.length], strict, lon: lon.l.map(l => l[0]), wb: repWizBase('w', list).join(' '), other: repWizBase('w', ['e4', 'e5', 'Nf3']).join(' ') }; });
   const n = r.dep.map(d => d.length), rep1 = L => new Set(L.map(l => l.split(' ')[5]));
   check('size: 30 lines at most, Core a third, Solid two thirds', n[2] <= 30 && Math.abs(n[0] - n[2] / 3) <= 1 && Math.abs(n[1] - n[2] * 2 / 3) <= 1, n);
+  check('balanced: few good replies or many, about as many lines', r.sizes.every(x => x >= 15 && x <= 27), r.sizes);
   check('each depth goes on from the one before', [[0, 1], [1, 2]].every(([a, b]) => r.dep[a].every(x => r.dep[b].some(y => (y + ' ').startsWith(x + ' ')))), n);
   check('the progress: never back, near the end when done', r.pg.length > 20 && r.pg.every((x, i) => !i || x >= r.pg[i - 1]) && r.pg[0] < 0.1 && r.pg[r.pg.length - 1] > 0.9, [r.pg[0], r.pg[r.pg.length - 1]]);
   const first = [...rep1(r.dep[2])], ix = first.map(m => r.at5.indexOf(m)).sort();
