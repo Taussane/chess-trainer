@@ -189,4 +189,6 @@ function repMvFade(el){
   const f = ()=>{ const end = el.scrollTop >= el.scrollHeight - el.clientHeight - 2; el.classList.toggle('fade-t', el.scrollTop > 2); el.classList.toggle('fade-b', !end); return end; };
   f(); el.addEventListener('scroll', f); return f;
 }
-const repMoveHtml = (sans, from = 0, cur = -1, fresh = 1e9)=>sans.map((m, i)=>i < from ? '' : `${i % 2===0 ? (i / 2 + 1) + '. ' : i===from ? Math.floor(i / 2) + 1 + '… ' : ''}<b${i===cur ? ' class="rep-cur"' : i >= fresh ? ' class="rep-new"' : ''} data-ply="${i + 1}">${escHtml(sanIn(m, i % 2 ? 'b' : 'w'))}</b>`).filter(Boolean).join(' ');
+const repMoveHtml = (sans, from = 0, cur = -1, fresh = 1e9, grey = 0)=>sans.map((m, i)=>{ if(i < from) return '';
+  const no = i % 2===0 ? (i / 2 + 1) + '. ' : i===from ? Math.floor(i / 2) + 1 + '… ' : '';
+  return `${no && i < grey ? `<span class="rep-grey">${no}</span>` : no}<b${i===cur ? ' class="rep-cur"' : i >= fresh ? ' class="rep-new"' : i < grey ? ' class="rep-grey"' : ''} data-ply="${i + 1}">${escHtml(sanIn(m, i % 2 ? 'b' : 'w'))}</b>`; }).filter(Boolean).join(' ');

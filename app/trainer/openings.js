@@ -375,7 +375,7 @@ function repSetDepth(k, to){
   st.lines = st.lines.filter(x=>!out.includes(x));
   // (a line cut back to this depth: the chapter this depth gives it, as when added at this depth (2. Nc3 d5: Other lines,
   // not the Exchange Variation a longer line of it reached))
-  const tl = to >= 0 ? lay(to) : [], gn = tl.length ? repGroupNames(tl).map(n=>repAppCh(c, n)) : [];
+  const tl = to >= 0 ? lay(to) : [], gn = tl.length ? repGroupNames(tl).map((n, i)=>repFileCh(c, repAppCh(c, n), tl[i])) : [];
   for(const t of keepT) if(!st.lines.some(x=>x.c===c && x.line.join(' ')===t)){ const i = tl.findIndex(l=>l.join(' ')===t), nm = i >= 0 ? gn[i] : null; if(nm) repEnsureCh(c, nm);
     st.lines.push({ c, line:t.split(' '), src:'open', ch:nm || undefined }); }   // (a line cut back: in again, shorter)
   repHideLeft(c, out.map(x=>x.line), was, (l, nm)=>to < 0 && under(l) && (REPERTOIRE[c].bi || made0.has(nm)) && !st.lines.some(x=>x.c===c && x.line.join(' ')===l.join(' ')));
@@ -418,9 +418,22 @@ function repGroupNames(lines){
 // (a line's opening, as the explorer names it: the last named position it goes through, whatever the order of moves
 // (the Caro-Kann's Classical by 3. Nc3), else its moves' own order)
 const repLineName = line=>openingOf(line);
+// (a chapter the app split by variation, past 10 lines: a line that comes later goes into its own variation's)
+function repFileCh(c, name, line){
+  const st = repLoad(), kids = (st.newCh || []).filter(x=>x.c===c && x.name!==name && x.name.startsWith(name + (name.includes(': ') ? ', ' : ': ')) && REPERTOIRE[c].ch.includes(x.name)).map(x=>x.name); if(!kids.length) return name;
+  const n = openingOf(line) || ''; return kids.filter(k=>n===k || n.startsWith(k + ', ')).sort((a, b)=>b.length - a.length)[0] || name;
+}
+// (those filed in the chapter split before 23 December 2026: moved to their variation's, here and in your Lichess study)
+let repRefiled = false;
+function repRefile(){
+  const st = repLoad(); for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
+    const made = new Set((st.newCh || []).filter(x=>x.c===c).map(x=>x.name)), mv = (st.lines || []).filter(x=>x.c===c && !x.own && x.ch && made.has(x.ch)).map(x=>[x, repFileCh(c, x.ch, x.line)]).filter(([x, n])=>n!==x.ch); if(!mv.length) continue;
+    const names = [...new Set(mv.flatMap(([x, n])=>[x.ch, n]))]; for(const [x, n] of mv) x.ch = n;
+    repDataVer++; delete repIdx[c]; delete repChunkIdx[c]; repSave(); repSendChapters(c, names); if(screen==='repertoire') render(); }
+}
 function repAddLinesBulk(c, lines, group = false){
   const st = repLoad(), chs = new Set(), sp = repStudyPaths(c).filter(([nm])=>!st.newCh.some(x=>x.c===c && x.name===nm)).map(([, l])=>l.join(' ') + ' '), inStudy = l=>sp.some(t=>t.startsWith(l.join(' ') + ' ')); let n = 0;
-  const groups = group ? repGroupNames(lines).map(n=>n && repAppCh(c, n)) : null;
+  const groups = group ? repGroupNames(lines).map((n, i)=>n && repFileCh(c, repAppCh(c, n), lines[i])) : null;
   // (the named variations' chapters made first, Other lines last: so in your study too)
   const order = lines.map((_, i)=>i); if(groups) order.sort((a, b)=>/: Other lines( \(\d+\))?$/.test(groups[a]) - /: Other lines( \(\d+\))?$/.test(groups[b]) || a - b);
   for(const li of order){ const line = lines[li];
@@ -692,24 +705,27 @@ function repTreeHtml(gr, st, propRow){
       if(!c){ c = { m, i, kids:[], prop:null, path:sans.slice(0, i + 1), key:repKey(g.fen()), added: (repAdds(gr.c).at.get(k) || []).some(a=>a[0]===m) }; n.kids.push(c); }
       n = c; });
     return n; };
-  for(const r of gr.rows){ put(r.ch.sans);
+  // (grey: the moves every line through them starts after, on the board already in its drill)
+  for(const r of gr.rows){ { put(r.ch.sans); const g = r.grey || 0, p = r.ch.sans; let c = root; for(let i = 0; i < p.length; i++){ c = c.kids.find(x=>x.m===p[i] && !x.prop); c.g = (c.g===undefined || c.g) && i < g; } }
     for(const x of r.props){ let n = root, i = 0; const pre = x.sans.slice(0, -1);   // (the proposal hangs where it leaves your line)
       for(; i < pre.length; i++){ const c = n.kids.find(k=>k.m===pre[i] && !k.prop); if(!c) break; n = c; }
       // (reached in your games by another move order: under your line's node of that same position)
       if(i < pre.length){ const find = nd=>{ for(const c of nd.kids){ if(c.prop) continue; if(c.key===x.k) return c; const f = find(c); if(f) return f; } return null; }; const f = find(root); if(f){ n = f; i = f.i + 1; } }
       n.kids.push({ prop:x, i }); } }
-  const out = [];
+  const out = [], setup = gr.first ? gr.s.sans.join(' ') : null;
   const chain = (n, depth)=>{   // n: the first node of a line
     if(n.prop){ out.push(`<div class="rep-branch" style="--d:${depth}">${propRow(n.prop)}</div>`); return; }
     const sans = [], from = n.i; let cur = n;
-    for(;;){ sans[cur.i] = cur.m; if(cur.kids.length!==1 || cur.kids[0].prop) break; cur = cur.kids[0]; }
+    let grey = 0; for(;;){ sans[cur.i] = cur.m; if(cur.g) grey = cur.i + 1; if(cur.kids.length!==1 || cur.kids[0].prop || setup && cur.i===gr.s.ply - 1 && cur.path.join(' ')===setup) break; cur = cur.kids[0]; }
     // (a row: the line on the board from where the row starts, followed to its end)
     let end = cur; while(end.kids.some(k=>!k.prop)) end = end.kids.find(k=>!k.prop);
+    // (the first moves alone: opened on the first line that goes on from them)
+    if(setup && end.path.join(' ')===setup){ const x = [...repSetups(gr.c).of].find(([, h])=>h.s===gr.s && h.n===gr.s.ply); if(x) end = Object.assign({}, end, { path:x[0].sans }); }
     const p = end.path.join(' ');   // (the line a row opens: skipped as a whole)
     const realCh = ((gr.rows.find(r=>r.ch.key===p) || gr.rows.find(r=>(r.ch.key + ' ').startsWith(p + ' ')) || gr.rows[0] || {}).ch || {}).ch || gr.ch;   // (its own chapter, not the heading it's shown under)
-    repViewLines.push({ c:gr.c, ch:realCh, line:end.path, from, p, leaf:cur===end });
+    repViewLines.push({ c:gr.c, ch:realCh, line:end.path, from:cur===end && grey > from ? grey : from, p, leaf:cur===end });
     const skip = cur===end && repSkippedAt(gr.c, p);   // (greyed out)
-    out.push(`<p class="rep-moves rep-branch rep-view${skip ? ' rep-skipped' : ''}" style="--d:${depth}" data-vline="${repViewLines.length - 1}">${repMoveHtml(sans, from)}</p>`);
+    out.push(`<p class="rep-moves rep-branch rep-view${skip ? ' rep-skipped' : ''}" style="--d:${depth}" data-vline="${repViewLines.length - 1}">${repMoveHtml(sans, from, -1, 1e9, grey)}</p>`);
     for(const k of cur.kids) chain(k, depth + 1);
   };
   for(const k of root.kids) chain(k, 0);

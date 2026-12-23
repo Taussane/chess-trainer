@@ -25,6 +25,7 @@ TESTS=(
   tests/repertoire_readd.js
   tests/repertoire_notation.js
   tests/repertoire_kept.js
+  tests/repertoire_setup.js
   tests/final_stored.js
   tests/sideways_bars.js
   tests/repertoire_import.js

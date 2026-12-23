@@ -581,16 +581,31 @@ function repShownCh1(x){
   const fam = op.split(': ')[0];
   return REP_CH_GENERIC.test(x.ch.trim()) ? (repGroupNames([x.sans])[0] || fam + ': Other lines') : fam + ': ' + x.ch;   // (the variation as an opening's chapters are named)
 }
+// (the variation a line of an opening picked shows under: one level under the opening's name ("Double Spanish" in the Four
+// Knights' Spanish Variation), whatever its depth and its chapter; a variation with one line only in the opening's
+// deepest set, or a line no variation names: '', right under the first moves)
+function repVarLabel(s, sans){
+  const lv = n=>{ const i = n.indexOf(': '); return [i < 0 ? n : n.slice(0, i)].concat(i < 0 ? [] : n.slice(i + 2).split(', ')); }, own = lv(s.name || '');
+  const lab = (n)=>{ if(!n) return ''; const l = lv(n); if(l[0]!==own[0]) return l.slice(0, 2).join(', '); let i = 0; while(i < own.length && l[i]===own[i]) i++; return l[i] || ''; };
+  if(!s.labs || s.labs.v!==repStarters){ const pre = repStarters && repStarters[s.k], P = pre && repPre(pre), ls = P ? P.ls.map(l=>l[0].split(' ')) : []; s.tn = repTransNames(ls.length ? ls : [sans]);
+    const n = new Map(); for(const l of ls){ const x = lab(s.tn(l)); n.set(x, (n.get(x) || 0) + 1); } s.labs = { v:repStarters, n }; }
+  const x = lab(s.tn(sans)), n = s.labs.n; return x && (!n.size || !n.has(x) || n.get(x) > 1) ? x : '';
+}
 function renderRepReview(){
   // (a game proposal skipped: in Import › Games only; a study's example skipped: here, greyed)
   const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repGamesInImport ? [] : repOffers().filter(x=>!x.skipped || x.kind==='var'); repViewLines = [];   // (the beta: your games' proposals in Import › Games only)
   const groups = [];   // { c, ch, rows:[{ chunk, props:[] }] }
   const where = {};    // gap id -> row
   for(const c of repColours()){
+    // (the beta: each opening picked, its first moves then its lines by variation; your study's own lines, by chapter)
+    const SU = BETA ? repSetups(c) : null;
+    if(SU) for(const s of SU.all) groups.push({ c, ch:s.shown || s.name || openingOf(s.sans) || 'Openings', s, first:true, rows:[{ ch:{ c, key:s.sans.join(' '), sans:s.sans, start:0, ch:([...SU.of].find(([, h])=>h.s===s)[0] || {}).ch }, props:[], keys:new Set() }] });
     for(const ch of repChunks(c)){
-      const dch = repShownCh(ch);
-      let gr = groups.find(x=>x.c===c && x.ch===dch); if(!gr) groups.push(gr = { c, ch:dch, rows:[] });
-      const row = { ch, props:[], keys:new Set() }; gr.rows.push(row);
+      const h = SU && SU.of.get(ch), lab = h ? repVarLabel(h.s, ch.sans) : null, fam0 = h ? (h.s.shown || h.s.name || '').split(': ')[0] : '', dch = h ? (lab ? fam0 + ': ' + lab : groups.find(x=>x.s===h.s).ch) : repShownCh(ch);
+      if(h){ let gr = groups.find(x=>lab ? x.c===c && !x.first && x.ch===dch && (!x.s || x.s===h.s) : x.s===h.s && x.first); if(!gr) groups.push(gr = { c, ch:dch, s:h.s, rows:[] }); gr.s = h.s;   // (a variation of your study's too: one heading)
+        gr.rows.push({ ch, props:[], keys:new Set(), grey:h.n }); continue; }
+      let gr = groups.find(x=>x.c===c && !x.first && x.ch===dch); if(!gr) groups.push(gr = { c, ch:dch, rows:[] });
+      const row = { ch, props:[], keys:new Set(), grey:BETA ? Math.max(0, ch.start - (ch.start ? 1 : 0)) : 0 }; gr.rows.push(row);
       const g = repGame(); ch.sans.forEach((m, i)=>{ if(i >= Math.max(0, ch.start - 1)) row.keys.add(repKey(g.fen())); g.move(m); });
     }
   }
@@ -602,7 +617,8 @@ function renderRepReview(){
     const row = rows.find(r=>r.ch.c===x.c && r.ch.ch===want && r.keys.has(x.k)) || rows.find(r=>r.ch.c===x.c && r.keys.has(x.k)); if(row){ row.props.push(x); where[x.id] = row; } }
   // (each opening's Other lines after its named variations, whenever added)
   const fam = g=>g.c + '|' + String(g.ch || '').split(': ')[0], firstAt = new Map(); const at0 = new Map(); groups.forEach((g, i)=>{ at0.set(g, i); if(!firstAt.has(fam(g))) firstAt.set(fam(g), i); });
-  groups.sort((a, b)=>firstAt.get(fam(a)) - firstAt.get(fam(b)) || /: Other lines$/.test(a.ch || '') - /: Other lines$/.test(b.ch || '') || at0.get(a) - at0.get(b));
+  const SO = [...new Set(groups.map(g=>g.s).filter(Boolean))];   // (an opening with several first ways: each followed by its own lines)
+  groups.sort((a, b)=>firstAt.get(fam(a)) - firstAt.get(fam(b)) || (a.s && b.s ? (a.s===b.s ? !!b.first - !!a.first : SO.indexOf(a.s) - SO.indexOf(b.s)) : 0) || /: Other lines$/.test(a.ch || '') - /: Other lines$/.test(b.ch || '') || at0.get(a) - at0.get(b));
   const loose = gaps.filter(x=>!where[x.id]);
   // (their move only: the line is searched once you open it)
   const propRow = (x, full)=>{   // (full: its moves from the start, under a new opening's name)
@@ -616,7 +632,7 @@ function renderRepReview(){
     <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
       ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repGamesInImport ? 0 : repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];   // (the beta: what your games bring, and its checking, in Import › Games)
         // (its size first, chapters and lines, to see a reorganization coming; then what's to examine)
-        const lines = cs.reduce((n, c)=>n + repChunks(c).length, 0), chs = cs.reduce((n, c)=>n + new Set(repChunks(c).map(x=>repShownCh(x))).size, 0);   // (the chapters with lines in them)
+        const all = c=>BETA ? repFromSetups(c) : repChunks(c), lines = cs.reduce((n, c)=>n + all(c).length, 0), chs = groups.length;   // (the chapters with lines in them)
         const skipped = lines - cs.reduce((n, c)=>n + repDrillChunks(c).length, 0);   // (out of the drills)
         const size = `${chs} ${chs===1 ? 'chapter' : 'chapters'} · ${lines} ${lines===1 ? 'line' : 'lines'}${skipped > 0 ? ` · ${skipped} skipped` : ''}`;
         return `<div class="posbar rep-pb"><div class="pos-title">${left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}

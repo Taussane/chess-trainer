@@ -57,11 +57,11 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
   await p.click('[data-rep-depth="w|e4 e5 Nf3 Nc6 d4|1"]'); await p.waitForTimeout(300);
   const w2 = await p.evaluate(() => [repLoad().lines.filter(x => x.c === 'w').length, repLoad().sto['w|e4 e5 Nf3 Nc6 d4'].l]);
   check('deeper: Solid added', w2[0] === ess[1] && w2[1] === 1, w2);
-  // (Review, as you'd open it: each opening's Other lines after its named variations, also those added with Solid)
+  // (Review, as you'd open it: each opening's variations, also those added with Solid)
   await p.evaluate(() => { const b = ['e4', 'c6']; repStarterNote('b', b, 'Caro-Kann Defense', 1); repAddLinesBulk('b', repStarterReady('b', b, 1), true); render(); });   // (the Caro-Kann as Black, Solid, as the starter adds it)
   await p.click('#repImBack'); await p.waitForTimeout(300);
   const hs = await p.evaluate(() => { const out = []; let cur = null; for (const h of document.querySelectorAll('.rep-hs, .rep-hch')) { if (h.className === 'rep-hs') out.push(cur = [h.textContent]); else if (cur) cur.push(h.textContent); } return out; });
-  check('Review: each opening\'s Other lines after its named variations', hs.length === 2 && hs.every(f => f.length > 3 && f[f.length - 1] === 'Other lines' && f.filter(h => h === 'Other lines').length === 1), hs);
+  check('Review: each opening\'s variations once each, the lines no variation names right under its first moves', hs.length === 2 && hs.every(f => f.length > 3 && !f.includes('Other lines') && new Set(f).size === f.length), hs);
   // (a line reaching another chapter's position by its own order of moves stays in its chapter: the Panov's 5. Nc3 Nc6,
   // reached by the Slav's Modern Line too. Caro-Kann Advanced, then the Slav Solid, Core, Advanced, by the chips)
   await p.evaluate(() => { const b = 'd4 d5 c4 c6'.split(' '); repStarterNote('b', b, 'Slav Defense', 1); repAddLinesBulk('b', repStarterReady('b', b, 1), true); rep.view = 'import'; rep.im = { path: [], q: '', src: 'open' }; render(); });

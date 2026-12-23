@@ -288,9 +288,40 @@ function repRound(){
 // Lines in the drills: your study's, less the ones you skipped (a whole line, to its end: the moves it shares with
 // another line stay in the drills with it)
 const repSkippedAt = (c, line)=>(repLoad().skipL || []).some(x=>x.c===c && x.p===line);
+// ---- An opening's first moves (those picked in the wizard or Import: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5), decided 23
+// December 2026: a drill line of their own; its other lines are played from the reply to them, their moves up to there on
+// the board already, whatever the chapter they're kept in. Your study's own lines: as its chapters cut them.
+// (each: { k: its opening (st.sto), sans, at: its position, ply }, your answer added when they end on their move)
+const repSetupMemo = {};
+function repSetups(c){
+  const st = repLoad(), list = repChunks(c), ks = Object.keys(st.sto || {}).filter(k=>k.startsWith(c + '|')).sort().join('/'), m = repSetupMemo[c];
+  if(m && m.list===list && m.ks===ks) return m;
+  const at = new Map();
+  for(const k of ks ? ks.split('/') : []) for(const [, b, all] of repStarterBases(c, k.slice(2).split(' ')).map((b, i, all)=>[i, b, all])){
+    const g = repGame(), sans = []; let ok = true; for(const x of b){ if(!g.move(x)){ ok = false; break; } sans.push(x); } if(!ok) continue;
+    const name = repNameAtPos(g.fen()) || openingOf(sans) || '';
+    if(g.turn()===c){ const a = repMoves(c, repKey(g.fen())).find(x=>x[1]===1); if(!a || !g.move(a[0])) continue; sans.push(a[0]); }
+    const p = repKey(g.fen()); if(!at.has(p)) at.set(p, { k, sans, at:p, ply:sans.length, name, shown:all.length > 1 ? String(st.sto[k].n || '').split(' · ')[0] : '' }); }   // (shown: the opening's own name, when it has several first ways: the London)
+  // (each line the app keeps: the last such position it goes on from, and after how many moves of its own)
+  const recs = new Set((st.lines || []).filter(x=>x.c===c).map(x=>x.line.join(' '))), of = new Map(), used = new Set();
+  if(at.size) for(const x of list){ if(!recs.has(x.key)) continue; const g = repGame(); let hit = null;
+    x.sans.forEach((mv, i)=>{ g.move(mv); const s = at.get(repKey(g.fen())); if(s && i + 1 < x.sans.length) hit = { s, n:i + 1 }; });
+    if(hit){ of.set(x, hit); used.add(hit.s); } }
+  return repSetupMemo[c] = { list, ks, all:[...at.values()].filter(s=>used.has(s)), of };
+}
+function repFromSetups(c){
+  const S = repSetups(c); if(!S.all.length) return S.list; if(S.drill) return S.drill;
+  const cut = (x, sans, n)=>{ const g = repGame(), pos = [], plan = {}; let start = -1;
+    sans.forEach((mv, i)=>{ const k = repKey(g.fen()), mine = k.split(' ')[1]===c; if(i >= n){ if(mine){ if(start < 0) start = i; pos.push(k); } else if(start >= 0){ const m = repMoves(c, k).find(a=>a[0]===mv); if(m) plan[k] = m; } } g.move(mv); });
+    return start < 0 ? null : Object.assign({}, x, { start, from:n, pos, plan }); };
+  const has = new Set(S.list.map(x=>x.key)), out = [];
+  for(const s of S.all){ const key = s.sans.join(' '); if(has.has(key)) continue; has.add(key); const x = [...S.of].find(([, h])=>h.s===s)[0], y = cut({ c, key, ch:x.ch, sans:s.sans, mv:[], setup:true }, s.sans, 0); if(y) out.push(y); }
+  for(const x of S.list){ const h = S.of.get(x); out.push(h && cut(x, x.sans, h.n) || x); }
+  return S.drill = out;
+}
 function repDrillChunks(c){ const t0 = performance.now(); try{ return repDrillChunks_(c); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repDrillChunks', ms); } }   // (timed, for the Timing log)
 function repDrillChunks_(c){
-  const list = repChunks(c), sk = new Set((repLoad().skipL || []).filter(x=>x.c===c).map(x=>x.p)); if(!sk.size) return list;
+  const list = BETA ? repFromSetups(c) : repChunks(c), sk = new Set((repLoad().skipL || []).filter(x=>x.c===c).map(x=>x.p)); if(!sk.size) return list;
   const on = (x, y)=>y.key===x.key || y.key.startsWith(x.key + ' ');
   const ends = list.filter(x=>!list.some(y=>y!==x && on(x, y)));
   return list.filter(ch=>{ const ls = ends.filter(e=>on(ch, e)); return !ls.length || !ls.every(e=>sk.has(e.key)); });
@@ -739,6 +770,7 @@ function renderRepertoire(){ const t0 = performance.now(); try{ return renderRep
 function renderRepertoire_(){
   repSyncStudy();   // (your Lichess study: its latest, when it changed)
   if(BETA) repBuildsResume();
+  if(BETA && !repRefiled){ repRefiled = true; setTimeout(()=>{ repWait(()=>repPushN || repBuilds.length ? null : true, 600000).then(repRefile); }, 5000); }   // (once a visit, nothing being sent)
   if(repOn() && !repCheckAll.t && !repChkRun) repCheckAll.t = setTimeout(()=>{ repCheckAll.t = 0; repCheckAll(); }, 3000);   // (your games' replies checked in the background, ready for Review)
   repLoad();
   if(!rep) rep = { c: repStore.c, drill:null, view:'train' };
