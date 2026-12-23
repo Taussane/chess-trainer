@@ -14043,7 +14043,7 @@ function repNamedMoves(nodes, fen){
 }
 // (an opening's common lines built here: signed in with Lichess, every move as played there; otherwise the engine's
 // sound moves; either way the complete tree, kept on the device, and the depth asked)
-const REP_TREE_V = 16;   // (a rule changed: the lines kept on devices worked out again)
+const REP_TREE_V = 17;   // (a rule changed: the lines kept on devices worked out again)
 async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
   const lich = !!(lichessAuth && lichessAuth.token), pre = Object.assign(await repStarterLinesX(c, repStarterBases(c, base), onStep, null, lich ? repMixMoves : async ()=>Object.assign([], { eng:true })), { eng:lich ? undefined : 1, v:REP_TREE_V });   // (without Lichess: the engine's moves, the same rules)
   repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (its depths, as for the openings worked out ahead)
@@ -14130,12 +14130,20 @@ async function repEngMoves(fen, ms = REP_LIVE_MS){
   const v = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp, best = v(r.lines[0]);
   const good = r.lines.filter(l=>best - v(l) <= 80).map(l=>{ const m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined }); return m && [m.san, Math.exp(-(best - v(l)) / 30)]; }).filter(Boolean);
   const sum = good.reduce((a, m)=>a + m[1], 0), out = good.map(m=>[m[0], Math.round(1e6 * m[1] / sum)]);
-  out.eng = true; repEngMemo.set(k, out); return out;
+  out.eng = true; out.best = best; out.sum = sum; repEngMemo.set(k, out); return out;
+}
+// (more replies than its 5 best can be good: those people play, asked about together in one more look; the good ones added)
+async function repPlayedGood(fen, good, sans, ms){
+  const uci = m=>{ const x = new Chess(fen).move(m); return x && x.from + x.to + (x.promotion || ''); }, by = new Map(sans.map(m=>[uci(m), m]));
+  const r = await repEval(fen, { searchmoves:[...by.keys()].join(' '), movetime:ms, depth:LIVE_DEPTH }); if(evalFailed(r) || !r.lines) return good;
+  const v = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp, more = r.lines.filter(l=>by.has(l.uci) && good.best - v(l) <= 80).map(l=>[by.get(l.uci), Math.round(1e6 * Math.exp(-Math.max(0, good.best - v(l)) / 30) / good.sum)]);
+  return Object.assign(good.concat(more), { eng:true, best:good.best, sum:good.sum });
 }
 // An opening's common lines, one way for all: the wizard's file (the owner's builder) and Import; only where the moves'
 // weights come from differs (moves: Lichess's games, or none when it isn't reached). Whatever your repertoire has already.
 //  - yours: one move a position: the engine's best that stays in the opening, or the most played within 0.2 of a pawn;
-//  - theirs (decided 22 December 2026): the engine's good replies (within 0.8 of a pawn of its best), and the most
+//  - theirs (decided 22 December 2026): the good replies (within 0.8 of a pawn of the engine's best: its 5 best, and any
+//    other played often: the Ruy Lopez's 3… d6), and the most
 //    played one, good or not; no other. Between them, the games decide which come first, the engine where few are played
 //    (REP_PRIOR); the engine's best weighed as half its position at least;
 //  - the depths: those replies met often enough (repShareAt), about 22 lines, 30 at most: Advanced; the first third of them opened,
@@ -14173,7 +14181,10 @@ async function repStarterLinesX(c, bases, onStep, onWait, moves = repXMoves){
   const replies = async n=>{ if(n.rep) return n.rep; const g = at(n.sans); if(!g.moves().length || g.turn()===c) return n.rep = [];   // (over, or no answer found for you: the line ends there)
    
     // (the engine's good replies, and the most played one whatever it's worth; between them, the games decide)
-    step(); const [mv, good] = engOnly ? [await count(g.fen()), await repEngMoves(g.fen(), ms)] : await Promise.all([count(g.fen()), repEngMoves(g.fen(), ms)]), seen = mv.eng ? [] : mv, eng = new Map(good.map(m=>[m[0], m[1] / 1e6]));
+    step(); let [mv, good] = engOnly ? [await count(g.fen()), await repEngMoves(g.fen(), ms)] : await Promise.all([count(g.fen()), repEngMoves(g.fen(), ms)]), seen = mv.eng ? [] : mv, tot = sum(seen);
+    const ask = good.best==null ? [] : seen.slice(1).filter(m=>!good.some(x=>x[0]===m[0]) && n.r * m[1] / tot >= REP_SHARE / 2).slice(0, 5).map(m=>m[0]);   // (met often enough to be a line of their own)
+    if(ask.length){ step(); good = await repPlayedGood(g.fen(), good, ask, ms); }
+    const eng = new Map(good.map(m=>[m[0], m[1] / 1e6]));
     const list = good.map(m=>m[0]); if(seen.length && !list.includes(seen[0][0])) list.push(seen[0][0]);
     const pts = list.map(m=>((seen.find(x=>x[0]===m) || [0, 0])[1]) + REP_PRIOR * (eng.get(m) || 0)), all = pts.reduce((a, x)=>a + x, 0);
     if(!all) return n.rep = [];

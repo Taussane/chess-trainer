@@ -45,6 +45,14 @@ const len = L => L.reduce((a, l) => a + l.split(' ').length, 0) / L.length, n0 =
     let n = 0; repStarterLinesX = async (c, b) => { if (++n >= 3 && n <= 7) throw new Error('Lichess not reached'); return { l: [[b[0].join(' '), 1]], lv: [[], []] }; };
     await stbRun(); const done = Object.keys(stb.lines).length, err = stb.err; stb = null; const kept = Object.keys(stbLoad().lines).length; repStarterLinesX = real; return { old, done, err, kept, all: all.length, n }; });
   check('Build: lines from older rules not kept; Lichess away for a while: it goes on by itself, to the last opening', nb.old === 0 && nb.done === nb.all && !nb.err && nb.kept === nb.all && nb.n === nb.all + 5, nb);
+  // (a good reply people play, though not among the engine's 5 best (the Ruy Lopez's 3… d6), is in; a bad one, or one hardly played, isn't)
+  const played = await p.evaluate(async () => { const keep = [repEngMoves, repEngineTop, repEval], asked = [], base = 'e4 e5 Nf3 Nc6 Bb5'.split(' '), at = (() => { const g = new Chess(); base.forEach(m => g.move(m)); return repKey(g.fen()); })();
+    const cp = { d6: -40, f5: -140, Nge7: -30 }; repEngineTop = async () => [];
+    repEngMoves = async fen => repKey(fen) === at ? Object.assign([['Nf6', 4e5], ['a6', 3e5], ['Bc5', 2e5]], { eng: true, best: 0, sum: 2 }) : Object.assign([], { eng: true });
+    repEval = async (fen, o) => { const g = new Chess(fen), san = u => { const m = g.move({ from: u.slice(0, 2), to: u.slice(2, 4) }); g.undo(); return m.san; }; return { lines: o.searchmoves.split(' ').map(u => { asked.push(san(u)); return { uci: u, cp: cp[san(u)] }; }) }; };
+    const o = await repStarterLinesX('w', base, null, null, async fen => repKey(fen) === at ? [['a6', 500], ['d6', 220], ['f5', 150], ['Nf6', 100], ['Nge7', 60], ['g5', 1]] : []);
+    [repEngMoves, repEngineTop, repEval] = keep; return { asked, got: o.l.map(l => l[0].split(' ')[5]).sort() }; });
+  check('a good reply played often, not among the engine\'s best: in; a bad one: out', played.asked.join() === 'd6,f5,Nge7' && played.got.includes('d6') && played.got.includes('Nge7') && !played.got.includes('f5') && !played.got.includes('g5'), played);
   // (worked out while you wait: Lichess slow, or asking for a pause, never holds it up)
   const hold = await p.evaluate(async () => { const real = repXMoves, r = []; const fen = i => `8/8/8/8/8/8/8/${i} w - - 0 1`; repXPatience = 50; repXDown = repXLate = repXPause = 0; let asked = 0;
     const T = async i => { const t = performance.now(), m = await repMixMoves(fen(i)); return [m.length, !!m.eng, performance.now() - t < 400]; };
