@@ -7593,11 +7593,11 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' || e.key==='Enter'
 // A subtitle's lines (split at its <br>s), each fitted to the width: a smaller font when too long, down to 80%, its
 // line height kept (the board doesn't move), then cut with "…"
 function fitPosTitles(){
-  for(const h of document.querySelectorAll('.wrap.ex > #app > .title-row h1')){   // (a board screen's title: on one line, down to 80%; longer, it wraps as before)
-    const chips = ['#xpLoad', '#repSkipLine', '#repAddLine'].map(q=>h.parentNode.querySelector(q)).filter(Boolean), k = ()=>h.clientWidth / h.scrollWidth;
+  for(const h of document.querySelectorAll('.wrap.ex > #app > .title-row h1')){   // (a board screen's title: on one line, smaller if needed; longer, it wraps)
+    const chips = ['#xpLoad', '#repSkipLine', '#repAddLine'].map(q=>h.parentNode.querySelector(q)).filter(Boolean), k = ()=>h.clientWidth / h.scrollWidth, min = h.parentNode.querySelector('#xpLoad') ? 0.8 : 0.72;   // (the smallest it goes: still a title)
     h.style.fontSize = ''; h.style.flexWrap = 'nowrap'; h.style.whiteSpace = 'nowrap'; chips.forEach(c=>c.classList.remove('compact'));
-    for(const c of chips) if(k() < 0.8) c.classList.add('compact');   // (first its buttons as icons, one at a time: Load a game; Skip, then Add)
-    if(h.scrollWidth > h.clientWidth + 1){ if(k() >= 0.8) h.style.fontSize = Math.floor(parseFloat(getComputedStyle(h).fontSize) * k() * 10) / 10 + 'px'; else { h.style.flexWrap = ''; h.style.whiteSpace = ''; } }
+    for(const c of chips) if(k() < min) c.classList.add('compact');   // (too small even so: its buttons as icons, one at a time: Load a game; Skip, then Add)
+    if(h.scrollWidth > h.clientWidth + 1){ if(k() >= min) h.style.fontSize = Math.floor(parseFloat(getComputedStyle(h).fontSize) * k() * 10) / 10 + 'px'; else { h.style.flexWrap = ''; h.style.whiteSpace = ''; } }
   }
   for(const t of document.querySelectorAll('.posbar .pos-title')){
     if(!t.querySelector(':scope > .pt-line')){
@@ -7945,7 +7945,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Safe": "Sûre",
 "Positional": "Positionnelle",
 "Flexible": "Flexible",
-"Sharp": "Tranchante",
+"Sharp": "Précise",
 "Gambit": "Gambit",
 "Counterattack": "Contre-attaque",
 "Provocative": "Provocante",
