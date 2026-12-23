@@ -708,7 +708,8 @@ function repTreeHtml(gr, st, propRow){
       if(!c){ c = { m, i, kids:[], prop:null, path:sans.slice(0, i + 1), key:repKey(g.fen()), added: (repAdds(gr.c).at.get(k) || []).some(a=>a[0]===m) }; n.kids.push(c); }
       n = c; });
     return n; };
-  // (grey: the moves every line through them starts after, on the board already in its drill)
+  // (grey: the moves every line through them starts after, on the board already in its drill; a row of their own, what's
+  // drilled as a branch under it, even a single one)
   for(const r of gr.rows){ { put(r.ch.sans); const g = r.grey || 0, p = r.ch.sans; let c = root; for(let i = 0; i < p.length; i++){ c = c.kids.find(x=>x.m===p[i] && !x.prop); c.g = (c.g===undefined || c.g) && i < g; } }
     for(const x of r.props){ let n = root, i = 0; const pre = x.sans.slice(0, -1);   // (the proposal hangs where it leaves your line)
       for(; i < pre.length; i++){ const c = n.kids.find(k=>k.m===pre[i] && !k.prop); if(!c) break; n = c; }
@@ -719,7 +720,7 @@ function repTreeHtml(gr, st, propRow){
   const chain = (n, depth)=>{   // n: the first node of a line
     if(n.prop){ out.push(`<div class="rep-branch" style="--d:${depth}">${propRow(n.prop)}</div>`); return; }
     const sans = [], from = n.i; let cur = n;
-    let grey = 0; for(;;){ sans[cur.i] = cur.m; if(cur.g) grey = cur.i + 1; if(cur.kids.length!==1 || cur.kids[0].prop || setup && cur.i===gr.s.ply - 1 && cur.path.join(' ')===setup) break; cur = cur.kids[0]; }
+    let grey = 0; for(;;){ sans[cur.i] = cur.m; if(cur.g) grey = cur.i + 1; if(cur.kids.length!==1 || cur.kids[0].prop || cur.g && !cur.kids[0].g || setup && cur.i===gr.s.ply - 1 && cur.path.join(' ')===setup) break; cur = cur.kids[0]; }
     // (a row: the line on the board from where the row starts, followed to its end)
     let end = cur; while(end.kids.some(k=>!k.prop)) end = end.kids.find(k=>!k.prop);
     // (the first moves alone: opened on the first line that goes on from them)
