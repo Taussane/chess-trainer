@@ -36,4 +36,10 @@ const len = L => L.reduce((a, l) => a + l.split(' ').length, 0) / L.length, n0 =
   check('Lichess not reached: Import takes the engine\'s moves, the same limits; the owner\'s builder stops and says so', r.off[0] <= 10 && r.off[1] <= 20 && r.off[2] <= 30 && r.off[2] > 5 && /not reached/.test(r.strict), [r.off, r.strict]);
   check('the London: after 1… d5 and 1… Nf6', r.lon.some(l => l.startsWith('d4 d5 Bf4')) && r.lon.some(l => l.startsWith('d4 Nf6 Bf4')) && r.lon.length <= 30, r.lon.slice(0, 4));
   check('Import\'s London: the wizard\'s common lines; another line: its own', r.wb === 'd4 d5 Bf4' && r.other === 'e4 e5 Nf3', [r.wb, r.other]);
+  // (the owner's builder, left alone for the night)
+  const nb = await p.evaluate(async () => { const real = repStarterLinesX; lichessAuth = { username: 'me', token: 't' }; stbPause = 20; const all = stbList();
+    localStorage.setItem('cst.stbuild', JSON.stringify(Object.fromEntries(all.map(o => [o.key, { l: [['e4', 1]], lv: [[], []] }])))); localStorage.setItem('cst.stbuildV', REP_TREE_V - 1); stb = null; const old = Object.keys(stbLoad().lines).length;
+    let n = 0; repStarterLinesX = async (c, b) => { if (++n >= 3 && n <= 7) throw new Error('Lichess not reached'); return { l: [[b[0].join(' '), 1]], lv: [[], []] }; };
+    await stbRun(); const done = Object.keys(stb.lines).length, err = stb.err; stb = null; const kept = Object.keys(stbLoad().lines).length; repStarterLinesX = real; return { old, done, err, kept, all: all.length, n }; });
+  check('Build: lines from older rules not kept; Lichess away for a while: it goes on by itself, to the last opening', nb.old === 0 && nb.done === nb.all && !nb.err && nb.kept === nb.all && nb.n === nb.all + 5, nb);
   await T.stop(); })().catch(e => { console.log('CRASH', e.stack); process.exit(2); });
