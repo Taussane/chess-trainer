@@ -52,4 +52,12 @@ const len = L => L.reduce((a, l) => a + l.split(' ').length, 0) / L.length, n0 =
     repXPause = 0; repXMoves = () => { asked++; return new Promise(() => {}); }; r.push(await T('2k5'), await T('3k4'), await T('4k3')); const late = asked - inPause;
     repXDown = 0; repXMoves = async () => [['Kb1', 5]]; r.push(await T('5k2')); repXMoves = real; repXPatience = 4000; return { r, inPause, late }; });
   check('Lichess pausing or not answering: no wait, the engine goes on; then its games again', JSON.stringify(hold.r) === JSON.stringify([[0, false, true], [0, false, true], [0, false, true], [0, true, true], [0, true, true], [1, false, true]]) && hold.inPause === 1 && hold.late === 2, hold);
+  // (Rebuild all, tapped in the middle of a build: Confirm, then all from nothing, the first build stopped)
+  const again = await p.evaluate(async () => { const real = repStarterLinesX, wait = ms => new Promise(r => setTimeout(r, ms)), tap = () => document.getElementById('stbRedo').click(); let tag = 'old', went = 0;
+    await repStartersLoad(); screen = 'repertoire'; repLoad(); rep = { c: 'w', drill: null, view: 'stbuild' }; stbLoad().lines = {}; stbLoad().run = false;
+    repStarterLinesX = async (c, b, step) => { const mine = tag; for (let i = 0; i < 4; i++) { await wait(5); step(i, 0.1); } went++; return { l: [[b[0].join(' '), 1]], lv: [[], []], mine }; };
+    const first = stbRun(); await wait(150); const some = Object.keys(stb.lines).length; tap(); const label = document.getElementById('stbRedo').textContent, kept = Object.keys(stb.lines).length >= some; tag = 'new'; tap();
+    await first; while (stb.run) await wait(20); await wait(60); repStarterLinesX = real;
+    const v = Object.values(stb.lines); return { some, label, kept, n: v.length, all: stbList().length, old: v.filter(x => x.mine === 'old').length, twice: went - some }; });
+  check('Rebuild all during a build: Confirm first, then every opening again, one build at a time', again.some > 0 && again.label === 'Confirm' && again.kept && again.n === again.all && !again.old && again.twice <= again.all + 1, again);
   await T.stop(); })().catch(e => { console.log('CRASH', e.stack); process.exit(2); });

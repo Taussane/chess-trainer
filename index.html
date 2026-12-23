@@ -14221,21 +14221,23 @@ let stb = null, stbPause = 60000;
 function stbLoad(){ if(!stb){ stb = { lines:{}, run:false, now:'', prog:0, err:'' }; try{ if(+localStorage.getItem('cst.stbuildV')===REP_TREE_V) stb.lines = JSON.parse(localStorage.getItem('cst.stbuild') || '{}'); }catch(e){} } return stb; }
 function stbKeep(){ try{ localStorage.setItem('cst.stbuild', JSON.stringify(stb.lines)); localStorage.setItem('cst.stbuildV', REP_TREE_V); }catch(e){} }
 const stbList = ()=>REP_WIZ_STEPS.flatMap(k=>REP_WIZ[k].list.map(([name, sans])=>({ name, c:REP_WIZ[k].c, key:REP_WIZ[k].c + '|' + sans, sans:sans.split(' ') })));
+// (id: one run at a time; a new one (Rebuild all, Go on after a pause) stops the one before at its next step)
 async function stbRun(){
-  const S = stbLoad(); if(S.run) return; S.run = true; S.err = ''; keepAwake(true, true); render();
+  const S = stbLoad(); if(S.run) return; const id = S.id = (S.id || 0) + 1, on = ()=>S.run && S.id===id; S.run = true; S.err = ''; keepAwake(true, true); render();
   const draw = ()=>{ if(screen==='repertoire' && rep && rep.view==='stbuild') render(); };
   try{
     const L = stbList();
-    for(let j = 0; j < L.length && S.run; j++){ const o = L[j]; if(S.lines[o.key]) continue;
+    for(let j = 0; j < L.length && on(); j++){ const o = L[j]; if(S.lines[o.key]) continue;
       S.now = o.name; S.prog = 0; draw();
       // (Lichess or the connection away for a while: the same opening again a minute later, for half an hour; what was
       // fetched is kept)
-      for(let tries = 0; S.run; tries++){
-        try{ const t = await repStarterLinesX(o.c, repStarterBases(o.c, o.sans), (i, f)=>{ S.now = `${o.name} · engine (${i})`; S.prog = f || 0; draw(); }, sec=>{ S.now = `${o.name} · Lichess asks for a pause (${sec} s)`; draw(); });
-          if(sfState==='error') throw new Error('The engine stopped: refresh the page, then Go on'); S.lines[o.key] = t; stbKeep(); break; }
-        catch(e){ if(sfState==='error' || tries >= 30) throw e; S.now = `${o.name} · ${e.message}, trying again`; draw(); await new Promise(r=>setTimeout(r, stbPause)); } }
+      for(let tries = 0; on(); tries++){
+        try{ const t = await repStarterLinesX(o.c, repStarterBases(o.c, o.sans), (i, f)=>{ if(S.id!==id) throw new Error('replaced'); S.now = `${o.name} · engine (${i})`; S.prog = f || 0; draw(); }, sec=>{ if(S.id!==id) return; S.now = `${o.name} · Lichess asks for a pause (${sec} s)`; draw(); });
+          if(S.id!==id) return; if(sfState==='error') throw new Error('The engine stopped: refresh the page, then Go on'); S.lines[o.key] = t; stbKeep(); break; }
+        catch(e){ if(S.id!==id) return; if(sfState==='error' || tries >= 30) throw e; S.now = `${o.name} · ${e.message}, trying again`; draw(); await new Promise(r=>setTimeout(r, stbPause)); } }
     }
   }catch(e){ S.err = e.message; }
+  if(S.id!==id) return;
   S.run = false; S.now = ''; keepAwake(false);
   if(Object.keys(S.lines).length===stbList().length){ repStarters = Object.assign({}, repStarters || {}, S.lines); repStarterN.clear(); }   // (used here at once)
   draw();
@@ -14243,7 +14245,7 @@ async function stbRun(){
 // (measuring the owner's own studies: Lichess's counts at each of their positions, rep-measure.json, downloaded, to
 // set the starter's rules from them)
 async function stbMeasure(){
-  const S = stbLoad(); if(S.run) return; S.run = true; S.err = ''; keepAwake(true, true);
+  const S = stbLoad(); if(S.run) return; S.run = S.measure = true; S.err = ''; keepAwake(true, true);
   const draw = ()=>{ if(screen==='repertoire' && rep && rep.view==='stbuild') render(); };
   try{
     const d = await (await fetch('rep-measure.json', { cache:'no-store' })).json(), out = {};
@@ -14252,7 +14254,7 @@ async function stbMeasure(){
       out[d.fens[i].split(' ').slice(0, 4).join(' ')] = mv; }
     if(S.run) stbSave('rep-measure-counts.json', { v:1, at:new Date().toISOString().slice(0, 10), counts:out });
   }catch(e){ S.err = e.message; }
-  S.run = false; S.now = ''; keepAwake(false); draw();
+  S.run = S.measure = false; S.now = ''; keepAwake(false); draw();
 }
 function stbSave(name, data){
   const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' })), l = document.createElement('a');
@@ -14276,7 +14278,8 @@ function renderRepStarterBuild(){
       ${S.run ? repProgHtml((n + S.prog) / L.length, S.now) : `<p class="rep-sub">${n} of ${L.length} done.${S.err ? ' Stopped: ' + escHtml(S.err) : ''}</p>`}
       <div class="actions-row">${!signed ? `<button class="btn" id="stbSign">Sign in with Lichess</button>` : S.run ? `<button class="btn secondary" id="stbStop">Pause</button>` : n < L.length ? `<button class="btn" id="stbGo">${n ? 'Go on' : 'Build'}</button>` : ''}
         ${signed && !S.run ? `<button class="btn secondary" id="stbMeasure">Measure my studies</button>` : ''}
-        ${n===L.length && !S.run ? `<button class="btn" id="stbDl">Download rep-starters.json</button><button class="btn secondary" id="stbRedo">Build again</button>` : ''}</div>
+        ${signed && (n || S.run) && !S.measure ? `<button class="btn secondary" id="stbRedo">${S.ask ? 'Confirm' : 'Rebuild all'}</button>` : ''}
+        ${n===L.length && !S.run ? `<button class="btn" id="stbDl">Download rep-starters.json</button>` : ''}</div>
       <div class="cards">${L.map(o=>`<div class="card rep-wcard"><span><span class="card-title">${escHtml(o.name)}</span><span class="card-desc">${S.lines[o.key] ? REP_LAYER_NAMES.map((x, i)=>repStarterLayer(S.lines[o.key], i).length).join(' / ') + ' lines' : S.run && S.now.startsWith(o.name) ? 'Building…' : 'To do'}</span></span>${S.lines[o.key] && !S.run ? `<button class="btn secondary" data-stb-redo="${escHtml(o.key)}">Again</button>` : ''}</div>`).join('')}</div>
     </div>`;
   const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
@@ -14287,7 +14290,8 @@ function renderRepStarterBuild(){
   on('stbDl', stbDownload);
   on('stbMeasure', stbMeasure);
   app.querySelectorAll('[data-stb-redo]').forEach(b=>b.onclick = ()=>{ delete S.lines[b.dataset.stbRedo]; stbKeep(); stbRun(); });   // (one opening again)
-  on('stbRedo', ()=>{ S.lines = {}; try{ localStorage.removeItem('cst.stbuild'); }catch(e){} stbRun(); });
+  on('stbRedo', ()=>{ if(!S.ask){ S.ask = true; setTimeout(()=>{ if(S.ask){ S.ask = false; if(rep && rep.view==='stbuild') render(); } }, 5000); render(); return; }   // (all 24 from nothing, a build going on or not: Confirm first)
+    S.ask = S.run = false; S.lines = {}; stbKeep(); stbRun(); });
 }
 // (an opening added with its common lines, and how deep: for Go deeper, in your repertoire)
 function repStarterNote(c, sans, name, layer){ const st = repLoad(); st.sto = st.sto || {}; const k = c + '|' + sans.join(' '); st.sto[k] = { n:name, l:Math.max(layer, (st.sto[k] || {}).l ?? -1) }; const t = repStarters && repStarters[k]; if(t && !repFileKeys.has(k)) st.sto[k].t = t; }
