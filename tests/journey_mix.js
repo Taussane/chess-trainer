@@ -39,12 +39,12 @@ const SCOTCH = 'w|e4 e5 Nf3 Nc6 d4', CARO = 'b|e4 c6', SLAV = 'b|d4 d5 c4 c6';
     check('and no empty chapter left on Lichess', F.repertoire()[0].chapters.length === 5, F.repertoire()[0].chapters.map(c => c.name)); await D.cx.close(); }
 
   // an opening inside another one: the wider one removed, the other kept whole; and the other way round
-  if (!ONLY || ONLY === 'inside') for (const [out, kept] of [[SLAV, 'b|d4 d5 c4 c6 Nf3 Nf6 Nc3 e6'], ['b|d4 d5 c4 c6 Nf3 Nf6 Nc3 e6', SLAV]]) { at('Slav and Semi-Slav, without ' + out); const F = lichess(), D = await T.device('/beta/', F); await D.open(); await wizard(D, ['Scotch Game', null, 'Slav Defense']); await D.tap('#wzBuild', 1500); await D.settle();
+  if (!ONLY || ONLY === 'inside') for (const [out, kept] of [[SLAV, 'b|d4 d5 c4 c6 Nf3 Nf6 Nc3 e6'], ['b|d4 d5 c4 c6 Nf3 Nf6 Nc3 e6', SLAV]]) { at('Slav and Semi-Slav, without ' + out); const F = lichess(), D = await T.device('/beta/', F); await D.open(); await wizard(D, ['Scotch Game', null, 'Slav Defense']); await D.tap('#wzBuild', 1500); await D.settle(); await D.createStudy();
     await D.p.evaluate(() => repCommonAdd('b', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6'.split(' '), 1)); await D.settle(); await sound(D, 'both in'); await remove(D, out);
     check('the other one kept', await D.p.evaluate(k => { const s = Object.keys(repLoad().sto); return s.length === 2 && s.includes(k); }, kept)); await sound(D, 'one removed'); await other(D, F, 'one removed'); await D.cx.close(); }
 
   // Lichess unreachable while an opening is added, then back
-  if (!ONLY || ONLY === 'down') { at('Lichess down'); const F = lichess(), D = await T.device('/beta/', F); await D.open(); await wizard(D, ['Scotch Game', null, null]); await D.tap('#wzBuild', 1500); await D.settle();
+  if (!ONLY || ONLY === 'down') { at('Lichess down'); const F = lichess(), D = await T.device('/beta/', F); await D.open(); await wizard(D, ['Scotch Game', null, null]); await D.tap('#wzBuild', 1500); await D.settle(); await D.createStudy();
     F.down = true; await D.toImport('open'); await D.p.evaluate(() => repCommonAdd('b', ['e4', 'c6'], 1)); await D.p.waitForTimeout(2500);
     const L = await D.lines(); check('the opening added here all the same', L.b.length > 5, L.b.length); await D.reload(); await D.open(); const L1 = await D.lines(); check('kept after a reload', JSON.stringify(L) === JSON.stringify(L1), [L.b.length, L1.b.length]);
     F.down = false; await D.p.evaluate(() => { repLoad().studyAt = 0; }); await D.reload(); await D.open(); await D.settle(); await D.p.waitForTimeout(4000); await D.settle(); await other(D, F, 'back up, the trainer opened again'); await D.cx.close(); }

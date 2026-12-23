@@ -53,6 +53,8 @@ async function device(browser, port, site, F, { signedIn = true, storage = null 
   D.toImport = async src => { if (await p.evaluate(() => screen !== 'repertoire' || !rep)) await D.open();
     if (await p.evaluate(() => rep.view !== 'import')) { if (await p.$('#repWBook')) await D.tap('#repWBook'); else { if (await p.evaluate(() => rep.view === 'wizard')) await D.leaveWizard(); await D.toRepertoire(); await D.tap('#repImport'); } }
     await D.tap(`[data-src="${src}"]`, 700); };
+  // (your study, made by its button only)
+  D.createStudy = async () => { await D.toRepertoire(); await D.tap('#repStudy', 800); await D.settle(); };
   // (the beta's empty repertoire opens on the wizard, which has no way to Import: the empty Repertoire page, put there)
   D.leaveWizard = () => p.evaluate(() => { rep.wz = null; rep.view = 'review'; render(); });
   // a line drilled to its end by tapping the board, as asked by the line; o.wrong: a wrong move first

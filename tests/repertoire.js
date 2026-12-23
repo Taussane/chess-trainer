@@ -318,10 +318,10 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     myGames.length = 0; myGames.push(G('w', 'd4 d5 c4 e6 Nc3 Nf6'), G('w', 'd4 d5 c4 e6 Nc3 Be7'), G('w', 'd4 Nf6 c4 g6'));
     const out = repGameOpenings().map(o => o.c + ':' + o.name + '=' + o.n).join(' | '); myGames.length = 0; was.forEach(g => myGames.push(g)); return out; });
   check('Import from your games: each game under the deepest opening shared, the most played first', /^w:Queen's Gambit Declined[^=]*=2 \| w:[^=]*=1$/.test(go), go);
-  // (a study's or PGN's chapters: All chapters unticks them all, then ticks them all)
-  const all = await p.evaluate(() => { const was = rep.im, wa = lichessAuth, st = repLoad(), ws = st.study; lichessAuth = { username:'me', studyToken:'s' }; st.study = 'abcdefgh'; rep.im = { src:'pgn', path:[], q:'', sel:{ title:'2 chapters', ch:[{ name:'A', col:'w', lines:1 }, { name:'B', col:'b', lines:2 }], on:new Set([0, 1]) } }; rep.view = 'import'; render();
+  // (a study's chapters: All chapters unticks them all, then ticks them all)
+  const all = await p.evaluate(() => { const was = rep.im, wa = lichessAuth, st = repLoad(), ws = st.study; lichessAuth = { username:'me', studyToken:'s' }; st.study = 'abcdefgh'; rep.im = { src:'study', studies:[], path:[], q:'', sel:{ title:'2 chapters', ch:[{ name:'A', col:'w', lines:1 }, { name:'B', col:'b', lines:2 }], on:new Set([0, 1]) } }; rep.view = 'import'; render();
     const out = [document.getElementById('repImAll').classList.contains('on')]; document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImGo').disabled);
-    document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImAll').classList.contains('on')); document.querySelector('[data-src="study"]').click(); out.push(rep.im.sel === null && !document.getElementById('repImAll')); rep.im = was; lichessAuth = wa; st.study = ws; rep.view = 'review'; render(); return out; });
+    document.getElementById('repImAll').click(); out.push(rep.im.sel.on.size, document.getElementById('repImAll').classList.contains('on')); document.querySelector('[data-src="open"]').click(); out.push(rep.im.sel === null && !document.getElementById('repImAll')); rep.im = was; lichessAuth = wa; st.study = ws; rep.view = 'review'; render(); return out; });
   check('All chapters: unticks them all, then ticks them all', all.join(' ') === 'true 0 true 2 true true', all);   // (and another tab: its own page, not these chapters)
   // (and from a line opened a few levels down: each level back up, then Review)
   await p.evaluate(() => { rep.c = 'w'; rep.view = 'review'; render(); }); await p.waitForTimeout(600);
@@ -331,7 +331,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   const lb = [await p.evaluate(() => rep.view)]; for (let i = 0; i < 5; i++) { await p.evaluate(() => history.back()); await p.waitForTimeout(300); lb.push(await p.evaluate(() => rep.view + (rep.view === 'import' ? rep.im.path.length : ''))); }
   await p.evaluate(() => { rep.im = null; rep.view = 'review'; render(); });
   check("the back button through Import's levels: the line, each level up, then Review", lb.join(' ') === 'line import3 import2 import1 import0 review', lb);
-  // Import, a PGN or a Lichess study: chapters named (a study's "Study · Chapter", a PGN's after its opening), their
+  // Import, a Lichess study: chapters named ("Study · Chapter", without a name after their opening), their
   // colour (its orientation, or its opening's), their lines; ticked, copied into your study
   const ip = await p.evaluate(async () => { const r = {};
     const pgn = '[Event "?"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 (3... Nf6 4. d3) 4. c3 *\n\n[Event "x"]\n[Orientation "black"]\n\n1. d4 Nf6 2. c4 e6 *';
@@ -341,10 +341,10 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     // (the import itself, Lichess answering here)
     const st = repLoad(), was = [st.study, lichessAuth, window.fetch], calls = []; st.study = 'abcdefgh'; lichessAuth = { username: 'me', token: 't', studyToken: 's' };
     window.fetch = async (u, o) => { calls.push([String(u), o && o.body ? Object.fromEntries(new URLSearchParams(o.body)) : null]); return { ok: true, status: 200, text: async () => '' }; };
-    rep.view = 'import'; rep.im = { path: [], q: '', c: 'w', src: 'pgn', pgn }; render(); document.getElementById('repImRead').click(); r.ticked = document.querySelectorAll('[data-ch].on').length; r.go = document.getElementById('repImGo').textContent;
+    rep.view = 'import'; rep.im = { path: [], q: '', c: 'w', src: 'study', studies: [], sel: { title: 'x', ch, on: new Set(ch.map((x, i) => i)) } }; render(); r.ticked = document.querySelectorAll('[data-ch].on').length; r.go = document.getElementById('repImGo').textContent;
     await repImImport(); r.calls = calls.filter(c => /import-pgn/.test(c[0])).map(c => [c[1].name, c[1].orientation, /Bc4/.test(c[1].pgn) || /d4/.test(c[1].pgn)].join('/'));
     [st.study, lichessAuth, window.fetch] = was; repStudyNote = ''; rep.im = null; rep.view = 'review'; repSave(); render(); return r; });
-  check('Import, PGN or study: chapters named and coloured, ticked ones copied into your study', ip.pgn.join(' ; ') === 'Italian Game · Classical Variation/w/2 ; Indian Defense · Normal Variation/b/1' && ip.study.join() === 'My Study · Ch1/w' && ip.ticked === 2 && ip.go === 'Import 2 chapters' && ip.calls.join(' ; ') === 'Italian Game · Classical Variation/white/true ; Indian Defense · Normal Variation/black/true', ip);
+  check('Import, a study: chapters named and coloured, ticked ones copied into your study', ip.pgn.join(' ; ') === 'Italian Game · Classical Variation/w/2 ; Indian Defense · Normal Variation/b/1' && ip.study.join() === 'My Study · Ch1/w' && ip.ticked === 2 && ip.go === 'Import 2 chapters' && ip.calls.join(' ; ') === 'Italian Game · Classical Variation/white/true ; Indian Defense · Normal Variation/black/true', ip);
   // an imported chapter read back with your study: its other first move of yours one of your study's other moves (graded:
   // Best or Good yours, Ok or worse a proposal), its colour from its orientation
   const rb = await p.evaluate(() => { const own = REPERTOIRE.b.ch.map((n, i) => repChapterPgn('b', i)).filter(Boolean).map((t, i) => `[Event "x"]\n[ChapterName "${REPERTOIRE.b.ch[i].replace(': ', ' · ')}"]\n[Orientation "black"]\n\n` + t.replace(/^\[.*\]\s*$/gm, '').trim()).join('\n\n');
