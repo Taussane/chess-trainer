@@ -874,6 +874,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .xpg-mid, .xpg-phase{stroke:var(--text-mute); stroke-width:1; vector-effect:non-scaling-stroke;} .xpg-phase, .xpg-lbl{opacity:.5;}   /* (the phases see-through; the 0.0 line over the curve) */   /* (the 0.0 line; the middlegame's and the endgame's start) */
   .xpg-lbl{position:absolute; top:4px; margin-left:2px; writing-mode:vertical-rl; font-size:0.68rem; line-height:1; color:var(--text-mute); white-space:nowrap; pointer-events:none;}   /* (turned 90°, beside its line) */ .xpg-line{fill:none; stroke:var(--border); stroke-width:1; vector-effect:non-scaling-stroke;}
   .xpg-now{stroke:var(--accent); stroke-width:1.5; vector-effect:non-scaling-stroke;}
+  .diag-ver{margin:0 0 10px; color:var(--text-mute); font-size:0.85rem; line-height:1.5;}
   .xpg-grade{font-weight:700;} .xpg-ev{color:var(--text-mute); font-variant-numeric:tabular-nums;}
   .xpg-badge{position:absolute; z-index:3; width:5.6%; aspect-ratio:1; border-radius:50%; display:flex; align-items:center; justify-content:center; transform:translate(-70%, -30%); color:#fff; font-weight:800; letter-spacing:-0.04em; box-shadow:0 1px 3px rgba(0,0,0,.45); pointer-events:none;}
   .xpg-badge.xpg-mate{background:#111418;}   /* (checkmate: on the mated king) */
@@ -5208,6 +5209,14 @@ let results = (cached || []).filter(r=>r.a!=='planq');   // every recorded posit
 let progressLoaded = !!cached, progressJustLoaded = false;
 function progressReady(){ if(!progressLoaded){ progressLoaded = true; progressJustLoaded = true; diagMark('progress loaded');
   if(BETA) setTimeout(repPosNamesIdle, 1500); } }   // (the openings' names by position: ready before the trainer is opened, in quiet moments)
+// ---- The version in use and the screen (the owner's, in the profile, above the timing log): when this page was put online,
+// the room it has now, and with the browser's bars shown (svh) or hidden (lvh)
+function versionLine(){
+  const h = u=>{ const d = document.createElement('div'); d.style.cssText = `position:fixed; visibility:hidden; height:100${u}`; document.body.appendChild(d); const v = Math.round(d.getBoundingClientRect().height); d.remove(); return v; };
+  const at = new Date(document.lastModified), app = matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
+  return `Version: ${at.toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', second:'2-digit' })}<br>Screen: ${innerWidth} × ${innerHeight} (now ${h('dvh')}, bars shown ${h('svh')}, hidden ${h('lvh')}), ${app ? 'installed app' : 'browser'}`;
+}
+addEventListener('resize', ()=>{ const el = document.getElementById('diagVer'); if(el) el.innerHTML = versionLine(); });
 // ---- Timing log (the owner's, in the profile): how long the page takes to get your games' positions ready ----
 // Milestones from the page's start, the background work's searches (count, average, longest), and every 5 s the
 // positions found per exercise. Kept on this device for the session; "Copy" gives the report.
@@ -5721,7 +5730,7 @@ function renderAccount(){
       </section>`, acct = DIRECT_LICHESS ? accountSection() : '';
         // desktop: two columns (you, your account, your games and positions; progress)
         const timing = isOwner() ? timingSection() : '';   // (the owner's)
-        const diag = isOwner() ? `<h2 class="pf-h">Timing log <span class="title-badge">Owner</span></h2><section class="mg-card"><div id="diagBox">${diagHtml()}</div><div class="pf-resets"><button class="link-btn quiet" id="diagCopy">Copy the report</button><button class="link-btn quiet" id="diagGames">Download my games</button></div></section>` : '';
+        const diag = isOwner() ? `<h2 class="pf-h">Timing log <span class="title-badge">Owner</span></h2><section class="mg-card"><p class="diag-ver" id="diagVer">${versionLine()}</p><div id="diagBox">${diagHtml()}</div><div class="pf-resets"><button class="link-btn quiet" id="diagCopy">Copy the report</button><button class="link-btn quiet" id="diagGames">Download my games</button></div></section>` : '';
         return isWide() ? `<div class="pf-cols"><div class="pf-col">${head}${id}${acct}${positionsSection()}</div><div class="pf-col pf-wide">${prog.html}${profileMoreSection()}${timing}${diag}</div></div>`
                         : `${id}${prog.html}${profileMoreSection()}${timing}${positionsSection()}${acct}${diag}`; })()}
       <p class="ac-foot">${siteLinks()}${installLink()}</p>
