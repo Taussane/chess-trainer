@@ -1115,6 +1115,12 @@ const PIECES = {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',
 // entry: {key, fen, side, moveNo, title, year, last:[from,to], hist:{uci,san,from,to} (the game
 // move)}. Replaced wholesale when the finder runs again.
 const POOL_REFS = /*POOLS*//*END POOLS*/;
+// Candidate moves' new rule, the beta only for now: always three moves to find, in positions where 3 or 4 of the engine's
+// top 5 are good (Best or Good), never all 5. Its master positions, [game number, half-moves, good moves], and its positions
+// of the day (scripts/candidates-pool.js, from data/candidates-3.json); your games' by the same rule (candFits).
+const CAND3 = document.documentElement.classList.contains('beta');
+const CAND3_DATA = /*CAND3*//*END CAND3*/;
+if(CAND3) POOL_REFS.candidates = CAND3_DATA.pool;
 // Test positions: hand-made edge cases (checks, en passant, castling, promotions, mates), opened
 // from the "Test positions" page. Played in order, and never recorded in your progress.
 const TEST_POSITIONS = /*TESTS*/[{"key":"test-0","fen":"rnbqk2r/pppp1ppp/4pn2/8/1bPP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4","side":"w","moveNo":4,"title":"White in check","year":"","last":["f8","b4"],"hist":{"uci":"c1d2","san":"Bd2","from":"c1","to":"d2"}},{"key":"test-1","fen":"rnbqkbnr/ppp1pppp/3p4/1B6/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2","side":"b","moveNo":2,"title":"Black in check","year":"","last":["f1","b5"],"hist":{"uci":"c7c6","san":"c6","from":"c7","to":"c6"}},{"key":"test-2","fen":"rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3","side":"w","moveNo":3,"title":"En passant (White)","year":"","last":["d7","d5"],"hist":{"uci":"e5d6","san":"exd6","from":"e5","to":"d6"}},{"key":"test-3","fen":"rnbqkbnr/pppp1ppp/8/8/3Pp3/2N2N2/PPP1PPPP/R1BQKB1R b KQkq d3 0 3","side":"b","moveNo":3,"title":"En passant (Black)","year":"","last":["d2","d4"],"hist":{"uci":"e4d3","san":"exd3","from":"e4","to":"d3"}},{"key":"test-4","fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","side":"w","moveNo":4,"title":"Castling","year":"","last":["f8","c5"],"hist":{"uci":"e1g1","san":"O-O","from":"e1","to":"g1"}},{"key":"test-5","fen":"8/4P1q1/3k4/8/8/2P5/1K6/8 w - - 0 50","side":"w","moveNo":50,"title":"Promotion: knight fork (White)","year":"","last":null,"hist":{"uci":"e7e8n","san":"e8=N+","from":"e7","to":"e8"},"noImbalances":true},{"key":"test-6","fen":"8/1k6/2p5/8/8/3K4/4p1Q1/8 b - - 0 50","side":"b","moveNo":50,"title":"Promotion: knight fork (Black)","year":"","last":null,"hist":{"uci":"e2e1n","san":"e1=N+","from":"e2","to":"e1"},"noImbalances":true},{"key":"test-7","fen":"r5k1/1P3ppp/8/8/8/8/5PPP/6K1 w - - 0 30","side":"w","moveNo":30,"title":"Promotion with captures","year":"","last":null,"hist":{"uci":"b7a8q","san":"bxa8=Q#","from":"b7","to":"a8"}},{"key":"test-8","fen":"6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 30","side":"w","moveNo":30,"title":"Mate in one","year":"","last":null,"hist":{"uci":"d1d8","san":"Rd8#","from":"d1","to":"d8"}},{"key":"test-9","fen":"7k/8/5K2/8/8/8/8/6Q1 w - - 0 60","side":"w","moveNo":60,"title":"Stalemate trap (game move stalemates)","year":"","last":null,"hist":{"uci":"g1g6","san":"Qg6","from":"g1","to":"g6"},"noImbalances":true},{"key":"test-10","fen":"3q1rk1/pp1b1ppp/5n2/3P4/2B5/2P1B3/PP3PPP/R3R1K1 w - - 0 20","side":"w","moveNo":20,"title":"Material marks","year":"","last":null,"hist":{"uci":"e3d4","san":"Bd4","from":"e3","to":"d4"}},{"key":"test-11","fen":"2r3k1/2p3p1/1p6/3PP2p/P7/2P2P2/2P1PP2/3R2K1 w - - 0 30","side":"w","moveNo":30,"title":"Pawn marks","year":"","last":null,"hist":{"uci":"d1d4","san":"Rd4","from":"d1","to":"d4"}},{"key":"test-12","fen":"r1bq1rk1/pp2npbp/3p1np1/2pPp3/2P1P3/2N2N2/PP2BPPP/R1BQ1RK1 w - - 0 9","side":"w","moveNo":9,"title":"Space marks","year":"","last":null,"hist":{"uci":"f3e1","san":"Ne1","from":"f3","to":"e1"}},{"key":"test-13","fen":"4r1k1/3bb1p1/1p1B3p/2pNP3/2PP4/4K1P1/8/5R2 w - - 0 35","side":"w","moveNo":35,"title":"Activity marks","year":"","last":null,"hist":{"uci":"f1f2","san":"Rf2","from":"f1","to":"f2"}},{"key":"test-14","fen":"6k1/pb3pp1/1pr2nPp/q5N1/4B2P/2p1Q3/PPP2P2/2KR3R w - - 0 20","side":"w","moveNo":20,"title":"King safety marks","year":"","last":null,"hist":{"uci":"d1d8","san":"Rd8+","from":"d1","to":"d8"}},{"key":"test-15","fen":"r4rk1/1ppq1ppp/p1npn3/1B6/2PP3b/2N1PN2/PP3PPP/R2QK2R w KQ - 0 10","side":"w","moveNo":10,"title":"Threats marks","year":"","last":null,"hist":{"uci":"b5c6","san":"Bxc6","from":"b5","to":"c6"}},{"key":"test-16","fen":"8/5k2/8/4P3/3pKp2/8/8/8 w - - 0 40","side":"w","moveNo":40,"title":"King activity marks","year":"","last":null,"hist":{"uci":"e4d4","san":"Kxd4","from":"e4","to":"d4"}},{"key":"test-17","fen":"r2qrbk1/1bpn1p1p/p2p1np1/1p2p3/3PP3/2P2NNP/PPB2PP1/R1BQR1K1 w - - 0 15","side":"w","moveNo":15,"title":"Development marks","year":"","last":["g7","g6"],"hist":{"uci":"a2a4","san":"a4","from":"a2","to":"a4"},"sans":"e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Nb8 d4 Nbd7 Nbd2 Bb7 Bc2 Re8 Nf1 Bf8 Ng3 g6"}]/*END TESTS*/;
@@ -1320,12 +1326,12 @@ const HELP = {
   candidates: {
     title:'Candidate moves',
     task:[
-      "Pick 1 to 3 strong moves for the side to play.",
+      CAND3 ? "Find three good moves for the side to play. Each position has three or four." : "Pick 1 to 3 strong moves for the side to play.",
       ['The idea', "Most mistakes come from playing the first move that looks good. List a few serious options first, then choose."],
-      ['Tips', '', ["Checks, captures and threats first, for both sides.", "Then moves that follow the plan: they make the most of your most decisive imbalances, or reduce your opponent's.", "Keep the game phase in mind. Opening: develop, get your king safe. Middlegame: better squares for your pieces, fix your weaknesses. Endgame: bring your king in, push passed pawns.", "Unsure? Pick fewer. An inaccuracy or worse scores zero."]],
+      ['Tips', '', ["Checks, captures and threats first, for both sides.", "Then moves that follow the plan: they make the most of your most decisive imbalances, or reduce your opponent's.", "Keep the game phase in mind. Opening: develop, get your king safe. Middlegame: better squares for your pieces, fix your weaknesses. Endgame: bring your king in, push passed pawns.", CAND3 ? "Good moves can be quiet too: improve a piece, stop a threat." : "Unsure? Pick fewer. An inaccuracy or worse scores zero."]],
     ],
     review:[
-      ['Score', '', ["Each move is compared with the engine's best.", "An inaccuracy or worse scores zero."]],
+      ['Score', '', ["Each move is compared with the engine's best.", ...(CAND3 ? ["An Ok move scores a little, an inaccuracy or worse zero."] : ["An inaccuracy or worse scores zero."])]],
       ['Grades', '', GRADES],
       ['Lists', '', ["Tap a list's title to show its arrows.", "Greyed-out moves are inaccuracies or worse."]],
     ],
@@ -1467,7 +1473,9 @@ let masterEvals = null;
 function loadMasterEvals(){
   if(masterEvals || typeof fetch!=='function') return;
   masterEvals = {};
-  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(d=>{ masterEvals = d || {}; if(screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
+  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(async d=>{
+    if(CAND3) Object.assign(d, await fetch('candidates-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).catch(()=>({})));   // (the new rule's positions)
+    masterEvals = d || {}; if(screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
 }
 const shippedTop = p=>p && masterEvals && masterEvals[p.key] ? [].concat(masterEvals[p.key][0]) : [];
 // A long search prepared in advance gives way when the open position needs the engine, when a position
@@ -2074,7 +2082,8 @@ function pickAccuracyPct(picksIn, evalData){
   const cap = dubiousDistance(bestCp);
   const dist = l => Math.min(cap, Math.max(0, bestCp - moverScore(l)));
   const zero = n * cap;                                                  // 0%
-  const full = topGoodLines(evalData, n).reduce((t,l)=>t+dist(l), 0);    // 100%
+  const good = topGoodLines(evalData, n);
+  const full = good.reduce((t,l)=>t+dist(l), 0) + (CAND3 ? (n - good.length) * cap : 0);    // 100% (always three moves: fewer than three good ones, as in an older link, can still make 100%)
   const yours = picks.reduce((t,l)=>t+dist(l), 0) + (n - picks.length) * cap;
   if(zero - full <= 0) return yours <= full ? 100 : 0;
   return Math.round(100 * Math.max(0, Math.min(1, (zero - yours) / (zero - full))));
@@ -2230,6 +2239,7 @@ function sourcePool(a, src){
 // FIRST_POSITIONS master positions of each come from clear, representative ones (STARTERS, written by
 // scripts/starters.py): Imbalance reading with 3+ imbalances not "=", Candidate moves with 3+ good moves (onboardingList).
 const STARTERS = /*STARTERS*//*END STARTERS*/;
+if(CAND3) STARTERS.candidates = CAND3_DATA.pool.filter(x=>x[2]===4).map(x=>x[0] + ':' + x[1]);   // (four good moves to choose from: the easier ones)
 const HINT_ANSWERS = 3, FIRST_POSITIONS = 10;
 const answeredIn = a=>results.filter(r=>r.a===a).length;
 const hintsOn = a=>!testMode && answeredIn(a) < HINT_ANSWERS;
@@ -5167,6 +5177,7 @@ function rushRow(){
 // The position of the day: the same for everyone, by the local date (days since 12 Dec 2026), Move selection on even
 // days, Candidate moves on odd ones, from master positions whose game move is the engine's best (scripts/daily.js).
 const DAILY = /*DAILY*//*END DAILY*/;
+if(CAND3) DAILY.candidates = CAND3_DATA.daily;
 const dayNo = (t = Date.now())=>Math.floor((t - new Date(t).getTimezoneOffset() * 60000 - Date.UTC(2026, 11, 12)) / 864e5);
 let dailyOpen = null;   // (the day number of the position of the day being played: its Share and Continue)
 function dailyToday(d = dayNo()){
@@ -5209,8 +5220,8 @@ function renderHomeBeta(app){
   const t = dailyToday(), left = ()=>{ const m = Math.max(1, Math.round((864e5 - (Date.now() - new Date().getTimezoneOffset() * 60000) % 864e5) / 36e5)); return m; };
   const card = (id, p, title, desc, foot, off, a)=>`<button class="card pv-card" ${id}${off ? ' disabled' : ''}>${p ? miniBoardHtml(p, a==='final' ? finalArrows(p) : null) : '<span class="mini-board pv-none" aria-hidden="true"></span>'}<span class="pv-text"><span class="card-title">${title}</span><span class="card-desc">${desc}</span>${foot}</span></button>`;
   // (what each asks, by where its positions come from: the champions' choices, or your own moves)
-  const PV_DESC = source==='mine' ? { candidates:'Find good moves you may have missed here.', final:'Rank 4 moves, including the one you played then.' }
-                                  : { candidates:'Which moves would a champion consider here?', final:'Four moves: which did the champion choose?' };
+  const PV_DESC = source==='mine' ? { candidates:CAND3 ? 'Find three good moves in your own game.' : 'Find good moves you may have missed here.', final:'Rank 4 moves, including the one you played then.' }
+                                  : { candidates:CAND3 ? 'Which three moves would a champion consider?' : 'Which moves would a champion consider here?', final:'Four moves: which did the champion choose?' };
   // (today's card: once done, its score in place of its exercise; the players and date always)
   const exCard = a=>{ const [tr, i] = upcomingFor(ctx(a, false)), p = i >= 0 ? posAt(tr, i) : null, open = canOpen(a, false), lv = levelNow(a);
     return card(`data-go="${a}"`, open && p, ACT_NAMES[a] + (progressLoaded && lv.rated ? `<span class="pv-lv">${pct(lv.level)}</span>` : ''), open ? PV_DESC[a] : waitText(a, false), open && p ? pvWho(p) : '', !open, a); };   // (pv-lv: your average, on a desktop, as in its menu)
@@ -5891,7 +5902,7 @@ function passFinalOk(top, gmUci, gmLine){
 function lichessEvals(g){ return !!g.evals && (g.evalBy ? g.evalBy==='lichess' : siteOf(g)!=='chesscom'); }
 // What a game's positions depend on: when none of it changed, the positions found before are kept
 // (finding them takes time; at load, for a few hundred games, it would freeze the page).
-const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(FINAL_RULE) + JSON.stringify(OWN_CHECK_V) + '|4';
+const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(FINAL_RULE) + JSON.stringify(OWN_CHECK_V) + '|4' + (CAND3 ? '|cand3' : '');   // (the beta's rule: its positions found again there, and back on the live site)
 const posSig = g=>[OWN_SIG, g.me, g.sans.length, g.evals ? g.evals.length : 0, g.evalBy || '', g.site || '', g.verified ? 1 : 0,
   JSON.stringify(g.chk || {}), g.pass ? g.pass.v + ':' + Object.keys(g.pass.l).length : 0].join('|');
 const positionsUpToDate = g=>Array.isArray(g.positions) && g.posSig===posSig(g);
@@ -5920,6 +5931,8 @@ function extractOwnPositions0(g){
     return ev ? (ev.mate!=null ? { cp:null, mate:w * ev.mate } : { cp:w * ev.cp, mate:null }) : null;
   };
   const decentOf = top=>{ const best = winPercent(top[0].cp, top[0].mate); return top.filter(l=>best - winPercent(l.cp, l.mate) < OWN.trapMinDrop).length; };
+  // Candidate moves' rule: at most 3 decent moves; the beta's (CAND3): 3 or 4 good ones, as the master positions
+  const candFits = top=>{ if(!CAND3) return decentOf(top) <= OWN.maxDecent; const best = winPercent(top[0].cp, top[0].mate), n = top.filter(l=>best - winPercent(l.cp, l.mate) < GRADE_LINES.ok).length; return top.length >= 5 && (n===3 || n===4); };
   const title = `${g.white} – ${g.black}`, year = [g.year, SPEED_NAMES[g.speed], siteOf(g)==='chesscom' ? 'Chess.com' : ''].filter(Boolean).join(' · ');
   const entry = (ply, acts, extra)=>{
     const m = hist[ply], prev = hist[ply-1], fen = fens[ply];
@@ -5933,7 +5946,7 @@ function extractOwnPositions0(g){
   const mistakeEntry = (ply, nLegal, drop)=>{
     const top = passLines(g, ply), extra = { drop: Math.round(drop), mistake:true };
     if(!top || !top.length) return entry(ply, [], { ...extra, pending:true });
-    const acts = []; if(decentOf(top) <= OWN.maxDecent) acts.push('candidates');
+    const acts = []; if(candFits(top)) acts.push('candidates');
     if(nLegal >= OWN.finalMinLegal && passFinalOk(top, uciOf(hist[ply]), nextLine(ply))) acts.push('final');
     return entry(ply, acts, extra);
   };
@@ -6010,7 +6023,7 @@ function extractOwnPositions0(g){
       const prev = hist[ply-1]; if(prev && prev.captured && pc.moves({verbose:true}).some(m=>m.to===prev.to && m.captured)) continue;
       const e0 = g.evals[ply-2], e1 = g.evals[ply-1]; if(e0 && e1 && e0.mate!=null && e1.mate!=null) continue;   // (a mate already under way)
       const top = passLines(g, ply); if(!top || top.length < 2) continue;
-      const dec = decentOf(top), rc = dec < top.length && dec <= OWN.maxDecent, rf = needF && passFinalOk(top, uciOf(hist[ply]), nextLine(ply));
+      const rc = (CAND3 || decentOf(top) < top.length) && candFits(top), rf = needF && passFinalOk(top, uciOf(hist[ply]), nextLine(ply));
       const acts = []; if(needC && rc){ keptC.push(ply); acts.push('candidates'); } if(rf){ keptF.push(ply); acts.push('final'); }
       if(acts.length) found[ply] = acts;
     }
@@ -6465,6 +6478,7 @@ function renderImbalances(){
 // ================= Candidate moves =================
 function pickHint(count){
   const who = side==='w' ? 'White' : 'Black';
+  if(CAND3 && count < 3) return [`Find three good moves for ${who}.`, 'Two more to find.', 'One more to find.'][count];
   if(count===0) return `Suggest a strong move for ${who}.`;
   if(count===1) return 'Add up to three moves; avoid bad ones.';
   if(count===2) return 'Any last move worth considering?';
@@ -6567,7 +6581,7 @@ function renderCandidates(){
     ${stackedPanel(`
       <p class="prompt top" id="candHint">${pickHint(s.picks.length)}</p>
       <div id="moveList"></div>
-      <div class="actions-row" id="candCheckRow"><button class="btn" id="check" ${s.picks.length && sfState!=='error' ? '' : 'disabled'}>Check</button></div>`,
+      <div class="actions-row" id="candCheckRow"><button class="btn" id="check" ${s.picks.length >= (CAND3 ? 3 : 1) && sfState!=='error' ? '' : 'disabled'}>Check</button></div>`,
       ghostCandidates(), engineErrorBanner())}`;
   const canSelect = sq=>{
     const piece = bs[sq];

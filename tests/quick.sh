@@ -34,6 +34,8 @@ TESTS=(
   tests/repertoire_rules.js
   tests/repertoire_engine.js
   tests/repertoire_fenimport.js
+  tests/candidates_three.js
+  tests/lichess_review.js
   tests/explorer_engine.js
   tests/docs.js
   tests/website.py
