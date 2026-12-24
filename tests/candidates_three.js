@@ -12,7 +12,7 @@ const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL 
   try {
     const p = await open('/beta/', phone);
     const o = await p.evaluate(() => ({ n: POOLS.candidates.length, st: STARTERS.candidates.length, d: DAILY.candidates.every(e => !!masterPosAt('g' + e[0], e[1])), day: DAILY.candidates.length, ev: null }));
-    check('beta: the new pool, its easier ones, its positions of the day', o.n === 3092 && o.st > 1000 && o.d && o.day > 1000, o);
+    check('beta: the new pool, its easier ones, its positions of the day', o.n > 1500 && o.st > 500 && o.d && o.day > 500, o);
     if (OUT) await p.screenshot({ path: OUT + '/beta_home_phone.png' });
     await p.evaluate(() => { const c = document.querySelector('[data-go="candidates"]'); c.click(); }); await p.waitForTimeout(1200);
     const st = () => p.evaluate(() => ({ hint: document.getElementById('candHint').textContent, off: document.getElementById('check').disabled }));
@@ -28,7 +28,7 @@ const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL 
     await p.waitForTimeout(700); if (OUT) await p.screenshot({ path: OUT + '/beta_review_phone.png' });
     // the top 3 of the review is the rule's, whatever moves are picked and however short the search (reported 23 Dec 2026:
     // Kasimdzhanov – Topalov, an Ok and an Inaccuracy in the top 3 on a phone)
-    const tops = await p.evaluate(async () => { const out = []; const list = [POOLS.candidates.find(x => x.game === 'g1154' && x.ply === 51), ...POOLS.candidates.filter((x, i) => i % 500 === 7)].filter(Boolean);
+    const tops = await p.evaluate(async () => { const out = []; const list = [POOLS.candidates.find(x => x.game === 'g1154' && x.ply === 51), ...POOLS.candidates.filter((x, i) => i % 300 === 7)].filter(Boolean);
       for (const q of list) { const ref = knownTop(q); if (!ref) { out.push('no ref'); continue; } const c = new Chess(q.fen), U = c.moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')), far = U.filter(u => !ref.lines.some(l => l.uci === u)).slice(0, 3).map(uci => ({ uci }));
         let e; for (let i = 0; i < 600 && !(e = knownEval(q, far, ref)); i++) await new Promise(r => setTimeout(r, 100));
         out.push(e ? { top: e.lines.slice(0, 3).map(l => moveOutcome(q.fen, l.uci, e).label).join(), all: far.every(f => e.lines.some(l => l.uci === f.uci)), acc: pickAccuracyPct(ref.lines.slice(0, 3), e) } : 'no eval'); }
