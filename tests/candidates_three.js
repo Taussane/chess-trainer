@@ -15,12 +15,13 @@ const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL 
     check('beta: the new pool, its easier ones, its positions of the day', o.n > 1500 && o.st > 500 && o.d && o.day > 500, o);
     if (OUT) await p.screenshot({ path: OUT + '/beta_home_phone.png' });
     await p.evaluate(() => { const c = document.querySelector('[data-go="candidates"]'); c.click(); }); await p.waitForTimeout(1200);
-    const st = () => p.evaluate(() => ({ hint: document.getElementById('candHint').textContent, off: document.getElementById('check').disabled }));
+    const st = () => p.evaluate(() => ({ hint: document.getElementById('candHint').textContent, off: document.getElementById('check').disabled, left: document.getElementById('pickLeft').textContent }));
     const seen = [await st()]; if (OUT) await p.screenshot({ path: OUT + '/beta_find_phone.png' });
     const three = await p.evaluate(() => { const e = masterEvals && masterEvals[pos().key]; return e && e[3].split(',').slice(0, 5).map(x => x.split(':')[0]); });
     check('beta: the position has its shipped top 5', !!three, three);
-    for (const u of [three[0], three[2], three[4]]) { for (const q of [u.slice(0, 2), u.slice(2, 4)]) await p.click(`#board .sq[data-sq="${q}"]`); await p.waitForTimeout(150); if (await p.$('.promo-piece')) await p.click('.promo-piece'); seen.push(await st()); }
-    check('beta: three moves asked for, Check only at the third', /^Find three good moves for (White|Black)\.$/.test(seen[0].hint) && seen[1].hint === 'Two more to find.' && seen[2].hint === 'One more to find.' && seen.map(x => x.off).join() === 'true,true,true,false', seen);
+    let shot = 0;
+    for (const u of [three[0], three[2], three[4]]) { for (const q of [u.slice(0, 2), u.slice(2, 4)]) await p.click(`#board .sq[data-sq="${q}"]`); await p.waitForTimeout(150); if (await p.$('.promo-piece')) await p.click('.promo-piece'); seen.push(await st()); if (OUT && !shot++) await p.screenshot({ path: OUT + '/beta_one_phone.png' }); }
+    check('beta: three moves asked for, Check only at the third', /^Find three good moves for (White|Black)\.$/.test(seen[0].hint) && seen[1].hint === seen[0].hint && seen[2].hint === seen[0].hint && seen.map(x => x.left).join() === '3 left,2 left,1 left,' && seen.map(x => x.off).join() === 'true,true,true,false', seen);
     if (OUT) await p.screenshot({ path: OUT + '/beta_picked_phone.png' });
     const t0 = Date.now(); await p.click('#check'); await p.waitForFunction(() => /^\d+%$/.test((document.getElementById('candAcc') || {}).textContent) && !document.querySelector('.actions-row.pending') && st('candidates').countDone, null, { timeout: 30000 });
     console.log('     (review ready after ' + (Date.now() - t0) + ' ms, moves all known)');

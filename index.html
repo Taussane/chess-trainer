@@ -5924,7 +5924,7 @@ function renderHomeBeta(app){
   const card = (id, p, title, desc, foot, off, a)=>`<button class="card pv-card" ${id}${off ? ' disabled' : ''}>${p ? miniBoardHtml(p, a==='final' ? finalArrows(p) : null) : '<span class="mini-board pv-none" aria-hidden="true"></span>'}<span class="pv-text"><span class="card-title">${title}</span><span class="card-desc">${desc}</span>${foot}</span></button>`;
   // (what each asks, by where its positions come from: the champions' choices, or your own moves)
   const PV_DESC = source==='mine' ? { candidates:CAND3 ? 'Find three good moves in your own game.' : 'Find good moves you may have missed here.', final:'Rank 4 moves, including the one you played then.' }
-                                  : { candidates:CAND3 ? 'Which three moves would a champion consider?' : 'Which moves would a champion consider here?', final:'Four moves: which did the champion choose?' };
+                                  : { candidates:CAND3 ? "Can you find good moves when there's no tactic?" : 'Which moves would a champion consider here?', final:'Four moves: which did the champion choose?' };
   // (today's card: once done, its score in place of its exercise; the players and date always)
   const exCard = a=>{ const [tr, i] = upcomingFor(ctx(a, false)), p = i >= 0 ? posAt(tr, i) : null, open = canOpen(a, false), lv = levelNow(a);
     return card(`data-go="${a}"`, open && p, ACT_NAMES[a] + (progressLoaded && lv.rated ? `<span class="pv-lv">${pct(lv.level)}</span>` : ''), open ? PV_DESC[a] : waitText(a, false), open && p ? pvWho(p) : '', !open, a); };   // (pv-lv: your average, on a desktop, as in its menu)
@@ -7181,7 +7181,7 @@ function renderImbalances(){
 // ================= Candidate moves =================
 function pickHint(count){
   const who = side==='w' ? 'White' : 'Black';
-  if(CAND3 && count < 3) return [`Find three good moves for ${who}.`, 'Two more to find.', 'One more to find.'][count];
+  if(CAND3 && count < 3) return `Find three good moves for ${who}.`;   // (what's left: next to Check, as in Imbalance reading)
   if(count===0) return `Suggest a strong move for ${who}.`;
   if(count===1) return 'Add up to three moves; avoid bad ones.';
   if(count===2) return 'Any last move worth considering?';
@@ -7286,7 +7286,7 @@ function renderCandidates(){
     ${stackedPanel(`
       <p class="prompt top" id="candHint">${pickHint(s.picks.length)}</p>
       <div id="moveList"></div>
-      <div class="actions-row" id="candCheckRow"><button class="btn" id="check" ${s.picks.length >= (CAND3 ? 3 : 1) && sfState!=='error' ? '' : 'disabled'}>Check</button></div>`,
+      <div class="actions-row" id="candCheckRow">${CAND3 ? `<span class="pick-left" id="pickLeft">${s.picks.length < 3 ? `${3 - s.picks.length} left` : ''}</span>` : ''}<button class="btn" id="check" ${s.picks.length >= (CAND3 ? 3 : 1) && sfState!=='error' ? '' : 'disabled'}>Check</button></div>`,
       ghostCandidates(), engineErrorBanner())}`;
   const canSelect = sq=>{
     const piece = bs[sq];
