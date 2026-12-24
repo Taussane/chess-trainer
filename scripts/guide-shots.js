@@ -17,7 +17,7 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
    const p=await b.newPage(VP); const errs=[]; p.on('pageerror',e=>errs.push(''+e));
    await p.route('**/*', r=>{ const u=r.request().url(); if(u.startsWith('http://localhost')) return r.continue(); if(u.includes('chess.js')) return r.fulfill({body:cj,contentType:'application/javascript'}); return r.abort(); });
    if (ex==='repertoire') await p.addInitScript(pgn=>{ try{ localStorage.setItem('cst.rep', JSON.stringify({ study:{ id:'guide' }, studyPgn:pgn, c:'w' })); }catch(e){} }, REP_PGN);
-   await p.goto('http://localhost:'+({port:'8830', land:'8831', desk:'8832'}[mode])+'/'); await p.waitForFunction(()=>typeof sfState!=='undefined' && sfState==='ready' && progressLoaded, null, {timeout:60000});
+   await p.goto('http://localhost:'+({port:'8830', land:'8831', desk:'8832'}[mode])+'/'); await p.waitForFunction(()=>typeof sfState!=='undefined' && sfState==='ready' && progressLoaded && masterEvals && Object.keys(masterEvals).length > 1000 && candEvals, null, {timeout:60000});
    await p.evaluate(l=>{ settings.lang=l; setLanguage(); firstVisit=null; hintsOn=false; }, lang).catch(()=>{});
    if (ex==='explorer' || ex==='repertoire') {
      if (ex==='explorer') {
@@ -33,7 +33,7 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
      const name = { explorer:'strategy-explorer', repertoire:'opening-trainer' }[ex] + (mode==='port' ? '' : '-' + mode) + (lang==='en' ? '' : '-' + lang);
      await p.screenshot({path:`${S}/${name}.png`}); console.log(lang, ex, errs.join(' | ').slice(0,200)); await p.close(); break;
    }
-   const code = { imbalances:'imbalances.g509.41', candidates:'candidates.g354.51', final:'final.g601.60' }[ex];
+   const code = { imbalances:'imbalances.g509.41', candidates:'candidates.g290.42', final:'final.g601.60' }[ex];
    // the position as a normal one (the exercise's own title, not "Shared"): in its track
    await p.evaluate(([a, c])=>{ const [, g, ply] = c.split('.'), q = masterPosAt(g, +ply);
      openActivity(a); const t = ctx(a); orders[t][seqBy[t]] = q; store[t][q.key] = undefined; syncPos(); prefetchCurrent(); render(); }, [ex, code]);
@@ -43,7 +43,7 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
      await p.evaluate(()=>{ const s=st('imbalances'); s.asp={ activity:1, pawns:1, material:-1 }; render(); });
      await p.waitForTimeout(300); await p.evaluate(()=>{ const c=document.getElementById('check'); c.disabled=false; c.click(); });
    } else if (ex==='candidates') {
-     await p.evaluate(()=>{ const s=st('candidates'), c=new Chess(pos().fen); ['bxa3','Qa5','h5'].forEach((san,k)=>{ const mv=c.moves({verbose:true}).find(m=>m.san===san); s.picks.push({ id:'c_'+mv.from+mv.to, san:mv.san, from:mv.from, to:mv.to, uci:mv.from+mv.to, slot:k }); }); render(); });
+     await p.evaluate(()=>{ const s=st('candidates'), c=new Chess(pos().fen); ['exd4','Nf4','Nxc5'].forEach((san,k)=>{ const mv=c.moves({verbose:true}).find(m=>m.san===san); s.picks.push({ id:'c_'+mv.from+mv.to, san:mv.san, from:mv.from, to:mv.to, uci:mv.from+mv.to, slot:k }); }); render(); });
      await p.waitForTimeout(300); await p.evaluate(()=>{ const c=document.getElementById('check'); c.disabled=false; c.click(); });
    } else {
      await p.waitForFunction(()=>Array.isArray(finalMoves(pos())), null, {timeout:60000});
@@ -55,8 +55,8 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
    const name = { imbalances:'imbalance-reading', candidates:'candidate-moves', final:'move-selection' }[ex] + (mode==='port' ? '' : '-' + mode) + (lang==='en' ? '' : '-' + lang);
    // the guide's caption holds only if the engine's grades are the ones it describes (the search can vary a little)
    const ok = await p.evaluate(ex=>{ const t = document.querySelector('.layer:not(.ghost)') ? document.querySelector('.layer:not(.ghost)').innerText : document.body.innerText;
-     if(ex==='candidates'){ const s = st('candidates'), r = (s.review || s.rows || null); return /h5[\s\S]{0,40}(Inaccuracy|Imprécision|Ungenauigkeit|Imprecisión|Imprecisione)/.test(t); }
-     if(ex==='final') return (t.match(/Inaccuracy|Imprécision|Ungenauigkeit|Imprecisión|Imprecisione/g) || []).length===2;
+     if(ex==='candidates'){ const s = st('candidates'), r = (s.review || s.rows || null); return /Nxc5[\s\S]{0,40}(Inaccuracy|Imprécision|Ungenauigkeit|Imprecisión|Imprecisione)/.test(t); }
+     if(ex==='final') return (t.match(/Mistake|Erreur|Fehler|Errore?/g) || []).length===2;
      return true; }, ex);
    if(!ok && attempt < 4){ console.log('retry', lang, ex); await p.close(); continue; }
    await p.screenshot({path:`${S}/${name}.png`});

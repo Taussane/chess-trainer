@@ -94,7 +94,6 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
       const ev = passEvals(g, fens, hist), uci = m => m.from + m.to + (m.promotion || ''), keyOf = fen => fen.split(' ').slice(0, 4).join(' ');
       const nextLine = ply => { const nx = passLines(g, ply + 1); if (nx && nx.length) return { cp: nx[0].cp == null ? null : -nx[0].cp, mate: nx[0].mate == null ? null : -nx[0].mate };
         if (nx) { const e = new Chess(fens[ply + 1]); return e.in_checkmate() ? { cp: null, mate: 1 } : { cp: 0, mate: null }; } return null; };
-      const decentOf = top => { const best = winPercent(top[0].cp, top[0].mate); return top.filter(l => best - winPercent(l.cp, l.mate) < OWN.trapMinDrop).length; };
       const res = { imbalances: [], candidates: [], final: [], evals: {}, meta: {} };
       const sc = l => l.mate != null ? 'm' + l.mate : String(Math.round(l.cp));
       // master-evals.json: the top 3 and best evaluation (as before), then the top 5 with their values and the game move's
@@ -103,8 +102,9 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
         if (top && top.length) { const gmU = uci(hist[ply]), gl = top.some(l => l.uci === gmU) ? null : nextLine(ply);
           res.evals[keyOf(fens[ply])] = [top.slice(0, 3).map(l => l.uci), top[0].mate != null ? null : top[0].cp, top[0].mate, top.map(l => l.uci + ':' + sc(l)).join(','), gl ? sc(gl) : null]; }
         res.meta[list + ':' + ply] = { key: keyOf(fens[ply]), fen: fens[ply], moveNo: +fens[ply].split(' ')[5], side: fens[ply].split(' ')[1], ...meta }; };
-      // Candidate moves and Move selection: mistakes first, then the rest
-      const C = {}, F = {}, mist = [];
+      // Move selection: mistakes first, then the rest (Candidate moves' positions have scripts of their own: candidates-search.js,
+      // candidates-verify.js, candidates-pool.js; the ones chosen stay as they are here)
+      const F = {}, mist = [];
       for (let ply = 1; ply < hist.length; ply++) {
         const fen = fens[ply], mn = +fen.split(' ')[5]; if (mn < OWN.minMove || mn > OWN.maxMove) continue;
         const pc = new Chess(fen); if (pc.moves().length < 4) continue;
@@ -112,16 +112,13 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
         if (ev[ply - 2] && ev[ply - 1] && ev[ply - 2].mate != null && ev[ply - 1].mate != null) continue;   // (a mate already under way)
         const top = passLines(g, ply); if (!top || top.length < 2) continue;
         const t = fen.split(' ')[1], bf = winForMover(ev[ply - 1], t), af = winForMover(ev[ply], t), drop = bf != null && af != null ? bf - af : 0;
-        const dec = decentOf(top);
-        C[ply] = { trap: dec < top.length && dec <= OWN.maxDecent, dec }; F[ply] = passFinalOk(top, uci(hist[ply]), nextLine(ply));
+        F[ply] = passFinalOk(top, uci(hist[ply]), nextLine(ply));
         if (drop >= OWN.mistakeDrop) mist.push({ ply, drop: Math.round(drop) });
       }
-      const near = (k, x, gap) => k.some(y => Math.abs(y - x) < gap), plies = Object.keys(C).map(Number).sort((a, b) => a - b);
-      const keptC = mist.filter(m => C[m.ply].dec <= OWN.maxDecent).map(m => m.ply), keptF = mist.filter(m => F[m.ply]).map(m => m.ply);
+      const near = (k, x, gap) => k.some(y => Math.abs(y - x) < gap), plies = Object.keys(F).map(Number).sort((a, b) => a - b);
+      const keptF = mist.filter(m => F[m.ply]).map(m => m.ply);
       const mistDrop = Object.fromEntries(mist.map(m => [m.ply, m.drop]));
-      for (const x of plies) { if (!keptC.includes(x) && C[x].trap && !near(keptC, x, K.cSp)) keptC.push(x); }
       for (const x of plies) { if (!keptF.includes(x) && F[x] && !near(keptF, x, OWN.finalSpacing)) keptF.push(x); }
-      keptC.sort((a, b) => a - b).forEach(x => keep('candidates', x, { metrics: { decentMoves: C[x].dec, ...(mistDrop[x] ? { mistake: mistDrop[x] } : {}) } }));
       keptF.sort((a, b) => a - b).forEach(x => keep('final', x, { metrics: mistDrop[x] ? { mistake: mistDrop[x] } : {} }));
       // Imbalance reading (as strategy-pass.js, from the pass)
       const div = divideGame(fens), from0 = div.mid >= 0 ? div.mid : div.end, from = Math.min(from0 >= 0 ? from0 : Infinity, OWN.masterOpeningFrom);   // (or after move 10, the opening's end, if sooner: as your games)
@@ -157,6 +154,7 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
   }
   if (process.env.DRY) { console.log('dry run:', Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length])), errs.slice(0, 3)); await b.close(); server.kill(); return; }
   // into the app, data/pools.json and master-evals.json
+  const keepC = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/pools.json'), 'utf8')).pools.candidates; out.candidates = keepC.map(e => ({ ...e, num: +e.game.slice(1) }));
   const appsrc = require('./appsrc.js'); let s = appsrc.read();
   s = s.replace(/\/\*POOLS\*\/(.*?)\/\*END POOLS\*\//s, () => '/*POOLS*/' + JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.map(e => [e.num, e.ply])]))) + '/*END POOLS*/');
   appsrc.write(s);
@@ -165,7 +163,6 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
   fs.writeFileSync(pj, JSON.stringify({ ...old, version: 'masters-pass ' + new Date().toISOString().slice(0, 10), generated: new Date().toISOString(),
     pools: { candidates: out.candidates.map(strip), final: out.final.map(strip), imbalances: out.imbalances.map(strip) } }, null, 1) + '\n');
   fs.writeFileSync(path.join(ROOT, 'master-evals.json'), JSON.stringify(evals));
-  console.log('done:', Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length])), '| mistakes first: candidates', out.candidates.filter(e => e.metrics && e.metrics.mistake).length,
-    'final', out.final.filter(e => e.metrics && e.metrics.mistake).length, '| evaluations', Object.keys(evals).length, '| errors', errs.filter(e => !/importScripts/.test(e)).slice(0, 3));
+  console.log('done:', Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.length])), '| mistakes first: final', out.final.filter(e => e.metrics && e.metrics.mistake).length, '| evaluations', Object.keys(evals).length, '| errors', errs.filter(e => !/importScripts/.test(e)).slice(0, 3));
   await b.close(); server.kill();
 })();

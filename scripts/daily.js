@@ -1,8 +1,7 @@
-// The position of the day's candidates (node scripts/daily.js): master positions where the game move is the
+// The position of the day's Move selection (node scripts/daily.js; Candidate moves' ones: candidates-pool.js): master positions where the game move is the
 // engine's best move (master-evals.json's first), so the champion's move is the answer.
 //  - Move selection: the best move clearly ahead of the second (60 cp or more), the position not already won
 //    (the best within ±400 cp);
-//  - Candidate moves: 2 or more good moves (decentMoves), the best within ±400 cp.
 // Each list is shuffled once (a fixed seed: the same order for everyone) and written into app/index.html
 // (/*DAILY*/ … /*END DAILY*/) as [game number, ply]. The app takes Move selection's on even days, Candidate
 // moves' on odd ones (days since 2026-12-12), in order.
@@ -22,11 +21,10 @@ const pick = (list, test) => list.filter(p => {
   return test(p, v, best);
 }).map(p => [+p.game.slice(1), p.ply]);
 const final = pick(pools.final, (p, v, best) => { const rest = Object.entries(v).filter(([u]) => u !== Object.keys(v)[0]).map(([, x]) => x); return rest.length && best - Math.max(...rest) >= 60; });
-const candidates = pick(pools.candidates, p => (p.metrics || {}).decentMoves >= 2);
 let seed = 20261212; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const out = { final: shuffle(final), candidates: shuffle(candidates) };
 const appsrc = require('./appsrc.js'); let html = appsrc.read();
+const out = { final: shuffle(final), candidates: JSON.parse(/\/\*DAILY\*\/([\s\S]*?)\/\*END DAILY\*\//.exec(html)[1]).candidates };
 const block = `/*DAILY*/${JSON.stringify(out)}/*END DAILY*/`;
 html = /\/\*DAILY\*\/[\s\S]*?\/\*END DAILY\*\//.test(html) ? html.replace(/\/\*DAILY\*\/[\s\S]*?\/\*END DAILY\*\//, block) : html;
 appsrc.write(html);

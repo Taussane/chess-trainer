@@ -1115,12 +1115,8 @@ const PIECES = {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',
 // entry: {key, fen, side, moveNo, title, year, last:[from,to], hist:{uci,san,from,to} (the game
 // move)}. Replaced wholesale when the finder runs again.
 const POOL_REFS = /*POOLS*//*END POOLS*/;
-// Candidate moves' new rule, the beta only for now: always three moves to find, in positions where 3 or 4 of the engine's
-// top 5 are good (Best or Good), never all 5. Its master positions, [game number, half-moves, good moves], and its positions
-// of the day (scripts/candidates-pool.js, from data/candidates-3.json); your games' by the same rule (candFits).
-const CAND3 = document.documentElement.classList.contains('beta');
-const CAND3_DATA = /*CAND3*//*END CAND3*/;
-if(CAND3) POOL_REFS.candidates = CAND3_DATA.pool;
+// (Candidate moves': 3 or 4 good moves, Best or Good, among the engine's top 5, never all 5: always three to find;
+// scripts/candidates-pool.js, your games' by the same rule, candFits)
 // Test positions: hand-made edge cases (checks, en passant, castling, promotions, mates), opened
 // from the "Test positions" page. Played in order, and never recorded in your progress.
 const TEST_POSITIONS = /*TESTS*/[{"key":"test-0","fen":"rnbqk2r/pppp1ppp/4pn2/8/1bPP4/5N2/PP2PPPP/RNBQKB1R w KQkq - 2 4","side":"w","moveNo":4,"title":"White in check","year":"","last":["f8","b4"],"hist":{"uci":"c1d2","san":"Bd2","from":"c1","to":"d2"}},{"key":"test-1","fen":"rnbqkbnr/ppp1pppp/3p4/1B6/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2","side":"b","moveNo":2,"title":"Black in check","year":"","last":["f1","b5"],"hist":{"uci":"c7c6","san":"c6","from":"c7","to":"c6"}},{"key":"test-2","fen":"rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3","side":"w","moveNo":3,"title":"En passant (White)","year":"","last":["d7","d5"],"hist":{"uci":"e5d6","san":"exd6","from":"e5","to":"d6"}},{"key":"test-3","fen":"rnbqkbnr/pppp1ppp/8/8/3Pp3/2N2N2/PPP1PPPP/R1BQKB1R b KQkq d3 0 3","side":"b","moveNo":3,"title":"En passant (Black)","year":"","last":["d2","d4"],"hist":{"uci":"e4d3","san":"exd3","from":"e4","to":"d3"}},{"key":"test-4","fen":"r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4","side":"w","moveNo":4,"title":"Castling","year":"","last":["f8","c5"],"hist":{"uci":"e1g1","san":"O-O","from":"e1","to":"g1"}},{"key":"test-5","fen":"8/4P1q1/3k4/8/8/2P5/1K6/8 w - - 0 50","side":"w","moveNo":50,"title":"Promotion: knight fork (White)","year":"","last":null,"hist":{"uci":"e7e8n","san":"e8=N+","from":"e7","to":"e8"},"noImbalances":true},{"key":"test-6","fen":"8/1k6/2p5/8/8/3K4/4p1Q1/8 b - - 0 50","side":"b","moveNo":50,"title":"Promotion: knight fork (Black)","year":"","last":null,"hist":{"uci":"e2e1n","san":"e1=N+","from":"e2","to":"e1"},"noImbalances":true},{"key":"test-7","fen":"r5k1/1P3ppp/8/8/8/8/5PPP/6K1 w - - 0 30","side":"w","moveNo":30,"title":"Promotion with captures","year":"","last":null,"hist":{"uci":"b7a8q","san":"bxa8=Q#","from":"b7","to":"a8"}},{"key":"test-8","fen":"6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 30","side":"w","moveNo":30,"title":"Mate in one","year":"","last":null,"hist":{"uci":"d1d8","san":"Rd8#","from":"d1","to":"d8"}},{"key":"test-9","fen":"7k/8/5K2/8/8/8/8/6Q1 w - - 0 60","side":"w","moveNo":60,"title":"Stalemate trap (game move stalemates)","year":"","last":null,"hist":{"uci":"g1g6","san":"Qg6","from":"g1","to":"g6"},"noImbalances":true},{"key":"test-10","fen":"3q1rk1/pp1b1ppp/5n2/3P4/2B5/2P1B3/PP3PPP/R3R1K1 w - - 0 20","side":"w","moveNo":20,"title":"Material marks","year":"","last":null,"hist":{"uci":"e3d4","san":"Bd4","from":"e3","to":"d4"}},{"key":"test-11","fen":"2r3k1/2p3p1/1p6/3PP2p/P7/2P2P2/2P1PP2/3R2K1 w - - 0 30","side":"w","moveNo":30,"title":"Pawn marks","year":"","last":null,"hist":{"uci":"d1d4","san":"Rd4","from":"d1","to":"d4"}},{"key":"test-12","fen":"r1bq1rk1/pp2npbp/3p1np1/2pPp3/2P1P3/2N2N2/PP2BPPP/R1BQ1RK1 w - - 0 9","side":"w","moveNo":9,"title":"Space marks","year":"","last":null,"hist":{"uci":"f3e1","san":"Ne1","from":"f3","to":"e1"}},{"key":"test-13","fen":"4r1k1/3bb1p1/1p1B3p/2pNP3/2PP4/4K1P1/8/5R2 w - - 0 35","side":"w","moveNo":35,"title":"Activity marks","year":"","last":null,"hist":{"uci":"f1f2","san":"Rf2","from":"f1","to":"f2"}},{"key":"test-14","fen":"6k1/pb3pp1/1pr2nPp/q5N1/4B2P/2p1Q3/PPP2P2/2KR3R w - - 0 20","side":"w","moveNo":20,"title":"King safety marks","year":"","last":null,"hist":{"uci":"d1d8","san":"Rd8+","from":"d1","to":"d8"}},{"key":"test-15","fen":"r4rk1/1ppq1ppp/p1npn3/1B6/2PP3b/2N1PN2/PP3PPP/R2QK2R w KQ - 0 10","side":"w","moveNo":10,"title":"Threats marks","year":"","last":null,"hist":{"uci":"b5c6","san":"Bxc6","from":"b5","to":"c6"}},{"key":"test-16","fen":"8/5k2/8/4P3/3pKp2/8/8/8 w - - 0 40","side":"w","moveNo":40,"title":"King activity marks","year":"","last":null,"hist":{"uci":"e4d4","san":"Kxd4","from":"e4","to":"d4"}},{"key":"test-17","fen":"r2qrbk1/1bpn1p1p/p2p1np1/1p2p3/3PP3/2P2NNP/PPB2PP1/R1BQR1K1 w - - 0 15","side":"w","moveNo":15,"title":"Development marks","year":"","last":["g7","g6"],"hist":{"uci":"a2a4","san":"a4","from":"a2","to":"a4"},"sans":"e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Nb8 d4 Nbd7 Nbd2 Bb7 Bc2 Re8 Nf1 Bf8 Ng3 g6"}]/*END TESTS*/;
@@ -1326,12 +1322,12 @@ const HELP = {
   candidates: {
     title:'Candidate moves',
     task:[
-      CAND3 ? "Find three good moves for the side to play. Each position has three or four." : "Pick 1 to 3 strong moves for the side to play.",
+      "Find three good moves for the side to play. Each position has three or four.",
       ['The idea', "Most mistakes come from playing the first move that looks good. List a few serious options first, then choose."],
-      ['Tips', '', ["Checks, captures and threats first, for both sides.", "Then moves that follow the plan: they make the most of your most decisive imbalances, or reduce your opponent's.", "Keep the game phase in mind. Opening: develop, get your king safe. Middlegame: better squares for your pieces, fix your weaknesses. Endgame: bring your king in, push passed pawns.", CAND3 ? "Good moves can be quiet too: improve a piece, stop a threat." : "Unsure? Pick fewer. An inaccuracy or worse scores zero."]],
+      ['Tips', '', ["Checks, captures and threats first, for both sides.", "Then moves that follow the plan: they make the most of your most decisive imbalances, or reduce your opponent's.", "Keep the game phase in mind. Opening: develop, get your king safe. Middlegame: better squares for your pieces, fix your weaknesses. Endgame: bring your king in, push passed pawns.", "Good moves can be quiet too: improve a piece, stop a threat."]],
     ],
     review:[
-      ['Score', '', ["Each move is compared with the engine's best.", ...(CAND3 ? ["An Ok move scores a little, an inaccuracy or worse zero."] : ["An inaccuracy or worse scores zero."])]],
+      ['Score', '', ["Each move is compared with the engine's best.", "An Ok move scores a little, an inaccuracy or worse zero."]],
       ['Grades', '', GRADES],
       ['Lists', '', ["Tap a list's title to show its arrows.", "Greyed-out moves are inaccuracies or worse."]],
     ],
@@ -1453,9 +1449,9 @@ let sfCurrentFen = null; // the position being searched (a review shows its dept
 //  - every exercise search goes to depth 20 (LIVE_DEPTH), at most 10 s (LIVE_CAP_MS) while you answer;
 //  - once you wait for it (a review; Move selection's question before its four moves are known), 3 s at most
 //    in all (REVIEW_CAP_MS): a search already past 3 s stops at once (reviewOpened, pumpEngineQueue);
-//  - Candidate moves: the top-5 search stops as the review opens (after 1.2 s, or at once when the finder's
-//    top 3 came with the app, master-evals.json); then ONE search of your picks + the game move + the top
-//    moves, 3 s at most; none when the top 5 ran 3 s (or reached depth 20) and has them all (candidatesEval);
+//  - Candidate moves: graded by the top 5 that chose the position (knownTop: candidates-evals.json, your game's pass);
+//    only your moves outside it are searched, once, with its three best, 3 s at most. Without one (an older link):
+//    the top 5 searched, then ONE search of your picks + the game move + the top moves (candidatesEval);
 //  - Move selection: the four moves come from a top 5 already searched (your game's pass, the master pass's in
 //    master-evals.json; else the position's own search); their one search runs while you rank;
 //  - Imbalance reading: a 0.4 s mate check only (mateSearch), ahead of any long search;
@@ -1468,16 +1464,14 @@ let reviewFen = null, pickFen = null, pickAt = 0;   // the position whose review
 let sfStartedAt = 0, sfCurrentJob = null;
 // The master positions' top 3 moves and best evaluation from the position finder (1.2 s, the app's own engine),
 // in a separate file loaded in the background (master-evals.json): position key -> [[3 ucis], cp, mate].
-// Used when a review can't wait for a position's own search (Candidate moves: see reviewOpened).
-let masterEvals = null;
+// Move selection picks its four moves from it at once (quickTop).
+let masterEvals = null, candEvals = null;   // (candEvals: Candidate moves' positions, their top 5 from a 3 s search and its depth, candidates-evals.json: what grades them, knownTop)
 function loadMasterEvals(){
   if(masterEvals || typeof fetch!=='function') return;
   masterEvals = {};
-  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(async d=>{
-    if(CAND3) Object.assign(d, await fetch('candidates-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).catch(()=>({})));   // (the new rule's positions)
-    masterEvals = d || {}; if(screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
+  fetch('candidates-evals.json?g=' + MASTER_GAMES + '-' + POOLS.candidates.length).then(r=>r.ok ? r.json() : {}).then(d=>{ candEvals = d || {}; }).catch(()=>{});
+  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(d=>{ masterEvals = d || {}; if(screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
 }
-const shippedTop = p=>p && masterEvals && masterEvals[p.key] ? [].concat(masterEvals[p.key][0]) : [];
 // A long search prepared in advance gives way when the open position needs the engine, when a position
 // about to be needed was asked for since, or (prepared from the home page) when anything else is waiting:
 // it's stopped and searched again afterwards (kept if it had already run 3 s, see onEngineMessage).
@@ -1722,7 +1716,7 @@ function pumpEngineQueue(){
   // An exercise's own search goes to depth LIVE_DEPTH (or stops at LIVE_CAP_MS); background work and the
   // position finders give a time instead (job.movetime).
   // Once its review is open: 3 s at most; Candidate moves' top 5 (its first search) only the quick 1.2 s, its picks' search next.
-  job.cap = job.movetime || (rush && rush.phase!=='end' && rush.fens.has(fen) ? RUSH_SEARCH_MS : fen===reviewFen ? (screen==='candidates' && !searchmoves ? (shippedTop(curPos).length ? 200 : OWN.checkMs) : REVIEW_CAP_MS)
+  job.cap = job.movetime || (rush && rush.phase!=='end' && rush.fens.has(fen) ? RUSH_SEARCH_MS : fen===reviewFen ? (screen==='candidates' && !searchmoves ? OWN.checkMs : REVIEW_CAP_MS)
                              : fen===pickFen && !job.four ? Math.round(Math.max(500, REVIEW_CAP_MS - (performance.now() - pickAt))) : LIVE_CAP_MS);
   sfWorker.postMessage((job.movetime ? (job.depth ? 'go depth '+job.depth+' ' : 'go ')+'movetime '+job.movetime : 'go depth '+LIVE_DEPTH+' movetime '+job.cap)+(searchmoves ? ' searchmoves '+searchmoves : ''));
   sfStartedAt = performance.now();
@@ -2094,7 +2088,7 @@ function pickAccuracyPct(picksIn, evalData){
   const dist = l => scoreGap(bestCp, moverScore(l), cap);
   const zero = n * cap;                                                  // 0%
   const good = topGoodLines(evalData, n);
-  const full = good.reduce((t,l)=>t+dist(l), 0) + (CAND3 ? (n - good.length) * cap : 0);    // 100% (always three moves: fewer than three good ones, as in an older link, can still make 100%)
+  const full = good.reduce((t,l)=>t+dist(l), 0) + (n - good.length) * cap;    // 100% (always three moves: fewer than three good ones, as in an older link, can still make 100%)
   const yours = picks.reduce((t,l)=>t+dist(l), 0) + (n - picks.length) * cap;
   if(zero - full <= 0) return yours <= full ? 100 : 0;
   return Math.round(100 * Math.max(0, Math.min(1, (zero - yours) / (zero - full))));
@@ -2250,7 +2244,6 @@ function sourcePool(a, src){
 // FIRST_POSITIONS master positions of each come from clear, representative ones (STARTERS, written by
 // scripts/starters.py): Imbalance reading with 3+ imbalances not "=", Candidate moves with 3+ good moves (onboardingList).
 const STARTERS = /*STARTERS*//*END STARTERS*/;
-if(CAND3) STARTERS.candidates = CAND3_DATA.pool.filter(x=>x[2]===4).map(x=>x[0] + ':' + x[1]);   // (four good moves to choose from: the easier ones)
 const HINT_ANSWERS = 3, FIRST_POSITIONS = 10;
 const answeredIn = a=>results.filter(r=>r.a===a).length;
 const hintsOn = a=>!testMode && answeredIn(a) < HINT_ANSWERS;
@@ -2507,7 +2500,7 @@ function prepareFor(a, p){
   if(!p) return;
   if(a==='imbalances') aspectsEntry(p.fen);
   else if(a==='final') prepareFinal(p);
-  else fenEval(p.fen);
+  else if(!knownTop(p)) fenEval(p.fen);   // (its top 5 known already: nothing to search)
 }
 // The exercise's next position (once its review is in): ahead of everything else prepared.
 function prefetchNext(){
@@ -2619,12 +2612,11 @@ function nextLabel(){
 // ================= Evaluations — exactly one per exercise =================
 // Candidate moves: ONE combined search over the player's picks + the game move + the engine's
 // top 5 lines. Grades, Best, and the accuracy baseline all come from that one result.
-// The beta's rule (CAND3): the top 5 that chose the position (a master position's, shipped with the app; your game's pass)
+// The top 5 that chose the position (a master position's, shipped with the app; your game's pass)
 // is also what grades it, so the three best moves are always the ones the rule promises, on any phone. null when there's
 // none, or when it doesn't follow the rule (an older link): the app then searches, as before.
 function knownTop(p){
-  if(!CAND3) return null;
-  const g = p.gameId && myGames.find(x=>x.id===p.gameId), m = !g && masterEvals && masterEvals[p.key];
+  const g = p.gameId && myGames.find(x=>x.id===p.gameId), m = !g && candEvals && candEvals[p.key];
   const top = g ? passLines(g, p.ply) : m && m[3] ? m[3].split(',').map(x=>{ const [uci, v] = x.split(':'); return v[0]==='m' ? { uci, cp:null, mate:+v.slice(1) } : { uci, cp:+v, mate:null }; }) : null;
   if(!top || top.length < 5) return null;
   const best = winPercent(top[0].cp, top[0].mate), n = top.filter(l=>best - winPercent(l.cp, l.mate) < GRADE_LINES.ok).length;
@@ -2650,13 +2642,7 @@ function candidatesEval(p, picks){
   if(evalFailed(disc)) return FAILED;
   const ucis = picks.map(m=>m.uci);
   ucis.push(p.hist.uci);
-  // The top moves: the top 5's; when it was cut short (under 1.2 s), the finder's top 3 instead, if they came
-  // with the app (the reference for up to 3 picks), so the search goes deeper on fewer moves.
-  const legal = new Set(new Chess(p.fen).moves({ verbose:true }).map(m=>m.from+m.to+(m.promotion||'')));
-  const shipped = shippedTop(p).filter(u=>legal.has(u));
-  const short = (disc.ms || 0) < OWN.checkMs && (disc.depth || 0) < LIVE_DEPTH;
-  if(short && shipped.length) shipped.forEach(u=>ucis.push(u));
-  else disc.lines.slice(0, DISCOVERY_MULTIPV).forEach(l=>{ if(l.uci) ucis.push(l.uci); });
+  disc.lines.slice(0, DISCOVERY_MULTIPV).forEach(l=>{ if(l.uci) ucis.push(l.uci); });
   // The shortcut: when the top-5 search ran 3 s or more (or reached depth 20) and your picks and the game
   // move are all among its lines, it already has them on the same footing: no second search.
   if((disc.ms >= REVIEW_CAP_MS || disc.depth >= LIVE_DEPTH) && ucis.every(u=>disc.lines.some(l=>l.uci===u))) return disc;
@@ -3038,7 +3024,7 @@ function rushFill(){
 }
 function rushPrep(it){
   if(it.a==='final') return prepareFinal(it.p, 0, 'front');
-  withPrep('front', ()=>{ if(it.a==='imbalances') aspectsEntry(it.p.fen); else if(it.a==='candidates') fenEvalEntry(it.p.fen); });
+  withPrep('front', ()=>{ if(it.a==='imbalances') aspectsEntry(it.p.fen); else if(it.a==='candidates' && !knownTop(it.p)) fenEvalEntry(it.p.fen); });
 }
 // prepared: Move selection its four moves and their evaluations, Imbalance reading its table (the others: their
 // position's search under way)
@@ -4397,7 +4383,7 @@ function ghostCandidates(){
   const pick = `<div class="review-row pick-row"><div class="move-tag"><span class="num">1</span><span class="move-chip" style="background:var(--text-mute)">Qxd8+</span></div><span class="del-btn">✕</span></div>`;
   return [
     `<div class="score"><span class="score-num">100%</span><span class="score-label">Accuracy</span></div><div class="review-cols">${col}${col}</div>${GHOST_ACTIONS}`,
-    `<p class="prompt top">Add up to three moves; avoid bad ones.</p><div>${pick.repeat(3)}</div><div class="actions-row"><span class="btn">Check</span></div>`,
+    `<p class="prompt top">Find three good moves for White.</p><div>${pick.repeat(3)}</div><div class="actions-row"><span class="btn">Check</span></div>`,
   ];
 }
 function ghostFinal(){
@@ -5213,7 +5199,6 @@ function rushRow(){
 // The position of the day: the same for everyone, by the local date (days since 12 Dec 2026), Move selection on even
 // days, Candidate moves on odd ones, from master positions whose game move is the engine's best (scripts/daily.js).
 const DAILY = /*DAILY*//*END DAILY*/;
-if(CAND3) DAILY.candidates = CAND3_DATA.daily;
 const dayNo = (t = Date.now())=>Math.floor((t - new Date(t).getTimezoneOffset() * 60000 - Date.UTC(2026, 11, 12)) / 864e5);
 let dailyOpen = null;   // (the day number of the position of the day being played: its Share and Continue)
 function dailyToday(d = dayNo()){
@@ -5256,8 +5241,7 @@ function renderHomeBeta(app){
   const t = dailyToday(), left = ()=>{ const m = Math.max(1, Math.round((864e5 - (Date.now() - new Date().getTimezoneOffset() * 60000) % 864e5) / 36e5)); return m; };
   const card = (id, p, title, desc, foot, off, a)=>`<button class="card pv-card" ${id}${off ? ' disabled' : ''}>${p ? miniBoardHtml(p, a==='final' ? finalArrows(p) : null) : '<span class="mini-board pv-none" aria-hidden="true"></span>'}<span class="pv-text"><span class="card-title">${title}</span><span class="card-desc">${desc}</span>${foot}</span></button>`;
   // (what each asks, by where its positions come from: the champions' choices, or your own moves)
-  const PV_DESC = source==='mine' ? { candidates:CAND3 ? "Can you find good moves when there's no single tactic?" : 'Find good moves you may have missed here.', final:CAND3 ? 'Can you rank four moves from best to worst?' : 'Rank 4 moves, including the one you played then.' }
-                                  : { candidates:CAND3 ? "Can you find good moves when there's no single tactic?" : 'Which moves would a champion consider here?', final:CAND3 ? 'Can you rank four moves from best to worst?' : 'Four moves: which did the champion choose?' };
+  const PV_DESC = { candidates:"Can you find good moves when there's no single tactic?", final:'Can you rank four moves from best to worst?' };   // (the same for the masters' and your games)
   // (today's card: once done, its score in place of its exercise; the players and date always)
   const exCard = a=>{ const [tr, i] = upcomingFor(ctx(a, false)), p = i >= 0 ? posAt(tr, i) : null, open = canOpen(a, false), lv = levelNow(a);
     return card(`data-go="${a}"`, open && p, ACT_NAMES[a] + (progressLoaded && lv.rated ? `<span class="pv-lv">${pct(lv.level)}</span>` : ''), open ? PV_DESC[a] : waitText(a, false), open && p ? pvWho(p) : '', !open, a); };   // (pv-lv: your average, on a desktop, as in its menu)
@@ -5354,7 +5338,6 @@ function renderHome(){
 const OWN = { minMove:5, maxMove:40, openingFrom:16, masterOpeningFrom:20, minLegal:4, mistakeDrop:GRADE_LINES.inaccuracy, spacing:{ imbalances:4 }, maxMaterialDiff:3, bigMaterialMaxWin:85, 
               candidatesMinLegal:2, finalMinLegal:4, maxGamesPerUpload:200,
               // your other positions (either side to move), after your mistakes: the master rules (finder/rules.js)
-              trapMinDrop:6, maxDecent:3,   // (a trap: an Inaccuracy, plus a point: two searches differ a little)
               candidatesSpacing:10, finalSpacing:2,
               // Imbalance reading: from the middlegame's start, or after move 8 (half-move 16; master games:
               // after move 10, half-move 20) when the opening lasts longer (development still counts), whichever comes first
@@ -5938,7 +5921,7 @@ function passFinalOk(top, gmUci, gmLine){
 function lichessEvals(g){ return !!g.evals && (g.evalBy ? g.evalBy==='lichess' : siteOf(g)!=='chesscom'); }
 // What a game's positions depend on: when none of it changed, the positions found before are kept
 // (finding them takes time; at load, for a few hundred games, it would freeze the page).
-const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(FINAL_RULE) + JSON.stringify(OWN_CHECK_V) + '|4' + (CAND3 ? '|cand3' : '');   // (the beta's rule: its positions found again there, and back on the live site)
+const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(FINAL_RULE) + JSON.stringify(OWN_CHECK_V) + '|5';   // (5: Candidate moves' 3 or 4 good moves)
 const posSig = g=>[OWN_SIG, g.me, g.sans.length, g.evals ? g.evals.length : 0, g.evalBy || '', g.site || '', g.verified ? 1 : 0,
   JSON.stringify(g.chk || {}), g.pass ? g.pass.v + ':' + Object.keys(g.pass.l).length : 0].join('|');
 const positionsUpToDate = g=>Array.isArray(g.positions) && g.posSig===posSig(g);
@@ -5966,9 +5949,8 @@ function extractOwnPositions0(g){
     const ev = g.evals && g.evals[ply], w = fens[ply].split(' ')[1]==='w' ? 1 : -1;
     return ev ? (ev.mate!=null ? { cp:null, mate:w * ev.mate } : { cp:w * ev.cp, mate:null }) : null;
   };
-  const decentOf = top=>{ const best = winPercent(top[0].cp, top[0].mate); return top.filter(l=>best - winPercent(l.cp, l.mate) < OWN.trapMinDrop).length; };
-  // Candidate moves' rule: at most 3 decent moves; the beta's (CAND3): 3 or 4 good ones, as the master positions
-  const candFits = top=>{ if(!CAND3) return decentOf(top) <= OWN.maxDecent; const best = winPercent(top[0].cp, top[0].mate), n = top.filter(l=>best - winPercent(l.cp, l.mate) < GRADE_LINES.ok).length; return top.length >= 5 && (n===3 || n===4); };
+  // Candidate moves' rule, as the master positions': 3 or 4 of the top 5 are good, never all 5
+  const candFits = top=>{ const best = winPercent(top[0].cp, top[0].mate), n = top.filter(l=>best - winPercent(l.cp, l.mate) < GRADE_LINES.ok).length; return top.length >= 5 && (n===3 || n===4); };
   const title = `${g.white} – ${g.black}`, year = [g.year, SPEED_NAMES[g.speed], siteOf(g)==='chesscom' ? 'Chess.com' : ''].filter(Boolean).join(' · ');
   const entry = (ply, acts, extra)=>{
     const m = hist[ply], prev = hist[ply-1], fen = fens[ply];
@@ -5976,8 +5958,8 @@ function extractOwnPositions0(g){
              last: prev ? [prev.from, prev.to] : null, hist:{ uci:m.from+m.to+(m.promotion||''), san:m.san, from:m.from, to:m.to },
              acts, gameId:g.id, ply, ...extra };
   };
-  // A mistake of yours, read from the pass's search of its position: Candidate moves when at most 3 of the top 5 moves
-  // are decent (the master rule: where almost any sensible pick is good, the exercise is weak); Move selection when its
+  // A mistake of yours, read from the pass's search of its position: Candidate moves when 3 or 4 of the top 5 moves
+  // are good (the master rule); Move selection when its
   // four moves are spread enough. Until the pass reaches it, it waits ("pending").
   const mistakeEntry = (ply, nLegal, drop)=>{
     const top = passLines(g, ply), extra = { drop: Math.round(drop), mistake:true };
@@ -6059,7 +6041,7 @@ function extractOwnPositions0(g){
       const prev = hist[ply-1]; if(prev && prev.captured && pc.moves({verbose:true}).some(m=>m.to===prev.to && m.captured)) continue;
       const e0 = g.evals[ply-2], e1 = g.evals[ply-1]; if(e0 && e1 && e0.mate!=null && e1.mate!=null) continue;   // (a mate already under way)
       const top = passLines(g, ply); if(!top || top.length < 2) continue;
-      const rc = (CAND3 || decentOf(top) < top.length) && candFits(top), rf = needF && passFinalOk(top, uciOf(hist[ply]), nextLine(ply));
+      const rc = candFits(top), rf = needF && passFinalOk(top, uciOf(hist[ply]), nextLine(ply));
       const acts = []; if(needC && rc){ keptC.push(ply); acts.push('candidates'); } if(rf){ keptF.push(ply); acts.push('final'); }
       if(acts.length) found[ply] = acts;
     }
@@ -6514,10 +6496,7 @@ function renderImbalances(){
 // ================= Candidate moves =================
 function pickHint(count){
   const who = side==='w' ? 'White' : 'Black';
-  if(CAND3 && count < 3) return `Find three good moves for ${who}.`;   // (what's left: next to Check, as in Imbalance reading)
-  if(count===0) return `Suggest a strong move for ${who}.`;
-  if(count===1) return 'Add up to three moves; avoid bad ones.';
-  if(count===2) return 'Any last move worth considering?';
+  if(count < 3) return `Find three good moves for ${who}.`;   // (what's left: next to Check, as in Imbalance reading)
   return 'Check when you\'re happy with them.';
 }
 function renderCandidates(){
@@ -6619,7 +6598,7 @@ function renderCandidates(){
     ${stackedPanel(`
       <p class="prompt top" id="candHint">${pickHint(s.picks.length)}</p>
       <div id="moveList"></div>
-      <div class="actions-row" id="candCheckRow">${CAND3 ? `<span class="pick-left" id="pickLeft">${s.picks.length < 3 ? `${3 - s.picks.length} left` : ''}</span>` : ''}<button class="btn" id="check" ${s.picks.length >= (CAND3 ? 3 : 1) && sfState!=='error' ? '' : 'disabled'}>Check</button></div>`,
+      <div class="actions-row" id="candCheckRow"><span class="pick-left" id="pickLeft">${s.picks.length < 3 ? `${3 - s.picks.length} left` : ''}</span><button class="btn" id="check" ${s.picks.length===3 && sfState!=='error' ? '' : 'disabled'}>Check</button></div>`,
       ghostCandidates(), engineErrorBanner())}`;
   const canSelect = sq=>{
     const piece = bs[sq];
@@ -7046,10 +7025,9 @@ function reviewOpened(){
   reviewFen = fen;
   const j = sfCurrentJob;
   if(fen && j && !j.movetime && j.fen===fen){
-    // (no wait at all when the finder's top 3 came with the app: they join your picks' search instead)
     // A search already going for 3 s or more is stopped at once; a shorter one, when it reaches 3 s.
     const ran = performance.now() - sfStartedAt;
-    const wait = screen==='candidates' && !j.searchmoves ? Math.max(0, (shippedTop(curPos).length ? 100 : OWN.checkMs) - ran) : Math.max(0, REVIEW_CAP_MS - ran);
+    const wait = screen==='candidates' && !j.searchmoves ? Math.max(0, OWN.checkMs - ran) : Math.max(0, REVIEW_CAP_MS - ran);
     setTimeout(()=>stopForWait(j), wait);
   }
 }
@@ -7312,6 +7290,13 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Can you find good moves when there's no single tactic?": "Quels bons coups si aucune tactique ne s'impose ?",
+"Can you rank four moves from best to worst?": "Saurez-vous classer quatre coups du meilleur au pire ?",
+"Find three good moves for White.": "Trouvez trois bons coups pour les Blancs.",
+"Find three good moves for Black.": "Trouvez trois bons coups pour les Noirs.",
+"Find three good moves for the side to play. Each position has three or four.": "Trouvez trois bons coups pour le camp au trait. Chaque position en a trois ou quatre.",
+"Good moves can be quiet too: improve a piece, stop a threat.": "Un bon coup peut aussi être discret : améliorer une pièce, parer une menace.",
+"An Ok move scores a little, an inaccuracy or worse zero.": "Un coup Correct rapporte un peu, une imprécision ou pire rien.",
 "Can't add for White on White's turn. Pick your move first.": "Pas d'ajout pour les Blancs au trait des Blancs. Choisissez d'abord votre coup.",
 "Can't add for Black on Black's turn. Pick your move first.": "Pas d'ajout pour les Noirs au trait des Noirs. Choisissez d'abord votre coup.",
 "No repertoire yet. A starter one in a few taps: your openings, with their most common lines.": "Pas encore de répertoire. Créez-en un en quelques gestes : vos ouvertures, avec leurs lignes les plus courantes.",
@@ -7626,10 +7611,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Static": "Statique",
 "Dynamic": "Dynamique",
 "Possible plans": "Plans possibles",
-"Suggest a strong move for White.": "Proposez un bon coup pour les Blancs.",
-"Suggest a strong move for Black.": "Proposez un bon coup pour les Noirs.",
-"Add up to three moves; avoid bad ones.": "Jusqu'à trois coups ; évitez les mauvais.",
-"Any last move worth considering?": "Un dernier coup à envisager ?",
 "Check when you're happy with them.": "Vérifiez quand ils vous conviennent.",
 "Your moves": "Vos coups",
 "Top 3 moves": "3 meilleurs coups",
@@ -7837,7 +7818,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Urgent: the right answer, full points (green); anything else, nothing (red).": "Urgence : la bonne réponse, tous les points (vert) ; le reste, rien (rouge).",
 "Who's better: the right answer, full points (green); within 0.15 of the ±0.5 line, the neighbouring answer, half (yellow-green).": "Qui est mieux : la bonne réponse, tous les points (vert) ; à moins de 0,15 de la limite de ±0,5, la réponse voisine, la moitié (vert-jaune).",
 "Each move is compared with the engine's best.": "Chaque coup est comparé au meilleur du moteur.",
-"An inaccuracy or worse scores zero.": "Une imprécision ou pire ne rapporte rien.",
 "Greyed-out moves are inaccuracies or worse.": "Les coups grisés sont des imprécisions ou pire.",
 "Each imbalance compares both sides: = balanced; + or ++ a small or big edge for White, − or −− for Black.": "Chaque déséquilibre compare les deux camps : = équilibré ; + ou ++ un petit ou un gros avantage pour les Blancs, − ou −− pour les Noirs.",
 "Enemy threats: parry first, or counter with a bigger one.": "Menaces adverses : parez d'abord, ou répondez par une plus forte.",
@@ -7893,8 +7873,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 ": how much winning chance a move gives up.": " : combien de chances de gain un coup cède.",
 "Colours": "Couleurs",
 "Grades don't simply add up. One big imbalance can outweigh several small ones, and tactics beat them all.": "Les notes ne s'additionnent pas simplement. Un gros déséquilibre peut l'emporter sur plusieurs petits, et la tactique prime sur tout.",
-"Pick 1 to 3 strong moves for the side to play.": "Choisissez 1 à 3 bons coups pour le camp au trait.",
-"Unsure? Pick fewer. An inaccuracy or worse scores zero.": "Un doute ? Choisissez-en moins. Une imprécision ou pire ne rapporte rien.",
 "Find the best move first. It's half the score.": "Trouvez d'abord le meilleur coup. Il vaut la moitié du score.",
 "1st place: 50%, 2nd: 30%, 3rd: 20%.": "1re place : 50 %, 2e : 30 %, 3e : 20 %.",
 "Each place is compared with the best move left: full points if yours is as good, zero if it's an inaccuracy or worse.": "Chaque place est comparée au meilleur coup restant : tous les points si le vôtre le vaut, zéro si c'est une imprécision ou pire.",
@@ -7982,10 +7960,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "I scored {n}% on the position of the day. Your turn?": "J'ai fait {n} % sur la position du jour. À toi de jouer !",
 "Try the position of the day on ChessStrategy.org.": "Essaie la position du jour sur ChessStrategy.org.",
 "Copied: paste it to share": "Copié : collez-le pour partager",
-"Which moves would a champion consider here?": "Quels coups un champion envisagerait-il ici ?",
-"Four moves: which did the champion choose?": "Quatre coups : lequel le champion a-t-il choisi ?",
-"Find good moves you may have missed here.": "Trouvez les bons coups que vous avez peut-être manqués ici.",
-"Rank 4 moves, including the one you played then.": "Classez 4 coups, dont celui que vous aviez joué.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analyse plus en profondeur sur ses serveurs : ses chiffres peuvent donc un peu différer."
 }/*END I18N_FR*/));
 const I18N_FR_RE = [
@@ -8114,6 +8088,13 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Can you find good moves when there's no single tactic?": "Findest du gute Züge, wenn keine Taktik heraussticht?",
+"Can you rank four moves from best to worst?": "Vier Züge: vom besten zum schlechtesten ordnen?",
+"Find three good moves for White.": "Finde drei gute Züge für Weiß.",
+"Find three good moves for Black.": "Finde drei gute Züge für Schwarz.",
+"Find three good moves for the side to play. Each position has three or four.": "Finde drei gute Züge für die Seite am Zug. Jede Stellung hat drei oder vier.",
+"Good moves can be quiet too: improve a piece, stop a threat.": "Gute Züge können auch ruhig sein: eine Figur verbessern, eine Drohung abwehren.",
+"An Ok move scores a little, an inaccuracy or worse zero.": "Ein Ok-Zug bringt ein wenig, eine Ungenauigkeit oder schlechter nichts.",
 "Can't add for White on White's turn. Pick your move first.": "Für Weiß nicht möglich, solange Weiß am Zug ist. Wähle zuerst deinen Zug.",
 "Can't add for Black on Black's turn. Pick your move first.": "Für Schwarz nicht möglich, solange Schwarz am Zug ist. Wähle zuerst deinen Zug.",
 "No repertoire yet. A starter one in a few taps: your openings, with their most common lines.": "Noch kein Repertoire. Ein erstes in wenigen Schritten: deine Eröffnungen mit ihren häufigsten Linien.",
@@ -8428,8 +8409,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Static": "Statisch",
 "Dynamic": "Dynamisch",
 "Possible plans": "Mögliche Pläne",
-"Add up to three moves; avoid bad ones.": "Bis zu drei Züge; vermeide schlechte.",
-"Any last move worth considering?": "Noch ein Zug, der eine Überlegung wert ist?",
 "Check when you're happy with them.": "Prüfe, wenn du zufrieden bist.",
 "Your moves": "Deine Züge",
 "Top 3 moves": "Top-3-Züge",
@@ -8637,7 +8616,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Urgent: the right answer, full points (green); anything else, nothing (red).": "Dringend: die richtige Antwort, volle Punkte (grün); alles andere, nichts (rot).",
 "Who's better: the right answer, full points (green); within 0.15 of the ±0.5 line, the neighbouring answer, half (yellow-green).": "Wer steht besser: die richtige Antwort, volle Punkte (grün); innerhalb von 0,15 um die Grenze von ±0,5 die benachbarte Antwort, die Hälfte (gelbgrün).",
 "Each move is compared with the engine's best.": "Jeder Zug wird mit dem besten der Engine verglichen.",
-"An inaccuracy or worse scores zero.": "Eine Ungenauigkeit oder schlechter bringt nichts.",
 "Greyed-out moves are inaccuracies or worse.": "Ausgegraute Züge sind Ungenauigkeiten oder schlechter.",
 "Each imbalance compares both sides: = balanced; + or ++ a small or big edge for White, − or −− for Black.": "Jedes Ungleichgewicht vergleicht beide Seiten: = ausgeglichen; + oder ++ ein kleiner oder großer Vorteil für Weiß, − oder −− für Schwarz.",
 "Enemy threats: parry first, or counter with a bigger one.": "Gegnerische Drohungen: zuerst abwehren oder mit einer größeren kontern.",
@@ -8693,8 +8671,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 ": how much winning chance a move gives up.": ": wie viel Gewinnchance ein Zug abgibt.",
 "Colours": "Farben",
 "Grades don't simply add up. One big imbalance can outweigh several small ones, and tactics beat them all.": "Bewertungen addieren sich nicht einfach. Ein großes Ungleichgewicht kann mehrere kleine aufwiegen, und Taktik schlägt sie alle.",
-"Pick 1 to 3 strong moves for the side to play.": "Wähle 1 bis 3 starke Züge für die Seite am Zug.",
-"Unsure? Pick fewer. An inaccuracy or worse scores zero.": "Unsicher? Wähle weniger. Eine Ungenauigkeit oder schlechter bringt nichts.",
 "Find the best move first. It's half the score.": "Finde zuerst den besten Zug. Er ist die halbe Wertung.",
 "1st place: 50%, 2nd: 30%, 3rd: 20%.": "1. Platz: 50 %, 2.: 30 %, 3.: 20 %.",
 "Each place is compared with the best move left: full points if yours is as good, zero if it's an inaccuracy or worse.": "Jeder Platz wird mit dem besten verbleibenden Zug verglichen: volle Punkte, wenn deiner gleich gut ist, nichts, wenn er eine Ungenauigkeit oder schlechter ist.",
@@ -8782,16 +8758,17 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "I scored {n}% on the position of the day. Your turn?": "Ich habe {n} % bei der Stellung des Tages geschafft. Du bist dran!",
 "Try the position of the day on ChessStrategy.org.": "Probier die Stellung des Tages auf ChessStrategy.org.",
 "Copied: paste it to share": "Kopiert: zum Teilen einfügen",
-"Which moves would a champion consider here?": "Welche Züge würde ein Champion hier erwägen?",
-"Four moves: which did the champion choose?": "Vier Züge: Welchen hat der Champion gewählt?",
-"Find good moves you may have missed here.": "Finde gute Züge, die du hier vielleicht übersehen hast.",
-"Rank 4 moves, including the one you played then.": "Ordne 4 Züge, darunter den, den du damals gespielt hast.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess rechnet auf seinen Servern tiefer, daher können seine Zahlen leicht abweichen.",
-"Suggest a strong move for White.": "Schlage einen starken Zug für Weiß vor.",
-"Suggest a strong move for Black.": "Schlage einen starken Zug für Schwarz vor."
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Can you find good moves when there's no single tactic?": "¿Buenas jugadas cuando ninguna táctica destaca?",
+"Can you rank four moves from best to worst?": "¿Puedes ordenar cuatro jugadas de mejor a peor?",
+"Find three good moves for White.": "Encuentra tres buenas jugadas para las blancas.",
+"Find three good moves for Black.": "Encuentra tres buenas jugadas para las negras.",
+"Find three good moves for the side to play. Each position has three or four.": "Encuentra tres buenas jugadas para el bando que juega. Cada posición tiene tres o cuatro.",
+"Good moves can be quiet too: improve a piece, stop a threat.": "Una buena jugada también puede ser tranquila: mejorar una pieza, parar una amenaza.",
+"An Ok move scores a little, an inaccuracy or worse zero.": "Una jugada Aceptable suma un poco; una imprecisión o peor, nada.",
 "Can't add for White on White's turn. Pick your move first.": "No se puede añadir para las blancas si juegan blancas. Elige primero tu jugada.",
 "Can't add for Black on Black's turn. Pick your move first.": "No se puede añadir para las negras si juegan negras. Elige primero tu jugada.",
 "No repertoire yet. A starter one in a few taps: your openings, with their most common lines.": "Aún no hay repertorio. Crea uno en pocos toques: tus aperturas, con sus líneas más comunes.",
@@ -9106,8 +9083,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Static": "Estáticos",
 "Dynamic": "Dinámicos",
 "Possible plans": "Planes posibles",
-"Add up to three moves; avoid bad ones.": "Hasta tres jugadas; evita las malas.",
-"Any last move worth considering?": "¿Alguna última jugada que valga la pena?",
 "Check when you're happy with them.": "Comprueba cuando estés conforme.",
 "Your moves": "Tus jugadas",
 "Top 3 moves": "Las 3 mejores jugadas",
@@ -9315,7 +9290,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Urgent: the right answer, full points (green); anything else, nothing (red).": "Urgente: la respuesta correcta, todos los puntos (verde); lo demás, nada (rojo).",
 "Who's better: the right answer, full points (green); within 0.15 of the ±0.5 line, the neighbouring answer, half (yellow-green).": "Quién está mejor: la respuesta correcta, todos los puntos (verde); a menos de 0,15 del límite de ±0,5, la respuesta vecina, la mitad (verde amarillento).",
 "Each move is compared with the engine's best.": "Cada jugada se compara con la mejor del motor.",
-"An inaccuracy or worse scores zero.": "Una imprecisión o peor no suma nada.",
 "Greyed-out moves are inaccuracies or worse.": "Las jugadas en gris son imprecisiones o peores.",
 "Each imbalance compares both sides: = balanced; + or ++ a small or big edge for White, − or −− for Black.": "Cada desequilibrio compara los dos bandos: = equilibrado; + o ++ una ventaja pequeña o grande para las blancas, − o −− para las negras.",
 "Enemy threats: parry first, or counter with a bigger one.": "Amenazas rivales: páralas primero, o responde con una mayor.",
@@ -9371,8 +9345,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 ": how much winning chance a move gives up.": ": cuánta probabilidad de ganar cede una jugada.",
 "Colours": "Colores",
 "Grades don't simply add up. One big imbalance can outweigh several small ones, and tactics beat them all.": "Las calificaciones no se suman sin más. Un gran desequilibrio puede pesar más que varios pequeños, y la táctica les gana a todos.",
-"Pick 1 to 3 strong moves for the side to play.": "Elige de 1 a 3 jugadas fuertes para el bando que juega.",
-"Unsure? Pick fewer. An inaccuracy or worse scores zero.": "¿Dudas? Elige menos. Una imprecisión o peor no suma nada.",
 "Find the best move first. It's half the score.": "Encuentra primero la mejor jugada. Vale la mitad de la puntuación.",
 "1st place: 50%, 2nd: 30%, 3rd: 20%.": "1.er puesto: 50 %, 2.º: 30 %, 3.º: 20 %.",
 "Each place is compared with the best move left: full points if yours is as good, zero if it's an inaccuracy or worse.": "Cada puesto se compara con la mejor jugada restante: todos los puntos si la tuya es igual de buena, cero si es una imprecisión o peor.",
@@ -9460,16 +9432,17 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "I scored {n}% on the position of the day. Your turn?": "He sacado un {n} % en la posición del día. ¿Te atreves?",
 "Try the position of the day on ChessStrategy.org.": "Prueba la posición del día en ChessStrategy.org.",
 "Copied: paste it to share": "Copiado: pégalo para compartir",
-"Which moves would a champion consider here?": "¿Qué jugadas consideraría un campeón aquí?",
-"Four moves: which did the champion choose?": "Cuatro jugadas: ¿cuál eligió el campeón?",
-"Find good moves you may have missed here.": "Encuentra buenas jugadas que quizá se te escaparon aquí.",
-"Rank 4 moves, including the one you played then.": "Ordena 4 jugadas, incluida la que jugaste entonces.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analiza más a fondo en sus servidores, así que sus cifras pueden variar un poco.",
-"Suggest a strong move for White.": "Propón una jugada fuerte para las blancas.",
-"Suggest a strong move for Black.": "Propón una jugada fuerte para las negras."
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Can you find good moves when there's no single tactic?": "Trovi buone mosse quando nessuna tattica spicca?",
+"Can you rank four moves from best to worst?": "Sai ordinare quattro mosse dalla migliore alla peggiore?",
+"Find three good moves for White.": "Trova tre buone mosse per il Bianco.",
+"Find three good moves for Black.": "Trova tre buone mosse per il Nero.",
+"Find three good moves for the side to play. Each position has three or four.": "Trova tre buone mosse per il lato che muove. Ogni posizione ne ha tre o quattro.",
+"Good moves can be quiet too: improve a piece, stop a threat.": "Una buona mossa può anche essere tranquilla: migliorare un pezzo, parare una minaccia.",
+"An Ok move scores a little, an inaccuracy or worse zero.": "Una mossa Accettabile vale un po', un'imprecisione o peggio niente.",
 "Can't add for White on White's turn. Pick your move first.": "Non si può aggiungere per il Bianco se tocca al Bianco. Scegli prima la tua mossa.",
 "Can't add for Black on Black's turn. Pick your move first.": "Non si può aggiungere per il Nero se tocca al Nero. Scegli prima la tua mossa.",
 "No repertoire yet. A starter one in a few taps: your openings, with their most common lines.": "Ancora nessun repertorio. Creane uno in pochi tocchi: le tue aperture, con le loro linee più comuni.",
@@ -9784,8 +9757,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Static": "Statici",
 "Dynamic": "Dinamici",
 "Possible plans": "Piani possibili",
-"Add up to three moves; avoid bad ones.": "Fino a tre mosse; evita quelle cattive.",
-"Any last move worth considering?": "Un'ultima mossa da considerare?",
 "Check when you're happy with them.": "Verifica quando sei soddisfatto.",
 "Your moves": "Le tue mosse",
 "Top 3 moves": "Le 3 mosse migliori",
@@ -9993,7 +9964,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Urgent: the right answer, full points (green); anything else, nothing (red).": "Urgente: la risposta giusta, tutti i punti (verde); il resto, niente (rosso).",
 "Who's better: the right answer, full points (green); within 0.15 of the ±0.5 line, the neighbouring answer, half (yellow-green).": "Chi sta meglio: la risposta giusta, tutti i punti (verde); entro 0,15 dal limite di ±0,5, la risposta vicina, metà (giallo-verde).",
 "Each move is compared with the engine's best.": "Ogni mossa è confrontata con la migliore del motore.",
-"An inaccuracy or worse scores zero.": "Un'imprecisione o peggio non vale niente.",
 "Greyed-out moves are inaccuracies or worse.": "Le mosse in grigio sono imprecisioni o peggio.",
 "Each imbalance compares both sides: = balanced; + or ++ a small or big edge for White, − or −− for Black.": "Ogni squilibrio confronta i due lati: = equilibrato; + o ++ un vantaggio piccolo o grande per il Bianco, − o −− per il Nero.",
 "Enemy threats: parry first, or counter with a bigger one.": "Minacce avversarie: parale prima, o rispondi con una più forte.",
@@ -10049,8 +10019,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 ": how much winning chance a move gives up.": ": quanta probabilità di vittoria cede una mossa.",
 "Colours": "Colori",
 "Grades don't simply add up. One big imbalance can outweigh several small ones, and tactics beat them all.": "I giudizi non si sommano semplicemente. Un grande squilibrio può pesare più di diversi piccoli, e la tattica batte tutti.",
-"Pick 1 to 3 strong moves for the side to play.": "Scegli da 1 a 3 mosse forti per il lato che muove.",
-"Unsure? Pick fewer. An inaccuracy or worse scores zero.": "Dubbi? Scegline meno. Un'imprecisione o peggio non vale niente.",
 "Find the best move first. It's half the score.": "Trova prima la mossa migliore. Vale metà del punteggio.",
 "1st place: 50%, 2nd: 30%, 3rd: 20%.": "1º posto: 50%, 2º: 30%, 3º: 20%.",
 "Each place is compared with the best move left: full points if yours is as good, zero if it's an inaccuracy or worse.": "Ogni posto è confrontato con la migliore mossa rimasta: tutti i punti se la tua è altrettanto buona, zero se è un'imprecisione o peggio.",
@@ -10138,13 +10106,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "I scored {n}% on the position of the day. Your turn?": "Ho fatto {n}% nella posizione del giorno. Tocca a te!",
 "Try the position of the day on ChessStrategy.org.": "Prova la posizione del giorno su ChessStrategy.org.",
 "Copied: paste it to share": "Copiato: incollalo per condividere",
-"Which moves would a champion consider here?": "Quali mosse considererebbe un campione qui?",
-"Four moves: which did the champion choose?": "Quattro mosse: quale ha scelto il campione?",
-"Find good moves you may have missed here.": "Trova le buone mosse che forse ti sono sfuggite qui.",
-"Rank 4 moves, including the one you played then.": "Ordina 4 mosse, compresa quella che avevi giocato allora.",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analizza più a fondo sui suoi server, quindi i suoi numeri possono variare un po'.",
-"Suggest a strong move for White.": "Proponi una mossa forte per il Bianco.",
-"Suggest a strong move for Black.": "Proponi una mossa forte per il Nero."
 }/*END I18N_IT*/));
 // German, Spanish and Italian: the texts with numbers or names in them (as I18N_FR_RE), and a decimal comma.
 const i18nSide = { de:{ White:'Weiß', Black:'Schwarz' }, es:{ White:'las blancas', Black:'las negras' }, it:{ White:'il Bianco', Black:'il Nero' } };

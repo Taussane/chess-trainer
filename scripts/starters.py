@@ -2,7 +2,7 @@
 # (FIRST_POSITIONS in the app): clear, representative ones, while the hints are on.
 #  - Imbalance reading: 3 or more imbalances not "=" (the side they favour noted, and whether both sides
 #    have some), from the app's own grading in the page.
-#  - Candidate moves: 3 or more good moves among the top 5 (decentMoves), so not a lone move among traps.
+#  - Candidate moves: 4 good moves among the top 5 (goodMoves, scripts/candidates-pool.js), so more to find.
 #  - Move selection: any position (the app takes care that the moves start out of order).
 # Writes the lists into app/index.html (/*STARTERS*/ ... /*END STARTERS*/). Run after finder/inject.py and
 # scripts/build-site.py (Imbalance reading reads the built site).
@@ -13,11 +13,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = ROOT / 'app' / 'index.html'
 CJ = (ROOT / 'vendor' / 'chess.js' / 'chess.js').read_text()
 IMB_MIN = 3        # imbalances not "="
-DECENT_MIN = 3     # good moves among the top 5
+GOOD_MIN = 4       # good moves among the top 5
 
 pools = json.loads((ROOT / 'data' / 'pools.json').read_text())['pools']
 key = lambda e: f"{int(e['game'][1:])}:{e['ply']}"   # a position as game number:half-moves (the app's p.game, p.ply), far shorter than its FEN
-candidates = [key(e) for e in pools['candidates'] if (e.get('metrics', {}).get('decentMoves') or 0) >= DECENT_MIN]
+candidates = [key(e) for e in pools['candidates'] if (e.get('metrics', {}).get('goodMoves') or 0) >= GOOD_MIN]
 
 JS = r"""async (min)=>{
   const out = {};
