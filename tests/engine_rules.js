@@ -62,12 +62,12 @@ setInterval(hook, 5);
       await p.waitForTimeout(1000); await dump(); await next();
     }
     await home();
-    // Candidate moves: pick the 2 first legal moves after 1 s; then the engine's top 2 after 12 s
+    // Candidate moves: pick the 2 first legal moves after 1 s; then the engine's top 2 after 12 s (known with the position: no search)
     await open('candidates');
     for (const [think, how] of [[1000, 'any'], [12000, 'top']]) {
       await mark(`candidates question (${await p.evaluate(()=>__tag(curPos.fen))}), picking (${how}) after ${think} ms`); await p.waitForTimeout(think);
       await p.evaluate(how => { const s = st('candidates'), q = pos(); const g = new Chess(q.fen); let ms = g.moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || ''));
-        if (how === 'top') { const d = fenEval(q.fen); if (d) ms = d.lines.map(l => l.uci); }
+        if (how === 'top') { const d = knownTop(q) || fenEval(q.fen); if (d) ms = d.lines.map(l => l.uci); }
         s.picks = ms.slice(0, 2).map(u => ({ uci: u, from: u.slice(0, 2), to: u.slice(2, 4), san: sanForUci(q.fen, u) })); render(); const c = document.getElementById('check'); c.disabled = false; c.click(); }, how);
       const ms = await waitReady(() => { const e = candidatesEval(pos(), st('candidates').picks); return e && !e.failed; }); await mark(`candidates review ready after ${ms} ms`); expect(`Candidate moves review (${how}, ${think} ms)`, ms, how === 'top' ? 300 : 3400);
       await p.waitForTimeout(1500); await dump(); await next();
