@@ -35,7 +35,7 @@ const cj = fs.readFileSync(root + '/vendor/chess.js/chess.js', 'utf8'), SRC = fs
   const v = await p.evaluate(() => { const by = {}; repChunks('w').forEach(c => { const k = c.ch.replace('Alternatives after e4: ', ''); (by[k] = by[k] || []).push(c.sans.join(' ')); }); return { note: repStudyNote, by, page: document.querySelector('#app').innerText }; });
   check('7 chapters offered and imported', offered === 7 && /^7 chapters imported/.test(v.note), [offered, v.note]);
   check('each chapter from a position: its lines shown under its name, from the start (the Sicilian: 1. e4 c5 …)', Object.entries(want).every(([k, n]) => (v.by[k] || []).length === n) && (v.by['Sicilian Defense'] || []).every(l => /^e4 c5 Nf3/.test(l)), v.by);
-  check('shown in Repertoire', ['Sicilian Defense', "Petrov's Defense", 'Pirc Defense'].every(k => v.page.includes(k)) && /1\. e4 c5/.test(v.page.replace(/\n/g, ' ')), v.page.slice(0, 600));
+  check('shown in Repertoire', ['Sicilian Defense', "Petrov's Defense", 'Pirc Defense'].every(k => v.page.includes(k)) && /1\. e4 1… c5 2\. Nf3/.test(v.page.replace(/\n+/g, ' ')), v.page.slice(0, 600));
   // written back: a chapter from a position made again from the start, the old one gone, its lines still shown
   const w = await p.evaluate(async () => { const ok = await repPushChapter('w', 'Alternatives after e4: Sicilian Defense'); await repSyncStudy(true);
     const sic = window.__fake.filter(f => /Sicilian/.test(f.name)); return { ok, sic: sic.map(f => (f.fen ? 'FROM A POSITION ' : '') + f.body.slice(0, 30)), n: window.__fake.length, lines: repChunks('w').filter(c => /Sicilian/.test(c.ch)).length }; });

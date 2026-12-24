@@ -2564,6 +2564,16 @@ function labelFromWinDrop(winDrop, isTop){
   if(d>=GRADE_LINES.ok) return {label:'Ok', category:'ok'};
   return {label:'Good', category:'good'};
 }
+// A move graded against the best one, both { cp, mate } from the side to move's view: the app's one way to grade a move.
+// By the drop in winning chances (labelFromWinDrop), except where a mate comes or goes, by Lichess's own rules: a mate
+// allowed is less serious when already lost, a mate let go less serious when still winning easily, never better than
+// an Inaccuracy.
+function lineGrade(best, l, isTop){
+  if(isTop) return labelFromWinDrop(0, true);
+  const by = v=>labelFromWinDrop(v > 999 ? GRADE_LINES.inaccuracy : v > 700 ? GRADE_LINES.mistake : GRADE_LINES.blunder, false), good = labelFromWinDrop(0, false);
+  if(best.mate==null) return l.mate==null ? labelFromWinDrop(Math.max(0, winPercent(best.cp, null) - winPercent(l.cp, null)), false) : l.mate < 0 ? by(-best.cp) : good;
+  return best.mate > 0 && !(l.mate > 0) ? by(l.mate!=null ? 0 : l.cp) : good;
+}
 
 // Grades one move by reading it out of an exercise's single evaluation (candidatesEval /
 // finalEval — one combined search), never by firing a search of its own. So every move
@@ -2582,7 +2592,7 @@ function moveOutcome(baseFen, uci, evalData){
   const isTop = matched===rank1;
   const winPct = winPercent(matched.cp, matched.mate); // mover-perspective — win% of this move
   const winDrop = Math.max(0, winPercent(rank1.cp, rank1.mate) - winPct);
-  const {label, category} = labelFromWinDrop(winDrop, isTop);
+  const {label, category} = lineGrade(rank1, matched, isTop);
   const turn = baseFen.split(' ')[1];
   const cp = matched.mate!=null ? null : (turn==='w' ? matched.cp : -matched.cp);
   const mate = matched.mate!=null ? (turn==='w' ? matched.mate : -matched.mate) : null;
@@ -2725,12 +2735,14 @@ function stableShuffleByIds(poolKey, ids){
 }
 
 
-// A line's score in centipawns from the side to move's point of view. Mates (and anything
-// beyond ±10 pawns) count as ±10 pawns, so a mating line stays comparable with the others.
+// A line's score in centipawns from the side to move's point of view, ±10 pawns at most; a mate just past it, so it
+// sorts first (or last), and a mate against no mate is always an Inaccuracy or worse (lineGrade): no points (scoreGap).
+const MATE_SCORE = 1001;
 function moverScore(l){
-  if(l.mate!=null) return l.mate>0 ? 1000 : -1000;
+  if(l.mate!=null) return l.mate>0 ? MATE_SCORE : -MATE_SCORE;
   return Math.max(-1000, Math.min(1000, l.cp));
 }
+const scoreGap = (best, v, cap)=>best!==v && (Math.abs(best)===MATE_SCORE || Math.abs(v)===MATE_SCORE) ? cap : Math.min(cap, Math.max(0, best - v));
 // Candidate moves accuracy — distance from the position's evaluation.
 // The position's evaluation is the evaluation of the engine's best move (#1), so a move's
 // "distance" is how far below #1 it lands, from the side to move's point of view, capped at the
@@ -2748,8 +2760,7 @@ function dubiousDistance(bestCp){
 }
 function topGoodLines(evalData, n){
   if(!evalData || !evalData.lines || !evalData.lines.length) return null;
-  const rank1Pct = winPercent(evalData.lines[0].cp, evalData.lines[0].mate);
-  return evalData.lines.slice(0, n).filter(l => l.uci && (rank1Pct - winPercent(l.cp, l.mate)) < GRADE_LINES.inaccuracy);
+  return evalData.lines.slice(0, n).filter((l, i) => l.uci && !BAD_GRADES.includes(lineGrade(evalData.lines[0], l, i===0).label));
 }
 function pickAccuracyPct(picksIn, evalData){
   if(picksIn.length===0 || !evalData || !evalData.lines || !evalData.lines.length) return null;
@@ -2758,7 +2769,7 @@ function pickAccuracyPct(picksIn, evalData){
   if(picks.length===0) return null;
   const bestCp = moverScore(evalData.lines[0]);
   const cap = dubiousDistance(bestCp);
-  const dist = l => Math.min(cap, Math.max(0, bestCp - moverScore(l)));
+  const dist = l => scoreGap(bestCp, moverScore(l), cap);
   const zero = n * cap;                                                  // 0%
   const good = topGoodLines(evalData, n);
   const full = good.reduce((t,l)=>t+dist(l), 0) + (CAND3 ? (n - good.length) * cap : 0);    // 100% (always three moves: fewer than three good ones, as in an older link, can still make 100%)
@@ -2781,7 +2792,7 @@ function rankAccuracyPct(orderIds, cpById){
   const weights = RANK_WEIGHTS.slice(0, ids.length-1);   // fewer moves evaluated: fewer places scored
   let got = 0;
   ids.forEach((id,i)=>{
-    if(i < weights.length) got += weights[i] * (1 - Math.min(cap, Math.max(0, cpById[left[0]] - cpById[id])) / cap);
+    if(i < weights.length) got += weights[i] * (1 - scoreGap(cpById[left[0]], cpById[id], cap) / cap);
     left.splice(left.indexOf(id), 1);
   });
   const total = weights.reduce((t,w)=>t+w, 0);
@@ -7214,7 +7225,7 @@ function renderCandidates(){
       const picked = s.picks.find(m=>m.uci===u);
       const r = { uci:u, from, to, san:sanForUci(p.fen, u), num:String(i+1) };
       r.outcome = moveOutcome(p.fen, u, ev);
-      r.muted = !!(r.outcome && r.outcome.winDrop>=GRADE_LINES.inaccuracy);
+      r.muted = !!(r.outcome && BAD_GRADES.includes(r.outcome.label));
       // A move you picked keeps your colour in this list too; the others take the engine colours.
       r.color = r.muted ? 'var(--text-mute)' : picked ? cols[picked.slot] : TOP_COLS[nextTop++];
       return r;
@@ -11776,8 +11787,7 @@ function popPct(pop, san){
 // shown); drawn fainter than the top move
 function goodAlts(lines){
   if(!lines || lines.length < 2) return [];
-  const v = l=>winPercent(l.mate!=null ? null : l.cp, l.mate), top = v(lines[0]);
-  return lines.slice(1, 3).filter(l=>l && l.uci && labelFromWinDrop(Math.max(0, top - v(l)), false).label==='Good').map(l=>l.uci);
+  return lines.slice(1, 3).filter(l=>l && l.uci && lineGrade(lines[0], l, false).label==='Good').map(l=>l.uci);
 }
 // The engine on the position shown, 1.5 s; a position left before its turn comes is dropped from the queue
 // (searched again if you come back).
@@ -12059,23 +12069,12 @@ function gameGrade(G, k){
   const drop = winForMover(b, turn) - winForMover(a, turn);
   return { ...reviewLabel(b, a, turn, !!b.best && b.best.slice(0, 4)===uci.slice(0, 4)), drop };
 }
-// A move's grade in a game's review, by Lichess's own rules (lila, Advice.scala): the app's grades (labelFromWinDrop);
-// a mate allowed or lost has rules of its own, and the engine's best move is never an error.
+// A move's grade in a game's review (lineGrade, Lichess's own rules); the engine's best move is never an error.
 // In a game Lichess analysed (e.li), the evaluations are its own but the best move is our engine's: it only counts where a
 // mate comes or goes (a long mate seen in one position and not in the next), the evaluations decide otherwise.
 function reviewLabel(b, a, turn, isBest){
-  const s = turn==='w' ? 1 : -1, cpB = b.mate!=null ? null : s * b.cp, cpA = a.mate!=null ? null : s * a.cp, mB = b.mate!=null ? s * b.mate : null, mA = a.mate!=null ? s * a.mate : null;
-  const best = { label:'Best', category:'good' }, good = isBest ? best : { label:'Good', category:'good' };
-  if(cpB!=null && cpA!=null){
-    if(isBest && !(b.li && a.li)) return best;
-    const g = labelFromWinDrop(winPercent(cpB, null) - winPercent(cpA, null), false);
-    return isBest && !BAD_GRADES.includes(g.label) ? best : g;
-  }
-  if(isBest) return best;
-  const by = v=>v > 999 ? { label:'Inaccuracy', category:'dubious' } : v > 700 ? { label:'Mistake', category:'bad' } : { label:'Blunder', category:'bad' };
-  if(cpB!=null) return mA < 0 ? by(-cpB) : good;                 // a mate allowed: less serious when already lost
-  if(mB > 0 && !(mA > 0)) return by(cpA!=null ? cpA : 0);        // a mate let go: less serious when still winning easily
-  return good;
+  const s = turn==='w' ? 1 : -1, view = e=>e.mate!=null ? { cp:null, mate:s * e.mate } : { cp:s * e.cp, mate:null }, g = lineGrade(view(b), view(a), false);
+  return isBest && !(b.li && a.li && b.mate==null && a.mate==null && BAD_GRADES.includes(g.label)) ? lineGrade(view(b), view(a), true) : g;
 }
 // Each player's accuracy over a game, by Lichess's own formula (lila, AccuracyPercent.scala): each move's, from its drop in
 // winning chances, then the average of two means: one where moves of the game's sharp moments weigh more, and the harmonic
@@ -12190,9 +12189,8 @@ function repMoveBadge(fen, mv, given){
   const g = new Chess(fen); if(!g.move(mv.san)) return; const fa = g.fen(); if(g.game_over()) return;
   const l = repReading(fen), la = repReading(fa);
   if(!l || !la){ explorerEval(l ? fa : fen, EXPLORER_MS, true); return; }   // (not read yet: read, the badge then)
-  const after = toWhitePerspective(la, fa), b = toWhitePerspective(l, fen), sg = mv.color==='w' ? 1 : -1, val = v=>v.mate!=null ? Math.sign(v.mate) * 1e4 : v.cp;
-  const drop = Math.max(0, winPercent(sg * val(b)) - winPercent(sg * val(after)));
-  repBadgeAt(mv, labelFromWinDrop(drop, l.uci===mv.from + mv.to + (mv.promotion || '')).label);
+  const after = toWhitePerspective(la, fa), b = toWhitePerspective(l, fen), sg = mv.color==='w' ? 1 : -1, view = v=>v.mate!=null ? { cp:null, mate:sg * v.mate } : { cp:sg * v.cp, mate:null };
+  repBadgeAt(mv, lineGrade(view(b), view(after), l.uci===mv.from + mv.to + (mv.promotion || '')).label);
 }
 function repBadgeAt(mv, label){
   const i = BAD_GRADES.indexOf(label); if(i < 0) return;
@@ -13162,12 +13160,11 @@ function repWhyNot(d, fen, m){
     if(rep.drill!==d || d.wrong!==wrong) return;
     wrong.checking = false;
     if(evalFailed(r) || !r.lines){ if(screen==='repertoire' && rep.view!=='review') render(); return; }
-    const cp = l=>l ? (l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp) : null;
     const lw = r.lines.find(l=>l.uci===uci(m)), lm = r.lines.find(l=>l.uci===uci(mm));
     if(!lw || !lm){ if(screen==='repertoire' && rep.view!=='review') render(); return; }
     // graded as the reviews grade a move (winning chances given up), against the study's move; never Best (that's the
     // engine's own top move, and only the two moves are searched here): Good at most
-    const { label } = labelFromWinDrop(Math.max(0, winPercent(cp(lm)) - winPercent(cp(lw))), false); wrong.label = label;   // (its badge says the same)
+    const { label } = lineGrade(lm, lw, false); wrong.label = label;   // (its badge says the same)
     const grade = `<span style="color:${labelColor(label)}">${label}</span>`;
     let after = '';
     if(lw.pv){ const g = new Chess(fen); g.move(m); const out = [];
@@ -13412,8 +13409,8 @@ function repFenInfo(fen){
 const repMoveG = new Map();
 function repMoveGrade(fen, san, lines){
   const m = new Chess(fen).move(san); if(!m || !lines || !lines.length) return null;
-  const uci = m.from + m.to + (m.promotion || ''), sgn = fen.split(' ')[1]==='w' ? 1 : -1, val = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp;
-  const grade = l=>({ label:labelFromWinDrop(Math.max(0, winPercent(val(lines[0])) - winPercent(val(l))), l.uci===lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } });
+  const uci = m.from + m.to + (m.promotion || ''), sgn = fen.split(' ')[1]==='w' ? 1 : -1;
+  const grade = l=>({ label:lineGrade(lines[0], l, l.uci===lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } });
   const inL = lines.find(l=>l.uci===uci); if(inL) return grade(inL);
   const k = fen + '|' + san; if(repMoveG.has(k)){ const l = repMoveG.get(k); return l ? grade(l) : null; }
   repMoveG.set(k, null);
@@ -13432,14 +13429,13 @@ function repGapAnswers(x){
   const g = new Chess(); x.sans.forEach(m=>g.move(m)); const fen = g.fen(), sgn = fen.split(' ')[1]==='w' ? 1 : -1;
   const mv = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]).map(([m])=>new Chess(fen).move(m)).filter(Boolean);
   if(!mv.length){ repAnswers.set(x.id, []); return []; }
-  const val = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp;
   Promise.all([repEval(fen, { multipv:3, movetime:800, depth:LIVE_DEPTH }), repEval(fen, { searchmoves:mv.map(m=>m.from + m.to + (m.promotion || '')).join(' '), multipv:mv.length, movetime:800, depth:LIVE_DEPTH })]).then(([b, r])=>{
     if(evalFailed(b) || evalFailed(r) || !b.lines.length){ repAnswers.delete(x.id); return; }
     const best = b.lines[0], bm = new Chess(fen).move({ from:best.uci.slice(0, 2), to:best.uci.slice(2, 4), promotion:best.uci[4] });
     // (the same numbers everywhere: this search is the position's top move too, and the top move's own grade reads it)
     repInfo.set(fen.split(' ').slice(0, 4).join(' '), { cp:best.mate!=null ? null : best.cp * sgn, mate:best.mate!=null ? best.mate * sgn : null, uci:best.uci, san:bm && bm.san, alts:goodAlts(b.lines) });
     repAnswers.set(x.id, mv.map(m=>{ let l = r.lines.find(z=>z.uci.slice(0, 4)===m.from + m.to); if(!l) return null; if(l.uci===best.uci) l = best;
-      const { label } = labelFromWinDrop(Math.max(0, winPercent(val(best)) - winPercent(val(l))), l.uci===best.uci);
+      const { label } = lineGrade(best, l, l.uci===best.uci);
       return { san:m.san, label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } }; }).filter(Boolean));
     if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review')) render();   // (the Review list hides a rare move you met well)
   });
@@ -13474,8 +13470,8 @@ async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
   const r = await repEval(fen, { multipv:3, movetime:mt, depth:LIVE_DEPTH, bg }); if(evalFailed(r) || !r.lines || !r.lines.length) return null;
   let l = r.lines.find(x=>x.uci===u);
   if(!l){ const b = await repEval(fen, { searchmoves:u, multipv:1, movetime:mt, depth:r.lines[0].depth || LIVE_DEPTH, bg }); if(evalFailed(b) || !b.lines || !b.lines.length) return null; l = b.lines[0]; }
-  const sgn = fen.split(' ')[1]==='w' ? 1 : -1, val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp;
-  return { label:labelFromWinDrop(Math.max(0, winPercent(val(r.lines[0])) - winPercent(val(l))), l.uci===r.lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } };
+  const sgn = fen.split(' ')[1]==='w' ? 1 : -1;
+  return { label:lineGrade(r.lines[0], l, l.uci===r.lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } };
 }
 // Each candidate checked once, in the background (from any repertoire page), kept with the repertoire and checked
 // again only when more games meet it: how often their move is played and, a rare one (under 10%), how
@@ -13507,9 +13503,8 @@ async function repCheckAll(){
         const r = await Promise.race([repEval(o.fen, { multipv:1, movetime:LIVE_CAP_MS, depth:LIVE_DEPTH, bg:true }), repWait(()=>repBoardShown() ? false : null, LIVE_CAP_MS + 20000).then(()=>null)]);   // (as deep as the board's own arrows: the same 3 moves)
         if(!r) break;
         if(evalFailed(r) || !r.lines || !r.lines.length){ if(sfState==='error') break; st.eng[o.c + '|' + o.k] = []; continue; }
-        const val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp, top = winPercent(val(r.lines[0]));
         st.eng[o.c + '|' + o.k] = r.lines.slice(0, 3).map((l, i)=>{ const m = new Chess(o.fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined });
-          return m && [m.san, labelFromWinDrop(Math.max(0, top - winPercent(val(l))), i===0).label]; }).filter(Boolean);
+          return m && [m.san, lineGrade(r.lines[0], l, i===0).label]; }).filter(Boolean);
         repSave(); repPopMemo = null;
         if(repChkShown()) render();
         continue; }

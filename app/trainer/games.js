@@ -35,8 +35,8 @@ function repFenInfo(fen){
 const repMoveG = new Map();
 function repMoveGrade(fen, san, lines){
   const m = new Chess(fen).move(san); if(!m || !lines || !lines.length) return null;
-  const uci = m.from + m.to + (m.promotion || ''), sgn = fen.split(' ')[1]==='w' ? 1 : -1, val = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp;
-  const grade = l=>({ label:labelFromWinDrop(Math.max(0, winPercent(val(lines[0])) - winPercent(val(l))), l.uci===lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } });
+  const uci = m.from + m.to + (m.promotion || ''), sgn = fen.split(' ')[1]==='w' ? 1 : -1;
+  const grade = l=>({ label:lineGrade(lines[0], l, l.uci===lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } });
   const inL = lines.find(l=>l.uci===uci); if(inL) return grade(inL);
   const k = fen + '|' + san; if(repMoveG.has(k)){ const l = repMoveG.get(k); return l ? grade(l) : null; }
   repMoveG.set(k, null);
@@ -55,14 +55,13 @@ function repGapAnswers(x){
   const g = new Chess(); x.sans.forEach(m=>g.move(m)); const fen = g.fen(), sgn = fen.split(' ')[1]==='w' ? 1 : -1;
   const mv = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]).map(([m])=>new Chess(fen).move(m)).filter(Boolean);
   if(!mv.length){ repAnswers.set(x.id, []); return []; }
-  const val = l=>l.mate!=null ? Math.sign(l.mate) * 1e4 : l.cp;
   Promise.all([repEval(fen, { multipv:3, movetime:800, depth:LIVE_DEPTH }), repEval(fen, { searchmoves:mv.map(m=>m.from + m.to + (m.promotion || '')).join(' '), multipv:mv.length, movetime:800, depth:LIVE_DEPTH })]).then(([b, r])=>{
     if(evalFailed(b) || evalFailed(r) || !b.lines.length){ repAnswers.delete(x.id); return; }
     const best = b.lines[0], bm = new Chess(fen).move({ from:best.uci.slice(0, 2), to:best.uci.slice(2, 4), promotion:best.uci[4] });
     // (the same numbers everywhere: this search is the position's top move too, and the top move's own grade reads it)
     repInfo.set(fen.split(' ').slice(0, 4).join(' '), { cp:best.mate!=null ? null : best.cp * sgn, mate:best.mate!=null ? best.mate * sgn : null, uci:best.uci, san:bm && bm.san, alts:goodAlts(b.lines) });
     repAnswers.set(x.id, mv.map(m=>{ let l = r.lines.find(z=>z.uci.slice(0, 4)===m.from + m.to); if(!l) return null; if(l.uci===best.uci) l = best;
-      const { label } = labelFromWinDrop(Math.max(0, winPercent(val(best)) - winPercent(val(l))), l.uci===best.uci);
+      const { label } = lineGrade(best, l, l.uci===best.uci);
       return { san:m.san, label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } }; }).filter(Boolean));
     if(screen==='repertoire' && rep && (rep.view==='line' || rep.view==='review')) render();   // (the Review list hides a rare move you met well)
   });
@@ -97,8 +96,8 @@ async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
   const r = await repEval(fen, { multipv:3, movetime:mt, depth:LIVE_DEPTH, bg }); if(evalFailed(r) || !r.lines || !r.lines.length) return null;
   let l = r.lines.find(x=>x.uci===u);
   if(!l){ const b = await repEval(fen, { searchmoves:u, multipv:1, movetime:mt, depth:r.lines[0].depth || LIVE_DEPTH, bg }); if(evalFailed(b) || !b.lines || !b.lines.length) return null; l = b.lines[0]; }
-  const sgn = fen.split(' ')[1]==='w' ? 1 : -1, val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp;
-  return { label:labelFromWinDrop(Math.max(0, winPercent(val(r.lines[0])) - winPercent(val(l))), l.uci===r.lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } };
+  const sgn = fen.split(' ')[1]==='w' ? 1 : -1;
+  return { label:lineGrade(r.lines[0], l, l.uci===r.lines[0].uci).label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } };
 }
 // Each candidate checked once, in the background (from any repertoire page), kept with the repertoire and checked
 // again only when more games meet it: how often their move is played and, a rare one (under 10%), how
@@ -130,9 +129,8 @@ async function repCheckAll(){
         const r = await Promise.race([repEval(o.fen, { multipv:1, movetime:LIVE_CAP_MS, depth:LIVE_DEPTH, bg:true }), repWait(()=>repBoardShown() ? false : null, LIVE_CAP_MS + 20000).then(()=>null)]);   // (as deep as the board's own arrows: the same 3 moves)
         if(!r) break;
         if(evalFailed(r) || !r.lines || !r.lines.length){ if(sfState==='error') break; st.eng[o.c + '|' + o.k] = []; continue; }
-        const val = x=>x.mate!=null ? Math.sign(x.mate) * 1e4 : x.cp, top = winPercent(val(r.lines[0]));
         st.eng[o.c + '|' + o.k] = r.lines.slice(0, 3).map((l, i)=>{ const m = new Chess(o.fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] || undefined });
-          return m && [m.san, labelFromWinDrop(Math.max(0, top - winPercent(val(l))), i===0).label]; }).filter(Boolean);
+          return m && [m.san, lineGrade(r.lines[0], l, i===0).label]; }).filter(Boolean);
         repSave(); repPopMemo = null;
         if(repChkShown()) render();
         continue; }
