@@ -107,15 +107,16 @@ let repChkRun = false;
 const repChkShown = ()=>screen==='repertoire' && rep && (rep.view==='review' || rep.view==='import' && rep.im && rep.im.src==='games');   // (where its progress shows: Repertoire, Import › Games)
 const repWait = (fn, ms)=>new Promise(ok=>{ const t0 = Date.now(); const tick = ()=>{ const v = fn(); if(v!=null || Date.now() - t0 > ms) ok(v); else setTimeout(tick, 250); }; tick(); });
 // (checked again when more games meet it, or when the rules change: REP_CHK_V)
-const repChkV = ()=>repGamesInImport ? 6 : 5, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (st.chk[x.id].v || 0)!==repChkV();   // (6: the beta's rules, Weak answer and Worth preparing)
+const REP_VG_V = 3;   // (the study's alternatives' grades: 2, depth 20; 3, Lichess's scale)
+const repChkV = ()=>repGamesInImport ? 8 : 7, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (st.chk[x.id].v || 0)!==repChkV();   // (7, 8: Lichess's scale for the grades; 8: Weak answer and Worth preparing)
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
     for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
       for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
-        const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] && st.vg[id].v===2 || !at) continue;   // (graded before today's depth 20: graded again)
+        const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] && st.vg[id].v===REP_VG_V || !at) continue;   // (graded by older rules: graded again)
         await repIdle(); const g = await repGradeAsync(at.fen, m[0], REVIEW_CAP_MS, true); if(!g) continue;
-        const was = st.vg[id]; st.vg[id] = { label:g.label, info:g.info, v:2 }; repSave();
+        const was = st.vg[id]; st.vg[id] = { label:g.label, info:g.info, v:REP_VG_V }; repSave();
         if(was && REP_ALT_OK.includes(was.label)!==REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }
         if(REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }   // (an alternative: its line in the tree and the drills)
         if(repChkShown()) render();

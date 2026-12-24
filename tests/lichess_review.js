@@ -1,7 +1,7 @@
 // A game Lichess analysed: the explorer's Statistics (accuracy, Inaccuracy, Mistake, Blunder) against the figures Lichess
 // itself gives for it (tests/data/lichess-analysed.json: real games, imported as a player's are, by their PGN).
-// (Tried on 42: 41 the same; in the other, the two engines didn't agree on a mate in 7.)
-// The page's own engine gives the best moves where a mate comes or goes (the only place they count).
+// The best moves are Lichess's too ('other': the moves its engine preferred another to), so nothing here depends on how fast
+// our engine runs. In the app they're our engine's, and count only where a mate comes or goes: one error off now and then.
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PORT = 8960, GAMES = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/lichess-analysed.json'), 'utf8'));
 const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
@@ -14,13 +14,13 @@ const cj = fs.readFileSync(path.join(ROOT, 'vendor/chess.js/chess.js'), 'utf8');
     await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(2500);
     const got = await p.evaluate(async games => {
       const out = [];
-      for (const { pgn } of games) {
+      for (const { pgn, other } of games) {
         myGames = []; myGamesLoaded = true; importPgnText(pgn, true, 'Taussane');
         const g = myGames[0]; if (!g) { out.push(null); continue; }
         const d = gameData('mine', g.id), G = { fens: d.fens, moves: d.moves, E: d.E, src: 'mine', id: g.id, sans: d.sans };
         const L = d.fens.length - 1, c = new Chess(d.fens[L]);
         if (!d.E[L] && c.in_checkmate()) d.E[L] = { cp: null, mate: d.fens[L].split(' ')[1] === 'w' ? -1 : 1, best: null };
-        for (let k = 0; k < L; k++) if (d.E[k] && d.E[k].mate != null || d.E[k + 1] && d.E[k + 1].mate != null) { const v = await reviewSearch(d.fens[k]); if (v) d.E[k] = { ...d.E[k], best: reviewEntry(v, d.fens[k]).best }; }
+        for (let k = 0; k < L; k++) if (d.E[k]) d.E[k] = { ...d.E[k], best: other.includes(k + 1) ? 'none' : d.moves[k].from + d.moves[k].to };
         const box = document.createElement('div'); box.innerHTML = gameStatsHtml({ game: G });
         const row = l => { const s = [...box.querySelectorAll('.l')].find(x => x.textContent === l); return [parseInt(s.previousElementSibling.textContent), parseInt(s.nextElementSibling.textContent)]; };
         const R = ['Accuracy', 'Inaccuracy', 'Mistake', 'Blunder'].map(row); out.push({ w: R.map(x => x[0]), b: R.map(x => x[1]) });

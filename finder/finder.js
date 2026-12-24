@@ -11,7 +11,7 @@
 //    within a game: Board analysis 7 half-moves (anchors first), Candidate moves 7, Final choice none. A position
 //    can be in several exercises.
 const L = require('./lib.js');
-const { fs, path, Chess, R, header, mainline, analyse, lines, winPct, moverScore, gradeOf, randomAccuracy, posKey } = L;
+const { fs, path, Chess, R, header, mainline, analyse, lines, winPct, moverScore, spreadOf, randomAccuracy, posKey } = L;
 
 (async()=>{
   const [pgnFile, outDir, filter] = process.argv.slice(2);
@@ -111,26 +111,26 @@ const { fs, path, Chess, R, header, mainline, analyse, lines, winPct, moverScore
       if(!gmLine){ tally(stats.final, 'rejected: search lost the game move'); return null; }
       const cBest = winPct(cand[0].cp, cand[0].mate), cDrop = l=>cBest - winPct(l.cp, l.mate);
       const picks = [cand[0]]; if(gmLine!==cand[0]) picks.push(gmLine);
-      const have = ()=>picks.map(l=>gradeOf(cDrop(l)));
-      for(const l of cand){ if(picks.length>=4) break; if(!picks.includes(l) && !have().includes(gradeOf(cDrop(l)))) picks.push(l); }
+      const have = ()=>picks.map(l=>spreadOf(cDrop(l)));
+      for(const l of cand){ if(picks.length>=4) break; if(!picks.includes(l) && !have().includes(spreadOf(cDrop(l)))) picks.push(l); }
       const BAD = ['Inaccuracy', 'Mistake', 'Blunder'];   // the app's pick: at most one move per bad grade when the top 5 allow it
       while(picks.length<4){
-        const rest = cand.filter(l=>!picks.includes(l) && !(BAD.includes(gradeOf(cDrop(l))) && have().includes(gradeOf(cDrop(l))))); if(!rest.length) break;
+        const rest = cand.filter(l=>!picks.includes(l) && !(BAD.includes(spreadOf(cDrop(l))) && have().includes(spreadOf(cDrop(l))))); if(!rest.length) break;
         const count = g=>have().filter(x=>x===g).length;
-        rest.sort((a,b)=>count(gradeOf(cDrop(a))) - count(gradeOf(cDrop(b))));
+        rest.sort((a,b)=>count(spreadOf(cDrop(a))) - count(spreadOf(cDrop(b))));
         picks.push(rest[0]);
       }
       if(picks.length<4){ tally(stats.final, 'rejected: fewer than 4 moves'); return null; }
       const four = await analyse(fens[ply], picks.map(l=>l.uci));
       const cp = {}; four.forEach(l=>{ cp[l.uci] = moverScore(l); });
       if(Object.keys(cp).length<4){ tally(stats.final, 'rejected: search lost a move'); return null; }
-      const b4 = winPct(four[0].cp, four[0].mate), g4 = four.map(l=>gradeOf(b4 - winPct(l.cp, l.mate)));
+      const b4 = winPct(four[0].cp, four[0].mate), g4 = four.map(l=>spreadOf(b4 - winPct(l.cp, l.mate)));
       const worst = Math.max(...four.map(l=>b4 - winPct(l.cp, l.mate)));
       if(worst < R.FINAL.worstMinDrop){ tally(stats.final, 'rejected: moves too close (worst loses under '+R.FINAL.worstMinDrop+')'); return null; }
       const rnd = randomAccuracy(cp);
       if(R.FINAL.noRepeatBad && BAD.some(g=>g4.filter(x=>x===g).length > 1)){ tally(stats.final, 'rejected: two moves with the same bad grade'); return null; }
       if(rnd > R.FINAL.maxRandomAccuracy){ tally(stats.final, 'rejected: random order scores > '+R.FINAL.maxRandomAccuracy+'%'); return null; }
-      return { final:{ moves: picks.map(l=>l.uci) }, metrics:{ randomAccuracy: Math.round(rnd), grades: g4, gameMoveGrade: gradeOf(cDrop(gmLine)) } };
+      return { final:{ moves: picks.map(l=>l.uci) }, metrics:{ randomAccuracy: Math.round(rnd), grades: g4, gameMoveGrade: spreadOf(cDrop(gmLine)) } };
     }
     for(const [ply, e] of Object.entries(elig)) items.push({ ...base(+ply), options:e.options, anchor:anchors.has(+ply), metrics:e.metrics, final:e.final });
   }

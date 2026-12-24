@@ -137,8 +137,10 @@ function divide(fens){
 
 // ---------- Grades & scoring (same as the app) ----------
 function gradeOf(drop){ let g = R.GRADES[0][0]; R.GRADES.forEach(([name, min])=>{ if(drop>=min) g = name; }); return g; }
+// how far below the best (Move selection's four moves, chosen far enough apart to be ranked): wider steps than the grades
+function spreadOf(drop){ return drop>=30 ? 'Blunder' : drop>=20 ? 'Mistake' : drop>=10 ? 'Inaccuracy' : drop>=3 ? 'Ok' : 'Good'; }
 function dubiousDistance(bestCp){
-  const k = 0.00368208, target = winPct(bestCp, null) - 10;
+  const k = 0.00368208, target = winPct(bestCp, null) - 5;
   if(target <= 0.5) return 1000;
   const w = target/100; return bestCp - Math.log(w/(1-w))/k;
 }
@@ -177,4 +179,4 @@ function choosePools(items, spacing){
 }
 
 module.exports = { fs, path, Chess, R, splitGames, header, mainline, send, until, winPct, moverScore, analyse, lines,
-  stats: ()=>({ searched, reused }), pieces, materialDiff, divide, gradeOf, rankAccuracy, randomAccuracy, posKey, choosePools, start, stop };
+  stats: ()=>({ searched, reused }), pieces, materialDiff, divide, gradeOf, spreadOf, rankAccuracy, randomAccuracy, posKey, choosePools, start, stop };

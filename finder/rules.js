@@ -1,14 +1,14 @@
 // Position finder rules — every threshold the finder uses, and nothing else.
 // Mirrors the "Position finder rules" doc. Change a rule here (and in the doc), bump VERSION.
 module.exports = {
-  VERSION: '2026-11-13.1',
+  VERSION: '2026-12-23.1',
 
   // The app's own engine (Stockfish 19 lite in the page), 1.2 s per search, as for a player's own games:
   // one calibration for both (2026-10-22: 1.2 s matches depth 18 as well as 2 s does; safety margins below).
   ENGINE: { movetime: 1200, multipv: 5 },
 
-  // Grades: points of winning chances (Lichess win% curve) below the best move.
-  GRADES: [ ['Good', 0], ['Ok', 3], ['Inaccuracy', 10], ['Mistake', 20], ['Blunder', 30] ],
+  // Grades: points of winning chances (Lichess win% curve) below the best move, on Lichess's own scale.
+  GRADES: [ ['Good', 0], ['Ok', 2.5], ['Inaccuracy', 5], ['Mistake', 10], ['Blunder', 15] ],
 
   GENERAL: {
     minMove: 5,            // full-move number of the position
@@ -35,8 +35,8 @@ module.exports = {
   },
 
   CANDIDATES: {
-    trapTopN: 5,                   // a trap among the top 5: a move losing 12+ points of winning chances
-    trapMinDrop: 12,               // (10 = Inaccuracy, plus a 2-point margin: the live search can differ a little)
+    trapTopN: 5,                   // a trap among the top 5: a move losing 6+ points of winning chances
+    trapMinDrop: 6,                // (5 = Inaccuracy, plus a 1-point margin: the live search can differ a little)
     maxDecent: 3,                  // at most 3 decent moves (not a trap) in the top 5: with 4, almost any sensible picks score
     spacingPlies: 10,              // 10 half-moves between kept positions from the same game
   },
@@ -50,7 +50,7 @@ module.exports = {
     // flip too easily between two searches).
     worstMinDrop: 13,
     maxRandomAccuracy: 57,         // average accuracy of all 24 orders must be at most this
-    noRepeatBad: true,             // never two moves with the same bad grade (Inaccuracy, Mistake, Blunder): two blunders can't be ranked
+    noRepeatBad: true,             // never two bad moves about as bad (lib.js, spreadOf: steps of 10, 20, 30 points): they can't be ranked
     spacingPlies: 2,               // 2 half-moves between kept positions from the same game
     weights: [0.5, 0.3, 0.2],      // the app's scoring rule (best remaining move, Inaccuracy cap)
   },

@@ -14,7 +14,7 @@
 // game move judged in the same search as the top 5.
 const L = require('./lib.js');
 const { fs, path, Chess, R, header, analyse, winPct, gradeOf, posKey } = L;
-const OWN = { candidatesMinLegal:2, finalMinLegal:4, mistakeDrop:10 };
+const OWN = { candidatesMinLegal:2, finalMinLegal:4, mistakeDrop:5 };
 
 (async()=>{
   const [pgnFile, player, outDir] = process.argv.slice(2);

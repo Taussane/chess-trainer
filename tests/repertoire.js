@@ -17,7 +17,7 @@ const open = async (b, vp) => {
   await p.waitForFunction(() => typeof render === 'function' && typeof renderRepertoire === 'function', null, { timeout: 60000 });
   await p.evaluate(() => { lichessAuth = { username: 'Taussane' }; localStorage.removeItem('cst.rep'); repStore = null; rep = null;
     // (the study's moves to avoid, graded as errors up front: the tests that follow see them as moves to avoid)
-    const st = repLoad(); for(const c of ['w', 'b']) for(const [k, l] of Object.entries(REPERTOIRE[c].n)) for(const m of l) if(m[1] === 2) st.vg[c + '|' + k + '|' + m[0]] = { label: 'Mistake', info: { cp: -90 } , v: 2 }; repSave();
+    const st = repLoad(); for(const c of ['w', 'b']) for(const [k, l] of Object.entries(REPERTOIRE[c].n)) for(const m of l) if(m[1] === 2) st.vg[c + '|' + k + '|' + m[0]] = { label: 'Mistake', info: { cp: -90 } , v: REP_VG_V }; repSave();
     screen = 'repertoire'; render(); });
   return p;
 };
@@ -208,11 +208,11 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     row.click(); r.top = document.querySelector('.pos-title').textContent; r.prompt = (document.querySelector('.rep-top .prompt').textContent + document.querySelector('.rep-rows').textContent); r.add = !!document.getElementById('repAddLine');
     document.getElementById('repAddLine').click(); r.alt = repMoves('b', k).find(m => m[0] === san)[1] === 1 && !document.querySelector(`[data-rline="v|${id}"]`);
     r.chunk = repChunks('b').some(ch => { const g = new Chess(); return ch.sans.some(m => { const kk = repKey(g.fen()); g.move(m); return kk === k && m === san; }); });
-    st.lines.pop(); delete st.alt[id]; st.vg[id] = { label: 'Good', info: { cp: 20 }, v: 2 }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
+    st.lines.pop(); delete st.alt[id]; st.vg[id] = { label: 'Good', info: { cp: 20 }, v: REP_VG_V }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
     r.good = repMoves('b', k).find(m => m[0] === san)[1] === 1 && !repVars().some(x => x.id === 'v|' + id);
-    st.vg[id] = { label: 'Ok', info: { cp: -60 }, v: 2 }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
+    st.vg[id] = { label: 'Ok', info: { cp: -60 }, v: REP_VG_V }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
     r.ok = repMoves('b', k).find(m => m[0] === san)[1] === 2 && repVars().some(x => x.id === 'v|' + id); render(); const rw = document.querySelector(`[data-rline="v|${id}"]`); r.okRow = !!rw && !/Ok|Mistake/.test(rw.textContent);
-    st.vg[id] = { label: 'Mistake', info: { cp: -90 }, v: 2 }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; return r; });
+    st.vg[id] = { label: 'Mistake', info: { cp: -90 }, v: REP_VG_V }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; return r; });
   check("a move to avoid graded an error: a proposal to add as yours (Ok too); graded Best or Good: yours already", alt.row && /Into /.test(alt.top) && /^(.+ instead of .+: keep both|Keep .+)\?Study move: \S+ \(Mistake [^)]*\)\.Repertoire move: [^T]*$/.test(alt.prompt) && alt.add && alt.alt && alt.chunk && alt.good && alt.ok && alt.okRow, alt);
   // a proposal off your openings: named (Lichess's list), under its own heading; added: a chapter of its own
   const op = await p.evaluate(() => { const r = {}, pre = ['e4', 'e5', 'Nf3', 'Nc6'], g = new Chess(); pre.forEach(m => g.move(m)); const k = repKey(g.fen());
@@ -370,7 +370,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
   // the drills: another of your moves, this chapter's line not checked today: that line; otherwise tried again, no penalty
   const dr = await p.evaluate(() => { const st = repLoad(), r = {};
     const at = Object.entries(REPERTOIRE.b.n).find(([k, l]) => l.some(m => m[1] === 2)), k = at[0], san = at[1].find(m => m[1] === 2)[0], id = 'b|' + k + '|' + san;
-    st.vg[id] = { label: 'Good', info: { cp: 20 }, v: 2 }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
+    st.vg[id] = { label: 'Good', info: { cp: 20 }, v: REP_VG_V }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b;
     const main = repMain('b', k)[0], ch = repDrillChunks('b').find(x => { const g = new Chess(); let hit = false; x.sans.forEach((m, i) => { if(repKey(g.fen()) === k && m === main && i >= x.start) hit = true; g.move(m); }); return hit; });
     const go = () => { rep.c = 'b'; rep.view = 'train'; rep.drill = null; repStart(); const d = rep.drill, i = (() => { const g = new Chess(); for(let i = 0; i < ch.sans.length; i++){ if(repKey(g.fen()) === k) return i; g.move(ch.sans[i]); } })();
       const g = new Chess(), fens = [g.fen()], moves = []; ch.sans.slice(0, i).forEach(m => { const mv = g.move(m); moves.push({ from: mv.from, to: mv.to }); fens.push(g.fen()); });
@@ -380,7 +380,7 @@ const play = async (p, from, to) => { await p.click(`#board [data-sq="${from}"]`
     const other = d.chunk; st.l['b|' + other.key] = [1, Date.now() + 864e5, 1, Date.now(), 0]; repSave();
     d = go(); repTry(new Chess(d.fens[d.fens.length - 1]).moves({ verbose: true }).find(m => m.san === san));
     r.retry = !!d.wrong && d.wrong.alt && d.tries === 0 && /another move is expected here: you've checked its line today/.test(d.msg);
-    delete st.l['b|' + other.key]; st.vg[id] = { label: 'Mistake', info: { cp: -90 }, v: 2 }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; rep.drill = null; repStart(); render(); return r; });
+    delete st.l['b|' + other.key]; st.vg[id] = { label: 'Mistake', info: { cp: -90 }, v: REP_VG_V }; repSave(); repDataVer++; delete repIdx.b; delete repChunkIdx.b; rep.drill = null; repStart(); render(); return r; });
   check('drills: another move of yours, its line in this chapter not checked today: that line; otherwise tried again, no penalty', dr.switched && dr.retry, dr);
   check('the back button: from a line to Review, then to the drills', bk[0] === 'repertoire:review' && bk[1] === 'repertoire:train', bk);
   await p.evaluate(() => { rep.view = 'review'; render(); });

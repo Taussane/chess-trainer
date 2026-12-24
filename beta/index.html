@@ -2528,7 +2528,7 @@ function fmtSigned(info){
 // Lichess's own model for turning a centipawn/mate score into an estimated win percentage for
 // whoever is to move (the exact curve their client and server code both use — a logistic over
 // centipawns, saturating at 0/100 for a mate score). The single source of truth for "win%"
-// throughout the app — the Inaccuracy/Mistake/Blunder thresholds below, the eval bar (cpToPct,
+// throughout the app — the grades' lines below, the eval bar (cpToPct,
 // above), and the Board-analysis accuracy score all read from this one curve.
 function winPercent(cp, mate){
   if(mate!=null) return mate>0 ? 100 : 0;
@@ -2542,23 +2542,20 @@ function winPercent(cp, mate){
 // credit through the numeric accuracy score (pickAccuracyPct/rankAccuracyPct compare evaluations
 // values, not labels), it just doesn't also claim to be "the" best.
 //
-// Everything else is graded the way Lichess grades it: by how many points of win% a move gives
-// up against the best line, not by a fixed centipawn amount — the same numeric slip matters far
-// more near an even position than once one side is already close to winning or losing, and a
-// win%-based cutoff tracks that automatically. Lichess's own published thresholds only start at
-// >=30 points → Blunder, >=20 → Mistake, >=10 → Inaccuracy (their "Inaccuracy") — anything under 10
-// is just "not annotated" on their site, which in practice lumps a near-perfect move together
-// with one that's already given up most of that 10-point budget. "Ok" splits that unannotated
-// range in two — there's no published standard for where, so it's our own extension, done the
-// same way (win%, not raw centipawns) rather than a new metric. Good is deliberately kept
-// narrow (under 3 points) so it means "essentially the top choice," not just "in the same
-// ballpark" — anything giving up more of that budget reads as Ok rather than still Good.
+// Everything else is graded the way Lichess grades it (lila, Advice.scala): by how many points of win% a move gives
+// up against the best line, not by a fixed centipawn amount: the same slip matters far more near an even position than
+// once one side is close to winning or losing. Lichess's thresholds, 0.1, 0.2 and 0.3, are on a scale from -1 (lost) to
+// +1 (won), so 5, 10 and 15 points here (until 23 December 2026 they were read as 10, 20 and 30: twice too lenient).
+// Under 5, Lichess says nothing; Good or Ok is ours, halfway: 2.5 points (about a quarter of a pawn when even).
+// The whole app reads these lines: the exercises, the Opening trainer, the game review, the positions' rules.
+const GRADE_LINES = { ok:2.5, inaccuracy:5, mistake:10, blunder:15 };
 function labelFromWinDrop(winDrop, isTop){
+  const d = winDrop + 1e-9;
   if(isTop) return {label:'Best', category:'good'};
-  if(winDrop>=30) return {label:'Blunder', category:'bad'};
-  if(winDrop>=20) return {label:'Mistake', category:'bad'};
-  if(winDrop>=10) return {label:'Inaccuracy', category:'dubious'};
-  if(winDrop>=3) return {label:'Ok', category:'ok'};
+  if(d>=GRADE_LINES.blunder) return {label:'Blunder', category:'bad'};
+  if(d>=GRADE_LINES.mistake) return {label:'Mistake', category:'bad'};
+  if(d>=GRADE_LINES.inaccuracy) return {label:'Inaccuracy', category:'dubious'};
+  if(d>=GRADE_LINES.ok) return {label:'Ok', category:'ok'};
   return {label:'Good', category:'good'};
 }
 
@@ -2731,22 +2728,22 @@ function moverScore(l){
 // Candidate moves accuracy — distance from the position's evaluation.
 // The position's evaluation is the evaluation of the engine's best move (#1), so a move's
 // "distance" is how far below #1 it lands, from the side to move's point of view, capped at the
-// Inaccuracy distance: how far a move has to fall to lose 10 points of winning chances (the same
+// Inaccuracy distance: how far a move has to fall to lose 5 points of winning chances (the same
 // line where the review labels a move Inaccuracy). N = how many moves the player picked (1–3).
 //   100% = the engine's top N added up (#1 is 0; its #2/#3 count only if not Inaccuracy or worse)
 //     0% = N × the Inaccuracy distance (every pick Inaccuracy or worse)
 //   Yours = your picks' capped distances added up; accuracy is where that falls between the two.
 // No pairing, no ranks. Everything comes from the one combined evaluation.
 function dubiousDistance(bestCp){
-  const k = 0.00368208, target = winPercent(bestCp, null) - 10;
-  if(target <= 0.5) return 1000; // side to move already almost lost: nothing is "10 points worse"
+  const k = 0.00368208, target = winPercent(bestCp, null) - GRADE_LINES.inaccuracy;
+  if(target <= 0.5) return 1000; // side to move already almost lost: nothing is "5 points worse"
   const w = target/100;
   return bestCp - Math.log(w/(1-w))/k;
 }
 function topGoodLines(evalData, n){
   if(!evalData || !evalData.lines || !evalData.lines.length) return null;
   const rank1Pct = winPercent(evalData.lines[0].cp, evalData.lines[0].mate);
-  return evalData.lines.slice(0, n).filter(l => l.uci && (rank1Pct - winPercent(l.cp, l.mate)) < 10);
+  return evalData.lines.slice(0, n).filter(l => l.uci && (rank1Pct - winPercent(l.cp, l.mate)) < GRADE_LINES.inaccuracy);
 }
 function pickAccuracyPct(picksIn, evalData){
   if(picksIn.length===0 || !evalData || !evalData.lines || !evalData.lines.length) return null;
@@ -3332,11 +3329,13 @@ function finalMoves(p){
   for(let k=1; k<8 && answeredIn('final') < FIRST_POSITIONS && order.join(',')===right; k++) order = stableShuffleByIds(seed+'|'+k, list.map(m=>m.id));
   return order.map((id,i)=>({ ...list.find(m=>m.id===id), color: allCols[i] }));
 }
-// The four moves: the best move; the game move; then, down the top 5, moves whose grade isn't
-// represented yet; then moves from the least-represented grades. At most one move per bad grade
-// (Inaccuracy, Mistake, Blunder), so bad moves can be told apart; only if the top 5 leave no other
-// choice is a bad grade repeated.
+// The four moves: the best move; the game move; then, down the top 5, moves whose step (spreadOf) isn't
+// represented yet; then moves from the least-represented steps. At most one move per bad step, so bad
+// moves can be told apart; only if the top 5 leave no other choice is one repeated.
 const BAD_GRADES = ['Inaccuracy','Mistake','Blunder'];
+// How far below the best move a move is, for choosing the four only (never shown): wider steps than the grades, so two
+// bad moves are far enough apart to be ranked, whatever their grades (two Blunders can lose 16 and 40 points).
+const SPREAD_BAD = ['far', 'farther', 'farthest'], spreadOf = d=>d >= 30 ? 'farthest' : d >= 20 ? 'farther' : d >= 10 ? 'far' : d >= 3 ? 'close' : 'same';
 // A position's top 5 (side to move's view) and the game move's value, from searches made before: your game's pass (the
 // game move from the next position's search), or the master pass's, shipped in master-evals.json (fields 3 and 4).
 // null when there's none (the app searches then).
@@ -3361,17 +3360,17 @@ function pickFinalUcis(p, disc){
   const lines = disc.lines.filter(l=>l.uci);
   if(!lines.length) return [];
   const best = winPercent(lines[0].cp, lines[0].mate);
-  const gradeOf = l=>l ? labelFromWinDrop(best - winPercent(l.cp, l.mate), false).label : 'unknown';
+  const gradeOf = l=>l ? spreadOf(best - winPercent(l.cp, l.mate)) : 'unknown';
   const picks = [];   // [{uci, grade}]
   const add = (uci, grade)=>{ if(!picks.some(m=>m.uci===uci)) picks.push({ uci, grade }); };
-  add(lines[0].uci, 'Good');
+  add(lines[0].uci, 'same');
   add(p.hist.uci, gradeOf(lines.find(l=>l.uci===p.hist.uci)));
   const have = ()=>picks.map(m=>m.grade);
   for(const l of lines){ if(picks.length>=4) break; const g = gradeOf(l); if(!have().includes(g)) add(l.uci, g); }
-  const repeatsBad = l=>BAD_GRADES.includes(gradeOf(l)) && have().includes(gradeOf(l));
+  const repeatsBad = l=>SPREAD_BAD.includes(gradeOf(l)) && have().includes(gradeOf(l));
   while(picks.length<4){
     const left = lines.filter(l=>!picks.some(m=>m.uci===l.uci));
-    // never two moves of one bad grade (Inaccuracy, Mistake, Blunder) when the search allows it; otherwise (this
+    // never two moves of one bad step when the search allows it; otherwise (this
     // search drifting from the check the position passed, ~1 in 15) four moves anyway: their order still counts
     const rest = left.some(l=>!repeatsBad(l)) ? left.filter(l=>!repeatsBad(l)) : left;
     if(!rest.length) break;
@@ -5985,10 +5984,11 @@ function renderHome(){
 // mistakes go to Candidate moves at once, and to Move selection after one top-5 search. The others
 // get a quick background scan, only while the engine has nothing else to do, and each likely
 // mistake it flags is checked with the engine first. Everything is saved privately to your account.
-const OWN = { minMove:5, maxMove:40, openingFrom:16, masterOpeningFrom:20, minLegal:4, mistakeDrop:10, spacing:{ imbalances:4 }, maxMaterialDiff:3, bigMaterialMaxWin:85, 
+const OWN = { minMove:5, maxMove:40, openingFrom:16, masterOpeningFrom:20, minLegal:4, mistakeDrop:GRADE_LINES.inaccuracy, spacing:{ imbalances:4 }, maxMaterialDiff:3, bigMaterialMaxWin:85, 
               candidatesMinLegal:2, finalMinLegal:4, maxGamesPerUpload:200,
               // your other positions (either side to move), after your mistakes: the master rules (finder/rules.js)
-              trapMinDrop:12, maxDecent:3, candidatesSpacing:10, finalSpacing:2,
+              trapMinDrop:6, maxDecent:3,   // (a trap: an Inaccuracy, plus a point: two searches differ a little)
+              candidatesSpacing:10, finalSpacing:2,
               // Imbalance reading: from the middlegame's start, or after move 8 (half-move 16; master games:
               // after move 10, half-move 20) when the opening lasts longer (development still counts), whichever comes first
               passMs:1000,       // the pass: one top-5 search per position, depth 20 at most (see ownPass)
@@ -6626,7 +6626,7 @@ function extractOwnPositions0(g){
     // Counting the legal moves (perft 1) is many times faster than listing them (chess.js writes
     // each one's notation, checking for check and mate): the full list is only made when needed.
     const fen = fens[ply], turn = fen.split(' ')[1], pc = new Chess(fen), nLegal = pc.perft(1);
-    // Your mistakes: every move of yours that lost 10+ points of winning chances, at any move
+    // Your mistakes: every move of yours that lost 5+ points (an Inaccuracy or worse) of winning chances, at any move
     // number. They go into both Candidate moves and Move selection (Move selection needs 4+ legal moves).
     // A move only counts once the app's engine has checked it (g.checks), unless the game's
     // evaluations are already full-strength (g.verified). A move the quick evaluations (Lichess's,
@@ -6893,15 +6893,15 @@ async function myGameTurn(g0){
   return 'ok';
 }
 // Move selection's rule, the same as the master positions' (finder/rules.js, FINAL): the four moves
-// are spread enough to be worth ranking — the worst loses 13+ points of winning chances, no two share a bad grade, and
+// are spread enough to be worth ranking — the worst loses 13+ points of winning chances, no two bad ones are about as bad (spreadOf), and
 // ranking them at random scores 57% or less on average (the second with a 3-point safety margin).
 function finalSpreadOk(lines, ucis){
   const ls = ucis.map(u=>lines.find(l=>l.uci===u));
   if(ls.length < 4 || ls.some(l=>!l)) return false;
   const best = Math.max(...ls.map(l=>winPercent(l.cp, l.mate)));
   if(Math.max(...ls.map(l=>best - winPercent(l.cp, l.mate))) < FINAL_RULE.worstMinDrop) return false;
-  { const gs = ls.map(l=>labelFromWinDrop(best - winPercent(l.cp, l.mate), false).label);   // never two moves with the same bad grade (two blunders can't be ranked)
-    if(BAD_GRADES.some(g=>gs.filter(x=>x===g).length > 1)) return false; }
+  { const gs = ls.map(l=>spreadOf(best - winPercent(l.cp, l.mate)));   // never two bad moves about as bad (they can't be ranked)
+    if(SPREAD_BAD.some(g=>gs.filter(x=>x===g).length > 1)) return false; }
   const cp = Object.fromEntries(ls.map(l=>[l.uci, moverScore(l)]));
   const perms = a=>a.length<2 ? [a] : a.flatMap((x,i)=>perms([...a.slice(0,i), ...a.slice(i+1)]).map(q=>[x, ...q]));
   const all = perms(ucis);
@@ -7168,7 +7168,7 @@ function renderCandidates(){
     if(canSort && s.sortDone){
       mine = mine.slice().sort((a,b)=>pickSortKey(b) - pickSortKey(a)).map((r,i)=>({ ...r, num:String(i+1) }));
     }
-    // List 2: the engine's top 3, whatever you picked. Anything already Inaccuracy or worse (10+ win%
+    // List 2: the engine's top 3, whatever you picked. Anything already Inaccuracy or worse (5+ win%
     // points behind the best) is greyed out: it's in the list only because there aren't that many good moves.
     let nextTop = 0;
     const topN = 3;
@@ -7177,7 +7177,7 @@ function renderCandidates(){
       const picked = s.picks.find(m=>m.uci===u);
       const r = { uci:u, from, to, san:sanForUci(p.fen, u), num:String(i+1) };
       r.outcome = moveOutcome(p.fen, u, ev);
-      r.muted = !!(r.outcome && r.outcome.winDrop>=10);
+      r.muted = !!(r.outcome && r.outcome.winDrop>=GRADE_LINES.inaccuracy);
       // A move you picked keeps your colour in this list too; the others take the engine colours.
       r.color = r.muted ? 'var(--text-mute)' : picked ? cols[picked.slot] : TOP_COLS[nextTop++];
       return r;
@@ -12013,19 +12013,17 @@ function gameGrade(G, k){
   const drop = winForMover(b, turn) - winForMover(a, turn);
   return { ...reviewLabel(b, a, turn, !!b.best && b.best.slice(0, 4)===uci.slice(0, 4)), drop };
 }
-// A move's grade in a game's review, by Lichess's own rules (lila, Advice.scala). Its thresholds, 0.1, 0.2 and 0.3, are
-// on a scale from -1 (lost) to +1 (won): 5, 10 and 15 points of winning chances. A mate allowed or lost has rules of its
-// own, and the engine's best move is never an error. Good or Ok isn't Lichess's: halfway to an Inaccuracy, 2.5 points.
+// A move's grade in a game's review, by Lichess's own rules (lila, Advice.scala): the app's grades (labelFromWinDrop);
+// a mate allowed or lost has rules of its own, and the engine's best move is never an error.
 // In a game Lichess analysed (e.li), the evaluations are its own but the best move is our engine's: it only counts where a
 // mate comes or goes (a long mate seen in one position and not in the next), the evaluations decide otherwise.
-const REVIEW_GRADES = [[15, 'Blunder', 'bad'], [10, 'Mistake', 'bad'], [5, 'Inaccuracy', 'dubious'], [2.5, 'Ok', 'ok']];
 function reviewLabel(b, a, turn, isBest){
   const s = turn==='w' ? 1 : -1, cpB = b.mate!=null ? null : s * b.cp, cpA = a.mate!=null ? null : s * a.cp, mB = b.mate!=null ? s * b.mate : null, mA = a.mate!=null ? s * a.mate : null;
   const best = { label:'Best', category:'good' }, good = isBest ? best : { label:'Good', category:'good' };
   if(cpB!=null && cpA!=null){
     if(isBest && !(b.li && a.li)) return best;
-    const d = winPercent(cpB, null) - winPercent(cpA, null) + 1e-9, g = REVIEW_GRADES.find(x=>d >= x[0]);
-    return !g || isBest && g[1]==='Ok' ? good : { label:g[1], category:g[2] };
+    const g = labelFromWinDrop(winPercent(cpB, null) - winPercent(cpA, null), false);
+    return isBest && !BAD_GRADES.includes(g.label) ? best : g;
   }
   if(isBest) return best;
   const by = v=>v > 999 ? { label:'Inaccuracy', category:'dubious' } : v > 700 ? { label:'Mistake', category:'bad' } : { label:'Blunder', category:'bad' };
@@ -13440,15 +13438,16 @@ let repChkRun = false;
 const repChkShown = ()=>screen==='repertoire' && rep && (rep.view==='review' || rep.view==='import' && rep.im && rep.im.src==='games');   // (where its progress shows: Repertoire, Import › Games)
 const repWait = (fn, ms)=>new Promise(ok=>{ const t0 = Date.now(); const tick = ()=>{ const v = fn(); if(v!=null || Date.now() - t0 > ms) ok(v); else setTimeout(tick, 250); }; tick(); });
 // (checked again when more games meet it, or when the rules change: REP_CHK_V)
-const repChkV = ()=>repGamesInImport ? 6 : 5, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (st.chk[x.id].v || 0)!==repChkV();   // (6: the beta's rules, Weak answer and Worth preparing)
+const REP_VG_V = 3;   // (the study's alternatives' grades: 2, depth 20; 3, Lichess's scale)
+const repChkV = ()=>repGamesInImport ? 8 : 7, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (st.chk[x.id].v || 0)!==repChkV();   // (7, 8: Lichess's scale for the grades; 8: Weak answer and Worth preparing)
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
     for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue;
       for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
-        const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] && st.vg[id].v===2 || !at) continue;   // (graded before today's depth 20: graded again)
+        const st = repLoad(), id = c + '|' + k + '|' + m[0], at = repIndex(c).at[k]; if(m[1]!==2 || st.vg[id] && st.vg[id].v===REP_VG_V || !at) continue;   // (graded by older rules: graded again)
         await repIdle(); const g = await repGradeAsync(at.fen, m[0], REVIEW_CAP_MS, true); if(!g) continue;
-        const was = st.vg[id]; st.vg[id] = { label:g.label, info:g.info, v:2 }; repSave();
+        const was = st.vg[id]; st.vg[id] = { label:g.label, info:g.info, v:REP_VG_V }; repSave();
         if(was && REP_ALT_OK.includes(was.label)!==REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }
         if(REP_ALT_OK.includes(g.label)){ repDataVer++; for(const x of ['w', 'b']){ delete repIdx[x]; delete repChunkIdx[x]; } repGames = null; }   // (an alternative: its line in the tree and the drills)
         if(repChkShown()) render();

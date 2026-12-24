@@ -23,14 +23,14 @@ const restricted = (fen, ucis) => cache.get(`18|${ucis.length}|${fen}|${ucis.joi
 const winPercent = (cp, mate) => mate != null ? (mate > 0 ? 100 : 0) : Math.max(0, Math.min(100, 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1)));
 const moverScore = l => l.mate != null ? (l.mate > 0 ? 1000 : -1000) : Math.max(-1000, Math.min(1000, l.cp));
 const sortBest = ls => ls.slice().sort((a, b) => winPercent(b.cp, b.mate) - winPercent(a.cp, a.mate));
-function dubiousDistance(bestCp) { const k = 0.00368208, target = winPercent(bestCp, null) - 10; if (target <= 0.5) return 1000; const w = target / 100; return bestCp - Math.log(w / (1 - w)) / k; }
+function dubiousDistance(bestCp) { const k = 0.00368208, target = winPercent(bestCp, null) - 5; if (target <= 0.5) return 1000; const w = target / 100; return bestCp - Math.log(w / (1 - w)) / k; }
 const evalAccuracyPct = (guess, truePct) => Math.max(0, Math.round(100 * (1 - Math.abs(guess - truePct) / 49)));
 function pickAccuracyPct(pickUcis, lines) {
   const n = pickUcis.length, picks = pickUcis.map(u => lines.find(l => l.uci === u)).filter(Boolean);
   const bestCp = moverScore(lines[0]), cap = dubiousDistance(bestCp);
   const dist = l => Math.min(cap, Math.max(0, bestCp - moverScore(l)));
   const r1 = winPercent(lines[0].cp, lines[0].mate);
-  const good = lines.slice(0, n).filter(l => r1 - winPercent(l.cp, l.mate) < 10);
+  const good = lines.slice(0, n).filter(l => r1 - winPercent(l.cp, l.mate) < 5);
   const zero = n * cap, full = good.reduce((t, l) => t + dist(l), 0), yours = picks.reduce((t, l) => t + dist(l), 0) + (n - picks.length) * cap;
   if (zero - full <= 0) return yours <= full ? 100 : 0;
   return Math.round(100 * Math.max(0, Math.min(1, (zero - yours) / (zero - full))));

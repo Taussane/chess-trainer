@@ -27,7 +27,7 @@ const setup = () => {
   const pop = (f, pct) => popCache.set(pk(f), { t: Date.now(), total: 1000, pct, top: Object.keys(pct).sort((a, b) => pct[b] - pct[a]) });
   pop(A, { c5: 30, e5: 28, e6: 12, g5: 0.5 }); pop(B, { Nc6: 60, Nf6: 20, d6: 12, f6: 1 }); pop(C, { a6: 50, Nf6: 30 }); popSave();
   const st = repLoad(); st.engV = 2; st.eng = { ['w|' + K(A)]: [['c5', 'Best']], ['w|' + K(B)]: [['Nf6', 'Best']], ['w|' + K(C)]: [['Nf6', 'Best']] }; st.chk = {}; st.skip = [];
-  st.vg = st.vg || {}; st.vg['w|' + K(B) + '|f6'] = { label: 'Mistake', info: { cp: -150 }, v: 2 }; repSave();
+  st.vg = st.vg || {}; st.vg['w|' + K(B) + '|f6'] = { label: 'Mistake', info: { cp: -150 }, v: REP_VG_V }; repSave();
   screen = 'repertoire'; rep = { c: 'w', view: 'review' }; render();
 };
 (async () => {
