@@ -22,9 +22,18 @@ const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL 
     for (const u of [three[0], three[2], three[4]]) { for (const q of [u.slice(0, 2), u.slice(2, 4)]) await p.click(`#board .sq[data-sq="${q}"]`); await p.waitForTimeout(150); if (await p.$('.promo-piece')) await p.click('.promo-piece'); seen.push(await st()); }
     check('beta: three moves asked for, Check only at the third', /^Find three good moves for (White|Black)\.$/.test(seen[0].hint) && seen[1].hint === 'Two more to find.' && seen[2].hint === 'One more to find.' && seen.map(x => x.off).join() === 'true,true,true,false', seen);
     if (OUT) await p.screenshot({ path: OUT + '/beta_picked_phone.png' });
-    await p.click('#check'); await p.waitForFunction(() => /^\d+%$/.test((document.getElementById('candAcc') || {}).textContent) && !document.querySelector('.actions-row.pending') && st('candidates').countDone, null, { timeout: 30000 });
+    const t0 = Date.now(); await p.click('#check'); await p.waitForFunction(() => /^\d+%$/.test((document.getElementById('candAcc') || {}).textContent) && !document.querySelector('.actions-row.pending') && st('candidates').countDone, null, { timeout: 30000 });
+    console.log('     (review ready after ' + (Date.now() - t0) + ' ms, moves all known)');
     const acc = await p.evaluate(() => parseInt(document.getElementById('candAcc').textContent)); check('beta: best, a good one, the 5th: a score between', acc >= 40 && acc <= 100, acc);
     await p.waitForTimeout(700); if (OUT) await p.screenshot({ path: OUT + '/beta_review_phone.png' });
+    // the top 3 of the review is the rule's, whatever moves are picked and however short the search (reported 23 Dec 2026:
+    // Kasimdzhanov – Topalov, an Ok and an Inaccuracy in the top 3 on a phone)
+    const tops = await p.evaluate(async () => { const out = []; const list = [POOLS.candidates.find(x => x.game === 'g1154' && x.ply === 51), ...POOLS.candidates.filter((x, i) => i % 500 === 7)].filter(Boolean);
+      for (const q of list) { const ref = knownTop(q); if (!ref) { out.push('no ref'); continue; } const c = new Chess(q.fen), U = c.moves({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')), far = U.filter(u => !ref.lines.some(l => l.uci === u)).slice(0, 3).map(uci => ({ uci }));
+        let e; for (let i = 0; i < 600 && !(e = knownEval(q, far, ref)); i++) await new Promise(r => setTimeout(r, 100));
+        out.push(e ? { top: e.lines.slice(0, 3).map(l => moveOutcome(q.fen, l.uci, e).label).join(), all: far.every(f => e.lines.some(l => l.uci === f.uci)), acc: pickAccuracyPct(ref.lines.slice(0, 3), e) } : 'no eval'); }
+      return out; });
+    check('beta: the top 3 always Best or Good, moves outside the top 5 graded too', tops.length >= 6 && tops.every(t => /^Best,(Good|Best),(Good|Best)$/.test(t.top) && t.all && t.acc >= 90), tops);
     // the score: always out of three, the grades' limits
     const sc = await p.evaluate(() => { const L = (...c) => ({ lines: c.map((cp, i) => ({ uci: 'm' + i, cp, mate: null })) }), P = (...i) => i.map(x => ({ uci: 'm' + x })), ev = L(20, 15, 10, -5, -20, -200);
       return { all: pickAccuracyPct(P(0, 1, 2), ev), ok: pickAccuracyPct(P(0, 1, 4), ev), bad: pickAccuracyPct(P(0, 1, 5), ev), one: pickAccuracyPct(P(0, 1, 2), L(300, -300, -400, -500, -600)) }; });

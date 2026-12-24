@@ -3286,7 +3286,32 @@ function nextLabel(){
 // ================= Evaluations — exactly one per exercise =================
 // Candidate moves: ONE combined search over the player's picks + the game move + the engine's
 // top 5 lines. Grades, Best, and the accuracy baseline all come from that one result.
+// The beta's rule (CAND3): the top 5 that chose the position (a master position's, shipped with the app; your game's pass)
+// is also what grades it, so the three best moves are always the ones the rule promises, on any phone. null when there's
+// none, or when it doesn't follow the rule (an older link): the app then searches, as before.
+function knownTop(p){
+  if(!CAND3) return null;
+  const g = p.gameId && myGames.find(x=>x.id===p.gameId), m = !g && masterEvals && masterEvals[p.key];
+  const top = g ? passLines(g, p.ply) : m && m[3] ? m[3].split(',').map(x=>{ const [uci, v] = x.split(':'); return v[0]==='m' ? { uci, cp:null, mate:+v.slice(1) } : { uci, cp:+v, mate:null }; }) : null;
+  if(!top || top.length < 5) return null;
+  const best = winPercent(top[0].cp, top[0].mate), n = top.filter(l=>best - winPercent(l.cp, l.mate) < GRADE_LINES.ok).length;
+  return n >= 3 ? { lines:top, depth: m && m[5] || null, known:!!(m && m[5]) } : null;
+}
+// Your moves outside that top 5: one search with its three best, each then placed by how far it is below the best of them.
+function knownEval(p, picks, ref){
+  const others = picks.map(m=>m.uci).filter(u=>!ref.lines.some(l=>l.uci===u)); if(!others.length) return ref;
+  const top3 = ref.lines.slice(0, 3).map(l=>l.uci), live = poolEval(p.fen, Array.from(new Set([...others, ...top3])));
+  if(!live || evalFailed(live)) return live;
+  const w = l=>winPercent(l.cp, l.mate), best = w(ref.lines[0]), liveBest = Math.max(...live.lines.filter(l=>top3.includes(l.uci)).map(w));
+  const placed = others.map(u=>live.lines.find(l=>l.uci===u)).filter(Boolean).map(l=>{
+    if(l.mate!=null && l.mate < 0) return l;   // (it gets mated: as it is)
+    const v = Math.max(0.1, Math.min(99.9, best - Math.max(0, liveBest - w(l)))) / 100;
+    return { ...l, mate:null, cp: Math.round(Math.log(v / (1 - v)) / 0.00368208) }; });
+  return { lines: ref.lines.concat(placed).map((l, i)=>[l, i]).sort((a, b)=>w(b[0]) - w(a[0]) || a[1] - b[1]).map(x=>x[0]), depth: ref.depth || live.depth, known: ref.known };
+}
 function candidatesEval(p, picks){
+  const s = st('candidates'); if(s.ref===undefined) s.ref = knownTop(p);   // (once a review: never another reference halfway)
+  if(s.ref) return knownEval(p, picks, s.ref);
   const disc = fenEval(p.fen);
   if(!disc) return null;
   if(evalFailed(disc)) return FAILED;
@@ -7246,7 +7271,9 @@ function renderCandidates(){
     return;
   }
 
-  fenEval(p.fen);   // its top 5 searched while you think (your picks only add one short search at the review)
+  const known = knownTop(p);
+  if(!known) fenEval(p.fen);   // its top 5 searched while you think (your picks only add one short search at the review)
+  else if(s.picks.length===3) knownEval(p, s.picks, known);   // (its top 5 known: only your moves outside it are searched, from the third on)
   const capReached = s.picks.length>=3;
   const destSquares = selSquare
     ? (capReached ? s.picks.filter(m=>m.from===selSquare).map(m=>m.to)
@@ -7313,7 +7340,7 @@ function renderCandidates(){
     listEl.appendChild(row);
   });
   introFade(s, ['candHint', 'candCheckRow']);
-  document.getElementById('check').onclick = ()=>{ s.checked = true; s.tc = activeNow(); rushPause(); s.sortDone = false; s.countStarted = false; s.countDone = false; s.sortStarted = false; s.topAt = null; selSquare = null; candidatesEval(p, s.picks); render(); };
+  document.getElementById('check').onclick = ()=>{ s.checked = true; s.ref = undefined; s.tc = activeNow(); rushPause(); s.sortDone = false; s.countStarted = false; s.countDone = false; s.sortStarted = false; s.topAt = null; selSquare = null; candidatesEval(p, s.picks); render(); };
   wireCommon('candidates', false);
 }
 
@@ -7408,6 +7435,13 @@ function depthNoteHtml(s, ev, fen){
   if(!s.depthNote || !d) return '';
   const v = sfVersion==='SF19' ? 'Stockfish 19' : 'Stockfish 10', capped = d < LIVE_DEPTH, secs = ev.ms ? String(Math.round(ev.ms/100)/10) : null;
   const lite = sfVersion==='SF19', sc = secs && LANG!=='en' ? secs.replace('.', ',') : secs, stop = capped && secs;
+  if(ev.known) return `<p class="depth-note" data-no-i18n>${L({   // (Candidate moves' master positions: knownTop)
+    en: `Stockfish 19 (lite) analysed this position in advance, to depth ${d}. Lichess analyses deeper on its servers, so its numbers can differ a little.`,
+    fr: `Stockfish 19 (version allégée) a analysé cette position à l'avance, jusqu'à la profondeur ${d}. Lichess analyse plus en profondeur sur ses serveurs : ses chiffres peuvent donc un peu différer.`,
+    de: `Stockfish 19 (Lite-Version) hat diese Stellung vorab bis Tiefe ${d} analysiert. Lichess rechnet auf seinen Servern tiefer, daher können seine Zahlen leicht abweichen.`,
+    es: `Stockfish 19 (versión ligera) analizó esta posición de antemano, hasta la profundidad ${d}. Lichess analiza más a fondo en sus servidores, así que sus cifras pueden variar un poco.`,
+    it: `Stockfish 19 (versione leggera) ha analizzato questa posizione in anticipo, fino alla profondità ${d}. Lichess analizza più a fondo sui suoi server, quindi i suoi numeri possono variare un po'.`,
+  })}</p>`;
   return `<p class="depth-note" data-no-i18n>${L({
     en: `${v}${lite ? ' (lite, in your browser)' : ' (in your browser)'} searched to depth ${d}${stop ? ` (stopped after ${sc} s)` : ''}. Lichess analyses deeper on its servers, so its numbers can differ a little.`,
     fr: `${v}${lite ? ' (version allégée, dans votre navigateur)' : ' (dans votre navigateur)'} a cherché jusqu'à la profondeur ${d}${stop ? ` (arrêtée après ${sc} s)` : ''}. Lichess analyse plus en profondeur sur ses serveurs : ses chiffres peuvent donc un peu différer.`,
