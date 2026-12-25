@@ -5282,7 +5282,7 @@ function renderHomeBeta(app){
       <div class="home-top"><h1 data-no-i18n>${isLand() ? `ChessStrategy<span class="tld">.org</span><span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span>` : `Chess<span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span><br>Strategy<span class="tld">.org</span>`}</h1>${isDesk() ? '' : acctChip}</div>
     </div>
     <div class="cards pv-cards">
-      ${t ? card('data-daily', t.p, 'Position of the day', t.acc!=null ? `<span class="pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : ACT_NAMES[t.a],
+      ${t ? card('data-daily', t.p, 'Position of the day', t.acc!=null ? `<span class="pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : BETA_SITE ? 'Can you play like a grandmaster?' : ACT_NAMES[t.a],
         pvWho(t.p), false, t.a) : ''}
       <div class="source-row">
         <div class="seg seg-sm" role="radiogroup" aria-label="Positions from">${['masters', 'mine'].map(k=>{ const v = SOURCES[k], off = k==='mine' && !myPositions.length && !connectNeeded();
@@ -8001,6 +8001,8 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Tap an imbalance to see what it counts and the plans it suggests.": "Touchez un déséquilibre pour voir ce qu'il compte et les plans qu'il suggère.",
 "Position of the day": "Position du jour",
 "I scored {n}% on the position of the day. Your turn?": "J'ai fait {n} % sur la position du jour. À toi de jouer !",
+"Can you play like a grandmaster?": "Saurez-vous jouer comme un grand maître ?",
+"I scored {n}% on the position of the day. Can you play like a grandmaster?": "J'ai fait {n} % sur la position du jour. Sauras-tu jouer comme un grand maître ?",
 "Try the position of the day on ChessStrategy.org.": "Essaie la position du jour sur ChessStrategy.org.",
 "Copied: paste it to share": "Copié : collez-le pour partager",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analyse plus en profondeur sur ses serveurs : ses chiffres peuvent donc un peu différer."
@@ -8799,6 +8801,8 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Tap an imbalance to see what it counts and the plans it suggests.": "Tippe auf ein Ungleichgewicht, um zu sehen, was es zählt und welche Pläne es nahelegt.",
 "Position of the day": "Stellung des Tages",
 "I scored {n}% on the position of the day. Your turn?": "Ich habe {n} % bei der Stellung des Tages geschafft. Du bist dran!",
+"Can you play like a grandmaster?": "Kannst du wie ein Großmeister spielen?",
+"I scored {n}% on the position of the day. Can you play like a grandmaster?": "Ich habe {n} % bei der Stellung des Tages geschafft. Kannst du wie ein Großmeister spielen?",
 "Try the position of the day on ChessStrategy.org.": "Probier die Stellung des Tages auf ChessStrategy.org.",
 "Copied: paste it to share": "Kopiert: zum Teilen einfügen",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess rechnet auf seinen Servern tiefer, daher können seine Zahlen leicht abweichen.",
@@ -9473,6 +9477,8 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Tap an imbalance to see what it counts and the plans it suggests.": "Toca un desequilibrio para ver qué cuenta y los planes que sugiere.",
 "Position of the day": "Posición del día",
 "I scored {n}% on the position of the day. Your turn?": "He sacado un {n} % en la posición del día. ¿Te atreves?",
+"Can you play like a grandmaster?": "¿Puedes jugar como un gran maestro?",
+"I scored {n}% on the position of the day. Can you play like a grandmaster?": "He sacado un {n} % en la posición del día. ¿Puedes jugar como un gran maestro?",
 "Try the position of the day on ChessStrategy.org.": "Prueba la posición del día en ChessStrategy.org.",
 "Copied: paste it to share": "Copiado: pégalo para compartir",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analiza más a fondo en sus servidores, así que sus cifras pueden variar un poco.",
@@ -10147,6 +10153,8 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Tap an imbalance to see what it counts and the plans it suggests.": "Tocca uno squilibrio per vedere cosa conta e i piani che suggerisce.",
 "Position of the day": "Posizione del giorno",
 "I scored {n}% on the position of the day. Your turn?": "Ho fatto {n}% nella posizione del giorno. Tocca a te!",
+"Can you play like a grandmaster?": "Sai giocare come un grande maestro?",
+"I scored {n}% on the position of the day. Can you play like a grandmaster?": "Ho fatto {n}% nella posizione del giorno. Sai giocare come un grande maestro?",
 "Try the position of the day on ChessStrategy.org.": "Prova la posizione del giorno su ChessStrategy.org.",
 "Copied: paste it to share": "Copiato: incollalo per condividere",
 "Lichess analyses deeper on its servers, so its numbers can differ a little.": "Lichess analizza più a fondo sui suoi server, quindi i suoi numeri possono variare un po'.",
@@ -11916,7 +11924,7 @@ async function shareDaily(){
   const t = dailyNow(); if(!t) return;
   if(t.acc==null){ const r = results.filter(x=>x.a===t.a && x.key===t.p.key).pop(); if(r) t.acc = r.acc; }
   const url = location.origin + location.pathname + '?daily';   // (one sentence, in the page's language: the score, or an invitation)
-  const text = t.acc!=null ? tr('I scored {n}% on the position of the day. Your turn?').replace('{n}', t.acc) : tr('Try the position of the day on ChessStrategy.org.');
+  const text = t.acc!=null ? tr(BETA_SITE ? 'I scored {n}% on the position of the day. Can you play like a grandmaster?' : 'I scored {n}% on the position of the day. Your turn?').replace('{n}', t.acc) : tr('Try the position of the day on ChessStrategy.org.');
   if(navigator.share){ try{ await navigator.share({ title: 'ChessStrategy.org', text, url }); stat('share', { a:'daily', src:'native' }); }catch(e){} return; }
   try{ await navigator.clipboard.writeText(text + '\n' + url); flashNote('Copied: paste it to share'); stat('share', { a:'daily', src:'copy' }); }catch(e){ window.prompt(tr('Copy the link'), text + '\n' + url); }
 }
