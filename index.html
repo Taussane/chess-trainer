@@ -2144,18 +2144,17 @@ let sfStartedAt = 0, sfCurrentJob = null;
 // in a separate file loaded in the background (master-evals.json): position key -> [[3 ucis], cp, mate].
 // Move selection picks its four moves from it at once (quickTop).
 // One evaluation a position (the beta, 25 Dec 2026): the one that chose it also grades it, whatever the device: made offline
-// for the master positions, by the games' analysis for yours. No search while you play, but for your moves outside your
-// game's top 5 (never graded above its 3rd: the review's top 3 stays the one that chose the position).
+// for the master positions, by the games' analysis for yours. No search while you play, but for your Candidate moves outside
+// that top 5 (at best as good as its 3rd: the review's top 3 stays the one that chose the position).
 const ONE_EVAL = BETA_SITE;
 let masterEvals = null, candEvals = null;   // (candEvals: Candidate moves' positions, their top 5 from a 3 s search and its depth, candidates-evals.json: what grades them, knownTop)
 function loadMasterEvals(){
   if(masterEvals || typeof fetch!=='function') return;
   masterEvals = {};
   const get = u=>fetch(u).then(r=>r.ok ? r.json() : {}).then(d=>d || {}), none = ()=>({});
-  // (the beta: every other legal move too, and Move selection's own search with its depth: scripts/stored-evals.js; each with
-  // the file it completes, so a position never changes evaluation halfway)
-  Promise.all([get('candidates-evals.json?g=' + MASTER_GAMES + '-' + POOLS.candidates.length), ONE_EVAL ? get('candidates-rest.json?g=' + MASTER_GAMES + '-' + POOLS.candidates.length).catch(none) : {}]).then(([d, x])=>{
-    for(const k in x) if(d[k]) d[k][6] = x[k]; candEvals = d; }).catch(()=>{});
+  get('candidates-evals.json?g=' + MASTER_GAMES + '-' + POOLS.candidates.length).then(d=>{ candEvals = d; }).catch(()=>{});
+  // (the beta: Move selection's own search with its depth, scripts/final-evals.js; with the file it completes, so a position
+  // never changes evaluation halfway)
   Promise.all([get('master-evals.json?g=' + MASTER_GAMES), ONE_EVAL ? get('final-evals.json?g=' + MASTER_GAMES).catch(none) : {}]).then(([d, x])=>{
     for(const k in x) if(d[k]){ d[k][3] = x[k][0]; d[k][4] = x[k][1]; d[k][5] = x[k][2]; }
     masterEvals = d; if(screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
@@ -3305,13 +3304,11 @@ function nextLabel(){
 // none, or when it doesn't follow the rule (an older link): the app then searches, as before.
 function knownTop(p){
   const g = p.gameId && myGames.find(x=>x.id===p.gameId), m = !g && candEvals && candEvals[p.key];
-  const parse = s=>s.split(',').map(x=>{ const [uci, v] = x.split(':'); return v[0]==='m' ? { uci, cp:null, mate:+v.slice(1) } : { uci, cp:+v, mate:null }; });
-  const top = g ? passLines(g, p.ply) : m && m[3] ? parse(m[3]) : null;
+  const top = g ? passLines(g, p.ply) : m && m[3] ? m[3].split(',').map(x=>{ const [uci, v] = x.split(':'); return v[0]==='m' ? { uci, cp:null, mate:+v.slice(1) } : { uci, cp:+v, mate:null }; }) : null;
   if(!top || top.length < 5) return null;
   const best = winPercent(top[0].cp, top[0].mate), n = top.filter(l=>best - winPercent(l.cp, l.mate) < GRADE_LINES.ok).length;
   if(n < 3) return null;
-  if(ONE_EVAL) return { lines: m && m[6] ? top.concat(parse(m[6])).map((l, i)=>[l, i]).sort((a, b)=>winPercent(b[0].cp, b[0].mate) - winPercent(a[0].cp, a[0].mate) || a[1] - b[1]).map(x=>x[0]) : top,
-    depth: g ? passDepth(g, p.ply) : m[5] || null, known: g ? 'own' : 'master', last: winPercent(top[2].cp, top[2].mate) };
+  if(ONE_EVAL) return { lines:top, depth: g ? passDepth(g, p.ply) : m[5] || null, known: g ? 'own' : 'master', last: winPercent(top[2].cp, top[2].mate) };
   return { lines:top, depth: m && m[5] || null, known:!!(m && m[5]) };
 }
 // Your moves outside that top 5: one search with its three best, each then placed by how far it is below the best of them.
