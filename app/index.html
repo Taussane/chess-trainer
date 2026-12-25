@@ -1116,7 +1116,7 @@ const PIECES = {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',
 // move)}. Replaced wholesale when the finder runs again.
 const POOL_REFS = /*POOLS*//*END POOLS*/;
 // (the beta's Move selection, 25 Dec 2026: only the positions where four different grades can be offered (pickDistinct): one
-// digit per position of its pool, 1 when it fits; and its positions of the day. Written by scripts/final-evals.js write)
+// digit per position of its pool, 1 when it fits; and the positions of the day, both exercises: the game move is the engine's best. Written by scripts/final-evals.js write)
 const FINAL_NEW = /*FINAL_NEW*//*END FINAL_NEW*/;
 // (Candidate moves': 3 or 4 good moves, Best or Good, among the engine's top 5, never all 5: always three to find;
 // scripts/candidates-pool.js, your games' by the same rule, candFits)
@@ -5230,7 +5230,7 @@ function rushRow(){
 // The position of the day: the same for everyone, by the local date (days since 12 Dec 2026), Move selection on even
 // days, Candidate moves on odd ones, from master positions whose game move is the engine's best (scripts/daily.js).
 const DAILY = /*DAILY*//*END DAILY*/;
-if(BETA_SITE) DAILY.final = FINAL_NEW.day;
+if(BETA_SITE){ DAILY.final = FINAL_NEW.day; DAILY.candidates = FINAL_NEW.dayC; }
 const dayNo = (t = Date.now())=>Math.floor((t - new Date(t).getTimezoneOffset() * 60000 - Date.UTC(2026, 11, 12)) / 864e5);
 let dailyOpen = null;   // (the day number of the position of the day being played: its Share and Continue)
 function dailyToday(d = dayNo()){
