@@ -2726,14 +2726,14 @@ function quickTop(p){
 }
 // The beta's rule (25 Dec 2026): the best move, then three moves of three different grades among Good, Ok, Inaccuracy,
 // Mistake and Blunder, two errors at most (Inaccuracy or worse), the game move always one of the four. When several sets
-// fit, the one whose moves are the furthest apart; never two moves with the same evaluation. [] when none fits.
+// fit, the one whose moves are the furthest apart (Best and Good may share an evaluation: either first scores full). [] when none fits.
 function pickDistinct(gameUci, lines0){
   const w = l=>winPercent(l.cp, l.mate), lines = lines0.filter(l=>l.uci).sort((a, b)=>w(b) - w(a)), top = lines[0]; if(!top) return [];
-  const r = lines.slice(1).map(l=>({ uci:l.uci, w:w(l), g:lineGrade(top, l, false).label })); let out = [], far = 0;
+  const r = lines.slice(1).map(l=>({ uci:l.uci, w:w(l), g:lineGrade(top, l, false).label })); let out = [], far = -1;
   for(let i=0; i<r.length; i++) for(let j=i+1; j<r.length; j++) for(let k=j+1; k<r.length; k++){
     const t = [r[i], r[j], r[k]];
     if(new Set(t.map(x=>x.g)).size < 3 || t.filter(x=>BAD_GRADES.includes(x.g)).length > 2 || ![top, ...t].some(x=>x.uci===gameUci)) continue;
-    const gap = Math.min(w(top) - t[0].w, t[0].w - t[1].w, t[1].w - t[2].w);
+    const gaps = [w(top) - t[0].w, t[0].w - t[1].w, t[1].w - t[2].w].sort((a, b)=>a - b), gap = gaps[0] + gaps[1] / 1000;   // (the closest two, then the next closest)
     if(gap > far + 1e-9){ far = gap; out = [top, ...t].map(x=>x.uci); } }
   return out;
 }
@@ -5956,7 +5956,7 @@ function passFinalOk(top, gmUci, gmLine){
 function lichessEvals(g){ return !!g.evals && (g.evalBy ? g.evalBy==='lichess' : siteOf(g)!=='chesscom'); }
 // What a game's positions depend on: when none of it changed, the positions found before are kept
 // (finding them takes time; at load, for a few hundred games, it would freeze the page).
-const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(FINAL_RULE) + JSON.stringify(OWN_CHECK_V) + (ONE_EVAL ? '|6' : '|5');   // (5: Candidate moves' 3 or 4 good moves; 6, the beta: Move selection's four different grades)
+const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(FINAL_RULE) + JSON.stringify(OWN_CHECK_V) + (ONE_EVAL ? '|7' : '|5');   // (5: Candidate moves' 3 or 4 good moves; 7, the beta: Move selection's four different grades)
 const posSig = g=>[OWN_SIG, g.me, g.sans.length, g.evals ? g.evals.length : 0, g.evalBy || '', g.site || '', g.verified ? 1 : 0,
   JSON.stringify(g.chk || {}), g.pass ? g.pass.v + ':' + Object.keys(g.pass.l).length : 0].join('|');
 const positionsUpToDate = g=>Array.isArray(g.positions) && g.posSig===posSig(g);
