@@ -3,20 +3,33 @@
 // A number of positions looked at instead of a time (1 million: 3 s on the workspace), and a cleared memory before each
 // position: the same result on any run, however busy the machine.
 // Usage: node scripts/final-evals.js SHARD/N MAX_MIN   (it goes on where it stopped; finder/.cache/final-SHARD.jsonl)
-//        node scripts/final-evals.js write             (then final-evals.json)
+//        node scripts/final-evals.js write             (then final-evals.json, and app/data/FINAL_NEW.txt: which positions
+//        fit the beta's rule, by the app's own code (pickDistinct), and those for the position of the day: the game move the
+//        engine's best, within ±400 cp, no two of the four closer than half a point of winning chances, shuffled once)
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), R = path.join(__dirname, '..'), D = R + '/finder/.cache'; fs.mkdirSync(D, { recursive: true });
 const FULL = 1000000, AGAIN = 800000, K = 0.00368208, win = l => l.mate != null ? (l.mate > 0 ? 100 : 0) : 100 / (1 + Math.exp(-K * l.cp));
 const str = l => l.uci + ':' + (l.mate != null ? 'm' + l.mate : l.cp);
 const read = () => { const o = {}; for (const f of fs.readdirSync(D)) if (/^final-\d+\.jsonl$/.test(f)) for (const l of fs.readFileSync(D + '/' + f, 'utf8').split('\n')) if (l) { const x = JSON.parse(l); o[x[0]] = x; } return o; };
 const P = JSON.parse(fs.readFileSync(R + '/data/pools.json')).pools, sans = Object.fromEntries(JSON.parse(fs.readFileSync(R + '/data/stats.json')).games.map(g => [g.id, g.sans]));
 const jobs = P.final;
+const m = { exports: {} }; new Function('module', 'exports', fs.readFileSync(R + '/vendor/chess.js/chess.js', 'utf8') + ';if(typeof Chess!=="undefined")module.exports={Chess}')(m, m.exports); const { Chess } = m.exports;
 if (process.argv[2] === 'write') {
   const V = read(), f = {}; let miss = 0;
-  for (const e of jobs) { const x = V[e.key]; if (!x) { miss++; continue; } f[e.key] = x.slice(1); }
+  for (const e of jobs) { const x = V[e.key]; if (!x) { miss++; continue; } f[e.key] = [x[1], x[2] && x[2].split(':')[1], x[3]]; }   // (the game move's value alone, as master-evals.json)
   fs.writeFileSync(R + '/final-evals.json', JSON.stringify(f));
-  console.log(Object.keys(f).length, 'Move selection,', miss, 'missing'); process.exit();
+  // the app's own rule, read from its source
+  const app = fs.readFileSync(R + '/app/index.html', 'utf8'), fn = n => { const i = app.indexOf('\nfunction ' + n + '('); return app.slice(i, app.indexOf('\n}\n', i) + 3); }, line = n => app.match(new RegExp('^const ' + n + ' =.*$', 'm'))[0];
+  const { pickDistinct } = new Function(line('GRADE_LINES') + line('BAD_GRADES') + ['winPercent', 'labelFromWinDrop', 'lineGrade', 'pickDistinct'].map(fn).join('') + 'return { pickDistinct };')();
+  const parse = s => s.split(',').map(x => { const [uci, v] = x.split(':'); return v[0] === 'm' ? { uci, cp: null, mate: +v.slice(1) } : { uci, cp: +v, mate: null }; }), day = [];
+  const refs = JSON.parse(fs.readFileSync(R + '/app/data/POOLS.txt', 'utf8')).final, at = Object.fromEntries(jobs.map(e => [e.game.slice(1) + ':' + e.ply, e]));
+  const fit = refs.map(r => { const e = at[r.join(':')], x = e && f[e.key]; if (!x) return '0'; const l = parse(x[0]), mv = new Chess(e.fen).move(sans[e.game][e.ply]), gm = mv.from + mv.to + (mv.promotion || ''); if (x[1]) l.push(parse(gm + ':' + x[1])[0]);
+    const four = pickDistinct(gm, l); if (!four.length) return '0'; const v = four.map(u => l.find(y => y.uci === u)), w = v.map(win);
+    if (four[0] === gm && v[0].mate == null && Math.abs(v[0].cp) <= 400 && w.every((y, i) => !i || w[i - 1] - y >= 0.5)) day.push(r); return '1'; }).join('');
+  let seed = 20261225; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let i = day.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [day[i], day[j]] = [day[j], day[i]]; }
+  fs.writeFileSync(R + '/app/data/FINAL_NEW.txt', JSON.stringify({ fit, day }));
+  console.log(Object.keys(f).length, 'Move selection,', miss, 'missing;', fit.split('1').length - 1, 'fit,', day.length, 'for the position of the day'); process.exit();
 }
-const m = { exports: {} }; new Function('module', 'exports', fs.readFileSync(R + '/vendor/chess.js/chess.js', 'utf8') + ';if(typeof Chess!=="undefined")module.exports={Chess}')(m, m.exports); const { Chess } = m.exports;
 const [SH, N] = process.argv[2].split('/').map(Number), END = Date.now() + 60000 * (+process.argv[3] || 1e6);
 const e = spawn('node', [R + '/vendor/stockfish/stockfish-19-lite-single.js']); let buf = '', cb = () => {};
 e.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { cb(buf.slice(0, i)); buf = buf.slice(i + 1); } });

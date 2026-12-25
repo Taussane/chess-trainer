@@ -1115,6 +1115,9 @@ const PIECES = {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',
 // entry: {key, fen, side, moveNo, title, year, last:[from,to], hist:{uci,san,from,to} (the game
 // move)}. Replaced wholesale when the finder runs again.
 const POOL_REFS = /*POOLS*//*END POOLS*/;
+// (the beta's Move selection, 25 Dec 2026: only the positions where four different grades can be offered (pickDistinct): one
+// digit per position of its pool, 1 when it fits; and its positions of the day. Written by scripts/final-evals.js write)
+const FINAL_NEW = /*FINAL_NEW*//*END FINAL_NEW*/;
 // (Candidate moves': 3 or 4 good moves, Best or Good, among the engine's top 5, never all 5: always three to find;
 // scripts/candidates-pool.js, your games' by the same rule, candFits)
 // Test positions: hand-made edge cases (checks, en passant, castling, promotions, mates), opened
@@ -1134,6 +1137,7 @@ TEST_POSITIONS.forEach(p=>{ p.last = p.last ? { squares:p.last } : null; });   /
 const DEV_ON = true;   // (was beta only)
 // The beta site (beta/index.html: features being tried, html.beta), known from the start (BETA, further down, is the same)
 const BETA_SITE = document.documentElement.classList.contains('beta');
+if(BETA_SITE) POOL_REFS.final = POOL_REFS.final.filter((e, i)=>FINAL_NEW.fit[i]==='1');
 const DEV_SQ = { w:['b1','g1','c1','f1','d1','a1','h1'], b:['b8','g8','c8','f8','d8','a8','h8'] };
 const DEV_MINOR = { w:['b1','g1','c1','f1'], b:['b8','g8','c8','f8'] };
 const DEV_PIECE = { b1:'N', g1:'N', c1:'B', f1:'B', d1:'Q', a1:'R', h1:'R', b8:'n', g8:'n', c8:'b', f8:'b', d8:'q', a8:'r', h8:'r' };
@@ -2680,7 +2684,8 @@ function finalMoves(p){
     if(!src) return null;
     if(evalFailed(src)) return FAILED;
   }
-  const ucis = pickFinalUcis(p, src);
+  let ucis = ONE_EVAL ? pickDistinct(p.hist.uci, src.lines) : [];
+  if(!ucis.length) ucis = pickFinalUcis(p, src);   // (the beta: a position from the rules before, a link or a missed one)
   if(!ucis.length) return FAILED;
   const list = ucis.map(u=>({ id:u, uci:u, from:u.slice(0,2), to:u.slice(2,4), san:sanForUci(p.fen, u), historical: u===p.hist.uci }));
   // ...and, during onboarding (the first positions), never already in the right order (by the search the
@@ -2718,6 +2723,19 @@ function quickTop(p){
   const lines = top.slice();
   if(!lines.some(l=>l.uci===p.hist.uci)){ if(!gm) return null; lines.push(gm); }
   return { lines: lines.sort((a, b)=>winPercent(b.cp, b.mate) - winPercent(a.cp, a.mate)), depth: g ? passDepth(g, p.ply) : masterEvals[p.key][5] || null, known: g ? 'own' : 'master' };
+}
+// The beta's rule (25 Dec 2026): the best move, then three moves of three different grades among Good, Ok, Inaccuracy,
+// Mistake and Blunder, two errors at most (Inaccuracy or worse), the game move always one of the four. When several sets
+// fit, the one whose moves are the furthest apart; never two moves with the same evaluation. [] when none fits.
+function pickDistinct(gameUci, lines0){
+  const w = l=>winPercent(l.cp, l.mate), lines = lines0.filter(l=>l.uci).sort((a, b)=>w(b) - w(a)), top = lines[0]; if(!top) return [];
+  const r = lines.slice(1).map(l=>({ uci:l.uci, w:w(l), g:lineGrade(top, l, false).label })); let out = [], far = 0;
+  for(let i=0; i<r.length; i++) for(let j=i+1; j<r.length; j++) for(let k=j+1; k<r.length; k++){
+    const t = [r[i], r[j], r[k]];
+    if(new Set(t.map(x=>x.g)).size < 3 || t.filter(x=>BAD_GRADES.includes(x.g)).length > 2 || ![top, ...t].some(x=>x.uci===gameUci)) continue;
+    const gap = Math.min(w(top) - t[0].w, t[0].w - t[1].w, t[1].w - t[2].w);
+    if(gap > far + 1e-9){ far = gap; out = [top, ...t].map(x=>x.uci); } }
+  return out;
 }
 function pickFinalUcis(p, disc){
   const lines = disc.lines.filter(l=>l.uci);
@@ -5212,6 +5230,7 @@ function rushRow(){
 // The position of the day: the same for everyone, by the local date (days since 12 Dec 2026), Move selection on even
 // days, Candidate moves on odd ones, from master positions whose game move is the engine's best (scripts/daily.js).
 const DAILY = /*DAILY*//*END DAILY*/;
+if(BETA_SITE) DAILY.final = FINAL_NEW.day;
 const dayNo = (t = Date.now())=>Math.floor((t - new Date(t).getTimezoneOffset() * 60000 - Date.UTC(2026, 11, 12)) / 864e5);
 let dailyOpen = null;   // (the day number of the position of the day being played: its Share and Continue)
 function dailyToday(d = dayNo()){
@@ -5930,13 +5949,14 @@ function passEvals(g, fens, hist){
 function passFinalOk(top, gmUci, gmLine){
   const lines = top.slice();
   if(!lines.some(l=>l.uci===gmUci)){ if(!gmLine) return false; lines.push({ uci:gmUci, cp:gmLine.cp, mate:gmLine.mate }); }
+  if(ONE_EVAL) return pickDistinct(gmUci, lines).length===4;
   const four = pickFinalUcis({ hist:{ uci:gmUci } }, { lines });
   return four.length===4 && finalSpreadOk(lines, four);
 }
 function lichessEvals(g){ return !!g.evals && (g.evalBy ? g.evalBy==='lichess' : siteOf(g)!=='chesscom'); }
 // What a game's positions depend on: when none of it changed, the positions found before are kept
 // (finding them takes time; at load, for a few hundred games, it would freeze the page).
-const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(FINAL_RULE) + JSON.stringify(OWN_CHECK_V) + '|5';   // (5: Candidate moves' 3 or 4 good moves)
+const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(FINAL_RULE) + JSON.stringify(OWN_CHECK_V) + (ONE_EVAL ? '|6' : '|5');   // (5: Candidate moves' 3 or 4 good moves; 6, the beta: Move selection's four different grades)
 const posSig = g=>[OWN_SIG, g.me, g.sans.length, g.evals ? g.evals.length : 0, g.evalBy || '', g.site || '', g.verified ? 1 : 0,
   JSON.stringify(g.chk || {}), g.pass ? g.pass.v + ':' + Object.keys(g.pass.l).length : 0].join('|');
 const positionsUpToDate = g=>Array.isArray(g.positions) && g.posSig===posSig(g);
