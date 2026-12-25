@@ -51,6 +51,7 @@ The rules are explained in plain words in the **Position finder rules** document
 npm run setup:engine          # once: downloads engine/stockfish
 npm run find                  # runs the finder on library/gm-classics.pgn into data/ (the app's own engine in a headless browser, 1.2 s per search: about 2 minutes per new game; needs playwright and the site built)
 node scripts/candidates-pool.js   # Candidate moves' positions (3 or 4 good moves in the top 5), from data/candidates-3.json: pool, positions of the day, candidates-evals.json (found by candidates-search.js, checked by candidates-verify.js)
+node scripts/stored-evals.js 0/2   # (and 1/2, then write) after a change to either pool: candidates-rest.json and final-evals.json, the evaluations the beta grades master positions with (about 80 minutes on 2 cores)
 npm run report                # prints the statistics
 node finder/baseline.js data/pools.json   # how a no-thinking player scores (50/50, random top-5 move, random order)
 npm run inject                # copies data/pools.json into app/index.html

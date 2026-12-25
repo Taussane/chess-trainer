@@ -2143,12 +2143,22 @@ let sfStartedAt = 0, sfCurrentJob = null;
 // The master positions' top 3 moves and best evaluation from the position finder (1.2 s, the app's own engine),
 // in a separate file loaded in the background (master-evals.json): position key -> [[3 ucis], cp, mate].
 // Move selection picks its four moves from it at once (quickTop).
+// One evaluation a position (the beta, 25 Dec 2026): the one that chose it also grades it, whatever the device: made offline
+// for the master positions, by the games' analysis for yours. No search while you play, but for your moves outside your
+// game's top 5 (never graded above its 5th).
+const ONE_EVAL = BETA_SITE;
 let masterEvals = null, candEvals = null;   // (candEvals: Candidate moves' positions, their top 5 from a 3 s search and its depth, candidates-evals.json: what grades them, knownTop)
 function loadMasterEvals(){
   if(masterEvals || typeof fetch!=='function') return;
   masterEvals = {};
-  fetch('candidates-evals.json?g=' + MASTER_GAMES + '-' + POOLS.candidates.length).then(r=>r.ok ? r.json() : {}).then(d=>{ candEvals = d || {}; }).catch(()=>{});
-  fetch('master-evals.json?g=' + MASTER_GAMES).then(r=>r.ok ? r.json() : {}).then(d=>{ masterEvals = d || {}; if(screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
+  const get = u=>fetch(u).then(r=>r.ok ? r.json() : {}).then(d=>d || {}), none = ()=>({});
+  // (the beta: every other legal move too, and Move selection's own search with its depth: scripts/stored-evals.js; each with
+  // the file it completes, so a position never changes evaluation halfway)
+  Promise.all([get('candidates-evals.json?g=' + MASTER_GAMES + '-' + POOLS.candidates.length), ONE_EVAL ? get('candidates-rest.json?g=' + MASTER_GAMES + '-' + POOLS.candidates.length).catch(none) : {}]).then(([d, x])=>{
+    for(const k in x) if(d[k]) d[k][6] = x[k]; candEvals = d; }).catch(()=>{});
+  Promise.all([get('master-evals.json?g=' + MASTER_GAMES), ONE_EVAL ? get('final-evals.json?g=' + MASTER_GAMES).catch(none) : {}]).then(([d, x])=>{
+    for(const k in x) if(d[k]){ d[k][3] = x[k][0]; d[k][4] = x[k][1]; d[k][5] = x[k][2]; }
+    masterEvals = d; if(screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
 }
 // A long search prepared in advance gives way when the open position needs the engine, when a position
 // about to be needed was asked for since, or (prepared from the home page) when anything else is waiting:
@@ -3295,10 +3305,14 @@ function nextLabel(){
 // none, or when it doesn't follow the rule (an older link): the app then searches, as before.
 function knownTop(p){
   const g = p.gameId && myGames.find(x=>x.id===p.gameId), m = !g && candEvals && candEvals[p.key];
-  const top = g ? passLines(g, p.ply) : m && m[3] ? m[3].split(',').map(x=>{ const [uci, v] = x.split(':'); return v[0]==='m' ? { uci, cp:null, mate:+v.slice(1) } : { uci, cp:+v, mate:null }; }) : null;
+  const parse = s=>s.split(',').map(x=>{ const [uci, v] = x.split(':'); return v[0]==='m' ? { uci, cp:null, mate:+v.slice(1) } : { uci, cp:+v, mate:null }; });
+  const top = g ? passLines(g, p.ply) : m && m[3] ? parse(m[3]) : null;
   if(!top || top.length < 5) return null;
   const best = winPercent(top[0].cp, top[0].mate), n = top.filter(l=>best - winPercent(l.cp, l.mate) < GRADE_LINES.ok).length;
-  return n >= 3 ? { lines:top, depth: m && m[5] || null, known:!!(m && m[5]) } : null;
+  if(n < 3) return null;
+  if(ONE_EVAL) return { lines: m && m[6] ? top.concat(parse(m[6])).map((l, i)=>[l, i]).sort((a, b)=>winPercent(b[0].cp, b[0].mate) - winPercent(a[0].cp, a[0].mate) || a[1] - b[1]).map(x=>x[0]) : top,
+    depth: g ? passDepth(g, p.ply) : m[5] || null, known: g ? 'own' : 'master', last: winPercent(top[4].cp, top[4].mate) };
+  return { lines:top, depth: m && m[5] || null, known:!!(m && m[5]) };
 }
 // Your moves outside that top 5: one search with its three best, each then placed by how far it is below the best of them.
 function knownEval(p, picks, ref){
@@ -3308,9 +3322,9 @@ function knownEval(p, picks, ref){
   const w = l=>winPercent(l.cp, l.mate), best = w(ref.lines[0]), liveBest = Math.max(...live.lines.filter(l=>top3.includes(l.uci)).map(w));
   const placed = others.map(u=>live.lines.find(l=>l.uci===u)).filter(Boolean).map(l=>{
     if(l.mate!=null && l.mate < 0) return l;   // (it gets mated: as it is)
-    const v = Math.max(0.1, Math.min(99.9, best - Math.max(0, liveBest - w(l)))) / 100;
+    const v = Math.max(0.1, Math.min(99.9, ref.last==null ? 100 : ref.last, best - Math.max(0, liveBest - w(l)))) / 100;
     return { ...l, mate:null, cp: Math.round(Math.log(v / (1 - v)) / 0.00368208) }; });
-  return { lines: ref.lines.concat(placed).map((l, i)=>[l, i]).sort((a, b)=>w(b[0]) - w(a[0]) || a[1] - b[1]).map(x=>x[0]), depth: ref.depth || live.depth, known: ref.known };
+  return { lines: ref.lines.concat(placed).map((l, i)=>[l, i]).sort((a, b)=>w(b[0]) - w(a[0]) || a[1] - b[1]).map(x=>x[0]), depth: ref.depth || (ONE_EVAL ? null : live.depth), known: ref.known };
 }
 function candidatesEval(p, picks){
   const s = st('candidates'); if(s.ref===undefined) s.ref = knownTop(p);   // (once a review: never another reference halfway)
@@ -3384,7 +3398,7 @@ function quickTop(p){
   if(!top || top.length < 2 || !p.hist) return null;
   const lines = top.slice();
   if(!lines.some(l=>l.uci===p.hist.uci)){ if(!gm) return null; lines.push(gm); }
-  return { lines: lines.sort((a, b)=>winPercent(b.cp, b.mate) - winPercent(a.cp, a.mate)) };
+  return { lines: lines.sort((a, b)=>winPercent(b.cp, b.mate) - winPercent(a.cp, a.mate)), depth: g ? passDepth(g, p.ply) : masterEvals[p.key][5] || null, known: g ? 'own' : 'master' };
 }
 function pickFinalUcis(p, disc){
   const lines = disc.lines.filter(l=>l.uci);
@@ -3411,7 +3425,9 @@ function pickFinalUcis(p, disc){
   return picks.map(m=>m.uci);
 }
 // ...and ONE combined search over exactly those four moves — the only thing its review reads.
+// (the beta: the evaluation that chose them, no search; only a position without one, an older link, is searched)
 function finalEval(p, moves){
+  if(ONE_EVAL && moves && !evalFailed(moves)){ const q = quickTop(p); if(q && moves.every(m=>q.lines.some(l=>l.uci===m.uci))) return { ...q, lines: q.lines.filter(l=>moves.some(m=>m.uci===l.uci)) }; }
   return moves && !evalFailed(moves) ? poolEval(p.fen, moves.map(m=>m.uci), true) : null;
 }
 
@@ -6530,10 +6546,12 @@ function passLines(g, ply){
   const s = g.pass && g.pass.v===PASS_V ? g.pass.l[ply] : undefined; if(s===undefined) return null;
   return s ? s.split(',').map(x=>{ const i = x.indexOf(':'), uci = x.slice(0, i), v = x.slice(i + 1); return v[0]==='m' ? { uci, cp:null, mate:+v.slice(1) } : { uci, cp:+v, mate:null }; }) : [];
 }
+const passDepth = (g, ply)=>g.pass && g.pass.d && g.pass.d[ply] || null;   // (the depth that search reached; none for a game analysed before 25 Dec 2026)
 function passStore(g, ply, res){
   if(!g.pass || g.pass.v!==PASS_V) g.pass = { v:PASS_V, at:Date.now(), l:{}, pv:{} };
   const ls = (res && res.lines || []).slice(0, DISCOVERY_MULTIPV).filter(l=>l.uci && (l.cp!=null || l.mate!=null));
   g.pass.l[ply] = ls.map(l=>l.uci + ':' + (l.mate!=null ? 'm' + l.mate : Math.round(l.cp))).join(',');
+  if(res && res.depth) (g.pass.d = g.pass.d || {})[ply] = res.depth;
   if(ls[0] && ls[0].pv) g.pass.pv[ply] = ls[0].pv.slice(0, 8).join(' ');
 }
 // The review's lines for the positions the pass leaves out (before move 5 with Lichess's analysis, after move 40):
@@ -7416,12 +7434,20 @@ function depthBtnHtml(ev, fen){
   if(evalFailed(ev)){ reviewDepth = null; return ''; }
   const d = shownDepth(ev, fen), live = !ev;   // live: still searching, the depth climbs (onEngineMessage)
   reviewDepth = d;
+  if(ONE_EVAL && ev && ev.known && !d) return `<button class="depth-btn" id="depthBtn" aria-label="Stockfish 19, 1 s"><b>1 s</b></button>`;   // (your game analysed before its depth was kept)
   if(!live && !d) return '';
   const now = live ? (sfCurrentFen===fen && sfCurrentDepth ? sfCurrentDepth : '…') : d;
   return `<button class="depth-btn" id="depthBtn"${live ? ` data-live="${fen}"` : ''} aria-label="${sfVersion==='SF19' ? 'Stockfish 19' : 'Stockfish 10'}${live ? ', searching' : ', depth ' + d}"><b>${now}</b></button>`;
 }
 function depthNoteHtml(s, ev, fen){
   const d = shownDepth(ev, fen);
+  if(ONE_EVAL && s.depthNote && ev && ev.known){ const own = ev.known==='own'; return `<p class="depth-note" data-no-i18n>${L({   // (the evaluation that chose the position)
+    en: `Graded by ${own ? "your game's analysis" : 'an analysis made in advance'}: Stockfish 19 (lite)${d ? `, depth ${d}` : ', 1 s a position'}. The explorer and Lichess search again, so their numbers can differ a little.`,
+    fr: `Noté d'après ${own ? "l'analyse de votre partie" : "une analyse faite à l'avance"} : Stockfish 19 (version allégée)${d ? `, profondeur ${d}` : ', 1 s par position'}. L'explorateur et Lichess refont une recherche : leurs chiffres peuvent un peu différer.`,
+    de: `Bewertet nach ${own ? 'der Analyse Ihrer Partie' : 'einer vorab erstellten Analyse'}: Stockfish 19 (Lite-Version)${d ? `, Tiefe ${d}` : ', 1 s pro Stellung'}. Der Explorer und Lichess rechnen neu, daher können ihre Zahlen leicht abweichen.`,
+    es: `Evaluado con ${own ? 'el análisis de tu partida' : 'un análisis hecho de antemano'}: Stockfish 19 (versión ligera)${d ? `, profundidad ${d}` : ', 1 s por posición'}. El explorador y Lichess vuelven a buscar, así que sus cifras pueden variar un poco.`,
+    it: `Valutato con ${own ? "l'analisi della tua partita" : "un'analisi fatta in anticipo"}: Stockfish 19 (versione leggera)${d ? `, profondità ${d}` : ', 1 s per posizione'}. L'esploratore e Lichess rifanno la ricerca, quindi i loro numeri possono variare un po'.`,
+  })}</p>`; }
   if(!s.depthNote || !d) return '';
   const v = sfVersion==='SF19' ? 'Stockfish 19' : 'Stockfish 10', capped = d < LIVE_DEPTH, secs = ev.ms ? String(Math.round(ev.ms/100)/10) : null;
   const lite = sfVersion==='SF19', sc = secs && LANG!=='en' ? secs.replace('.', ',') : secs, stop = capped && secs;
