@@ -58,8 +58,8 @@ GUIDES = [
       title='How to choose the best move in chess',
       desc='How to choose between good-looking moves in chess: find the best one, then check what each move allows. A free exercise ranking four moves from master games and your own games.',
       lead="Several moves may look fine, but only one is best. Once exploring <a href=\"../candidate-moves/\">candidate moves</a> has given you a few serious options, the last step is choosing between them, and that's where many games are lost.",
-      alt='Move selection review on a 1963 World Championship position: four moves ranked, the game move Nxe4 best, two mistakes',
-      caption='The game move Nxe4 is best and was found. Qh2, the only other playable move, should have come 2nd.',
+      alt='Move selection review on a 2014 World Championship position: four moves ranked, the game move Qc6 best, a mistake and a blunder',
+      caption='The game move Qc6 is best and was found. Qc2, the only other good move, should have come 2nd.',
       body="""
 <h2>Ranking your options</h2>
 <ul>
@@ -76,8 +76,8 @@ GUIDES = [
       title='Comment choisir le meilleur coup aux échecs',
       desc="Comment choisir entre des coups qui ont l'air bons : trouver le meilleur, puis vérifier ce que chaque coup permet. Un exercice gratuit qui fait classer quatre coups, tirés de parties de maîtres et de vos propres parties.",
       lead="Plusieurs coups peuvent avoir l'air bien, mais un seul est le meilleur. Une fois que l'exploration des <a href=\"../coups-candidats/\">coups candidats</a> vous a donné quelques options sérieuses, reste à choisir entre elles, et c'est là que beaucoup de parties se perdent.",
-      alt="Correction de Choix du coup sur une position du championnat du monde 1963 : quatre coups classés, le coup joué Nxe4 est le meilleur, deux erreurs",
-      caption="Le coup joué Nxe4 est le meilleur et a été trouvé. Qh2, le seul autre coup valable, aurait dû être 2e.",
+      alt="Correction de Choix du coup sur une position du championnat du monde 2014 : quatre coups classés, le coup joué Qc6 est le meilleur, une erreur et une gaffe",
+      caption="Le coup joué Qc6 est le meilleur et a été trouvé. Qc2, le seul autre bon coup, aurait dû être 2e.",
       body="""
 <h2>Classer vos options</h2>
 <ul>

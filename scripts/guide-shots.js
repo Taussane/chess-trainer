@@ -33,7 +33,7 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
      const name = { explorer:'strategy-explorer', repertoire:'opening-trainer' }[ex] + (mode==='port' ? '' : '-' + mode) + (lang==='en' ? '' : '-' + lang);
      await p.screenshot({path:`${S}/${name}.png`}); console.log(lang, ex, errs.join(' | ').slice(0,200)); await p.close(); break;
    }
-   const code = { imbalances:'imbalances.g509.41', candidates:'candidates.g290.42', final:'final.g601.60' }[ex];
+   const code = { imbalances:'imbalances.g509.41', candidates:'candidates.g290.42', final:'final.g340.42' }[ex];
    // the position as a normal one (the exercise's own title, not "Shared"): in its track
    await p.evaluate(([a, c])=>{ const [, g, ply] = c.split('.'), q = masterPosAt(g, +ply);
      openActivity(a); const t = ctx(a); orders[t][seqBy[t]] = q; store[t][q.key] = undefined; syncPos(); prefetchCurrent(); render(); }, [ex, code]);
@@ -47,7 +47,7 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
      await p.waitForTimeout(300); await p.evaluate(()=>{ const c=document.getElementById('check'); c.disabled=false; c.click(); });
    } else {
      await p.waitForFunction(()=>Array.isArray(finalMoves(pos())), null, {timeout:60000});
-     info = await p.evaluate(()=>{ const s=st('final'), mv=finalMoves(pos()), want=['Nxe4','Rh2','Qg2','Qh2']; const ids=want.map(w=>(mv.find(m=>m.san===w)||{}).id); if(ids.every(Boolean)) s.order=ids; render(); return mv.map(m=>m.san).join(','); });
+     info = await p.evaluate(()=>{ const s=st('final'), mv=finalMoves(pos()), want=['Qc6','Qd1','Qc2','Qxb4']; const ids=want.map(w=>(mv.find(m=>m.san===w)||{}).id); if(ids.every(Boolean)) s.order=ids; render(); return mv.map(m=>m.san).join(','); });
      await p.waitForTimeout(300); await p.evaluate(()=>{ const c=document.getElementById('check'); c.disabled=false; c.click(); });
    }
    await p.waitForTimeout(9000);
@@ -56,7 +56,7 @@ const REP_PGN = '[Event "White · Italian Game"]\n[Orientation "white"]\n\n1. e4
    // the guide's caption holds only if the engine's grades are the ones it describes (the search can vary a little)
    const ok = await p.evaluate(ex=>{ const t = document.querySelector('.layer:not(.ghost)') ? document.querySelector('.layer:not(.ghost)').innerText : document.body.innerText;
      if(ex==='candidates'){ const s = st('candidates'), r = (s.review || s.rows || null); return /Nxc5[\s\S]{0,40}(Inaccuracy|Imprécision|Ungenauigkeit|Imprecisión|Imprecisione)/.test(t); }
-     if(ex==='final') return (t.match(/Mistake|Erreur|Fehler|Errore?/g) || []).length===2;
+     if(ex==='final') return (t.match(/Mistake|Erreur|Fehler|Errore?(?! grave)/g) || []).length===1 && /Qc6[\s\S]*Qd1[\s\S]*Qc2[\s\S]*Qxb4/.test(t);
      return true; }, ex);
    if(!ok && attempt < 4){ console.log('retry', lang, ex); await p.close(); continue; }
    await p.screenshot({path:`${S}/${name}.png`});

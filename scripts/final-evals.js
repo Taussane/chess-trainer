@@ -1,11 +1,12 @@
-// Move selection's master positions: the evaluation that chooses their four moves and grades them (the beta): the top 5,
+// Move selection's master positions: the evaluation that chooses their four moves and grades them: the top 5,
 // and the game move when it's outside. The same search as Candidate moves' positions (depth 20 at most).
 // A number of positions looked at instead of a time (1 million: 3 s on the workspace), and a cleared memory before each
 // position: the same result on any run, however busy the machine.
 // Usage: node scripts/final-evals.js SHARD/N MAX_MIN   (it goes on where it stopped; finder/.cache/final-SHARD.jsonl)
-//        node scripts/final-evals.js write             (then final-evals.json, and app/data/FINAL_NEW.txt: which positions
-//        fit the beta's rule, by the app's own code (pickDistinct), and the beta's positions of the day, both exercises: the
-//        game move the engine's best, whatever the evaluation, shuffled once)
+//        node scripts/final-evals.js write             (then: master-evals.json's evaluations, the pool with only the positions
+//        that fit the rule, by the app's own code (pickDistinct), and the positions of the day: those where the game move is the
+//        engine's best, whatever the evaluation, shuffled once). Then candidates-pool.js (it drops the evaluations no exercise
+//        uses) and python3 scripts/build-site.py
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), R = path.join(__dirname, '..'), D = R + '/finder/.cache'; fs.mkdirSync(D, { recursive: true });
 const FULL = 1000000, AGAIN = 800000, K = 0.00368208, win = l => l.mate != null ? (l.mate > 0 ? 100 : 0) : 100 / (1 + Math.exp(-K * l.cp));
 const str = l => l.uci + ':' + (l.mate != null ? 'm' + l.mate : l.cp);
@@ -14,21 +15,20 @@ const P = JSON.parse(fs.readFileSync(R + '/data/pools.json')).pools, sans = Obje
 const jobs = P.final;
 const m = { exports: {} }; new Function('module', 'exports', fs.readFileSync(R + '/vendor/chess.js/chess.js', 'utf8') + ';if(typeof Chess!=="undefined")module.exports={Chess}')(m, m.exports); const { Chess } = m.exports;
 if (process.argv[2] === 'write') {
-  const V = read(), f = {}; let miss = 0;
-  for (const e of jobs) { const x = V[e.key]; if (!x) { miss++; continue; } f[e.key] = [x[1], x[2] && x[2].split(':')[1], x[3]]; }   // (the game move's value alone, as master-evals.json)
-  fs.writeFileSync(R + '/final-evals.json', JSON.stringify(f));
+  const V = read(), miss = jobs.filter(e => !V[e.key]).length; if (miss) { console.log(miss, 'positions not searched yet: run the search first'); process.exit(1); }
   // the app's own rule, read from its source
   const app = fs.readFileSync(R + '/app/index.html', 'utf8'), fn = n => { const i = app.indexOf('\nfunction ' + n + '('); return app.slice(i, app.indexOf('\n}\n', i) + 3); }, line = n => app.match(new RegExp('^const ' + n + ' =.*$', 'm'))[0];
   const { pickDistinct } = new Function(line('GRADE_LINES') + line('BAD_GRADES') + ['winPercent', 'labelFromWinDrop', 'lineGrade', 'pickDistinct'].map(fn).join('') + 'return { pickDistinct };')();
-  const parse = s => s.split(',').map(x => { const [uci, v] = x.split(':'); return v[0] === 'm' ? { uci, cp: null, mate: +v.slice(1) } : { uci, cp: +v, mate: null }; }), day = [];
-  const refs = JSON.parse(fs.readFileSync(R + '/app/data/POOLS.txt', 'utf8')).final, at = Object.fromEntries(jobs.map(e => [e.game.slice(1) + ':' + e.ply, e]));
-  const fit = refs.map(r => { const e = at[r.join(':')], x = e && f[e.key]; if (!x) return '0'; const l = parse(x[0]), mv = new Chess(e.fen).move(sans[e.game][e.ply]), gm = mv.from + mv.to + (mv.promotion || ''); if (x[1]) l.push(parse(gm + ':' + x[1])[0]);
-    const four = pickDistinct(gm, l); if (!four.length) return '0'; if (four[0] === gm) day.push(r); return '1'; }).join('');
+  const parse = s => s.split(',').map(x => { const [uci, v] = x.split(':'); return v[0] === 'm' ? { uci, cp: null, mate: +v.slice(1) } : { uci, cp: +v, mate: null }; }), day = [], M = JSON.parse(fs.readFileSync(R + '/master-evals.json'));
+  const keep = jobs.filter(e => { const [, top, g, depth] = V[e.key], l = parse(top), mv = new Chess(e.fen).move(sans[e.game][e.ply]), gm = mv.from + mv.to + (mv.promotion || ''), v = g && g.split(':')[1]; if (v) l.push(parse(gm + ':' + v)[0]);
+    const four = pickDistinct(gm, l), a = parse(top); if (!four.length) return false; if (four[0] === gm) day.push([+e.game.slice(1), e.ply]);
+    M[e.key] = [a.slice(0, 3).map(x => x.uci), a[0].cp, a[0].mate, top, v || null, depth]; return true; });
   let seed = 20261225; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-  const C = JSON.parse(fs.readFileSync(R + '/candidates-evals.json')), dayC = P.candidates.filter(e => { const mv = new Chess(e.fen).move(sans[e.game][e.ply]); return parse(C[e.key][3])[0].uci === mv.from + mv.to + (mv.promotion || ''); }).map(e => [+e.game.slice(1), e.ply]);
-  for (const a of [day, dayC]) for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  fs.writeFileSync(R + '/app/data/FINAL_NEW.txt', JSON.stringify({ fit, day, dayC }));
-  console.log(Object.keys(f).length, 'Move selection,', miss, 'missing;', fit.split('1').length - 1, 'fit,', day.length, 'for the position of the day, and', dayC.length, 'of Candidate moves'); process.exit();
+  for (let i = day.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [day[i], day[j]] = [day[j], day[i]]; }
+  const put = (n, f) => { const p = R + '/app/data/' + n + '.txt', o = JSON.parse(fs.readFileSync(p, 'utf8')); f(o); fs.writeFileSync(p, JSON.stringify(o)); };
+  put('POOLS', o => { o.final = keep.map(e => [+e.game.slice(1), e.ply]); }); put('DAILY', o => { o.final = day; });
+  const pj = R + '/data/pools.json', all = JSON.parse(fs.readFileSync(pj, 'utf8')); all.pools.final = keep; fs.writeFileSync(pj, JSON.stringify(all, null, 1) + '\n'); fs.writeFileSync(R + '/master-evals.json', JSON.stringify(M));
+  console.log(jobs.length, 'positions searched,', keep.length, 'fit,', day.length, 'for the position of the day'); process.exit();
 }
 const [SH, N] = process.argv[2].split('/').map(Number), END = Date.now() + 60000 * (+process.argv[3] || 1e6);
 const e = spawn('node', [R + '/vendor/stockfish/stockfish-19-lite-single.js']); let buf = '', cb = () => {};

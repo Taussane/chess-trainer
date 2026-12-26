@@ -27,7 +27,6 @@ TESTS=(
   tests/repertoire_kept.js
   tests/repertoire_setup.js
   tests/repertoire_side.js
-  tests/final_stored.js
   tests/sideways_bars.js
   tests/repertoire_import.js
   tests/repertoire_ownbest.js

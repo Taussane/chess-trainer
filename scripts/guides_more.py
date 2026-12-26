@@ -63,8 +63,8 @@ GUIDES_MORE = {
     title='Wie man im Schach den besten Zug wählt',
     desc='Wie man im Schach zwischen gut aussehenden Zügen wählt: den besten finden, dann prüfen, was jeder Zug zulässt. Eine kostenlose Übung, in der du vier Züge aus Meisterpartien und deinen eigenen Partien ordnest.',
     lead='Mehrere Züge mögen gut aussehen, aber nur einer ist der beste. Wenn das Erkunden der <a href="../kandidatenzuege/">Kandidatenzüge</a> dir einige ernsthafte Optionen gegeben hat, bleibt als letzter Schritt die Wahl zwischen ihnen, und genau dort gehen viele Partien verloren.',
-    alt='Auswertung der Zugwahl in einer WM-Stellung von 1963: vier Züge geordnet, der Partiezug Nxe4 ist der beste, zwei Fehler',
-    caption='Der Partiezug Nxe4 ist der beste und wurde gefunden. Qh2, der einzige andere spielbare Zug, hätte auf Platz 2 gehört.',
+    alt='Auswertung der Zugwahl in einer WM-Stellung von 2014: vier Züge geordnet, der Partiezug Qc6 ist der beste, ein Fehler und ein Patzer',
+    caption='Der Partiezug Qc6 ist der beste und wurde gefunden. Qc2, der einzige andere gute Zug, hätte auf Platz 2 gehört.',
     body="""
 <h2>Deine Optionen ordnen</h2>
 <ul>
@@ -81,8 +81,8 @@ GUIDES_MORE = {
     title='Cómo elegir la mejor jugada en ajedrez',
     desc='Cómo elegir entre jugadas que parecen buenas: encontrar la mejor y comprobar lo que permite cada una. Un ejercicio gratuito en el que ordenas cuatro jugadas de partidas de maestros y de tus propias partidas.',
     lead='Varias jugadas pueden parecer buenas, pero solo una es la mejor. Cuando explorar las <a href="../jugadas-candidatas/">jugadas candidatas</a> te ha dado algunas opciones serias, queda el último paso: elegir entre ellas, y ahí es donde se pierden muchas partidas.',
-    alt='Corrección de Elección de jugada en una posición del Campeonato del Mundo de 1963: cuatro jugadas ordenadas, la jugada de la partida Nxe4 es la mejor, dos errores',
-    caption='La jugada de la partida, Nxe4, es la mejor y se encontró. Qh2, la única otra jugada jugable, debía ir 2.ª.',
+    alt='Corrección de Elección de jugada en una posición del Campeonato del Mundo de 2014: cuatro jugadas ordenadas, la jugada de la partida Qc6 es la mejor, un error y un error grave',
+    caption='La jugada de la partida, Qc6, es la mejor y se encontró. Qc2, la única otra buena jugada, debía ir 2.ª.',
     body="""
 <h2>Ordenar tus opciones</h2>
 <ul>
@@ -99,8 +99,8 @@ GUIDES_MORE = {
     title='Come scegliere la mossa migliore negli scacchi',
     desc='Come scegliere tra mosse che sembrano buone: trovare la migliore, poi verificare cosa concede ogni mossa. Un esercizio gratuito in cui ordini quattro mosse da partite di maestri e dalle tue partite.',
     lead='Diverse mosse possono sembrare buone, ma solo una è la migliore. Quando l\'esplorazione delle <a href="../mosse-candidate/">mosse candidate</a> ti ha dato alcune opzioni serie, resta l\'ultimo passo: scegliere tra loro, ed è lì che si perdono molte partite.',
-    alt='Correzione di Scelta della mossa su una posizione del Campionato del mondo 1963: quattro mosse ordinate, la mossa della partita Nxe4 è la migliore, due errori',
-    caption='La mossa della partita, Nxe4, è la migliore ed è stata trovata. Qh2, l\'unica altra mossa giocabile, andava messa 2ª.',
+    alt='Correzione di Scelta della mossa su una posizione del Campionato del mondo 2014: quattro mosse ordinate, la mossa della partita Qc6 è la migliore, un errore e un errore grave',
+    caption='La mossa della partita, Qc6, è la migliore ed è stata trovata. Qc2, l\'unica altra buona mossa, andava messa 2ª.',
     body="""
 <h2>Ordinare le opzioni</h2>
 <ul>

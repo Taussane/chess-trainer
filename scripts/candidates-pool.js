@@ -1,7 +1,7 @@
 // Candidate moves' master positions (always three moves to find), from data/candidates-3.json (scripts/candidates-search.js's
 // finds, checked by candidates-verify.js: [game number, half-moves, good moves, top 5, depth]). Writes:
 //  - into the app: its pool (/*POOLS*/; exhibition games left out), the easier ones shown first (/*STARTERS*/: 4 good moves),
-//    the positions of the day (/*DAILY*/: the game move is the engine's best, within ±400 cp, shuffled once, a fixed seed);
+//    the positions of the day (/*DAILY*/: the game move is the engine's best, shuffled once, a fixed seed);
 //  - data/pools.json (candidates), candidates-evals.json (each position's top 5 and depth: what grades it, knownTop);
 //  - master-evals.json without the positions no other exercise uses.
 // Usage: node scripts/candidates-pool.js, then python3 scripts/build-site.py
@@ -14,11 +14,11 @@ for (const g in by) {
   if ((info['g' + g] || {}).skip) continue; const c = new Chess(), S = sans['g' + g], want = new Map(by[g].map(r => [r[1], r]));
   for (let k = 0; k < S.length; k++) {
     const fen = c.fen(), mv = c.move(S[k]), r = want.get(k); if (!r) continue;
-    const top = r[3].split(',').map(x => x.split(':')), v = top[0][1]; key = fen.split(' ').slice(0, 4).join(' ');
+    const top = r[3].split(',').map(x => x.split(':')), v = top[0][1], key = fen.split(' ').slice(0, 4).join(' ');
     pool.push([r[0], r[1]]); if (r[2] === 4) starters.push(r[0] + ':' + r[1]);
     list.push({ game: 'g' + g, ply: r[1], key, fen, moveNo: +fen.split(' ')[5], side: fen.split(' ')[1], metrics: { goodMoves: r[2] } });
     evals[key] = [top.slice(0, 3).map(x => x[0]), v[0] === 'm' ? null : +v, v[0] === 'm' ? +v.slice(1) : null, r[3], null, r[4] || null];   // (the last: the search's depth)
-    if (mv.from + mv.to + (mv.promotion || '') === top[0][0] && v[0] !== 'm' && Math.abs(+v) <= 400) daily.push([r[0], r[1]]);
+    if (mv.from + mv.to + (mv.promotion || '') === top[0][0]) daily.push([r[0], r[1]]);
   }
 }
 let seed = 20261224; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;

@@ -1115,9 +1115,6 @@ const PIECES = {K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',
 // entry: {key, fen, side, moveNo, title, year, last:[from,to], hist:{uci,san,from,to} (the game
 // move)}. Replaced wholesale when the finder runs again.
 const POOL_REFS = /*POOLS*//*END POOLS*/;
-// (the beta's Move selection, 25 Dec 2026: only the positions where four different grades can be offered (pickDistinct): one
-// digit per position of its pool, 1 when it fits; and the positions of the day, both exercises: the game move is the engine's best. Written by scripts/final-evals.js write)
-const FINAL_NEW = /*FINAL_NEW*//*END FINAL_NEW*/;
 // (Candidate moves': 3 or 4 good moves, Best or Good, among the engine's top 5, never all 5: always three to find;
 // scripts/candidates-pool.js, your games' by the same rule, candFits)
 // Test positions: hand-made edge cases (checks, en passant, castling, promotions, mates), opened
@@ -1135,9 +1132,6 @@ TEST_POSITIONS.forEach(p=>{ p.last = p.last ? { squares:p.last } : null; });   /
 // by FEN; filled for the master positions, the explorer and test positions). Without them: a piece on
 // its first square counts as never moved (a rook only with its castling right).
 const DEV_ON = true;   // (was beta only)
-// The beta site (beta/index.html: features being tried, html.beta), known from the start (BETA, further down, is the same)
-const BETA_SITE = document.documentElement.classList.contains('beta');
-if(BETA_SITE) POOL_REFS.final = POOL_REFS.final.filter((e, i)=>FINAL_NEW.fit[i]==='1');
 const DEV_SQ = { w:['b1','g1','c1','f1','d1','a1','h1'], b:['b8','g8','c8','f8','d8','a8','h8'] };
 const DEV_MINOR = { w:['b1','g1','c1','f1'], b:['b8','g8','c8','f8'] };
 const DEV_PIECE = { b1:'N', g1:'N', c1:'B', f1:'B', d1:'Q', a1:'R', h1:'R', b8:'n', g8:'n', c8:'b', f8:'b', d8:'q', a8:'r', h8:'r' };
@@ -1469,21 +1463,18 @@ let sfStartedAt = 0, sfCurrentJob = null;
 // The master positions' top 3 moves and best evaluation from the position finder (1.2 s, the app's own engine),
 // in a separate file loaded in the background (master-evals.json): position key -> [[3 ucis], cp, mate].
 // Move selection picks its four moves from it at once (quickTop).
-// One evaluation a position (the beta, 25 Dec 2026): the one that chose it also grades it, whatever the device: made offline
-// for the master positions, by the games' analysis for yours. No search while you play, but for your Candidate moves outside
-// that top 5 (at best as good as its 3rd: the review's top 3 stays the one that chose the position).
-const ONE_EVAL = BETA_SITE;
+// One evaluation a position (since 26 Dec 2026): the one that chose it also grades it, whatever the device: made offline
+// for the master positions (scripts/final-evals.js for Move selection), by the games' analysis for yours. No search while
+// you play, but for your Candidate moves outside that top 5 (at best as good as its 3rd: the review's top 3 stays the one
+// that chose the position).
 let masterEvals = null, candEvals = null;   // (candEvals: Candidate moves' positions, their top 5 from a 3 s search and its depth, candidates-evals.json: what grades them, knownTop)
 function loadMasterEvals(){
   if(masterEvals || typeof fetch!=='function') return;
   masterEvals = {};
-  const get = u=>fetch(u).then(r=>r.ok ? r.json() : {}).then(d=>d || {}), none = ()=>({});
+  const get = u=>fetch(u).then(r=>r.ok ? r.json() : {}).then(d=>d || {});
   get('candidates-evals.json?g=' + MASTER_GAMES + '-' + POOLS.candidates.length).then(d=>{ candEvals = d; }).catch(()=>{});
-  // (the beta: Move selection's own search with its depth, scripts/final-evals.js; with the file it completes, so a position
-  // never changes evaluation halfway)
-  Promise.all([get('master-evals.json?g=' + MASTER_GAMES), ONE_EVAL ? get('final-evals.json?g=' + MASTER_GAMES).catch(none) : {}]).then(([d, x])=>{
-    for(const k in x) if(d[k]){ d[k][3] = x[k][0]; d[k][4] = x[k][1]; d[k][5] = x[k][2]; }
-    masterEvals = d; if(screen==='home') render(); }).catch(()=>{});   // (the beta's home: Move selection's arrows once known)
+  get('master-evals.json?g=' + MASTER_GAMES + '-' + POOLS.final.length).then(d=>{
+    masterEvals = d; if(screen==='home') render(); }).catch(()=>{});   // (the home: Move selection's arrows once known)
 }
 // A long search prepared in advance gives way when the open position needs the engine, when a position
 // about to be needed was asked for since, or (prepared from the home page) when anything else is waiting:
@@ -2634,8 +2625,7 @@ function knownTop(p){
   if(!top || top.length < 5) return null;
   const best = winPercent(top[0].cp, top[0].mate), n = top.filter(l=>best - winPercent(l.cp, l.mate) < GRADE_LINES.ok).length;
   if(n < 3) return null;
-  if(ONE_EVAL) return { lines:top, depth: g ? passDepth(g, p.ply) : m[5] || null, known: g ? 'own' : 'master', last: winPercent(top[2].cp, top[2].mate) };
-  return { lines:top, depth: m && m[5] || null, known:!!(m && m[5]) };
+  return { lines:top, depth: g ? passDepth(g, p.ply) : m[5] || null, known: g ? 'own' : 'master', last: winPercent(top[2].cp, top[2].mate) };
 }
 // Your moves outside that top 5: one search with its three best, each then placed by how far it is below the best of them.
 function knownEval(p, picks, ref){
@@ -2647,7 +2637,7 @@ function knownEval(p, picks, ref){
     if(l.mate!=null && l.mate < 0) return l;   // (it gets mated: as it is)
     const v = Math.max(0.1, Math.min(99.9, ref.last==null ? 100 : ref.last, best - Math.max(0, liveBest - w(l)))) / 100;
     return { ...l, mate:null, cp: Math.round(Math.log(v / (1 - v)) / 0.00368208) }; });
-  return { lines: ref.lines.concat(placed).map((l, i)=>[l, i]).sort((a, b)=>w(b[0]) - w(a[0]) || a[1] - b[1]).map(x=>x[0]), depth: ref.depth || (ONE_EVAL ? null : live.depth), known: ref.known };
+  return { lines: ref.lines.concat(placed).map((l, i)=>[l, i]).sort((a, b)=>w(b[0]) - w(a[0]) || a[1] - b[1]).map(x=>x[0]), depth: ref.depth, known: ref.known };
 }
 function candidatesEval(p, picks){
   const s = st('candidates'); if(s.ref===undefined) s.ref = knownTop(p);   // (once a review: never another reference halfway)
@@ -2684,8 +2674,8 @@ function finalMoves(p){
     if(!src) return null;
     if(evalFailed(src)) return FAILED;
   }
-  let ucis = ONE_EVAL ? pickDistinct(p.hist.uci, src.lines) : [];
-  if(!ucis.length) ucis = pickFinalUcis(p, src);   // (the beta: a position from the rules before, a link or a missed one)
+  let ucis = pickDistinct(p.hist.uci, src.lines);
+  if(!ucis.length) ucis = pickFinalUcis(p, src);   // (a position from the rules before: a link, a missed one)
   if(!ucis.length) return FAILED;
   const list = ucis.map(u=>({ id:u, uci:u, from:u.slice(0,2), to:u.slice(2,4), san:sanForUci(p.fen, u), historical: u===p.hist.uci }));
   // ...and, during onboarding (the first positions), never already in the right order (by the search the
@@ -2724,7 +2714,7 @@ function quickTop(p){
   if(!lines.some(l=>l.uci===p.hist.uci)){ if(!gm) return null; lines.push(gm); }
   return { lines: lines.sort((a, b)=>winPercent(b.cp, b.mate) - winPercent(a.cp, a.mate)), depth: g ? passDepth(g, p.ply) : masterEvals[p.key][5] || null, known: g ? 'own' : 'master' };
 }
-// The beta's rule (25 Dec 2026): the best move, then three moves of three different grades among Good, Ok, Inaccuracy,
+// Move selection's rule (since 26 Dec 2026): the best move, then three moves of three different grades among Good, Ok, Inaccuracy,
 // Mistake and Blunder, two errors at most (Inaccuracy or worse), the game move always one of the four. When several sets
 // fit, the one whose moves are the furthest apart (Best and Good may share an evaluation: either first scores full). [] when none fits.
 function pickDistinct(gameUci, lines0){
@@ -2762,9 +2752,9 @@ function pickFinalUcis(p, disc){
   return picks.map(m=>m.uci);
 }
 // ...and ONE combined search over exactly those four moves — the only thing its review reads.
-// (the beta: the evaluation that chose them, no search; only a position without one, an older link, is searched)
+// (the evaluation that chose them, no search; only a position without one, an older link, is searched)
 function finalEval(p, moves){
-  if(ONE_EVAL && moves && !evalFailed(moves)){ const q = quickTop(p); if(q && moves.every(m=>q.lines.some(l=>l.uci===m.uci))) return { ...q, lines: q.lines.filter(l=>moves.some(m=>m.uci===l.uci)) }; }
+  if(moves && !evalFailed(moves)){ const q = quickTop(p); if(q && moves.every(m=>q.lines.some(l=>l.uci===m.uci))) return { ...q, lines: q.lines.filter(l=>moves.some(m=>m.uci===l.uci)) }; }
   return moves && !evalFailed(moves) ? poolEval(p.fen, moves.map(m=>m.uci), true) : null;
 }
 
@@ -5230,7 +5220,6 @@ function rushRow(){
 // The position of the day: the same for everyone, by the local date (days since 12 Dec 2026), Move selection on even
 // days, Candidate moves on odd ones, from master positions whose game move is the engine's best (scripts/daily.js).
 const DAILY = /*DAILY*//*END DAILY*/;
-if(BETA_SITE){ DAILY.final = FINAL_NEW.day; DAILY.candidates = FINAL_NEW.dayC; }
 const dayNo = (t = Date.now())=>Math.floor((t - new Date(t).getTimezoneOffset() * 60000 - Date.UTC(2026, 11, 12)) / 864e5);
 let dailyOpen = null;   // (the day number of the position of the day being played: its Share and Continue)
 function dailyToday(d = dayNo()){
@@ -5282,7 +5271,7 @@ function renderHomeBeta(app){
       <div class="home-top"><h1 data-no-i18n>${isLand() ? `ChessStrategy<span class="tld">.org</span><span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span>` : `Chess<span class="beta">${L({ en:'Beta', fr:'Bêta' })}</span><br>Strategy<span class="tld">.org</span>`}</h1>${isDesk() ? '' : acctChip}</div>
     </div>
     <div class="cards pv-cards">
-      ${t ? card('data-daily', t.p, 'Position of the day', t.acc!=null ? `<span class="pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : BETA_SITE ? 'Can you play like a grandmaster?' : ACT_NAMES[t.a],
+      ${t ? card('data-daily', t.p, 'Position of the day', t.acc!=null ? `<span class="pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : 'Can you play like a grandmaster?',
         pvWho(t.p), false, t.a) : ''}
       <div class="source-row">
         <div class="seg seg-sm" role="radiogroup" aria-label="Positions from">${['masters', 'mine'].map(k=>{ const v = SOURCES[k], off = k==='mine' && !myPositions.length && !connectNeeded();
@@ -5360,7 +5349,7 @@ function renderHome(){
 //  - Candidate moves and Move selection: the position just before a move of yours that lost 10+
 //    points of winning chances (Inaccuracy or worse); your move is the game move. Each mistake goes
 //    into Candidate moves, and into Move selection when it has at least 4 legal moves and its four
-//    moves are spread enough to rank (finalSpreadOk, the same rule as the master positions').
+//    moves have four different grades (pickDistinct, the same rule as the master positions').
 //  - the quiet positions (Imbalance reading): like the master games (middlegame and endgame starts, then positions at
 //    least 7 half-moves from those kept), draws included, never a mistake position.
 // Games Lichess has already analysed carry an evaluation for every move, trusted as it is: their
@@ -5375,8 +5364,6 @@ const OWN = { minMove:5, maxMove:40, openingFrom:16, masterOpeningFrom:20, minLe
               // after move 10, half-move 20) when the opening lasts longer (development still counts), whichever comes first
               passMs:1000,       // the pass: one top-5 search per position, depth 20 at most (see ownPass)
               checkMs:1200 };    // the app's usual background search
-// Move selection's spread rule (see finalSpreadOk), the same as the master positions' (finder/rules.js).
-const FINAL_RULE = { worstMinDrop:13, maxRandomAccuracy:57 };
 const SPEED_NAMES = { ultraBullet:'UltraBullet', bullet:'Bullet', blitz:'Blitz', rapid:'Rapid', classical:'Classical', correspondence:'Correspondence' };
 let myGames = [];              // {id, white, black, me, year, speed, result, sans, evals|null, status, positions}
 let myName = '';
@@ -5943,20 +5930,17 @@ function passEvals(g, fens, hist){
   }
   return evals;
 }
-// Move selection from the pass: the app's pick of four moves (the best, the game move, then by grade) and the spread
-// rule, the game move judged from the next position when it isn't in the top 5 (the app picks again from its own
+// Move selection from the pass: the app's pick of four moves (pickDistinct), the game move judged from the next position when it isn't in the top 5 (the app picks again from its own
 // search when the position is shown)
 function passFinalOk(top, gmUci, gmLine){
   const lines = top.slice();
   if(!lines.some(l=>l.uci===gmUci)){ if(!gmLine) return false; lines.push({ uci:gmUci, cp:gmLine.cp, mate:gmLine.mate }); }
-  if(ONE_EVAL) return pickDistinct(gmUci, lines).length===4;
-  const four = pickFinalUcis({ hist:{ uci:gmUci } }, { lines });
-  return four.length===4 && finalSpreadOk(lines, four);
+  return pickDistinct(gmUci, lines).length===4;
 }
 function lichessEvals(g){ return !!g.evals && (g.evalBy ? g.evalBy==='lichess' : siteOf(g)!=='chesscom'); }
 // What a game's positions depend on: when none of it changed, the positions found before are kept
 // (finding them takes time; at load, for a few hundred games, it would freeze the page).
-const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(FINAL_RULE) + JSON.stringify(OWN_CHECK_V) + (ONE_EVAL ? '|7' : '|5');   // (5: Candidate moves' 3 or 4 good moves; 7, the beta: Move selection's four different grades)
+const OWN_SIG = JSON.stringify(OWN) + JSON.stringify(OWN_CHECK_V) + '|8';   // (5: Candidate moves' 3 or 4 good moves; 8: Move selection's four different grades)
 const posSig = g=>[OWN_SIG, g.me, g.sans.length, g.evals ? g.evals.length : 0, g.evalBy || '', g.site || '', g.verified ? 1 : 0,
   JSON.stringify(g.chk || {}), g.pass ? g.pass.v + ':' + Object.keys(g.pass.l).length : 0].join('|');
 const positionsUpToDate = g=>Array.isArray(g.positions) && g.posSig===posSig(g);
@@ -6020,7 +6004,7 @@ function extractOwnPositions0(g){
     if(turn===g.me && nLegal >= OWN.candidatesMinLegal && ply>0 && lichessEvals(g)){
       // Lichess's analysis is trusted as it is: a move that lost 10+ points is a mistake at once
       // (Candidate moves); any other move can be a quiet position. Move selection waits
-      // only for the app's searches: four moves to rank, spread enough (finalSpreadOk; g.finalOk).
+      // only for the app's searches: four moves to rank, of different grades (passFinalOk; g.finalOk).
       const before = winForMover(g.evals[ply-1], turn), after = winForMover(g.evals[ply], turn);
       const quick = before!=null && after!=null ? before - after : null;
       if(quick!=null && quick >= OWN.mistakeDrop){ out.push(mistakeEntry(ply, nLegal, quick)); continue; }
@@ -6277,21 +6261,6 @@ async function myGameTurn(g0){
   { const r = await reviewFill(id, true); if(r!=='ok') return r; }
   diagJob('one game, all its checks', performance.now() - t0);
   return 'ok';
-}
-// Move selection's rule, the same as the master positions' (finder/rules.js, FINAL): the four moves
-// are spread enough to be worth ranking — the worst loses 13+ points of winning chances, no two bad ones are about as bad (spreadOf), and
-// ranking them at random scores 57% or less on average (the second with a 3-point safety margin).
-function finalSpreadOk(lines, ucis){
-  const ls = ucis.map(u=>lines.find(l=>l.uci===u));
-  if(ls.length < 4 || ls.some(l=>!l)) return false;
-  const best = Math.max(...ls.map(l=>winPercent(l.cp, l.mate)));
-  if(Math.max(...ls.map(l=>best - winPercent(l.cp, l.mate))) < FINAL_RULE.worstMinDrop) return false;
-  { const gs = ls.map(l=>spreadOf(best - winPercent(l.cp, l.mate)));   // never two bad moves about as bad (they can't be ranked)
-    if(SPREAD_BAD.some(g=>gs.filter(x=>x===g).length > 1)) return false; }
-  const cp = Object.fromEntries(ls.map(l=>[l.uci, moverScore(l)]));
-  const perms = a=>a.length<2 ? [a] : a.flatMap((x,i)=>perms([...a.slice(0,i), ...a.slice(i+1)]).map(q=>[x, ...q]));
-  const all = perms(ucis);
-  return all.reduce((t,o)=>t + rankAccuracyPct(o, cp), 0) / all.length <= FINAL_RULE.maxRandomAccuracy;
 }
 // --- Loading and clearing ---
 // Positions are kept with each game (posSig): a game whose rules or data changed has them found again,
@@ -6773,14 +6742,14 @@ function depthBtnHtml(ev, fen){
   if(evalFailed(ev)){ reviewDepth = null; return ''; }
   const d = shownDepth(ev, fen), live = !ev;   // live: still searching, the depth climbs (onEngineMessage)
   reviewDepth = d;
-  if(ONE_EVAL && ev && ev.known && !d) return `<button class="depth-btn" id="depthBtn" aria-label="Stockfish 19, 1 s"><b>1 s</b></button>`;   // (your game analysed before its depth was kept)
+  if(ev && ev.known && !d) return `<button class="depth-btn" id="depthBtn" aria-label="Stockfish 19, 1 s"><b>1 s</b></button>`;   // (your game analysed before its depth was kept)
   if(!live && !d) return '';
   const now = live ? (sfCurrentFen===fen && sfCurrentDepth ? sfCurrentDepth : '…') : d;
   return `<button class="depth-btn" id="depthBtn"${live ? ` data-live="${fen}"` : ''} aria-label="${sfVersion==='SF19' ? 'Stockfish 19' : 'Stockfish 10'}${live ? ', searching' : ', depth ' + d}"><b>${now}</b></button>`;
 }
 function depthNoteHtml(s, ev, fen){
   const d = shownDepth(ev, fen);
-  if(ONE_EVAL && s.depthNote && ev && ev.known){ const own = ev.known==='own'; return `<p class="depth-note" data-no-i18n>${L({   // (the evaluation that chose the position)
+  if(s.depthNote && ev && ev.known){ const own = ev.known==='own'; return `<p class="depth-note" data-no-i18n>${L({   // (the evaluation that chose the position)
     en: `Graded by ${own ? "your game's analysis" : 'an analysis made in advance'}: Stockfish 19 (lite)${d ? `, depth ${d}` : ', 1 s a position'}. The explorer and Lichess search again, so their numbers can differ a little.`,
     fr: `Noté d'après ${own ? "l'analyse de votre partie" : "une analyse faite à l'avance"} : Stockfish 19 (version allégée)${d ? `, profondeur ${d}` : ', 1 s par position'}. L'explorateur et Lichess refont une recherche : leurs chiffres peuvent un peu différer.`,
     de: `Bewertet nach ${own ? 'der Analyse Ihrer Partie' : 'einer vorab erstellten Analyse'}: Stockfish 19 (Lite-Version)${d ? `, Tiefe ${d}` : ', 1 s pro Stellung'}. Der Explorer und Lichess rechnen neu, daher können ihre Zahlen leicht abweichen.`,
@@ -8000,7 +7969,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Jouez des coups ou chargez une partie : les déséquilibres suivent chaque position, et la barre montre qui est mieux.",
 "Tap an imbalance to see what it counts and the plans it suggests.": "Touchez un déséquilibre pour voir ce qu'il compte et les plans qu'il suggère.",
 "Position of the day": "Position du jour",
-"I scored {n}% on the position of the day. Your turn?": "J'ai fait {n} % sur la position du jour. À toi de jouer !",
 "Can you play like a grandmaster?": "Saurez-vous jouer comme un grand maître ?",
 "I scored {n}% on the position of the day. Can you play like a grandmaster?": "J'ai fait {n} % sur la position du jour. Sauras-tu jouer comme un grand maître ?",
 "Try the position of the day on ChessStrategy.org.": "Essaie la position du jour sur ChessStrategy.org.",
@@ -8800,7 +8768,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Spiele Züge oder lade eine Partie: Die Ungleichgewichte folgen jeder Stellung, der Balken zeigt, wer besser steht.",
 "Tap an imbalance to see what it counts and the plans it suggests.": "Tippe auf ein Ungleichgewicht, um zu sehen, was es zählt und welche Pläne es nahelegt.",
 "Position of the day": "Stellung des Tages",
-"I scored {n}% on the position of the day. Your turn?": "Ich habe {n} % bei der Stellung des Tages geschafft. Du bist dran!",
 "Can you play like a grandmaster?": "Kannst du wie ein Großmeister spielen?",
 "I scored {n}% on the position of the day. Can you play like a grandmaster?": "Ich habe {n} % bei der Stellung des Tages geschafft. Kannst du wie ein Großmeister spielen?",
 "Try the position of the day on ChessStrategy.org.": "Probier die Stellung des Tages auf ChessStrategy.org.",
@@ -9476,7 +9443,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Juega jugadas o carga una partida: los desequilibrios siguen cada posición y la barra muestra quién está mejor.",
 "Tap an imbalance to see what it counts and the plans it suggests.": "Toca un desequilibrio para ver qué cuenta y los planes que sugiere.",
 "Position of the day": "Posición del día",
-"I scored {n}% on the position of the day. Your turn?": "He sacado un {n} % en la posición del día. ¿Te atreves?",
 "Can you play like a grandmaster?": "¿Puedes jugar como un gran maestro?",
 "I scored {n}% on the position of the day. Can you play like a grandmaster?": "He sacado un {n} % en la posición del día. ¿Puedes jugar como un gran maestro?",
 "Try the position of the day on ChessStrategy.org.": "Prueba la posición del día en ChessStrategy.org.",
@@ -10152,7 +10118,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Play moves or load a game: the imbalances follow each position, and the bar shows who is better.": "Gioca delle mosse o carica una partita: gli squilibri seguono ogni posizione e la barra mostra chi sta meglio.",
 "Tap an imbalance to see what it counts and the plans it suggests.": "Tocca uno squilibrio per vedere cosa conta e i piani che suggerisce.",
 "Position of the day": "Posizione del giorno",
-"I scored {n}% on the position of the day. Your turn?": "Ho fatto {n}% nella posizione del giorno. Tocca a te!",
 "Can you play like a grandmaster?": "Sai giocare come un grande maestro?",
 "I scored {n}% on the position of the day. Can you play like a grandmaster?": "Ho fatto {n}% nella posizione del giorno. Sai giocare come un grande maestro?",
 "Try the position of the day on ChessStrategy.org.": "Prova la posizione del giorno su ChessStrategy.org.",
@@ -11924,7 +11889,7 @@ async function shareDaily(){
   const t = dailyNow(); if(!t) return;
   if(t.acc==null){ const r = results.filter(x=>x.a===t.a && x.key===t.p.key).pop(); if(r) t.acc = r.acc; }
   const url = location.origin + location.pathname + '?daily';   // (one sentence, in the page's language: the score, or an invitation)
-  const text = t.acc!=null ? tr(BETA_SITE ? 'I scored {n}% on the position of the day. Can you play like a grandmaster?' : 'I scored {n}% on the position of the day. Your turn?').replace('{n}', t.acc) : tr('Try the position of the day on ChessStrategy.org.');
+  const text = t.acc!=null ? tr('I scored {n}% on the position of the day. Can you play like a grandmaster?').replace('{n}', t.acc) : tr('Try the position of the day on ChessStrategy.org.');
   if(navigator.share){ try{ await navigator.share({ title: 'ChessStrategy.org', text, url }); stat('share', { a:'daily', src:'native' }); }catch(e){} return; }
   try{ await navigator.clipboard.writeText(text + '\n' + url); flashNote('Copied: paste it to share'); stat('share', { a:'daily', src:'copy' }); }catch(e){ window.prompt(tr('Copy the link'), text + '\n' + url); }
 }
