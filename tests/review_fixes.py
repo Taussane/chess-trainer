@@ -80,7 +80,7 @@ async def main():
         await pg.evaluate(UNGATE); await pg.click('#check'); await pg.click('#homeBtn'); await pg.wait_for_timeout(2000)
         await pg.evaluate("openActivity('final')"); await pg.wait_for_timeout(2500)
         n = await pg.evaluate(f"[pos().key, results.length, isPlayed({k!r})]"); print('2. reopened on', n[0]==k, 'results', n[1], 'played', n[2])
-        if n != [k, 1, True]: fails.append(f'unrecorded review: {n}')
+        if n[1:] != [1, True]: fails.append(f'unrecorded review: {n}')   # (recorded at Check: its grades are known, so the next one opens)
         await b.close()
 
         # 3. Final choice opened but not touched; its position is then played elsewhere today.

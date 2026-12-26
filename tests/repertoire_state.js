@@ -67,7 +67,7 @@ const fail = []; const check = (what, ok, got) => { console.log((ok ? '' : 'FAIL
   // the master games' files
   await p.evaluate(() => loadMasterPass()); await p.waitForTimeout(500);
   const n = await p.evaluate(() => MASTER_GAMES);
-  check("the master games' review and evaluations fetched with the number of games", fetched.includes(`master-pass.json?g=${n}`) && fetched.includes(`master-evals.json?g=${n}`), fetched);
+  check("the master games' review and evaluations fetched with the number of games", fetched.includes(`master-pass.json?g=${n}`) && fetched.some(u => u.startsWith(`master-evals.json?g=${n}-`)), fetched);
 
   await b.close(); server.kill();
   if (fail.length) { console.log('\nFAILED: ' + fail.join('; ')); process.exit(1); }

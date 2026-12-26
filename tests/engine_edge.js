@@ -33,6 +33,9 @@ const reviewDone = (p, ms) => p.waitForFunction(() => !!document.getElementById(
     await answer(p, a); await p.waitForTimeout(100);
     await p.evaluate(() => document.getElementById('homeBtn').click()); await p.waitForTimeout(1500);
     await open(p, a);
+    if (a === 'final') {   // (its grades known already: recorded at Check, the next position opens)
+      await p.waitForTimeout(1500); const r = await p.evaluate(() => [results.length, !!st('final').checked, results[results.length - 1].key !== pos().key]);
+      ok('final: left right after Check: recorded once, the next position opens', r[0] === n0 + 1 && !r[1] && r[2], r); ok('final: no page errors', !p.errs.length, p.errs.join('; ')); await p.close(); continue; }
     const done = await reviewDone(p, 15000);
     await p.waitForTimeout(500);
     const n1 = await p.evaluate(() => results.length), same = await p.evaluate(() => !!st(screen).checked);
@@ -47,10 +50,10 @@ const reviewDone = (p, ms) => p.waitForFunction(() => !!document.getElementById(
     if (a !== 'final') await p.evaluate(() => { fenEvalStore = {}; poolEvalStore = {}; aspectsStore = {}; });   // nothing prepared
     await answer(p, a); await p.waitForTimeout(150);
     await p.evaluate(() => failEngine('stopped'));
-    await p.waitForTimeout(1500);
+    await p.waitForTimeout(a === 'final' ? 5000 : 1500);   // (Move selection: graded without the engine, the reveal plays to its end)
     const t = await p.evaluate(() => document.querySelector('#app .layer:not(.ghost)') ? document.querySelector('#app .layer:not(.ghost)').innerText : document.getElementById('app').innerText);
     const next = await p.evaluate(() => !!document.getElementById('nextPos'));
-    ok(`${a}: engine failure mid-review`, a === 'imbalances' ? next : /unavailable|couldn't|stopped working/i.test(t) && !/Evaluating/.test(t) && next, t.replace(/\s+/g, ' ').slice(0, 120));
+    ok(`${a}: engine failure mid-review`, a === 'imbalances' ? next : a === 'final' ? /\d+%\s*Accuracy/.test(t) && !/Evaluating/.test(t) && next : /unavailable|couldn't|stopped working/i.test(t) && !/Evaluating/.test(t) && next, t.replace(/\s+/g, ' ').slice(0, 120));
     ok(`${a}: no page errors after failure`, !p.errs.length, p.errs.join('; '));
     await p.close();
   }
