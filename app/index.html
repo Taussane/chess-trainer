@@ -1333,7 +1333,7 @@ const HELP = {
   final: {
     title:'Move selection',
     task:[
-      "Rank the four moves from best to worst.",
+      "Rank the four moves from best to worst. Each has a different grade.",
       "One was played in the game. In your own games, mistakes are prioritized. Can you do better?",
       ['The idea', "Several moves may look fine, but only one is best. After exploring candidate moves, the last step is choosing between them."],
       ['Tips', '', ["Check each move for a blunder: your opponent's checks, captures and threats after it. A move that drops material or exposes your king generally goes down, however menacing it looks.", "Prefer moves that make the most of your advantages, or reduce your opponent's.", "Two moves look equal? Don't spend too long: if they really are close, the choice won't change much.", "Find the best move first. It's half the score."]],
@@ -2716,13 +2716,14 @@ function quickTop(p){
 }
 // Move selection's rule (since 26 Dec 2026): the best move, then three moves of three different grades among Good, Ok, Inaccuracy,
 // Mistake and Blunder, two errors at most (Inaccuracy or worse), the game move always one of the four. When several sets
-// fit, the one whose moves are the furthest apart (Best and Good may share an evaluation: either first scores full). [] when none fits.
+// fit, the one whose moves are the furthest apart; always 0.1 pawn or more between two of them, so the order is a real one. [] when none fits.
 function pickDistinct(gameUci, lines0){
-  const w = l=>winPercent(l.cp, l.mate), lines = lines0.filter(l=>l.uci).sort((a, b)=>w(b) - w(a)), top = lines[0]; if(!top) return [];
-  const r = lines.slice(1).map(l=>({ uci:l.uci, w:w(l), g:lineGrade(top, l, false).label })); let out = [], far = -1;
+  const w = l=>winPercent(l.cp, l.mate), cp = l=>l.mate!=null ? (l.mate > 0 ? 1e5 : -1e5) : l.cp, lines = lines0.filter(l=>l.uci).sort((a, b)=>w(b) - w(a)), top = lines[0]; if(!top) return [];
+  const r = lines.slice(1).map(l=>({ uci:l.uci, w:w(l), cp:cp(l), g:lineGrade(top, l, false).label })); let out = [], far = -1;
   for(let i=0; i<r.length; i++) for(let j=i+1; j<r.length; j++) for(let k=j+1; k<r.length; k++){
     const t = [r[i], r[j], r[k]];
     if(new Set(t.map(x=>x.g)).size < 3 || t.filter(x=>BAD_GRADES.includes(x.g)).length > 2 || ![top, ...t].some(x=>x.uci===gameUci)) continue;
+    if(cp(top) - t[0].cp < 10 || t[0].cp - t[1].cp < 10 || t[1].cp - t[2].cp < 10) continue;
     const gaps = [w(top) - t[0].w, t[0].w - t[1].w, t[1].w - t[2].w].sort((a, b)=>a - b), gap = gaps[0] + gaps[1] / 1000;   // (the closest two, then the next closest)
     if(gap > far + 1e-9){ far = gap; out = [top, ...t].map(x=>x.uci); } }
   return out;
@@ -6752,7 +6753,7 @@ function depthNoteHtml(s, ev, fen){
   if(s.depthNote && ev && ev.known){ const own = ev.known==='own'; return `<p class="depth-note" data-no-i18n>${L({   // (the evaluation that chose the position)
     en: `Graded by ${own ? "your game's analysis" : 'an analysis made in advance'}: Stockfish 19 (lite)${d ? `, depth ${d}` : ', 1 s a position'}. The explorer and Lichess search again, so their numbers can differ a little.`,
     fr: `Noté d'après ${own ? "l'analyse de votre partie" : "une analyse faite à l'avance"} : Stockfish 19 (version allégée)${d ? `, profondeur ${d}` : ', 1 s par position'}. L'explorateur et Lichess refont une recherche : leurs chiffres peuvent un peu différer.`,
-    de: `Bewertet nach ${own ? 'der Analyse Ihrer Partie' : 'einer vorab erstellten Analyse'}: Stockfish 19 (Lite-Version)${d ? `, Tiefe ${d}` : ', 1 s pro Stellung'}. Der Explorer und Lichess rechnen neu, daher können ihre Zahlen leicht abweichen.`,
+    de: `Bewertet nach ${own ? 'der Analyse deiner Partie' : 'einer vorab erstellten Analyse'}: Stockfish 19 (Lite-Version)${d ? `, Tiefe ${d}` : ', 1 s pro Stellung'}. Der Explorer und Lichess rechnen neu, daher können ihre Zahlen leicht abweichen.`,
     es: `Evaluado con ${own ? 'el análisis de tu partida' : 'un análisis hecho de antemano'}: Stockfish 19 (versión ligera)${d ? `, profundidad ${d}` : ', 1 s por posición'}. El explorador y Lichess vuelven a buscar, así que sus cifras pueden variar un poco.`,
     it: `Valutato con ${own ? "l'analisi della tua partita" : "un'analisi fatta in anticipo"}: Stockfish 19 (versione leggera)${d ? `, profondità ${d}` : ', 1 s per posizione'}. L'esploratore e Lichess rifanno la ricerca, quindi i loro numeri possono variare un po'.`,
   })}</p>`; }
@@ -7627,7 +7628,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Your moves": "Vos coups",
 "Top 3 moves": "3 meilleurs coups",
 "Order the moves, best first.": "Classez les coups, le meilleur d'abord.",
-"Rank the four moves from best to worst.": "Classez les quatre coups du meilleur au pire.",
+"Rank the four moves from best to worst. Each has a different grade.": "Classez les quatre coups du meilleur au pire. Chacun a une note différente.",
 "Choosing four moves to rank…": "Choix de quatre coups à classer…",
 "No moves to rank: the position couldn't be evaluated.": "Aucun coup à classer : la position n'a pas pu être évaluée.",
 "Game move": "Coup joué",
@@ -8426,7 +8427,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Your moves": "Deine Züge",
 "Top 3 moves": "Top-3-Züge",
 "Order the moves, best first.": "Ordne die Züge, den besten zuerst.",
-"Rank the four moves from best to worst.": "Ordne die vier Züge vom besten zum schlechtesten.",
+"Rank the four moves from best to worst. Each has a different grade.": "Ordne die vier Züge vom besten zum schlechtesten. Jeder hat eine andere Bewertung.",
 "Choosing four moves to rank…": "Vier Züge zum Ordnen werden ausgewählt…",
 "No moves to rank: the position couldn't be evaluated.": "Keine Züge zum Ordnen: Die Stellung konnte nicht bewertet werden.",
 "Game move": "Partiezug",
@@ -9101,7 +9102,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Your moves": "Tus jugadas",
 "Top 3 moves": "Las 3 mejores jugadas",
 "Order the moves, best first.": "Ordena las jugadas, la mejor primero.",
-"Rank the four moves from best to worst.": "Ordena las cuatro jugadas de la mejor a la peor.",
+"Rank the four moves from best to worst. Each has a different grade.": "Ordena las cuatro jugadas de la mejor a la peor. Cada una tiene una nota distinta.",
 "Choosing four moves to rank…": "Eligiendo cuatro jugadas para ordenar…",
 "No moves to rank: the position couldn't be evaluated.": "No hay jugadas que ordenar: la posición no se pudo evaluar.",
 "Game move": "Jugada de la partida",
@@ -9776,7 +9777,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Your moves": "Le tue mosse",
 "Top 3 moves": "Le 3 mosse migliori",
 "Order the moves, best first.": "Ordina le mosse, la migliore per prima.",
-"Rank the four moves from best to worst.": "Ordina le quattro mosse dalla migliore alla peggiore.",
+"Rank the four moves from best to worst. Each has a different grade.": "Ordina le quattro mosse dalla migliore alla peggiore. Ognuna ha un voto diverso.",
 "Choosing four moves to rank…": "Scelta di quattro mosse da ordinare…",
 "No moves to rank: the position couldn't be evaluated.": "Nessuna mossa da ordinare: la posizione non è stata valutata.",
 "Game move": "Mossa della partita",

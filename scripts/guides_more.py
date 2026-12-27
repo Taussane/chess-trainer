@@ -74,7 +74,7 @@ GUIDES_MORE = {
 </ul>
 
 <h2>Die Übung</h2>
-<p>Ordne vier Züge vom besten zum schlechtesten. Einer wurde in der Partie gespielt. In deinen eigenen Partien kommen deine Fehler zuerst: eine zweite Chance bei einer Entscheidung, die schiefging.</p>
+<p>Ordne vier Züge vom besten zum schlechtesten. Jeder hat eine andere Bewertung. Einer wurde in der Partie gespielt. In deinen eigenen Partien kommen deine Fehler zuerst: eine zweite Chance bei einer Entscheidung, die schiefging.</p>
 <p>Den besten Zug zu finden ist die halbe Wertung: Platz 1 zählt 50 %, Platz 2 30 %, Platz 3 20 %, jeweils im Vergleich zum besten verbleibenden Zug.</p>
 """),
   es=dict(slug='elegir-la-mejor-jugada', name='Elección de jugada', sub='Cómo elegir la mejor jugada',
@@ -92,7 +92,7 @@ GUIDES_MORE = {
 </ul>
 
 <h2>El ejercicio</h2>
-<p>Ordena cuatro jugadas de la mejor a la peor. Una se jugó en la partida. En tus propias partidas, tus errores van primero: una segunda oportunidad en una decisión que salió mal.</p>
+<p>Ordena cuatro jugadas de la mejor a la peor. Cada una tiene una nota distinta. Una se jugó en la partida. En tus propias partidas, tus errores van primero: una segunda oportunidad en una decisión que salió mal.</p>
 <p>Encontrar la mejor jugada es la mitad de la puntuación: el 1.er puesto vale el 50 %, el 2.º el 30 %, el 3.º el 20 %, cada uno comparado con la mejor jugada restante.</p>
 """),
   it=dict(slug='scegliere-la-mossa-migliore', name='Scelta della mossa', sub='Come scegliere la mossa migliore',
@@ -110,7 +110,7 @@ GUIDES_MORE = {
 </ul>
 
 <h2>L'esercizio</h2>
-<p>Ordina quattro mosse dalla migliore alla peggiore. Una è stata giocata nella partita. Nelle tue partite i tuoi errori vengono prima: una seconda possibilità su una decisione andata male.</p>
+<p>Ordina quattro mosse dalla migliore alla peggiore. Ognuna ha un voto diverso. Una è stata giocata nella partita. Nelle tue partite i tuoi errori vengono prima: una seconda possibilità su una decisione andata male.</p>
 <p>Trovare la mossa migliore vale metà del punteggio: il 1º posto conta il 50%, il 2º il 30%, il 3º il 20%, ciascuno confrontato con la migliore mossa rimasta.</p>
 """)),
 'repertoire': dict(
@@ -341,7 +341,7 @@ FAQ_MORE = {
   ('Stellungen und Engine', [
     ('Woher kommen die Stellungen?', 'Aus WM-Partien und, sobald du verbunden bist, aus deinen eigenen Lichess- und Chess.com-Partien. In deinen Partien sucht die App zuerst deine Fehler, dann weitere Stellungen, wie in Meisterpartien.'),
     ('Wie werden die Stellungen ausgewählt?', 'Nach Regeln, mit Stockfish geprüft: ruhige Stellungen, in denen Strategie zählt, über die Partie verteilt, nicht zu nah beieinander, und für jede Übung ein Grund, die Frage zu stellen. Remispartien liefern nur ihre unausgeglichenen Stellungen.'),
-    ('Welche Engine?', 'Stockfish 19 (seine „Lite“-Version), die in deinem Browser läuft, sodass nichts irgendwohin geschickt wird: Jede Stellung wird bis Tiefe 20 berechnet, in höchstens ein paar Sekunden. Meisterstellungen kommen außerdem mit ihrer vorab berechneten Bewertung.'),
+    ('Welche Engine?', 'Stockfish 19 (seine „Lite“-Version), die in deinem Browser läuft, sodass nichts irgendwohin geschickt wird: Jede Stellung wird bis Tiefe 20 berechnet, in höchstens ein paar Sekunden. Meisterstellungen werden nach einer vorab erstellten Analyse bewertet.'),
   ]),
   ('Quellen und Lesetipps', [
     ('Woher kommen die Klänge?', 'Die Zug- und Schlaggeräusche sind zwei Klänge, die aus <a href="https://freesound.org/s/792572/">„chess piece“ von imrius</a> (freesound.org) geschnitten wurden, lizenziert unter <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Änderungen: geschnitten, Hintergrundrauschen reduziert, Lautstärke angeglichen.'),
@@ -370,7 +370,7 @@ FAQ_MORE = {
   ('Las posiciones y el motor', [
     ('¿De dónde salen las posiciones?', 'De partidas del Campeonato del Mundo y, una vez conectado, de tus propias partidas de Lichess y Chess.com. En tus partidas, la app busca primero tus errores y luego otras posiciones, como en las partidas de maestros.'),
     ('¿Cómo se eligen las posiciones?', 'Con reglas, comprobadas con Stockfish: posiciones tranquilas donde la estrategia importa, repartidas por la partida, no demasiado cercanas entre sí, y para cada ejercicio un motivo para preguntar. Las partidas tablas solo aportan sus posiciones desequilibradas.'),
-    ('¿Qué motor?', 'Stockfish 19 (su versión «lite»), que funciona en tu navegador, así que no se envía nada a ninguna parte: cada posición se analiza hasta la profundidad 20, en unos segundos como mucho. Las posiciones de maestros también traen su evaluación calculada de antemano.'),
+    ('¿Qué motor?', 'Stockfish 19 (su versión «lite»), que funciona en tu navegador, así que no se envía nada a ninguna parte: cada posición se analiza hasta la profundidad 20, en unos segundos como mucho. Las posiciones de maestros se evalúan con un análisis hecho de antemano.'),
   ]),
   ('Créditos y lecturas', [
     ('¿De dónde salen los sonidos?', 'Los sonidos de jugada y de captura son dos sonidos recortados de <a href="https://freesound.org/s/792572/">«chess piece» de imrius</a> (freesound.org), con licencia <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cambios: recorte, ruido de fondo reducido, volumen igualado.'),
@@ -399,7 +399,7 @@ FAQ_MORE = {
   ('Le posizioni e il motore', [
     ('Da dove vengono le posizioni?', 'Da partite del Campionato del mondo e, una volta collegato, dalle tue partite su Lichess e Chess.com. Nelle tue partite l\'app cerca prima i tuoi errori, poi altre posizioni, come nelle partite di maestri.'),
     ('Come vengono scelte le posizioni?', 'Con delle regole, verificate con Stockfish: posizioni tranquille in cui la strategia conta, distribuite lungo la partita, non troppo vicine tra loro, e per ogni esercizio un motivo per porre la domanda. Le partite patte danno solo le loro posizioni squilibrate.'),
-    ('Quale motore?', 'Stockfish 19 (la sua versione «lite»), che gira nel tuo browser, quindi nulla viene inviato altrove: ogni posizione è analizzata fino alla profondità 20, in pochi secondi al massimo. Le posizioni dei maestri arrivano anche con la loro valutazione calcolata in anticipo.'),
+    ('Quale motore?', 'Stockfish 19 (la sua versione «lite»), che gira nel tuo browser, quindi nulla viene inviato altrove: ogni posizione è analizzata fino alla profondità 20, in pochi secondi al massimo. Le posizioni dei maestri sono valutate con un\'analisi fatta in anticipo.'),
   ]),
   ('Crediti e letture', [
     ('Da dove vengono i suoni?', 'I suoni di mossa e di cattura sono due suoni tagliati da <a href="https://freesound.org/s/792572/">«chess piece» di imrius</a> (freesound.org), con licenza <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Modifiche: taglio, rumore di fondo ridotto, volume uniformato.'),
