@@ -21,6 +21,13 @@ const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = req
   // (less 5. c3, a side move of the study: an alternative once this device's engine graded it Good)
   const less = (a, b) => ['w', 'b'].flatMap(c => a[c].filter(x => !b[c].includes(x) && !/Qf6 c3 Bc5 Be3$/.test(x)));
   check('another device, from the study alone: the same lines, the Setup chapters too', !less(L, LN).length && !less(LN, L).length, [less(L, LN), less(LN, L)]);
+  // (Lichess's blank chapter left behind, its one removal after a reset refused: gone at the next reading, not only on the
+  // device that reset; an empty chapter you named stays, and so does the blank one alone in the study)
+  at('blank chapter'); const s = F.repertoire()[0], keep = s.chapters.length; s.chapters.unshift({ id: 'blankCh1', name: 'Chapter 1', o: 'white', fen: '', body: '*' }); s.chapters.push({ id: 'myNotes1', name: 'My notes', o: 'white', fen: '', body: '*' });
+  await D.p.evaluate(() => repSyncStudy(true)); await D.settle();
+  check('"Chapter 1", blank: gone; your own empty one kept', s.chapters.length === keep + 1 && !s.chapters.some(c => c.name === 'Chapter 1') && s.chapters.some(c => c.name === 'My notes'), s.chapters.map(c => c.name));
+  s.chapters = s.chapters.filter(c => c.name !== 'My notes'); await D.p.evaluate(() => repSyncStudy(true)); await D.settle();
+  check('the lines unchanged', JSON.stringify(await D.lines()) === JSON.stringify(L), 0);
   at('the drill'); const pl = await D.p.evaluate(async key => { const ch = repDrillChunks('w').find(x => x.key === key), pick = repPickChunk; repPickChunk = () => ch; rep.view = 'train'; rep.drill = null; render(); repPickChunk = pick;
     const d = rep.drill, out = []; const wait = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < 30 && !d.done; i++) { if (d.wait) { await wait(100); continue; } const g = new Chess(d.fens[d.fens.length - 1]), m = g.move(ch.sans[d.sans.length]); repTry({ from: m.from, to: m.to }); if (d.sans.length === ch.sans.length - 1) out.push(['your last move', d.done, d.wait]); }

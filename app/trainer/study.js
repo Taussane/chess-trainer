@@ -65,9 +65,19 @@ async function repNewStudy(name, H){
 }
 // (the empty first chapter a new study comes with: removed, once its chapters are in)
 async function repDropBlank(id, H){
-  try{ const ex = await (await fetch(LICHESS + `/api/study/${id}.pgn`, { headers:H })).text();
+  try{ const ex = await (await fetch(LICHESS + `/api/study/${id}.pgn`, { headers:H, cache:'no-store' })).text();
     for(const g of ex.split(/\n\n(?=\[Event )/)){ const u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1];
       if(u && !/\d\.+\s*[A-Za-z]/.test(g.replace(/^\[.*\]\s*$/gm, '').replace(/\{[^}]*\}/g, ''))){ await fetch(LICHESS + `/api/study/${id}/${u}`, { method:'DELETE', headers:H }); break; } } }catch(e){}
+}
+// (that one try refused, or the reset made on another device: looked for again each time the study is read, by Lichess's
+// name for it or the reset's; never the study's only chapter, nor an empty one you named)
+async function repDropBlanks(H){
+  const st = repLoad();
+  for(const [sid, key] of [[st.study, 'studyPgn'], [st.studyB, 'studyPgnB']]){ if(!sid || !st[key]) continue;
+    const parts = st[key].split(/\n\s*\n(?=\[Event )/), blank = g=>/\[ChapterName "(Chapter 1|Empty)"\]/.test(g) && !/^\[FEN /m.test(g) && /^\s*\*?\s*$/.test(g.replace(/^\[.*\]\s*$/gm, ''));
+    if(!parts.some(g=>/\S/.test(g) && !blank(g))) continue;
+    for(const g of parts.filter(blank)){ const u = (g.match(/\[ChapterURL "[^"]*\/([A-Za-z0-9]{8})"\]/) || [])[1]; if(!u) continue;
+      try{ await fetch(LICHESS + `/api/study/${sid}/${u}`, { method:'DELETE', headers:H }); }catch(e){} } }
 }
 // (made only when you tap Create study; kept in sync from then on)
 // (repMaking: what it's doing, said where you tapped; tapped again meanwhile: the same one)
@@ -303,7 +313,7 @@ async function repSyncStudy(force){
     if(repPgnAll(st)!==was){ repStudyDiff(was, repPgnAll(st)); repApplyData(repReadStudy()); repTidy(true);
       if(screen==='repertoire'){ if(rep && rep.view==='train' && rep.drill && !rep.drill.sans.length) repStart(); render(); } }
     else repTidy(true);
-    repSave(); repSendAgain(); setTimeout(repRenameChapters, 0);   // (once: chapters with their colour first)
+    repSave(); await repDropBlanks({ Authorization:'Bearer ' + tok }); repSendAgain(); setTimeout(repRenameChapters, 0);   // (once: chapters with their colour first)
   }catch(e){} finally{ repSyncing = false; }
 }
 // Chapters named with their colour first (the first study): renamed through their ChapterName tag, if Lichess takes it
