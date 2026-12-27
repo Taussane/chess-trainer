@@ -889,6 +889,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .gp-box .seg, .gp-box .gp-filters, .gp-box h3, .gp-box .modal-actions{flex:none;} .gp-box .seg{margin:0 0 8px;}
   .gp-filters{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:0 0 8px;}   /* (the drop-down lists, side by side) */
   .gp-sel{min-width:0; width:100%; background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 2px 6px 6px; font:inherit; font-size:0.8rem;}
+  .gp-pgn{box-sizing:border-box; width:100%; height:84px; margin:0; resize:none;} @media (min-aspect-ratio:6/5) and (max-height:600px){ .gp-pgn{height:44px;} }
   .gp-box .gp-count{margin:0 0 6px; font-size:.8rem; color:var(--text-mute);}
   @media (min-aspect-ratio:6/5) and (max-height:600px){   /* a phone held sideways: the tabs right of the title, the count left of the lists, more room for the games */
     .modal-box.gp-box{display:grid; grid-template-columns:auto minmax(0, 1fr); grid-template-rows:auto auto minmax(0, 1fr) auto; column-gap:16px; align-items:center;}
@@ -7983,6 +7984,8 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Paste one or more games": "Collez une ou plusieurs parties",
+"Open a file": "Ouvrir un fichier",
 "Can you find good moves when there's no single tactic?": "Quels bons coups si aucune tactique ne s'impose ?",
 "Can you rank four moves from best to worst?": "Saurez-vous classer quatre coups du meilleur au pire ?",
 "Find three good moves for White.": "Trouvez trois bons coups pour les Blancs.",
@@ -8672,6 +8675,7 @@ const I18N_FR_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Vérification de ${n} ${n==='1' ? 'position' : 'positions'} de vos parties…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Import du chapitre $1 sur $2…'],
   // the line screens' question
+  [/^Unreadable after move (\d+)$/, 'Illisible après le coup $1'],
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'Le meilleur coup du moteur et le plus joué ici ($1 %).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'Le meilleur coup du moteur ici ($1 %).'],
   [/^The most played here \((<?\d+)%\)\.$/, 'Le coup le plus joué ici ($1 %).'],
@@ -8782,6 +8786,8 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Paste one or more games": "Eine oder mehrere Partien einfügen",
+"Open a file": "Datei öffnen",
 "Can you find good moves when there's no single tactic?": "Findest du gute Züge, wenn keine Taktik heraussticht?",
 "Can you rank four moves from best to worst?": "Vier Züge: vom besten zum schlechtesten ordnen?",
 "Find three good moves for White.": "Finde drei gute Züge für Weiß.",
@@ -9457,6 +9463,8 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Paste one or more games": "Pega una o varias partidas",
+"Open a file": "Abrir un archivo",
 "Can you find good moves when there's no single tactic?": "¿Buenas jugadas cuando ninguna táctica destaca?",
 "Can you rank four moves from best to worst?": "¿Puedes ordenar cuatro jugadas de mejor a peor?",
 "Find three good moves for White.": "Encuentra tres buenas jugadas para las blancas.",
@@ -10132,6 +10140,8 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Paste one or more games": "Incolla una o più partite",
+"Open a file": "Apri un file",
 "Can you find good moves when there's no single tactic?": "Trovi buone mosse quando nessuna tattica spicca?",
 "Can you rank four moves from best to worst?": "Sai ordinare quattro mosse dalla migliore alla peggiore?",
 "Find three good moves for White.": "Trova tre buone mosse per il Bianco.",
@@ -10825,6 +10835,7 @@ const I18N_DE_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>n==='1' ? 'Noch 1 Stellung deiner Partien wird geprüft…' : `Noch ${n} Stellungen deiner Partien werden geprüft…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Kapitel $1 von $2 wird importiert…'],
   // the line screens' question
+  [/^Unreadable after move (\d+)$/, 'Nach Zug $1 nicht lesbar'],
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'Der beste Zug der Engine und der meistgespielte hier ($1 %).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'Der beste Zug der Engine hier ($1 %).'],
   [/^The most played here \((<?\d+)%\)\.$/, 'Der meistgespielte Zug hier ($1 %).'],
@@ -10950,6 +10961,7 @@ const I18N_ES_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Comprobando ${n} ${n==='1' ? 'posición' : 'posiciones'} más de tus partidas…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importando el capítulo $1 de $2…'],
   // the line screens' question
+  [/^Unreadable after move (\d+)$/, 'Ilegible tras la jugada $1'],
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'La mejor jugada del motor y la más jugada aquí ($1 %).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'La mejor jugada del motor aquí ($1 %).'],
   [/^The most played here \((<?\d+)%\)\.$/, 'La más jugada aquí ($1 %).'],
@@ -11074,6 +11086,7 @@ const I18N_IT_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Verifica di ${n==='1' ? "un'altra posizione" : `altre ${n} posizioni`} delle tue partite…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importazione del capitolo $1 di $2…'],
   // the line screens' question
+  [/^Unreadable after move (\d+)$/, 'Illeggibile dopo la mossa $1'],
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'La mossa migliore del motore e la più giocata qui ($1%).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'La mossa migliore del motore qui ($1%).'],
   [/^The most played here \((<?\d+)%\)\.$/, 'La più giocata qui ($1%).'],
@@ -11934,26 +11947,50 @@ const explorerModesHtml = x=>`<div class="seg seg-sm xp-modes" role="radiogroup"
 // ---- Game review (beta): a whole game in the explorer, a master's or one of yours. Each position gets an evaluation
 // (yours: Lichess's analysis or the pass; the rest searched here, 0.4 s each, in the background), each move its grade
 // (reviewLabel: Lichess's rules, on Best, Good, Ok, Inaccuracy, Mistake, Blunder), and a chart of the game shows where it turned: tap
-// it to go there. x.game: { src: 'masters' | 'mine', id, title, fens, sans, moves, E: [evaluations, White's view] }.
+// it to go there. x.game: { src: 'masters' | 'mine' | 'pgn', id, title, fens, sans, moves, E: [evaluations, White's view] }.
 const GAME_MS = 400, GAME_EVALS = new Map();   // (each game's evaluations, kept for the visit: reopened, it isn't searched again)
 // A game's positions, moves and the evaluations known so far (yours: Lichess's, the pass's, the review's; a master
 // game's: master-pass.json, once loaded), kept for the visit
 const GAME_DATA = new Map();
+// Games pasted or opened from a file (Load a game > PGN, on the beta): kept for the visit, never added to My games.
+// Any site's or program's PGN: comments and variations skipped, a game from a set-up position too; not the variants.
+const PGN_GAMES = new Map();
+function pgnGames(text){
+  const out = [], name = v=>v && !/^\?+$/.test(v) ? v : '';
+  const clean = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/^[ \t]+/gm, '').replace(/\{[^}]*\}|;[^\n]*/g, m=>m[0]==='{' ? m.replace(/\n\s*/g, ' ') : '');   // (a comment on one line: its text isn't taken for a tag or a new game)
+  for(const part of clean.split(/\n\s*\n(?=\[\w+\s+")|\n(?=\[Event\s+")/)){
+    const h = pgnHeaders(part), p = pgnMovesAndEvals(part), sans = p.sans.map(t=>t.replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O')).filter(t=>!/^e\.?p\.?$/.test(t));
+    if(!sans.length || h.Variant && !/^(standard|from position)$/i.test(h.Variant)) continue;
+    if(h.FEN && !new Chess().load(h.FEN)) continue;
+    if(!new Chess(h.FEN || EXPLORER_START).move(sans[0], { sloppy:true })) continue;   // (some other text)
+    const res = h.Result && h.Result!=='*' ? h.Result : (part.match(/(1-0|0-1|1\/2-1\/2)\s*$/) || [])[1] || '*';
+    const full = /lichess\.org/.test((h.Site || '') + (h.Annotator || '') + (h.ChapterURL || '')) && p.evals.length===sans.length && p.evals.filter(Boolean).length >= sans.length - 1;
+    const g = { white:name(h.White), black:name(h.Black), whiteElo:eloOf(h.WhiteElo), blackElo:eloOf(h.BlackElo), result:res, event:name(h.Event),
+                date:(h.Date || h.UTCDate || '').split('.').filter(v=>/^\d+$/.test(v)).join('-'), fen:h.FEN || null, sans,
+                evals: full ? p.evals : null, evalBy:'lichess' };   // (Lichess's analysis only: any other game gets ours)
+    g.id = gameIdOf({ White:h.White, Black:h.Black, Date:(h.Date || '') + (h.FEN || '') + (full ? 'e' : '') }, sans);
+    if(!PGN_GAMES.has(g.id)) PGN_GAMES.set(g.id, g);
+    if(!out.includes(g.id)) out.push(g.id);
+  }
+  return out;
+}
+// a loaded game that isn't a master's: one of yours, or a PGN's
+const loadedGame = (src, id)=>src==='mine' ? myGames.find(y=>y.id===id) || null : src==='pgn' ? PGN_GAMES.get(id) || null : null;
 function gameData(src, id){
   const ck = src + ':' + id; let d = GAME_DATA.get(ck);
   if(!d){
-    const sans = gameSans(src==='mine' ? { gameId:id } : { game:id }); if(!sans) return null;
-    const c = new Chess(), fens = [c.fen()], moves = [], played = [];
+    const pg = src==='pgn' ? loadedGame(src, id) : null, sans = pg ? pg.sans : gameSans(src==='mine' ? { gameId:id } : { game:id }); if(!sans) return null;
+    const c = pg && pg.fen ? new Chess(pg.fen) : new Chess(), fens = [c.fen()], moves = [], played = [];
     for(const san of sans){
-      const m = c.move(san); if(!m) break;
+      const m = c.move(san) || pg && c.move(san, { sloppy:true }); if(!m) break;   // (strict first: sloppy reads "bxc6" as a bishop's)
       const rank = m.color==='w' ? '1' : '8';
       moves.push({ from:m.from, to:m.to, promo:m.promotion || '', rook: /k/.test(m.flags) ? ['h' + rank, 'f' + rank] : /q/.test(m.flags) ? ['a' + rank, 'd' + rank] : null });
       played.push(m.san); fens.push(c.fen());
     }
-    d = { fens, moves, sans: played, E: GAME_EVALS.get(ck) || [{ cp:20, mate:null }] };   // (the start: White a little better)
+    d = { fens, moves, sans: played, cut: played.length < sans.length, E: GAME_EVALS.get(ck) || [pg && pg.fen ? null : { cp:20, mate:null }] };   // (the start: White a little better)
     GAME_EVALS.set(ck, d.E); GAME_DATA.set(ck, d);
   }
-  const { fens, E } = d, g = src==='mine' ? myGames.find(y=>y.id===id) : null, li = !!g && lichessEvals(g);
+  const { fens, E } = d, g = loadedGame(src, id), li = !!g && lichessEvals(g);
   if(src==='masters' && masterPassData){ const ls = String(masterPassData[id] || '').split(' ');
     for(let k = 0; k < fens.length && k < ls.length; k++) if(ls[k] && !(E[k] && E[k].best!==undefined)) E[k] = reviewEntry(ls[k], fens[k]); }
   for(let k = E.length; k < fens.length; k++){
@@ -11963,7 +12000,7 @@ function gameData(src, id){
       else if(rv){ const r = reviewEntry(rv, fens[k]); e = e ? { ...e, best:r.best } : r; } }
     E.push(e);
   }
-  if(g && E[0].best===undefined){ const rv = reviewLine(g, 0); if(rv) E[0] = reviewEntry(rv, fens[0]); if(li) E[0] = { ...E[0], cp:15, mate:null, li:true }; }   // (Lichess's own: the start at +0.15)
+  if(g && !g.fen && E[0].best===undefined){ const rv = reviewLine(g, 0); if(rv) E[0] = reviewEntry(rv, fens[0]); if(li) E[0] = { ...E[0], cp:15, mate:null, li:true }; }   // (Lichess's own: the start at +0.15)
   return d;
 }
 // how many moves each side got Inaccuracy or worse (the chart's dots), from the evaluations known so far
@@ -11979,8 +12016,8 @@ function explorerLoadGame(src, id, at, opts){
   const d = gameData(src, id); if(!d) return;
   const { fens, moves, E } = d, played = d.sans;
   moves.forEach((m, i)=>DEV_HIST.set(fens[i + 1], devTouched(moves, i + 1)));
-  const g = src==='mine' ? myGames.find(y=>y.id===id) : null, info = src==='masters' ? GAME_INFO[id] || {} : null;
-  const title = g ? `${g.white || '?'} – ${g.black || '?'}${g.year ? ' · ' + g.year : ''}` : `${info.title || id}${info.date ? ' · ' + String(info.date).slice(0, 4) : ''}`;
+  const g = loadedGame(src, id), info = src==='masters' ? GAME_INFO[id] || {} : null;
+  const title = g ? `${g.white || '?'} – ${g.black || '?'}${g.year || g.date ? ' · ' + (g.year || g.date.slice(0, 4)) : ''}` : `${info.title || id}${info.date ? ' · ' + String(info.date).slice(0, 4) : ''}`;
   const keep = opts.ret || explorer && explorer.ret;
   explorer = null; explorerInit();
   const x = explorer;
@@ -12195,9 +12232,10 @@ function mateBadge(x){
 // Above the board, as an exercise shows its position: where it comes from (the game loaded, the exercise's game, else
 // Free play), then the move just played with its grade (its evaluation: the bar's);
 // "(Off the game)" after a move the game didn't play
+const pgnSource = g=>[g.event || 'PGN', fmtGameDate(g.date)].filter(Boolean).map(escHtml).join(' · ');
 function gamePosBar(x){
   const G = x.game, k = x.at, line = G && onGameLine(x);
-  const src = G ? posSource(G.src==='mine' ? { gameId:G.id } : { game:G.id }) : x.source || 'Free play';
+  const src = G && G.src==='pgn' ? pgnSource(loadedGame('pgn', G.id)) : G ? posSource(G.src==='mine' ? { gameId:G.id } : { game:G.id }) : x.source || 'Free play';
   let mv;
   if(!k) mv = toPlay(explorerPos());
   else {
@@ -12209,15 +12247,15 @@ function gamePosBar(x){
 // The board's column: the evaluation bar, the players' names (a game loaded) above and below the board
 // a game's players [White, Black] and its result ("1 - 0", "½ - ½"; none while it's unknown)
 function gameNames(G){
-  const gm = G.src==='mine' ? myGames.find(y=>y.id===G.id) : null;
-  return gm ? [gm.white || '?', gm.black || '?'] : String((GAME_INFO[G.id] || {}).title || '?').split(' – ');
+  const gm = loadedGame(G.src, G.id);
+  return gm ? [gm.white || (G.src==='pgn' ? 'White' : '?'), gm.black || (G.src==='pgn' ? 'Black' : '?')] : String((GAME_INFO[G.id] || {}).title || '?').split(' – ');
 }
 function gameResult(G){
-  const gm = G.src==='mine' ? myGames.find(y=>y.id===G.id) : null, r = gm ? gm.result : (GAME_INFO[G.id] || {}).result;
+  const gm = loadedGame(G.src, G.id), r = gm ? gm.result : (GAME_INFO[G.id] || {}).result;
   return { '1-0':'1 - 0', '0-1':'0 - 1', '1/2-1/2':'½ - ½' }[r] || '';
 }
 function explorerBoardHtml(x, hbar){
-  const G = x.game, gm = G && G.src==='mine' ? myGames.find(y=>y.id===G.id) : null;
+  const G = x.game, gm = G ? loadedGame(G.src, G.id) : null;
   const names = G ? gameNames(G) : ['White', 'Black'];   // (no game: the sides' names, the board where it sits with one)
   const gi = G && G.src==='masters' ? GAME_INFO[G.id] || {} : null;
   const elo = c=>gm ? (c==='w' ? gm.whiteElo : gm.blackElo) : gi ? gi[c==='w' ? 'we' : 'be'] : null, bottom = x.flip ? 'b' : 'w', top = bottom==='w' ? 'b' : 'w';
@@ -12246,12 +12284,12 @@ function wireGameReview(x){
   };
 }
 // The game list: Masters or My games, a search (players, year, event); a game opens at its start
-const gp = { tab:'masters', f:{} };   // (f: the lists' choices, per tab: player, event, decade / speed, result, site)
+const gp = { tab:'masters', f:{}, pgn:[] };   // (f: the lists' choices, per tab: player, event, decade / speed, result, site; pgn: the games last read from a PGN)
 function openGamePicker(){
   if(document.getElementById('gpModal')) return;
   const div = document.createElement('div'); div.className = 'modal-backdrop'; div.id = 'gpModal'; div.dataset.scr = screen;
   div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box gp-box" role="dialog" aria-label="Load a game"><h3>Load a game</h3>
-    <div class="seg seg-sm" role="tablist">${[['masters', 'Masters'], ['mine', 'My games']].map(([k, l])=>`<button class="seg-btn${gp.tab===k ? ' active' : ''}" data-gp="${k}">${l}</button>`).join('')}</div>
+    <div class="seg seg-sm" role="tablist">${[['masters', 'Masters'], ['mine', 'My games'], ...(BETA ? [['pgn', 'PGN']] : [])].map(([k, l])=>`<button class="seg-btn${gp.tab===k ? ' active' : ''}" data-gp="${k}">${l}</button>`).join('')}</div>
     <div class="gp-filters" id="gpF"></div>
     <p class="gp-count" id="gpCount"></p>
     <div class="gp-list" id="gpList"></div>
@@ -12272,7 +12310,28 @@ function openGamePicker(){
            ['result', 'Result', ()=>[['win', 'Won'], ['draw', 'Drawn'], ['loss', 'Lost']], (g, v)=>mineRes(g)===v],
            ['site', 'Site', ()=>[['lichess', 'Lichess'], ['chesscom', 'Chess.com']].filter(([k])=>myGames.some(g=>siteOf(g)===k)), (g, v)=>siteOf(g)===v]],
   };
+  // PGN: a field to paste in and a file to open, the games found listed below. A paste or a file with one game opens it
+  // at once; with several, or a game that can't be read to its end, the list shows them
+  const readPgn = (text, whole)=>{
+    gp.pgn = pgnGames(text); gp.bad = !!text.trim() && !gp.pgn.length;
+    if(whole && gp.pgn.length===1 && !gameData('pgn', gp.pgn[0]).cut){ close(); explorerLoadGame('pgn', gp.pgn[0], 0); return; }
+    if(whole && gp.pgn.length) document.getElementById('gpPgn').value = '';   // (ready for the next one)
+    list();
+  };
+  const drawPgn = ()=>{
+    const box = document.getElementById('gpF'); box.style.gridTemplateColumns = 'minmax(0, 1fr)';
+    box.innerHTML = `<textarea class="cc-field gp-pgn" id="gpPgn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste one or more games" aria-label="Paste one or more games"></textarea>
+      <button class="btn secondary" id="gpFile">Open a file</button><input type="file" id="gpFileIn" hidden>`;   // (any file type: phones grey out .pgn otherwise)
+    const ta = document.getElementById('gpPgn'), fi = document.getElementById('gpFileIn'); let was = 0, t = null, pasted = false;
+    ta.oninput = ()=>{ pasted = pasted || ta.value.length - was > 15; was = ta.value.length; clearTimeout(t);   // (many characters at once: a paste, a phone's keyboard clipboard included)
+      t = setTimeout(()=>{ if(gp.tab!=='pgn' || !ta.isConnected) return; const whole = pasted; pasted = false;
+        if(ta.value.trim()) readPgn(ta.value, whole); else { gp.bad = false; list(); }   // (emptied: the games already read stay listed)
+        was = ta.value.length; }, pasted ? 50 : 300); };
+    document.getElementById('gpFile').onclick = ()=>fi.click();
+    fi.onchange = async ()=>{ const f = fi.files[0]; if(!f) return; const text = await f.text().catch(()=>' ?'); fi.value = ''; if(ta.isConnected) readPgn(text, true); };
+  };
   const drawFilters = ()=>{
+    if(gp.tab==='pgn') return drawPgn();
     const f = gp.f[gp.tab] = gp.f[gp.tab] || {};
     const all = gp.tab==='mine' ? myGames : Object.keys(GAME_MOVES).filter(id=>!(GAME_INFO[id] || {}).skip);
     const box = document.getElementById('gpF'); box.style.gridTemplateColumns = `repeat(${FILTERS[gp.tab].length}, minmax(0, 1fr))`;
@@ -12285,12 +12344,14 @@ function openGamePicker(){
     div.querySelectorAll('[data-gf]').forEach(el=>el.onchange = ()=>{ f[el.dataset.gf] = el.value || undefined; drawFilters(); list(); });
   };
   const list = ()=>{
-    const f = gp.f[gp.tab] || {}, keep = x=>FILTERS[gp.tab].every(([k, , , test])=>!f[k] || test(x, f[k]));
+    const f = gp.f[gp.tab] || {}, keep = x=>(FILTERS[gp.tab] || []).every(([k, , , test])=>!f[k] || test(x, f[k]));
     let rows;
     // each game: its players and result, then its date (one format for both lists), where it comes from, its length
     const res = r=>({ '1-0':'1 - 0', '0-1':'0 - 1', '1/2-1/2':'½ - ½' })[r] || '';
     const day = t=>{ const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-    if(gp.tab==='mine') rows = myGames.filter(keep).sort((a, b)=>gamePlayedAt(b) - gamePlayedAt(a)).map(g=>({ key:'mine:' + g.id, src:'mine', id:g.id,
+    if(gp.tab==='pgn') rows = gp.pgn.map(id=>{ const g = PGN_GAMES.get(id);
+        return { key:'pgn:' + id, src:'pgn', id, t:`${g.white || tr('White')} – ${g.black || tr('Black')}`, res:res(g.result), sub:[fmtGameDate(g.date), g.event].filter(Boolean).join(' · '), mv:Math.ceil(g.sans.length / 2) + ' moves' }; });
+    else if(gp.tab==='mine') rows = myGames.filter(keep).sort((a, b)=>gamePlayedAt(b) - gamePlayedAt(a)).map(g=>({ key:'mine:' + g.id, src:'mine', id:g.id,
         t:`${g.white || '?'} – ${g.black || '?'}`, res:res(g.result),
         sub:[fmtGameDate(g.playedAt ? day(g.playedAt) : g.year), SPEED_NAMES[g.speed], siteOf(g)==='chesscom' ? 'Chess.com' : 'Lichess'].filter(Boolean).join(' · '), mv:Math.ceil(g.sans.length / 2) + ' moves' }));
     else rows = Object.keys(GAME_MOVES).filter(id=>!(GAME_INFO[id] || {}).skip && keep(id)).sort((a, b)=>String((GAME_INFO[b] || {}).date || '').localeCompare(String((GAME_INFO[a] || {}).date || '')) || (+b.slice(1) - +a.slice(1))).map(id=>{
@@ -12302,9 +12363,11 @@ function openGamePicker(){
     // ones as the list nears its end; the number of games found above it
     const PAGE = 150, run = gp.run = {}, box = document.getElementById('gpList');
     const cnt = document.getElementById('gpCount'); if(cnt) cnt.textContent = rows.length ? `${rows.length} game${rows.length===1 ? '' : 's'}` : '';
-    const rowHtml = r=>`<button class="gp-row" data-load="${escHtml(r.key)}"><span class="gp-t"><b>${escHtml(r.t)}</b>${r.res ? `<span class="gp-res">${r.res}</span>` : ''}</span><small><span>${escHtml(r.sub)}</span><span class="gp-sep"> · </span><span class="gp-mv">${escHtml(r.mv)}</span></small></button>`;
+    const rowHtml = r=>`<button class="gp-row" data-load="${escHtml(r.key)}"><span class="gp-t"><b>${escHtml(r.t)}</b>${r.res ? `<span class="gp-res">${r.res}</span>` : ''}</span><small><span>${escHtml(r.sub)}</span>${r.sub ? '<span class="gp-sep"> · </span>' : ''}<span class="gp-mv">${escHtml(r.mv)}</span></small></button>`;
     const fill = (i, end)=>{ if(gp.run!==run || !document.getElementById('gpModal')) return;
-      for(const r of rows.slice(i, Math.min(i + 15, end))){ const n = gameErrors(r.src, r.id), el = n && div.querySelector(`[data-load="${CSS.escape(r.key)}"] .gp-mv`); if(el) el.textContent = r.mv + ` · Errors: ${n.w} – ${n.b}`; }
+      for(const r of rows.slice(i, Math.min(i + 15, end))){ const n = gameErrors(r.src, r.id), cut = r.src==='pgn' && gameData('pgn', r.id).cut;
+        if(cut) r.mv = `Unreadable after move ${Math.ceil((gameData('pgn', r.id).fens.length - 1) / 2)}`;
+        const el = (n || cut) && div.querySelector(`[data-load="${CSS.escape(r.key)}"] .gp-mv`); if(el) el.textContent = r.mv + (n ? ` · Errors: ${n.w} – ${n.b}` : ''); }
       if(i + 15 < end) setTimeout(()=>fill(i + 15, end), 0); };
     let shown = 0;
     const more = ()=>{
@@ -12317,13 +12380,13 @@ function openGamePicker(){
       });
       setTimeout(()=>fill(from, shown), 0);
     };
-    box.innerHTML = rows.length ? '' : `<p class="xpg-note">${gp.tab==='mine' && !myGames.length ? 'No games yet: link Lichess or Chess.com in your profile.' : 'No game found.'}</p>`;
+    box.innerHTML = rows.length || gp.tab==='pgn' && !gp.bad ? '' : `<p class="xpg-note">${gp.tab==='mine' && !myGames.length ? 'No games yet: link Lichess or Chess.com in your profile.' : 'No game found.'}</p>`;
     box.scrollTop = 0; more();
     box.onscroll = ()=>{ if(box.scrollTop + box.clientHeight > box.scrollHeight - 600) more(); };
   };
   if(!masterPassData) loadMasterPass().then(()=>{ if(document.getElementById('gpModal')===div && gp.tab==='masters') list(); });   // (the master games' errors, once their evaluations are in)
   div.querySelectorAll('[data-gp]').forEach(b=>b.onclick = ()=>{ if(b.dataset.gp==='mine' && connectNeeded()){ openConnect(); return; } gp.tab = b.dataset.gp; div.querySelectorAll('[data-gp]').forEach(y=>y.classList.toggle('active', y===b)); drawFilters(); list(); });
-  drawFilters(); list();
+  gp.bad = false; drawFilters(); list();
 }
 // The six imbalances at once, from Stockfish's evaluation table (no search): shown while the short mate
 // check (aspectsEntry) runs, which only changes them when there is a mate.
