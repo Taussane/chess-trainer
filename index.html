@@ -2169,7 +2169,7 @@ function preemptForOpen(){
   if(sfCurrentJob && sfCurrentJob.bg && !sfCurrentJob.yielded && sfQueue.some(q=>!q.bg)){ repYieldBg(); return; }   // (a check of your games gives way to any other search, checked again later)
   const j = sfCurrentJob, cur = typeof curPos!=='undefined' && curPos && ACTIVITIES.includes(screen) ? curPos.fen : null;
   if(!j || j.movetime || j.preempted || (cur && j.fen===cur)) return;
-  const forOpen = (cur && sfQueue.some(q=>q.fen===cur)) || (screen==='explorer' && !j.explorer && sfQueue.some(q=>q.explorer || q.fen===curFen()))   // (the explorer's position, and its mate check, too)
+  const forOpen = (cur && sfQueue.some(q=>q.fen===cur)) || (screen==='explorer' && !j.explorer && (sfQueue.some(q=>q.explorer || q.fen===curFen()) || bgQueue.some(q=>q.review)))   // (or the game being analysed there) (the explorer's position, and its mate check, too)
     || (typeof repBoardShown==='function' && repBoardShown() && !j.explorer && sfQueue.some(q=>q.explorer));   // (a repertoire board's: as the explorer's)
   const overLow = j.low && sfQueue.some(q=>!q.low);
   const overNext = sfQueue.some(q=>q.next > (j.next || 0));   // a position about to be needed, asked for since
@@ -2338,6 +2338,8 @@ function onEngineMessage(e){
       // Stopped for the open position: searched again later, in full; unless it had already searched 3 s
       // (what a review takes anyway), then it's kept.
       if(job && job.preempted && (result===FAILED || result.ms < REVIEW_CAP_MS)){ job.preempted = false; sfQueue.push(job); pumpEngineQueue(); return; }
+      // A search of a game's analysis stopped for the position shown: searched again in full, never kept cut short
+      if(job && job.own && job.yielded && (result===FAILED || result.ms < 0.9 * job.movetime && (result.depth || 0) < (job.depth || 99))){ job.yielded = false; bgQueue.unshift(job); pumpEngineQueue(); return; }
       if(resolve) resolve(result);
       setTimeout(pumpEngineQueue, 0);   // (after the result is read: a review asking for its next search right away goes first)
     }
@@ -2380,7 +2382,11 @@ function pumpEngineQueue(){
   for(let i = 0; i < 6; i++){ const f = pick[i]; pick[i] = j=>!j.bg && f(j); }   // (your games' checks (Opening trainer): after everything else)
   let at = checksFirst() ? sfQueue.findIndex(j=>j.bg) : -1;
   if(at < 0) for(const [i, f] of pick.entries()){ if(i===4 && bgQueue.length && !sfLastWasBg) break; if(i===6 && bgQueue.length && !sfLastWasBg) break; at = sfQueue.findIndex(f); if(at >= 0) break; }   // (what the home page prepared takes turns with your games' analysis, like the rest)
-  const job = at >= 0 ? sfQueue.splice(at, 1)[0] : bgQueue.length ? bgQueue.shift() : null;
+  // The explorer's game being analysed: right after the position shown (and its quick mate check), before your games' analysis and
+  // anything prepared ahead, which wait until its graph is complete
+  let rv = screen==='explorer' && explorer ? bgQueue.findIndex(j=>j.review) : -1;
+  if(rv >= 0){ at = sfQueue.findIndex(j=>!!j.explorer); if(at < 0) at = sfQueue.findIndex(j=>!!j.movetime && !j.bg && j.fen===explorerPos().fen); if(at >= 0) rv = -1; }
+  const job = at >= 0 ? sfQueue.splice(at, 1)[0] : bgQueue.length ? bgQueue.splice(Math.max(0, rv), 1)[0] : null;
   if(job) sfLastWasBg = at < 0;
   if(!job) return;
   if(!job.diagWrapped){ job.diagWrapped = true; const res = job.resolve, kind = job.kind || (job.bg ? 'games: analysis and checks' : job.movetime ? 'exercise: timed search' : job.low ? 'exercise: search prepared ahead' : 'exercise: full search'), t = ()=>performance.now();
@@ -2418,7 +2424,7 @@ function bgEval(fen, opts){
   opts = opts || {};
   return new Promise(resolve=>{
     if(sfState==='error'){ resolve(FAILED); return; }
-    bgQueue.push({fen, searchmoves:opts.searchmoves, multipv:opts.multipv, movetime:opts.movetime || OWN.checkMs, depth:opts.depth, bg:true, resolve});
+    bgQueue.push({fen, searchmoves:opts.searchmoves, multipv:opts.multipv, movetime:opts.movetime || OWN.checkMs, depth:opts.depth, bg:true, own:true, review:!!opts.review, resolve});
     pumpEngineQueue();
   });
 }
@@ -12030,11 +12036,11 @@ function explorerLoadGame(src, id, at, opts){
 // core): its best move and evaluation for the side to play, "e2e4:25" or "f7f8q:m3" ('' when the game is over, null
 // when the search failed). A position met again (openings) isn't searched twice in a visit.
 const REVIEW_SEEN = new Map();
-async function reviewSearch(fen){
+async function reviewSearch(fen, first){   // (first: the game on screen, before the other analyses)
   const key = fen.split(' ').slice(0, 4).join(' ');
   if(REVIEW_SEEN.has(key)) return REVIEW_SEEN.get(key);
   if(new Chess(fen).game_over()) return '';
-  const r = await bgEval(fen, { multipv:1, movetime:GAME_MS, depth:LIVE_DEPTH });
+  const r = await bgEval(fen, { multipv:1, movetime:GAME_MS, depth:LIVE_DEPTH, review:first });
   if(evalFailed(r) || !r || !r.lines || !r.lines.length || (r.lines[0].cp==null && r.lines[0].mate==null)) return null;
   const l = r.lines[0], v = l.uci + ':' + (l.mate!=null ? 'm' + l.mate : Math.round(l.cp));
   REVIEW_SEEN.set(key, v); return v;
@@ -12054,6 +12060,7 @@ function loadMasterPass(){
 }
 async function explorerAnalyse(G){
   const shown = ()=>{ if(explorer && explorer.game===G && screen==='explorer' && (explorer.mode==='game' || explorer.mode==='stats') && !document.getElementById('gpModal')) render(); };
+  delete G.E.failed;   // (opened again: what failed is tried again)
   if(G.src==='masters'){
     const mp = await loadMasterPass(), ls = String(mp[G.id] || '').split(' ');
     for(let k = 0; k < G.fens.length && k < ls.length; k++){
@@ -12067,9 +12074,9 @@ async function explorerAnalyse(G){
     if(G.E[k] && G.E[k].best!==undefined || G.E.failed && G.E.failed.has(k)) continue;
     const c = new Chess(G.fens[k]);
     if(c.game_over()){ const w = G.fens[k].split(' ')[1]==='w' ? 1 : -1; G.E[k] = c.in_checkmate() ? { cp:null, mate:-w, best:null } : { cp:0, mate:null, best:null }; shown(); continue; }   // (the game's end: nothing to search, the chart completed all the same)
-    const v = await reviewSearch(G.fens[k]);
+    const v = await reviewSearch(G.fens[k], true);
     if(!explorer || explorer.game!==G) return;
-    if(!v){ G.E.failed = G.E.failed || new Set(); G.E.failed.add(k); continue; }
+    if(!v){ G.E.failed = G.E.failed || new Set(); G.E.failed.add(k); shown(); continue; }
     const e = reviewEntry(v, G.fens[k]); G.E[k] = { ...(G.E[k] || e), best: e.best };
     const g = G.src==='mine' && currentGame(G.id); if(g && passLines(g, k)===null){ reviewStore(g, k, v); G.kept = true; }   // (kept with your game: saved at the end)
     shown();
@@ -12460,9 +12467,10 @@ function renderExplorer(){
   if(x.popOn==null){ x.popOn = false; try{ x.popOn = localStorage.getItem('cst.xpPop')==='on'; }catch(e){} }
   const ev = x.engineOn ? explorerEval(fen) : null, failed = evalFailed(ev);
   // the position on screen first: its searches move to the front of the queue, and the explorer's search
-  // of a position you've left stops (what it found is kept)
+  // of a position you've left stops for good (asked again when you're back on it: put back in the queue, it started
+  // and was stopped again at each redraw, for ever, and nothing else was searched)
   const mineFirst = sfQueue.filter(j=>j.fen===fen); if(mineFirst.length){ for(const j of mineFirst) sfQueue.splice(sfQueue.indexOf(j), 1); sfQueue.unshift(...mineFirst); }
-  const c = sfCurrentJob; if(c && c.explorer && c.fen!==fen && !c.preempted){ c.preempted = true; stopForWait(c); }
+  const c = sfCurrentJob; if(c && c.explorer && c.fen!==fen && !c.yielded){ c.yielded = true; stopForWait(c); }
   const vals = explorerShownVals(x, fen, explorerVals(fen));
   if(x.aspView && vals && isOff(vals, { key:x.aspView })){ x.aspView = null; x.aspPiece = x.aspKing = null; }   // (an imbalance switched off by the move, Space after trades: its marks go too)
   const done = ev && !failed && ev.lines.length ? ev.lines[0] : null, live = !ev && x.engineOn ? explorerLive[fen] : null;

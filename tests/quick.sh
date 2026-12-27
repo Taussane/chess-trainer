@@ -39,6 +39,8 @@ TESTS=(
   tests/lichess_review.js
   tests/mate_grades.js
   tests/explorer_engine.js
+  tests/explorer_review.js
+  tests/explorer_pgn.js
   tests/docs.js
   tests/website.py
 )
