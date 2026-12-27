@@ -75,7 +75,7 @@ function repImChapters(text, fromStudy){
     const h = g.headers, o = (h.Orientation || '').toLowerCase(), op = openingOf((repKey(g.root.fen)===repKey(EXPLORER_START) ? [] : repNamedWay(g.root.fen) || []).concat(main));   // (from a position: named with the moves leading there)
     const name = fromStudy && h.ChapterName ? (h.StudyName ? h.StudyName + ' · ' : '') + h.ChapterName : op ? op.replace(': ', ' · ') : h.Event && h.Event!=='?' ? h.Event : 'Imported chapter';
     const fam = op && openingCatalog().root.kids.get(openingFam(op));   // (no orientation: the side that chooses its opening, or the repertoire's shown)
-    out.push({ name, col:o ? (o==='black' ? 'b' : 'w') : (fam && fam.side) || rep.c || 'w', fixed:!!o, lines, main, pgn:part.replace(/^\[(Event|Site|ChapterName|ChapterURL|StudyName|Orientation|Annotator|UTCDate|UTCTime)\s.*\]\s*$/gm, '').trim() });
+    out.push({ name, col:o ? (o==='black' ? 'b' : 'w') : (fam && fam.side) || rep.c || 'w', fixed:!!o, lines, main, pgn:repPartPgn(part) });   // (no blank line within its headers: Lichess would make two chapters of it, an empty one with its name and "Chapter 4")
   }
   return out;
 }
@@ -120,7 +120,8 @@ async function repImImport(){
   repStudyNote = done ? `${done} ${done > 1 ? 'chapters' : 'chapter'} imported to your Lichess study.${err ? ' Not all: ' + err : ''}` : `Not imported: ${err}`;
   st.studyAt = 0; repSave();   // (said until your lines are read back: then straight to Repertoire)
   for(let i = 0; i < 100 && repSyncing; i++) await new Promise(r=>setTimeout(r, 100));   // (a sync under way: after it, read again)
-  try{ await repSyncStudy(true); }catch(e){}
+  try{ await repSyncStudy(true); if(done && BETA) repActComplete();   // (the beta first)
+   }catch(e){}
   im.busy = ''; im.sel = null; const here = screen==='repertoire' && rep.view==='import'; if(rep.view==='import') rep.view = 'review'; if(screen==='repertoire') render(); if(here) pageTop();
 }
 function renderRepImport(){

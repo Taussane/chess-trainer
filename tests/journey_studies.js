@@ -16,7 +16,7 @@ const ONLY = process.argv[2], SITE = process.argv[3];
       const r = await D.drill({ wrong: true }); check('a line drilled to its end by taps, after a wrong move and Try again', r.done && r.key === r.of, r);
       const st = await D.p.evaluate(() => repCounts(['w', 'b'])); check('1 checked today, one of them due again', st.today === 1, st);
       await D.tap('#repNext', 900); const r2 = await D.drill(); check('Next line: another one, drilled', r2.done && r2.of !== r.of, [r.of, r2.of]);
-      const E = await T.device(site, F, { storage: { 'cst.rep': JSON.stringify({ study: S[0].id }) } }); await E.open(); await E.settle(); const L3 = await E.lines(); check('another device, from the study: the same lines', JSON.stringify(L) === JSON.stringify(L3), [L, L3]);
+      const E = await T.device(site, F, { storage: { 'cst.rep': JSON.stringify({ study: S[0].id }) } }); await E.open(); await E.settle(); const L3 = await E.lines(); check('another device, from the study: the same lines', JSON.stringify(L) === JSON.stringify(L3), ['w', 'b'].map(c => [L[c].filter(x => !L3[c].includes(x)), L3[c].filter(x => !L[c].includes(x))]));
       await D.cx.close(); await E.cx.close(); }
     // 2. chapters that start from a position, imported without the chapter leading there
     if (!ONLY || ONLY === '2') for (const [id, ch, n, key] of [['jrJsbfGa', 'Two Knights Attack', 'caro-kann', 'b'], ['ynIzoTxW', 'Classical Variation', 'scotch-game', 'w']]) { at(`${nm} ${ch} alone`); const F = lichess(), D = await T.device(site, F);

@@ -394,7 +394,7 @@ async function repPushChapter1(c, chIdx, opt){
     if(chId && r.status===400){   // (the chapter gone meanwhile, deleted on Lichess or by a reset: a new one)
       st.studyPgn = null; if(st.studyB) st.studyPgnB = null;
       r = await fetch(LICHESS + `/api/study/${sid}/import-pgn`, { method:'POST', headers:Object.assign({ 'Content-Type':'application/x-www-form-urlencoded' }, H), body:new URLSearchParams({ pgn, name:shown, orientation:c==='w' ? 'white' : 'black', variant:'standard' }) }); }
-    repStudyNote = r.ok ? '' : `Not updated in your Lichess study: ${r.status} ${(await r.text()).slice(0, 300)}`;
+    repStudyNote = r.ok ? (opt.keepNote ? repStudyNote : '') : `Not updated in your Lichess study: ${r.status} ${(await r.text()).slice(0, 300)}`;
     if(r.ok && (st.blank || []).includes(sid)){ st.blank = st.blank.filter(x=>x!==sid); await repDropBlank(sid, H); }   // (after a reset: the empty chapter kept for Lichess, gone now)
     if(r.ok && old) await fetch(LICHESS + `/api/study/${sid}/${old}`, { method:'DELETE', headers:H });
     if(r.ok || r.status >= 400 && r.status < 500 && ![401, 403, 408, 429].includes(r.status)) if(opt.keep || !REPERTOIRE[c].ch.includes(nm0) || repChapterPgn(c, REPERTOIRE[c].ch.indexOf(nm0))===pgn) repSent(c, nm0);   // (changed meanwhile: still to send)

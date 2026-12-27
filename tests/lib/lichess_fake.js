@@ -37,7 +37,9 @@ function lichess({ user = 'JourneyTester', others = {} } = {}) {
     if ((m = p.match(/^\/api\/study\/(\w{8})\.pgn$/))) { const s = F.studies[m[1]]; return s ? [200, F.pgn(s)] : [404, 'Not found']; }
     if ((m = p.match(/^\/api\/study\/(\w{8})\/import-pgn$/))) { const s = F.studies[m[1]]; if (!s) return [404, '']; if (!auth) return [401, ''];
       if (s.chapters.length >= 64) return [400, '{"error":"too many chapters"}'];
-      const c = { id: id('Ch'), name: (q.name || tag(q.pgn, 'Event') || 'Chapter ' + (s.chapters.length + 1)).slice(0, 100), o: q.orientation, fen: tag(q.pgn, 'FEN'), body: body(q.pgn) }; s.chapters.push(c); return [200, JSON.stringify({ chapters: [{ id: c.id, name: c.name }] })]; }
+// (as Lichess, StudyForm.importPgn: a blank line before a [ starts another chapter, only the first takes the name)
+      const cs = q.pgn.replace(/\r/g, '').trimStart().split(/\n\n(?=\[)/).filter(Boolean).map((g, i) => { const c = { id: id('Ch'), name: ((i ? '' : q.name) || tag(g, 'Event') || 'Chapter ' + (s.chapters.length + 1)).slice(0, 100), o: q.orientation, fen: tag(g, 'FEN'), body: body(g) }; s.chapters.push(c); return c; });
+      return [200, JSON.stringify({ chapters: cs.map(c => ({ id: c.id, name: c.name })) })]; }
     if ((m = p.match(/^\/api\/study\/(\w{8})\/(\w{8})(\/moves|\/tags|\.pgn)?$/))) { const s = F.studies[m[1]], c = s && s.chapters.find(x => x.id === m[2]);
       if (!c) return [m[3] === '/moves' ? 400 : 404, '{"error":"No such chapter"}'];
       if (method === 'DELETE') { s.chapters = s.chapters.filter(x => x !== c); if (!s.chapters.length) s.chapters = [{ id: id('Ch'), name: 'Chapter 1', o: 'white', fen: '', body: '*' }]; return [204, '']; }

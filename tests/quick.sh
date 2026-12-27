@@ -21,6 +21,7 @@ TESTS=(
   tests/repertoire_build.js
   tests/repertoire_rare.js
   tests/repertoire_studymix.js
+  tests/repertoire_transpose.js
   tests/repertoire_games.js
   tests/repertoire_readd.js
   tests/repertoire_notation.js

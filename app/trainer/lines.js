@@ -70,7 +70,7 @@ function repKeep(){   // (the browser's storage full: what can be asked again ma
 // 1. a line once, its moves legal; 2. a move one of your lines has is never hidden (rm); 3. rm only for moves your study
 // has; 4. every line in a chapter that exists; 5. no chapter made by the app without a line, or its deletion on Lichess
 // to come; 6. a line a longer one of yours goes on from is in that one's chapter
-// (an opening's never in a chapter of yours).
+// (an opening's never in a chapter of yours, nor a line of your study's chapter in an opening's).
 let repLinesVer = 0, repLinesSig = '';
 function repTidy(fresh){
   const st = repStore; if(!st) return; const sure = fresh || !st.study, sending = !!st.study && (repPushN > 0 || (st.unsent || []).length > 0);   // (sending: Lichess may still get what was written before a change)
@@ -83,7 +83,7 @@ function repTidy(fresh){
     for(const c of ['w', 'b']){ const mine = new Set(repStudyPaths(c).filter(([n])=>!made(c, n)).flatMap(([, l])=>repPairs(l))); st.rm = st.rm.filter(x=>x.c!==c || !mine.has(x.k + ' ' + x.san)); } }
   const used = { w:new Set(), b:new Set() }; for(const x of st.lines) for(const p of repPairs(x.line)) used[x.c].add(p);
   st.rm = st.rm.filter(x=>!used[x.c].has(x.k + ' ' + x.san) && (!sure || sending || ((REPERTOIRE[x.c].n || {})[x.k] || []).some(m=>m[0]===x.san)));
-  for(const x of st.lines){ const t = x.line.join(' ') + ' ', on = st.lines.filter(y=>y!==x && y.c===x.c && y.ch && (x.own || made(y.c, y.ch)) && (y.line.join(' ') + ' ').startsWith(t)); if(on.length && !on.some(y=>y.ch===x.ch)) x.ch = on[0].ch; }
+  for(const x of st.lines){ const t = x.line.join(' ') + ' ', on = st.lines.filter(y=>y!==x && y.c===x.c && y.ch && (x.own || made(y.c, y.ch)) && !(made(y.c, y.ch) && x.ch && !made(x.c, x.ch) && read(x.c, x.ch)) && (y.line.join(' ') + ' ').startsWith(t)); if(on.length && !on.some(y=>y.ch===x.ch)) x.ch = on[0].ch; }
   st.rmL = st.rmL.filter(x=>!st.lines.some(l=>l.c===x.c && l.ch===x.ch && l.line.join(' ')===x.p));   // (in that chapter again)
   if(sure && !sending) st.rmL = !st.study ? [] : st.rmL.filter(x=>repStudyPaths(x.c, true).some(([n, l])=>n===x.ch && l.join(' ')===x.p));
   if(sure){
@@ -375,12 +375,16 @@ function repChunks_(c, every){   // (every: no transposition cut, every path, fo
   const list = [], seenChunk = new Set(), done = new Map();
   // (the beta: a position already gone on from by another order of moves in the same chapter ends this way there, a
   // line of its own, its continuation drilled once, by the first order: as many lines as the starter gave)
+  let sk = null; const studyKeys = ()=>sk || (sk = repStudyPaths(c).map(x=>x[1].join(' ') + ' '));
   const walk = (fen, path, seen)=>{
     const k = repKey(fen), mine = k.split(' ')[1]===c;
     let chNow = ''; for(const x of path){ const n = repChapter(c, x.m); if(n) chNow = n; }
     const ms = seen.has(k) || path.length > 80 || !every && done.get(k)===chNow ? [] : repMoves(c, k).filter(m=>mine ? m[1]===1 : m[1]===0);
     if(ms.length && !done.has(k)) done.set(k, chNow);
-    if(!ms.length){ cut(path); return; }
+    if(!ms.length){
+      // (ended there on your turn, your study going on: with your move, never one move short)
+      if(mine && !every && path.length && !seen.has(k) && done.get(k)===chNow){ const key = path.map(x=>x.san).join(' ') + ' ', a = repMoves(c, k).find(m=>m[1]===1 && studyKeys().some(t=>t.startsWith(key + m[0] + ' '))); if(a) path = path.concat({ m:a, san:a[0], fen, mine }); }
+      cut(path); return; }
     const seen2 = new Set(seen); seen2.add(k);
     for(const m of ms){ const g = repGame(fen), mv = g.move(m[0]); if(mv) walk(g.fen(), path.concat({ m, san:mv.san, fen, mine }), seen2); }
   };
@@ -413,7 +417,10 @@ function repChunks_(c, every){   // (every: no transposition cut, every path, fo
       if(ok) cut(path, true); }
     // (a path all of whose moves are your added lines' but isn't one of them (a piece of one, or one going on by another's
     // moves): not a line)
-    const recSetK = new Set(recs.map(x=>x.line.join(' ')).filter((k, i, a)=>!a.some(y=>y.startsWith(k + ' ')))); for(let i = list.length - 1; i >= 0; i--) if(!recSetK.has(list[i].key) && allRec(list[i])) list.splice(i, 1);
+    const recSetK = new Set(recs.map(x=>x.line.join(' ')).filter((k, i, a)=>!a.some(y=>y.startsWith(k + ' ')))); 
+    // (your study's own chapter ending there (its Setup), gone on from by an edited line of another of your chapters: still a line)
+    const ends = new Set(repStudyPaths(c).map(([n, l])=>n + '|' + l.join(' '))), setup = x=>{ const on = recs.filter(r=>r.line.join(' ').startsWith(x.key + ' ')); return ends.has(x.ch + '|' + x.key) && on.length && on.every(r=>r.own && r.ch!==x.ch); };
+    for(let i = list.length - 1; i >= 0; i--) if(!recSetK.has(list[i].key) && allRec(list[i]) && !setup(list[i])) list.splice(i, 1);
     for(const x of list){ const k = x.key + ' ', same = recK.find(r=>r.k===k && r.ch); if(same){ x.ch = same.ch; continue; }
       const on = new Set(recK.filter(r=>r.ch && r.k.startsWith(k)).map(r=>r.ch)); if(on.size===1) x.ch = [...on][0]; }
   }
@@ -624,10 +631,10 @@ function repChanged(c, f){
   const was = st.study ? new Map(REPERTOIRE[c].ch.map(n=>[n, txt(n)])) : new Map(); f(); repSave(); repGames = null;
   return st.study ? REPERTOIRE[c].ch.filter(n=>was.get(n)!==txt(n)) : [];
 }
-function repSendChapters(c, names){
+function repSendChapters(c, names, keepNote){   // (keepNote: what the page says stays: chapters just imported)
   const st = repLoad(); if(!st.study || !names.length) return;
   const empty = names.filter(n=>st.newCh.some(x=>x.c===c && x.name===n) && !st.lines.some(x=>x.c===c && x.ch===n)); repUnsent(c, empty, true); repUnsent(c, names);
-  (async()=>{ for(const n of names) if(await repPushChapter(c, n)) await repSplitCheck(c, n); for(const n of names) await repDropEmptyChapter(c, n); })();
+  (async()=>{ for(const n of names) if(await repPushChapter(c, n, { keepNote })) await repSplitCheck(c, n); for(const n of names) await repDropEmptyChapter(c, n); })();
 }
 // ---- What a player can do to the lines: one function each, called by its button and by the tests (tests/trainer_core.js);
 // adding an opening, its depth and Remove: repQueueBuild, repSetDepth; Import › Study: repImImport; Reset: repReset
@@ -649,6 +656,21 @@ function repActSave(ed, line, cut){
    
     if(!cut || line.length > ed.from && !st.lines.some(l=>l.c===ed.c && (l.line.join(' ') + ' ').startsWith(nk + ' '))) st.lines.push({ c:ed.c, line:line.slice(), src:'edit', own:1, ch:was && was.ch || ed.ch || undefined });
     st.skipL = st.skipL.filter(k=>!(k.c===ed.c && k.p===ed.p)); if(skip && !cut) st.skipL.push({ c:ed.c, p:nk }); }));
+}
+// After an import: a line of your study ending on your turn, in a position another line of yours answers (another order
+// of moves): your move there added to it, as by Edit; one nobody answers: left as it is
+function repActComplete(){
+  const st = repLoad();
+  for(const c of ['w', 'b']){ const made = new Set(st.newCh.filter(x=>x.c===c).map(x=>x.name)), ends = new Map(repStudyPaths(c).filter(([n])=>!made.has(n)).map(([n, l])=>[l.join(' '), n])), list = repChunks(c), yours = new Set(st.lines.filter(x=>x.c===c).map(x=>x.line.join(' '))), todo = [];   // (yours: one you cut there yourself stays so)
+    const mv = new Set(repStudyPaths(c).filter(([n])=>!made.has(n)).map(x=>x[1]).concat(st.lines.filter(x=>x.c===c && x.own).map(x=>x.line)).flatMap(l=>repPairs(l)));   // (your own moves only, never an opening's)
+    for(const x of list){ if(!ends.has(x.key) || yours.has(x.key) || list.some(y=>y.key.startsWith(x.key + ' '))) continue;
+      const g = repGame(); x.sans.forEach(m=>g.move(m)); if(g.turn()!==c) continue;
+      const k = repKey(g.fen()), a = repMoves(c, k).find(m=>m[1]===1 && mv.has(k + ' ' + m[0])); if(a) todo.push([ends.get(x.key), x.key, x.sans.concat(a[0])]); }
+    if(!todo.length) continue;
+    repSendChapters(c, repChanged(c, ()=>{ for(const [ch, p, line] of todo){ const skip = repSkippedAt(c, p);
+      st.lines = st.lines.filter(l=>l.c!==c || l.line.join(' ')!==p); for(const [n, l] of repStudyPaths(c)) if(l.join(' ')===p) st.rmL.push({ c, ch:n, p });
+      st.lines.push({ c, line, src:'edit', own:1, ch });
+      if(skip){ st.skipL = st.skipL.filter(k=>!(k.c===c && k.p===p)); st.skipL.push({ c, p:line.join(' ') }); } } }), true); }
 }
 // Add: a line by itself, in a chapter, yours (own: an opening's Remove keeps it); into your Lichess study too (a chapter
 // grown past 10 lines: split)
