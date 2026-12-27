@@ -718,8 +718,8 @@ function repLineHasNotes(c, sans){
 function repSource(d){ const t0 = performance.now(); try{ return repSource_(d); } finally{ const ms = performance.now() - t0; if(ms > 5) diagJob('trainer: repSource', ms); } }   // (timed, for the Timing log)
 function repSource_(d){
   if(!d || !d.ch) return 'Repertoire';
-  const i = d.ch.indexOf(': ');
-  return escHtml(i < 0 ? d.ch : d.ch.slice(0, i) + ' · ' + d.ch.slice(i + 2));
+  const x = d.chunk, nm = x ? repShownCh(x) : d.ch, i = nm.indexOf(': ');   // (as Repertoire shows it: "Chapter 20" by its opening and variation)
+  return escHtml(i < 0 ? nm : nm.slice(0, i) + ' · ' + nm.slice(i + 2));
 }
 const repPlayer = (fen, c)=>`<div class="pl-line">${c==='w' ? 'White' : 'Black'}${materialHtml(fen, c)}</div>`;
 const REP_ICONS = {
