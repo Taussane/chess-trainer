@@ -12053,6 +12053,7 @@ function loadMasterPass(){
   return masterPass;
 }
 async function explorerAnalyse(G){
+  const shown = ()=>{ if(explorer && explorer.game===G && screen==='explorer' && (explorer.mode==='game' || explorer.mode==='stats') && !document.getElementById('gpModal')) render(); };
   if(G.src==='masters'){
     const mp = await loadMasterPass(), ls = String(mp[G.id] || '').split(' ');
     for(let k = 0; k < G.fens.length && k < ls.length; k++){
@@ -12065,13 +12066,13 @@ async function explorerAnalyse(G){
     if(!explorer || explorer.game!==G) return;
     if(G.E[k] && G.E[k].best!==undefined || G.E.failed && G.E.failed.has(k)) continue;
     const c = new Chess(G.fens[k]);
-    if(c.game_over()){ const w = G.fens[k].split(' ')[1]==='w' ? 1 : -1; G.E[k] = c.in_checkmate() ? { cp:null, mate:-w, best:null } : { cp:0, mate:null, best:null }; continue; }
+    if(c.game_over()){ const w = G.fens[k].split(' ')[1]==='w' ? 1 : -1; G.E[k] = c.in_checkmate() ? { cp:null, mate:-w, best:null } : { cp:0, mate:null, best:null }; shown(); continue; }   // (the game's end: nothing to search, the chart completed all the same)
     const v = await reviewSearch(G.fens[k]);
     if(!explorer || explorer.game!==G) return;
     if(!v){ G.E.failed = G.E.failed || new Set(); G.E.failed.add(k); continue; }
     const e = reviewEntry(v, G.fens[k]); G.E[k] = { ...(G.E[k] || e), best: e.best };
     const g = G.src==='mine' && currentGame(G.id); if(g && passLines(g, k)===null){ reviewStore(g, k, v); G.kept = true; }   // (kept with your game: saved at the end)
-    if(screen==='explorer' && (explorer.mode==='game' || explorer.mode==='stats') && !document.getElementById('gpModal')) render();
+    shown();
   }
   const g = G.kept && currentGame(G.id); if(g) saveMyGame(g);
 }
