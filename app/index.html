@@ -7310,6 +7310,13 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess studies allowed: create the study now.": "Études Lichess autorisées : créez l'étude maintenant.",
+"Lichess didn't give the permission. Try again.": "Lichess n'a pas donné l'autorisation. Réessayez.",
+"This shared position couldn't be opened (offline?).": "Cette position partagée n'a pas pu être ouverte (hors ligne ?).",
+"no chapters with moves in it.": "aucun chapitre avec des coups.",
+"couldn't reach the server": "serveur injoignable",
+"couldn't reach Lichess": "Lichess injoignable",
+"couldn't reach Chess.com": "Chess.com injoignable",
 "Paste one or more games": "Collez une ou plusieurs parties",
 "Open a file": "Ouvrir un fichier",
 "Can you find good moves when there's no single tactic?": "Quels bons coups si aucune tactique ne s'impose ?",
@@ -7403,7 +7410,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "In your Black repertoire": "Dans votre répertoire Noirs",
 "In your White repertoire": "Dans votre répertoire Blancs",
 "In your White and Black repertoires": "Dans vos répertoires Blancs et Noirs",
-"that study isn't public, or isn't yours": "cette étude n'est pas publique, ou pas à vous",
+"that study isn't public, or isn't yours.": "cette étude n'est pas publique, ou pas à vous.",
 "Opening trainer": "Ouvertures",
 "Your openings, line by line.": "Vos ouvertures, ligne par ligne.",
 "Train your strategy beyond tactics puzzles: read the imbalances, find good candidates, choose the best.": "Entraînez votre stratégie au-delà des problèmes tactiques : lisez les déséquilibres, trouvez de bons candidats, choisissez le meilleur.",
@@ -8001,6 +8008,8 @@ const I18N_FR_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Vérification de ${n} ${n==='1' ? 'position' : 'positions'} de vos parties…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Import du chapitre $1 sur $2…'],
   // the line screens' question
+  [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Chapitres renommés sur Lichess ($1).'],
+  [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, "Lichess n'a pas renommé les chapitres ($1) : supprimez l'étude et recréez-la pour avoir les nouveaux noms."],
   [/^Unreadable after move (\d+)$/, 'Illisible après le coup $1'],
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'Le meilleur coup du moteur et le plus joué ici ($1 %).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'Le meilleur coup du moteur ici ($1 %).'],
@@ -8092,9 +8101,9 @@ const I18N_FR_RE = [
   [/^Analysing your games: (\d+) left, about (.+)…$/, 'Vos parties : encore $1, environ $2…'],
   [/^Lichess connected: your last (\d+) Lichess games will sync automatically\.$/, 'Lichess connecté : vos $1 dernières parties Lichess se synchroniseront automatiquement.'],
   [/^No Chess\.com player named (.+)\.$/, 'Aucun joueur Chess.com nommé $1.'],
-  [/^Couldn't check Chess\.com: (.+)\.$/, 'Impossible de vérifier Chess.com : $1.'],
+  [/^Couldn't check (Chess\.com|Lichess): (.+)\.$/, (m, s, e)=>`Impossible de vérifier ${s} : ${tr(e)}.`],
   [/^Lichess didn't answer \(error (\d+)\)$/, "Lichess n'a pas répondu (erreur $1)"],
-  [/^Lichess couldn't be added to your account: (.+)\.$/, "Lichess n'a pas pu être ajouté à votre compte : $1."],
+  [/^Lichess couldn't be added to your account: (.+)\.$/, (m, e)=>`Lichess n'a pas pu être ajouté à votre compte : ${tr(e)}.`],
   [/^Next \((\d+) left\) ›$/, 'Suivante ($1 restantes) ›'],
   [/^(.+) ›$/, (m, a)=>tr(a) + ' ›'],
   [/^(\d+) of 4$/, '$1 sur 4'],
@@ -8102,7 +8111,7 @@ const I18N_FR_RE = [
   [/^(\d) left$/, (m, n)=>`${n} restant${n==='1' ? '' : 's'}`],
   [/^(.+): who has the decisive edge\?$/, (m, a)=>tr(a) + " : qui a l'avantage décisif ?"],
   [/^Accuracy (\d+)% · Average (.+)$/, 'Précision $1 % · Moyenne $2'],
-  [/^(Added \d+ games? by|Finished \d+ games? that)/, t=>t   // the games import note, piece by piece
+  [/^(Added \d+ games? by|Finished \d+ games? that).*$/, t=>t   // the games import note, piece by piece
     .replace(/^Added (\d+) games? by /, (m, n)=>`${n} partie${n==='1' ? '' : 's'} ajoutée${n==='1' ? '' : 's'} de `)
     .replace(/\((\d+) already analysed by Lichess\)/, '($1 déjà analysées par Lichess)').replace('Skipped: ', 'Ignorées : ')
     .replace(/(\d+) already added/, '$1 déjà ajoutées').replace(/(\d+) UltraBullet games?/, '$1 en UltraBullet')
@@ -8112,6 +8121,13 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess studies allowed: create the study now.": "Lichess-Studien erlaubt: Erstelle jetzt die Studie.",
+"Lichess didn't give the permission. Try again.": "Lichess hat die Erlaubnis nicht erteilt. Versuche es erneut.",
+"This shared position couldn't be opened (offline?).": "Diese geteilte Stellung konnte nicht geöffnet werden (offline?).",
+"no chapters with moves in it.": "keine Kapitel mit Zügen.",
+"couldn't reach the server": "Server nicht erreichbar",
+"couldn't reach Lichess": "Lichess nicht erreichbar",
+"couldn't reach Chess.com": "Chess.com nicht erreichbar",
 "Paste one or more games": "Eine oder mehrere Partien einfügen",
 "Open a file": "Datei öffnen",
 "Can you find good moves when there's no single tactic?": "Findest du gute Züge, wenn keine Taktik heraussticht?",
@@ -8205,7 +8221,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "In your Black repertoire": "In deinem Schwarz-Repertoire",
 "In your White repertoire": "In deinem Weiß-Repertoire",
 "In your White and Black repertoires": "In deinem Weiß- und Schwarz-Repertoire",
-"that study isn't public, or isn't yours": "diese Studie ist nicht öffentlich oder nicht deine",
+"that study isn't public, or isn't yours.": "diese Studie ist nicht öffentlich oder nicht deine.",
 "Opening trainer": "Eröffnungen",
 "Your openings, line by line.": "Deine Eröffnungen, Linie für Linie.",
 "Train your strategy beyond tactics puzzles: read the imbalances, find good candidates, choose the best.": "Trainiere deine Strategie jenseits von Taktikaufgaben: Ungleichgewichte lesen, gute Kandidaten finden, den besten wählen.",
@@ -8789,6 +8805,13 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess studies allowed: create the study now.": "Estudios de Lichess autorizados: crea el estudio ahora.",
+"Lichess didn't give the permission. Try again.": "Lichess no dio el permiso. Inténtalo de nuevo.",
+"This shared position couldn't be opened (offline?).": "No se pudo abrir esta posición compartida (¿sin conexión?).",
+"no chapters with moves in it.": "ningún capítulo con jugadas.",
+"couldn't reach the server": "no se pudo conectar con el servidor",
+"couldn't reach Lichess": "no se pudo conectar con Lichess",
+"couldn't reach Chess.com": "no se pudo conectar con Chess.com",
 "Paste one or more games": "Pega una o varias partidas",
 "Open a file": "Abrir un archivo",
 "Can you find good moves when there's no single tactic?": "¿Buenas jugadas cuando ninguna táctica destaca?",
@@ -8882,7 +8905,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "In your Black repertoire": "En tu repertorio con negras",
 "In your White repertoire": "En tu repertorio con blancas",
 "In your White and Black repertoires": "En tus repertorios con blancas y negras",
-"that study isn't public, or isn't yours": "ese estudio no es público o no es tuyo",
+"that study isn't public, or isn't yours.": "ese estudio no es público o no es tuyo.",
 "Opening trainer": "Aperturas",
 "Your openings, line by line.": "Tus aperturas, línea a línea.",
 "Train your strategy beyond tactics puzzles: read the imbalances, find good candidates, choose the best.": "Entrena tu estrategia más allá de los problemas tácticos: lee los desequilibrios, encuentra buenas candidatas, elige la mejor.",
@@ -9466,6 +9489,13 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess studies allowed: create the study now.": "Studi Lichess autorizzati: crea ora lo studio.",
+"Lichess didn't give the permission. Try again.": "Lichess non ha dato il permesso. Riprova.",
+"This shared position couldn't be opened (offline?).": "Impossibile aprire questa posizione condivisa (offline?).",
+"no chapters with moves in it.": "nessun capitolo con mosse.",
+"couldn't reach the server": "server non raggiungibile",
+"couldn't reach Lichess": "Lichess non raggiungibile",
+"couldn't reach Chess.com": "Chess.com non raggiungibile",
 "Paste one or more games": "Incolla una o più partite",
 "Open a file": "Apri un file",
 "Can you find good moves when there's no single tactic?": "Trovi buone mosse quando nessuna tattica spicca?",
@@ -9559,7 +9589,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "In your Black repertoire": "Nel tuo repertorio col Nero",
 "In your White repertoire": "Nel tuo repertorio col Bianco",
 "In your White and Black repertoires": "Nei tuoi repertori col Bianco e col Nero",
-"that study isn't public, or isn't yours": "quello studio non è pubblico o non è tuo",
+"that study isn't public, or isn't yours.": "quello studio non è pubblico o non è tuo.",
 "Opening trainer": "Aperture",
 "Your openings, line by line.": "Le tue aperture, linea per linea.",
 "Train your strategy beyond tactics puzzles: read the imbalances, find good candidates, choose the best.": "Allena la tua strategia oltre i problemi di tattica: leggi gli squilibri, trova buone candidate, scegli la migliore.",
@@ -10161,6 +10191,8 @@ const I18N_DE_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>n==='1' ? 'Noch 1 Stellung deiner Partien wird geprüft…' : `Noch ${n} Stellungen deiner Partien werden geprüft…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Kapitel $1 von $2 wird importiert…'],
   // the line screens' question
+  [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Kapitel auf Lichess umbenannt ($1).'],
+  [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, 'Lichess hat die Kapitel nicht umbenannt ($1): Lösche die Studie und erstelle sie neu, um die neuen Namen zu erhalten.'],
   [/^Unreadable after move (\d+)$/, 'Nach Zug $1 nicht lesbar'],
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'Der beste Zug der Engine und der meistgespielte hier ($1 %).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'Der beste Zug der Engine hier ($1 %).'],
@@ -10253,9 +10285,9 @@ const I18N_DE_RE = [
   [/^Analysing your games: (\d+) left, about (.+)…$/, 'Analyse deiner Partien: noch $1, etwa $2…'],
   [/^Lichess connected: your last (\d+) Lichess games will sync automatically\.$/, 'Lichess verbunden: Deine letzten $1 Lichess-Partien werden automatisch synchronisiert.'],
   [/^No Chess\.com player named (.+)\.$/, 'Kein Chess.com-Spieler namens $1.'],
-  [/^Couldn't check Chess\.com: (.+)\.$/, 'Chess.com konnte nicht geprüft werden: $1.'],
+  [/^Couldn't check (Chess\.com|Lichess): (.+)\.$/, (m, s, e)=>`${s} konnte nicht geprüft werden: ${tr(e)}.`],
   [/^Lichess didn't answer \(error (\d+)\)$/, 'Lichess hat nicht geantwortet (Fehler $1)'],
-  [/^Lichess couldn't be added to your account: (.+)\.$/, 'Lichess konnte nicht zu deinem Konto hinzugefügt werden: $1.'],
+  [/^Lichess couldn't be added to your account: (.+)\.$/, (m, e)=>`Lichess konnte nicht zu deinem Konto hinzugefügt werden: ${tr(e)}.`],
   [/^Next \((\d+) left\) ›$/, 'Weiter (noch $1) ›'],
   [/^(.+) ›$/, (m, a)=>tr(a) + ' ›'],
   [/^(\d+) of 4$/, '$1 von 4'],
@@ -10263,7 +10295,7 @@ const I18N_DE_RE = [
   [/^(\d) left$/, (m, n)=>`noch ${n}`],
   [/^(.+): who has the decisive edge\?$/, (m, a)=>tr(a) + ': Wer hat den entscheidenden Vorteil?'],
   [/^Accuracy (\d+)% · Average (.+)$/, 'Genauigkeit $1 % · Durchschnitt $2'],
-  [/^(Added \d+ games? by|Finished \d+ games? that)/, t=>t
+  [/^(Added \d+ games? by|Finished \d+ games? that).*$/, t=>t
     .replace(/^Added (\d+) games? by /, (m, n)=>`${n} ${n==='1' ? 'Partie' : 'Partien'} hinzugefügt von `)
     .replace(/\((\d+) already analysed by Lichess\)/, '($1 bereits von Lichess analysiert)').replace('Skipped: ', 'Übersprungen: ')
     .replace(/(\d+) already added/, '$1 bereits hinzugefügt').replace(/(\d+) UltraBullet games?/, '$1 UltraBullet')
@@ -10287,6 +10319,8 @@ const I18N_ES_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Comprobando ${n} ${n==='1' ? 'posición' : 'posiciones'} más de tus partidas…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importando el capítulo $1 de $2…'],
   // the line screens' question
+  [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capítulos renombrados en Lichess ($1).'],
+  [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, 'Lichess no renombró los capítulos ($1): elimina el estudio y créalo de nuevo para tener los nuevos nombres.'],
   [/^Unreadable after move (\d+)$/, 'Ilegible tras la jugada $1'],
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'La mejor jugada del motor y la más jugada aquí ($1 %).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'La mejor jugada del motor aquí ($1 %).'],
@@ -10378,9 +10412,9 @@ const I18N_ES_RE = [
   [/^Analysing your games: (\d+) left, about (.+)…$/, 'Tus partidas: $1 por analizar, unos $2…'],
   [/^Lichess connected: your last (\d+) Lichess games will sync automatically\.$/, 'Lichess conectado: tus últimas $1 partidas de Lichess se sincronizarán automáticamente.'],
   [/^No Chess\.com player named (.+)\.$/, 'No hay ningún jugador de Chess.com llamado $1.'],
-  [/^Couldn't check Chess\.com: (.+)\.$/, 'No se pudo comprobar Chess.com: $1.'],
+  [/^Couldn't check (Chess\.com|Lichess): (.+)\.$/, (m, s, e)=>`No se pudo comprobar ${s}: ${tr(e)}.`],
   [/^Lichess didn't answer \(error (\d+)\)$/, 'Lichess no respondió (error $1)'],
-  [/^Lichess couldn't be added to your account: (.+)\.$/, 'No se pudo añadir Lichess a tu cuenta: $1.'],
+  [/^Lichess couldn't be added to your account: (.+)\.$/, (m, e)=>`No se pudo añadir Lichess a tu cuenta: ${tr(e)}.`],
   [/^Next \((\d+) left\) ›$/, 'Siguiente (quedan $1) ›'],
   [/^(.+) ›$/, (m, a)=>tr(a) + ' ›'],
   [/^(\d+) of 4$/, '$1 de 4'],
@@ -10388,7 +10422,7 @@ const I18N_ES_RE = [
   [/^(\d) left$/, (m, n)=>n==='1' ? 'queda 1' : `quedan ${n}`],
   [/^(.+): who has the decisive edge\?$/, (m, a)=>tr(a) + ': ¿quién tiene la ventaja decisiva?'],
   [/^Accuracy (\d+)% · Average (.+)$/, 'Precisión $1 % · Media $2'],
-  [/^(Added \d+ games? by|Finished \d+ games? that)/, t=>t
+  [/^(Added \d+ games? by|Finished \d+ games? that).*$/, t=>t
     .replace(/^Added (\d+) games? by /, (m, n)=>`${n} ${n==='1' ? 'partida añadida' : 'partidas añadidas'} de `)
     .replace(/\((\d+) already analysed by Lichess\)/, '($1 ya analizadas por Lichess)').replace('Skipped: ', 'Omitidas: ')
     .replace(/(\d+) already added/, '$1 ya añadidas').replace(/(\d+) UltraBullet games?/, '$1 UltraBullet')
@@ -10412,6 +10446,8 @@ const I18N_IT_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Verifica di ${n==='1' ? "un'altra posizione" : `altre ${n} posizioni`} delle tue partite…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importazione del capitolo $1 di $2…'],
   // the line screens' question
+  [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capitoli rinominati su Lichess ($1).'],
+  [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, 'Lichess non ha rinominato i capitoli ($1): elimina lo studio e crealo di nuovo per avere i nuovi nomi.'],
   [/^Unreadable after move (\d+)$/, 'Illeggibile dopo la mossa $1'],
   [/^The engine's best move and the most played here \((<?\d+)%\)\.$/, 'La mossa migliore del motore e la più giocata qui ($1%).'],
   [/^The engine's best move here \((<?\d+)%\)\.$/, 'La mossa migliore del motore qui ($1%).'],
@@ -10504,9 +10540,9 @@ const I18N_IT_RE = [
   [/^Analysing your games: (\d+) left, about (.+)…$/, 'Analisi delle tue partite: ancora $1, circa $2…'],
   [/^Lichess connected: your last (\d+) Lichess games will sync automatically\.$/, 'Lichess collegato: le tue ultime $1 partite di Lichess si sincronizzeranno automaticamente.'],
   [/^No Chess\.com player named (.+)\.$/, 'Nessun giocatore di Chess.com di nome $1.'],
-  [/^Couldn't check Chess\.com: (.+)\.$/, 'Impossibile verificare Chess.com: $1.'],
+  [/^Couldn't check (Chess\.com|Lichess): (.+)\.$/, (m, s, e)=>`Impossibile verificare ${s}: ${tr(e)}.`],
   [/^Lichess didn't answer \(error (\d+)\)$/, 'Lichess non ha risposto (errore $1)'],
-  [/^Lichess couldn't be added to your account: (.+)\.$/, 'Impossibile aggiungere Lichess al tuo account: $1.'],
+  [/^Lichess couldn't be added to your account: (.+)\.$/, (m, e)=>`Impossibile aggiungere Lichess al tuo account: ${tr(e)}.`],
   [/^Next \((\d+) left\) ›$/, 'Avanti (ne restano $1) ›'],
   [/^(.+) ›$/, (m, a)=>tr(a) + ' ›'],
   [/^(\d+) of 4$/, '$1 su 4'],
@@ -10514,7 +10550,7 @@ const I18N_IT_RE = [
   [/^(\d) left$/, (m, n)=>n==='1' ? 'ne resta 1' : `ne restano ${n}`],
   [/^(.+): who has the decisive edge\?$/, (m, a)=>tr(a) + ': chi ha il vantaggio decisivo?'],
   [/^Accuracy (\d+)% · Average (.+)$/, 'Precisione $1% · Media $2'],
-  [/^(Added \d+ games? by|Finished \d+ games? that)/, t=>t
+  [/^(Added \d+ games? by|Finished \d+ games? that).*$/, t=>t
     .replace(/^Added (\d+) games? by /, (m, n)=>`${n} ${n==='1' ? 'partita aggiunta' : 'partite aggiunte'} di `)
     .replace(/\((\d+) already analysed by Lichess\)/, '($1 già analizzate da Lichess)').replace('Skipped: ', 'Saltate: ')
     .replace(/(\d+) already added/, '$1 già aggiunte').replace(/(\d+) UltraBullet games?/, '$1 UltraBullet')

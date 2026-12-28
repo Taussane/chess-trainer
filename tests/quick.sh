@@ -7,7 +7,9 @@ export NODE_PATH="$(npm root -g)"
 python3 scripts/build-site.py > /dev/null || { echo "FAIL: the site doesn't build"; exit 1; }
 TESTS=(
   tests/lint_comments.js
-  tests/trainer_core.js
+  tests/trainer_core.js   # (5758: a line of yours hidden by the same one in another order, 27 Dec 2026)
+  "tests/trainer_core.js 5758 1"
+  tests/notices.js
   tests/smoke.py
   tests/board_layout.js
   tests/repertoire.js

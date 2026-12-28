@@ -449,7 +449,8 @@ function repChunks_(c, every){   // (every: no transposition cut, every path, fo
   // (the same positions to play, with the same moves of yours, reached by another move order: once; another move of
   // yours there (an alternative): a line of its own)
   const seenPos = new Set(), recSet = new Set(((repStore && repStore.lines) || []).filter(x=>x.c===c).map(x=>x.line.join(' ')));   // (a line you added: never merged)
-  for(let i = 0; i < list.length; i++){ if(recSet.has(list[i].key)) continue; const k = list[i].ch + '#' + list[i].mv.slice().sort().join('|'); if(seenPos.has(k)){ list.splice(i--, 1); continue; } seenPos.add(k); }
+  const lone = x=>[...recSet].some(r=>x.key.startsWith(r + ' ') && !list.some(y=>y!==x && (y.key + ' ').startsWith(r + ' ')));   // (nor the only one showing a line you added, a shorter one it goes on from)
+  for(let i = 0; i < list.length; i++){ if(recSet.has(list[i].key)) continue; const k = list[i].ch + '#' + list[i].mv.slice().sort().join('|'); if(seenPos.has(k) && !lone(list[i])){ list.splice(i--, 1); continue; } seenPos.add(k); }
   repChunkIdx[mk] = { idx, list };
   return list;
 }
