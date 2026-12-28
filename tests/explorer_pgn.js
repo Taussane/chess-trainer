@@ -1,4 +1,4 @@
-// The explorer's Load a game > PGN (beta), on a phone, by taps: one game pasted or opened from a file loads at once, several
+// The explorer's Load a game > PGN, on a phone, by taps: one game pasted or opened from a file loads at once, several
 // are listed, a game cut by an unreadable move says so, other text finds nothing; comments, variations, a set-up position,
 // Lichess's analysis. The engine is stood in for (it never answers). SHOTS=dir keeps screenshots, phone and desktop.
 const { chromium, devices } = require('playwright'); const { spawn } = require('child_process'); const fs = require('fs'), path = require('path');
@@ -16,7 +16,7 @@ const CUT = `1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Qh8 Nf6 5. O-O Be7 *`;
     await p.goto(`http://localhost:${PORT}/${at}`); await p.waitForTimeout(2500);
     await p.evaluate(() => { bgEval = () => new Promise(() => {}); screen = 'explorer'; render(); }); await p.waitForTimeout(400); return p; };
   try {
-    const p = await open({ ...devices['Pixel 5'] }, 'beta/');
+    const p = await open({ ...devices['Pixel 5'] }, '');
     const pick = async () => { await p.tap('#xpLoad'); await p.tap('[data-gp="pgn"]'); await p.waitForTimeout(100); };
     const state = () => p.evaluate(() => ({ open: !!document.getElementById('gpModal'), g: explorer && explorer.game && { t: explorer.game.title, n: explorer.fens.length - 1, last: explorer.sans[explorer.sans.length - 1] },
       rows: [...document.querySelectorAll('.gp-row')].map(x => x.innerText.replace(/\s+/g, ' ')), none: (document.querySelector('#gpList .xpg-note') || {}).textContent || '', v: (document.getElementById('gpPgn') || {}).value }));
@@ -43,9 +43,9 @@ const CUT = `1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Qh8 Nf6 5. O-O Be7 *`;
     check('a file opens too, with Lichess\'s analysis, not added to My games', !l.open && l.src === 'pgn' && l.ev >= l.n - 1 && l.mine === 0, l);
     await p.tap('#xpLoad'); await p.tap('[data-gp="masters"]'); await p.waitForTimeout(200); await p.tap('.gp-row'); await p.waitForTimeout(300); s = await state(); check('a master game still opens', !s.open && s.g && s.g.n > 5, s);
     check('no page error', !p.errs.length, p.errs);
-    const q = await open({ ...devices['Pixel 5'] }, ''); await q.tap('#xpLoad'); check('beta only for now', await q.locator('[data-gp]').count() === 2);
-    if (SHOTS) { const d = await open({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }, 'beta/'); await d.click('#xpLoad'); await d.click('[data-gp="pgn"]'); await d.fill('#gpPgn', [ONE, BXC, FEN].join('\n\n')); await d.waitForTimeout(400); await d.screenshot({ path: SHOTS + '/desktop.png' });
-      const w = await open({ viewport: { width: 873, height: 380 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'fr-FR' }, 'beta/'); await w.click('#xpLoad'); await w.click('[data-gp="pgn"]'); await w.fill('#gpPgn', CUT); await w.waitForTimeout(400); await w.screenshot({ path: SHOTS + '/sideways-fr.png' }); }
+    const q = await open({ ...devices['Pixel 5'] }, 'beta/'); await q.tap('#xpLoad'); check('the beta too', await q.locator('[data-gp]').count() === 3);
+    if (SHOTS) { const d = await open({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }, ''); await d.click('#xpLoad'); await d.click('[data-gp="pgn"]'); await d.fill('#gpPgn', [ONE, BXC, FEN].join('\n\n')); await d.waitForTimeout(400); await d.screenshot({ path: SHOTS + '/desktop.png' });
+      const w = await open({ viewport: { width: 873, height: 380 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'fr-FR' }, ''); await w.click('#xpLoad'); await w.click('[data-gp="pgn"]'); await w.fill('#gpPgn', CUT); await w.waitForTimeout(400); await w.screenshot({ path: SHOTS + '/sideways-fr.png' }); }
   } catch (e) { bad++; console.log('FAIL', e.message); } finally { await b.close(); server.kill(); }
   console.log(bad ? bad + ' failed' : 'ok'); process.exit(bad ? 1 : 0);
 })();

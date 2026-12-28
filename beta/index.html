@@ -11958,7 +11958,7 @@ const GAME_MS = 400, GAME_EVALS = new Map();   // (each game's evaluations, kept
 // A game's positions, moves and the evaluations known so far (yours: Lichess's, the pass's, the review's; a master
 // game's: master-pass.json, once loaded), kept for the visit
 const GAME_DATA = new Map();
-// Games pasted or opened from a file (Load a game > PGN, on the beta): kept for the visit, never added to My games.
+// Games pasted or opened from a file (Load a game > PGN): kept for the visit, never added to My games.
 // Any site's or program's PGN: comments and variations skipped, a game from a set-up position too; not the variants.
 const PGN_GAMES = new Map();
 function pgnGames(text){
@@ -12297,7 +12297,7 @@ function openGamePicker(){
   if(document.getElementById('gpModal')) return;
   const div = document.createElement('div'); div.className = 'modal-backdrop'; div.id = 'gpModal'; div.dataset.scr = screen;
   div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box gp-box" role="dialog" aria-label="Load a game"><h3>Load a game</h3>
-    <div class="seg seg-sm" role="tablist">${[['masters', 'Masters'], ['mine', 'My games'], ...(BETA ? [['pgn', 'PGN']] : [])].map(([k, l])=>`<button class="seg-btn${gp.tab===k ? ' active' : ''}" data-gp="${k}">${l}</button>`).join('')}</div>
+    <div class="seg seg-sm" role="tablist">${[['masters', 'Masters'], ['mine', 'My games'], ['pgn', 'PGN']].map(([k, l])=>`<button class="seg-btn${gp.tab===k ? ' active' : ''}" data-gp="${k}">${l}</button>`).join('')}</div>
     <div class="gp-filters" id="gpF"></div>
     <p class="gp-count" id="gpCount"></p>
     <div class="gp-list" id="gpList"></div>
