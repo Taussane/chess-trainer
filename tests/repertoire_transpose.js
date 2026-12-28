@@ -3,7 +3,7 @@
 // on your turn where another line of yours has the answer (another order of moves) gets it, in Repertoire, in the drill
 // and in the study; one nobody answers is left as it is: in the drill, your last move, then theirs, then Line complete.
 const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = require('./lib/journey.js');
-(async () => { const T = await start(+process.env.PORT || 8836), F = lichess(), D = await T.device('/beta/', F);
+(async () => { const T = await start(+process.env.PORT || 8836), F = lichess(), D = await T.device('/', F);
   for (const id of ['ynIzoTxW', 'jrJsbfGa', 'EE3XFPUE']) await D.importStudy(id);
   await D.settle(); const S = F.repertoire()[0].chapters;
   at('import'); check('13 chapters, all with their names, none empty', S.length === 13 && !S.some(c => /^Chapter \d/.test(c.name) || c.body.trim() === '*' || !c.body.trim()), S.map(c => c.name + (c.body.length < 3 ? ' (empty)' : '')));
@@ -17,7 +17,7 @@ const { lichess } = require('./lib/lichess_fake.js'), { start, check, at } = req
   check('as many lines as before', K.length === new Set(K).size && !DONE.some(k => K.includes(k.split(' ').slice(0, -1).join(' '))), K.length);
   await D.audit('completed'); const L = await D.lines(); await D.reload(); await D.open(); await D.settle();
   check('reloaded: the same', JSON.stringify(await D.lines()) === JSON.stringify(L), await D.lines());
-  const N = await T.device('/beta/', F, { storage: { 'cst.rep': JSON.stringify({ study: F.repertoire()[0].id }) } }); await N.open(); await N.settle(); const LN = await N.lines();
+  const N = await T.device('/', F, { storage: { 'cst.rep': JSON.stringify({ study: F.repertoire()[0].id }) } }); await N.open(); await N.settle(); const LN = await N.lines();
   // (less 5. c3, a side move of the study: an alternative once this device's engine graded it Good)
   const less = (a, b) => ['w', 'b'].flatMap(c => a[c].filter(x => !b[c].includes(x) && !/Qf6 c3 Bc5 Be3$/.test(x)));
   check('another device, from the study alone: the same lines, the Setup chapters too', !less(L, LN).length && !less(LN, L).length, [less(L, LN), less(LN, L)]);
