@@ -111,7 +111,7 @@ const picCastles = P=>[['K', 'e1', 'h1'], ['Q', 'e1', 'a1'], ['k', 'e8', 'h8'], 
 // (what's wrong with it, or the side that must be to move: { err } or { must })
 function picCheck(P){
   const n = c=>P.sq.filter(x=>x===c).length;
-  if(n('K')!==1 || n('k')!==1) return { err:'Each side needs one king.' };
+  if(n('K')!==1 || n('k')!==1) return { err:'One king per side.' };
   const inC = c=>{ const g = new Chess(); return g.load(picFen({ ...P, ep:null }, c)) && g.in_check(); }, w = inC('w'), b = inC('b');
   return w && b ? { err:'Both kings are in check.' } : w ? { must:'w' } : b ? { must:'b' } : {};
 }
@@ -149,7 +149,7 @@ async function openPicture(file){
   const frame = (g, undo)=>{   // (undo: back to the board as it was)
     back = undo ? ()=>{ deep(false); undo(); } : close; if(undo) deep(true);
     const m = Math.min(cv.width, cv.height) * .8; let f = g ? { x:g.x, y:g.y, w:g.sx * 8, h:g.sy * 8 } : { x:(cv.width - m) / 2, y:(cv.height - m) / 2, w:m, h:m };
-    box.innerHTML = `<p class="pp-note">${undo ? '' : 'No board found. '}Drag the corners onto the board's.</p><div class="pp-pic"><div class="pp-fr"><i data-c="0"></i><i data-c="1"></i></div></div>${act('Read it')}`;
+    box.innerHTML = `<p class="pp-note">${undo ? '' : 'No board found. '}Drag the corners onto the board's.</p><div class="pp-pic"><div class="pp-fr"><i data-c="0"></i><i data-c="1"></i></div></div><div class="pp-end">${act('Read it')}</div>`;
     const pic = box.querySelector('.pp-pic'), fr = box.querySelector('.pp-fr'); pic.prepend(cv);
     const draw = ()=>{ fr.style.cssText = `left:${f.x / cv.width * 100}%; top:${f.y / cv.height * 100}%; width:${f.w / cv.width * 100}%; height:${f.h / cv.height * 100}%`; }; draw();
     pic.onpointerdown = e=>{ const r = cv.getBoundingClientRect(), s = cv.width / r.width, X = v=>(v.clientX - r.left) * s, Y = v=>(v.clientY - r.top) * s, x0 = X(e), y0 = Y(e), f0 = { ...f }, near = (a, b)=>Math.hypot(a - x0, b - y0) < 34 * s;
@@ -170,12 +170,12 @@ async function openPicture(file){
     const draw = ()=>{ back = close;
       const ck = picCheck(P), turn = ck.must || P.turn, can = picCastles(P), edge = P.sel!=null && (P.sel < 8 || P.sel > 55);
       const tog = (id, c, t, cls)=>`<button class="btn secondary pp-tog${cls || ''}" id="${id}"${cls===' must' ? ' disabled' : ''}><i class="${c || 'none'}" aria-hidden="true"></i><span>${t}</span></button>`;   // (a tap: the other side)
-      box.innerHTML = `<div class="pp-cols"><div class="pp-l"><div class="board pp-board">${P.sq.map((p, q)=>{ const n = picName(q, P.flip); return `<button class="sq ${((q >> 3) + q) % 2 ? 'dark' : 'light'}${P.sel===q ? ' selected' : ''}" data-q="${q}" aria-label="${n}">${q > 55 ? `<span class="coord coord-f">${n[0]}</span>` : ''}${q % 8===7 ? `<span class="coord coord-r">${n[1]}</span>` : ''}${pc(p)}</button>`; }).join('')}</div>
-        <div class="pp-pal${P.sel==null ? ' off' : ''}">${[...'KQRBNP', '', ...'kqrbnp'].map(p=>`<button data-p="${p}"${P.sel==null || edge && /p/i.test(p) ? ' disabled' : ''} aria-label="${p ? '' : 'Empty square'}">${pc(p) || '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'}</button>`).join('')}</div></div>
-        <div class="pp-r"><div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button><p class="pp-note">${ck.err ? `<b>${ck.err}</b>` : 'Tap a square to change its piece.'}</p></div>
+      box.innerHTML = `<div class="pp-cols"><div class="board pp-board">${P.sq.map((p, q)=>{ const n = picName(q, P.flip); return `<button class="sq ${((q >> 3) + q) % 2 ? 'dark' : 'light'}${P.sel===q ? ' selected' : ''}" data-q="${q}" aria-label="${n}">${q > 55 ? `<span class="coord coord-f">${n[0]}</span>` : ''}${q % 8===7 ? `<span class="coord coord-r">${n[1]}</span>` : ''}${pc(p)}</button>`; }).join('')}</div>
+        <div class="pp-pal${P.sel==null ? ' off' : ''}">${[...'KQRBNP', '', ...'kqrbnp'].map(p=>`<button data-p="${p}"${P.sel==null || edge && /p/i.test(p) ? ' disabled' : ''} aria-label="${p ? '' : 'Empty square'}">${pc(p) || '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'}</button>`).join('')}</div>
+        <div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button></div>
         <div class="pp-togs">${tog('ppFlip', P.flip ? 'b' : 'w', P.flip ? 'Seen from Black' : 'Seen from White')}${tog('ppTurn', turn, !turn ? "Who's to move?" : turn==='w' ? 'White to move' : 'Black to move', ck.must ? ' must' : turn || ck.err ? '' : ' ask')}</div>
         <div class="pp-cas" role="group" aria-label="Can castle">${['K', 'k'].map(c=>{ return `<span class="pp-side">${pc(c)}${(c==='K' ? ['K', 'Q'] : ['k', 'q']).map(k=>{ const ok = can.includes(k), on = ok && !P.no.has(k); return `<button class="chip-btn${on ? ' on' : ''}" aria-pressed="${on}" data-k="${k}"${ok ? '' : ' disabled'} aria-label="${c==='K' ? 'White' : 'Black'} ${/k/i.test(k) ? 'O-O' : 'O-O-O'}" data-no-i18n>${/k/i.test(k) ? 'O-O' : 'O-O-O'}</button>`; }).join('')}</span>`; }).join('')}</div>
-        ${act('Load', ck.err || !turn)}</div></div>`;
+        <div class="pp-end"><p class="pp-err" role="status">${ck.err || ''}</p>${act('Load', ck.err || !turn)}</div></div>`;
       document.getElementById('ppFrame').prepend(crop);
       box.querySelectorAll('[data-q]').forEach(b=>b.onclick = ()=>{ const q = +b.dataset.q; P.sel = P.sel===q ? null : q; draw(); });
       box.querySelectorAll('[data-p]').forEach(b=>b.onclick = ()=>{ const p = b.dataset.p; if(/k/i.test(p)) P.sq = P.sq.map(x=>x===p ? '' : x);   // (one king a side: it moves there)

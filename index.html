@@ -896,19 +896,24 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
     .gp-box > .gp-list{grid-column:1 / -1; align-self:stretch; min-height:0;} .gp-box > .modal-actions{grid-column:1 / -1;}
   }
   .gp-box h3:has(.gp-cam){display:flex; align-items:center; justify-content:space-between; gap:12px;} .gp-cam{flex:none; width:36px; height:36px; margin:-6px 0;} .gp-cam svg{width:20px; height:20px;}
-  /* (a position from a picture: the board to check, its pieces to pick, then the picture and what to say about it; side by side on a wide screen) */
-  .modal-box.pp-box{width:100%; max-width:min(400px, 94vw); max-height:94svh; box-sizing:border-box;} .pp-note{color:var(--text-mute);} .pp-note b{color:var(--mistake); font-weight:600;}
-  .pp-board{max-width:min(100%, 46svh); margin:0 auto;} .pp-board .sq{border:0; padding:0; margin:0; border-radius:0; font-family:inherit; cursor:pointer; min-width:0; min-height:0;}
-  .pp-pal{container-type:inline-size; display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; margin:8px auto 0; max-width:min(100%, 46svh);} .pp-pal button{height:38px; min-width:0; padding:0; border:0; border-radius:6px; background:var(--board-dark); color:#fff; font-size:32px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer;} .pp-pal button:nth-child(7){grid-row:span 2; height:auto; background:var(--panel-2); color:var(--text);} .pp-pal button svg{width:20px; height:20px;} .pp-pal .pc{width:34px; height:34px;} .pp-pal.off{opacity:.35;} .pp-pal.off button{cursor:default;}
-  .pp-orig button{position:relative;} .pp-edit{position:absolute; right:4px; bottom:4px; width:20px; height:20px; color:var(--accent); filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1.5px #000);} .pp-edit svg{display:block; width:100%; height:100%;} .pp-orig canvas{border-radius:5px;}
-  .pp-orig{display:flex; align-items:center; gap:12px; margin:10px 0;} .pp-orig button{flex:none; width:76px; height:76px; padding:0; border:1px solid var(--border); border-radius:6px; background:none; cursor:pointer;} .pp-orig canvas{display:block; width:100%; height:100%;} .modal-box .pp-orig p{margin:0;}
-  @media (max-width:385px){ .pp-cas .pp-side{gap:4px;} .pp-cas .pp-side .chip-btn{padding:4px 6px;} .pp-box .pp-cas{gap:6px;} }
-  .pp-togs{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 10px;} .btn.pp-tog{display:flex; align-items:center; justify-content:center; gap:7px; min-width:0; margin:0; padding:9px 6px; font-size:.84rem; white-space:nowrap;} .pp-tog i{flex:none; width:12px; height:12px; border-radius:50%; box-sizing:border-box; border:1.5px solid var(--text-mute);} .pp-tog i.w{background:#fff; border-color:#fff;} .pp-tog i.b{background:#111;} .pp-tog i.none{display:none;} .btn.pp-tog.ask{border-color:var(--accent); color:var(--accent);} .btn.pp-tog.must{opacity:1; cursor:default;}
-  .pp-cas{display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 10px; margin:0 0 10px;} .pp-side{display:flex; align-items:center; gap:6px;} .pp-cas .pc{flex:none; width:22px; height:22px; font-size:22px; background-color:var(--board-dark); border-radius:4px;} .pp-cas .chip-btn{padding:4px 9px; font-weight:600;} .pp-cas .chip-btn.on{background:var(--accent); color:var(--bg); border-color:var(--accent);} .pp-cas .chip-btn:not(.on){color:var(--text-mute); opacity:.55;} .pp-cas .chip-btn:disabled{cursor:default;} .pp-pal:not(.off) button:disabled{opacity:.3; cursor:default;}
+  /* (a position from a picture. Upright: the board, its pieces to pick, then the picture beside the toggles; a computer: the
+     picture and the rest beside the board, the buttons in the corner; a phone sideways: the board at full height, all the rest beside it) */
+  .modal-box.pp-box{width:100%; max-width:min(400px, 94vw); max-height:94svh; box-sizing:border-box;} .pp-note{color:var(--text-mute);}
+  .pp-cols{display:grid; grid-template-columns:88px minmax(0, 1fr); grid-template-areas:"bd bd" "pl pl" "or tg" "cs cs" "en en"; gap:10px 12px;}
+  .pp-board{grid-area:bd; width:100%; max-width:min(100%, 48svh); margin:0 auto;} .pp-board .sq{border:0; padding:0; margin:0; border-radius:0; font-family:inherit; cursor:pointer; min-width:0; min-height:0;}
+  .pp-pal{grid-area:pl; display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; width:100%; max-width:min(100%, 48svh); margin:0 auto;} .pp-pal button{height:38px; min-width:0; padding:0; border:0; border-radius:6px; background:var(--board-dark); color:#fff; font-size:32px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer;} .pp-pal button:nth-child(7){grid-row:span 2; height:auto; background:var(--panel-2); color:var(--text);} .pp-pal button svg{width:20px; height:20px;} .pp-pal .pc{width:34px; height:34px;} .pp-pal.off{opacity:.35;} .pp-pal.off button{cursor:default;} .pp-pal:not(.off) button:disabled{opacity:.3; cursor:default;}
+  .pp-orig{grid-area:or;} .pp-orig button{position:relative; display:block; width:100%; aspect-ratio:1; padding:0; border:0; border-radius:6px; background:none; cursor:pointer;} .pp-orig canvas{display:block; width:100%; height:100%; border-radius:6px;} .pp-edit{position:absolute; right:4px; bottom:4px; width:20px; height:20px; color:var(--accent); filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1.5px #000);} .pp-edit svg{display:block; width:100%; height:100%;}
+  .pp-togs{grid-area:tg; display:grid; gap:8px;} .btn.pp-tog{display:flex; align-items:center; justify-content:flex-start; gap:9px; min-width:0; margin:0; padding:0 12px; min-height:38px; font-size:.86rem; line-height:1.2; text-align:left;} .pp-tog i{flex:none; width:12px; height:12px; border-radius:50%; box-sizing:border-box; border:1.5px solid var(--text-mute);} .pp-tog i.w{background:#fff; border-color:#fff;} .pp-tog i.b{background:#111;} .pp-tog i.none{display:none;} .btn.pp-tog.ask{border-color:var(--accent); color:var(--accent);} .btn.pp-tog.must{opacity:1; cursor:default;}
+  .pp-cas{grid-area:cs; display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 10px;} .pp-side{display:flex; align-items:center; gap:6px;} .pp-cas .pc{flex:none; width:22px; height:22px; font-size:22px; background-color:var(--board-dark); border-radius:4px;} .pp-cas .chip-btn{padding:4px 9px; font-weight:600;} .pp-cas .chip-btn.on{background:var(--accent); color:var(--bg); border-color:var(--accent);} .pp-cas .chip-btn:not(.on){color:var(--text-mute); opacity:.55;} .pp-cas .chip-btn:disabled{cursor:default;}
+  .pp-end{grid-area:en; display:flex; align-items:center; justify-content:space-between; gap:10px;} .pp-end .modal-actions{flex:none; margin:0 0 0 auto;} .modal-box .pp-err{margin:0; color:var(--mistake); font-size:.82rem; line-height:1.25; font-weight:600;}
   .pp-pic{position:relative; width:fit-content; max-width:100%; margin:0 auto 10px; touch-action:none; overflow:hidden;} .pp-pic > canvas{display:block; max-width:100%; max-height:62svh; width:auto; height:auto;} .pp-fr{position:absolute; box-sizing:border-box; border:2px solid var(--accent); cursor:move; box-shadow:0 0 0 2000px rgba(0,0,0,.45);} .pp-fr i{position:absolute; width:22px; height:22px; border-radius:50%; background:var(--accent); border:2px solid #1b1b1b; box-sizing:border-box;} .pp-fr i:first-child{left:-11px; top:-11px; cursor:nwse-resize;} .pp-fr i:last-child{right:-11px; bottom:-11px; cursor:nwse-resize;}
-  @media (min-aspect-ratio:6/5){ .modal-box.pp-box:has(.pp-pic){max-width:min(700px, 94vw);} .modal-box.pp-box:has(.pp-cols){max-width:min(780px, 94vw);} .pp-cols{display:grid; grid-template-columns:minmax(0, auto) minmax(260px, 1fr); gap:20px; align-items:start;} .pp-l{width:min(400px, 60svh);} .pp-board, .pp-pal{max-width:none;} .pp-orig{margin-top:0;} }
-  @media (min-aspect-ratio:6/5) and (min-height:601px){ .pp-orig{flex-direction:column; align-items:flex-start;} .pp-orig button{width:200px; height:200px;} }
-  @media (min-aspect-ratio:6/5) and (max-height:600px){ .modal-box.pp-box{padding:10px 14px;} .modal-box.pp-box h3{margin:0 0 6px;} .pp-l{width:58svh;} .pp-pal button{height:26px; font-size:24px;} .pp-pal .pc{width:24px; height:24px;} .pp-orig{margin:0 0 6px;} .pp-orig button{width:56px; height:56px;} .pp-togs{margin-bottom:6px;} .btn.pp-tog{padding:6px;} }
+  @media (max-width:385px), (min-aspect-ratio:6/5) and (max-width:700px){ .pp-cas .pp-side{gap:4px;} .pp-cas .pp-side .chip-btn{padding:4px 6px;} .pp-box .pp-cas{gap:6px;} .modal-box .pp-err{font-size:.74rem;} }
+  @media (max-aspect-ratio:6/5) and (max-height:700px){ .pp-board, .pp-pal{max-width:min(100%, 40svh);} }
+  @media (min-aspect-ratio:6/5) and (min-height:601px){ .modal-box.pp-box:has(.pp-pic){max-width:min(700px, 94vw);} .modal-box.pp-box:has(.pp-cols){max-width:min(820px, 94vw);}
+    .pp-cols{grid-template-columns:min(400px, 60svh) minmax(0, 1fr); grid-template-rows:auto auto auto 1fr auto; grid-template-areas:"bd or" "bd tg" "bd cs" "bd ." "pl en"; gap:10px 22px;} .pp-board, .pp-pal{max-width:none;} .pp-orig button{width:min(260px, 100%);} .pp-togs{grid-template-columns:1fr 1fr;} .btn.pp-tog{padding:0 9px; gap:7px; font-size:.82rem;} .pp-end{align-self:end;} }
+  @media (min-aspect-ratio:6/5) and (max-height:600px){ .modal-box.pp-box:has(.pp-cols, .pp-pic){--pph:min(94svh - 24px, 44vw, 420px); display:grid; max-width:min(800px, 96vw); padding:12px 14px;} .pp-box:has(.pp-cols, .pp-pic) > h3{grid-area:ti; margin:0;} .pp-box:has(.pp-cols, .pp-pic) > .pp-in, .pp-cols{display:contents;}
+    .modal-box.pp-box:has(.pp-cols){grid-template-columns:var(--pph) 84px minmax(0, 1fr); grid-template-rows:auto auto auto auto 1fr; grid-template-areas:"bd ti ti" "bd pl pl" "bd or tg" "bd cs cs" "bd en en"; gap:9px 12px;} .pp-board{width:var(--pph); max-width:none; margin:0; align-self:start;} .pp-pal{max-width:none;} .pp-pal button{height:32px; font-size:28px;} .pp-pal .pc{width:29px; height:29px;} .btn.pp-tog{min-height:38px;} .pp-end{align-self:end;}
+    .modal-box.pp-box:has(.pp-pic){width:fit-content; grid-template-columns:auto minmax(190px, 250px); grid-template-rows:auto auto 1fr; grid-template-areas:"pi ti" "pi no" "pi en"; gap:8px 18px;} .pp-pic{grid-area:pi; margin:0; max-width:58vw;} .pp-pic > canvas{max-height:calc(94svh - 24px);} .pp-box:has(.pp-pic) .pp-note{grid-area:no; margin:0;} }
   .gp-list{overflow-y:auto; min-height:120px; flex:1; display:flex; flex-direction:column; gap:4px; margin-bottom:10px;}
   .gp-row{display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:8px 10px; color:var(--text); font:inherit; cursor:pointer;}
   .gp-row:hover{border-color:var(--accent);} @media not (min-aspect-ratio:6/5){ .gp-sep{display:none;} .gp-mv{display:block;} }   /* (portrait: length and errors on a line of their own) */ .gp-t{display:flex; justify-content:space-between; gap:10px; width:100%;} .gp-res{flex:none; color:var(--text-mute); font-variant-numeric:tabular-nums;} .gp-row small{color:var(--text-mute); font-size:0.78rem;}
@@ -1043,6 +1048,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
     }
     html.desk2 .side{display:flex; flex-direction:column; position:fixed; left:0; top:0; bottom:0; width:var(--side-w); z-index:20;
       background:var(--panel); border-right:1px solid var(--border); padding:18px 12px 14px; overflow-y:auto;}
+    html.desk2 #ppModal{left:var(--side-w);}   /* (a wide pop-up: beside the menu, not under it) */
     html.desk2 .wrap{margin-left:var(--side-w);}
     .side-logo{display:block; background:none; border:none; color:var(--text); text-align:left; padding:2px 10px 16px; cursor:pointer; font-family:var(--font-title, inherit);}
     .side-logo b{display:block; font-size:1.35rem; line-height:1.1; font-weight:800; letter-spacing:-.01em;}
@@ -8014,9 +8020,8 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Read it": "Lire",
 "Load": "Charger",
 "Adjust the frame": "Ajuster le cadre",
-"Each side needs one king.": "Il faut un roi de chaque côté.",
+"One king per side.": "Un roi par camp.",
 "Both kings are in check.": "Les deux rois sont en échec.",
-"Tap a square to change its piece.": "Touchez une case pour changer sa pièce.",
 "Can castle": "Peut roquer",
 "Empty square": "Case vide",
 "In your repertoire": "Dans votre répertoire",
@@ -8835,9 +8840,8 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Read it": "Lesen",
 "Load": "Laden",
 "Adjust the frame": "Rahmen anpassen",
-"Each side needs one king.": "Jede Seite braucht einen König.",
+"One king per side.": "Ein König pro Seite.",
 "Both kings are in check.": "Beide Könige stehen im Schach.",
-"Tap a square to change its piece.": "Tippe auf ein Feld, um die Figur zu ändern.",
 "Can castle": "Rochade",
 "Empty square": "Leeres Feld",
 "In your repertoire": "In deinem Repertoire",
@@ -9528,9 +9532,8 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Read it": "Leer",
 "Load": "Cargar",
 "Adjust the frame": "Ajustar el marco",
-"Each side needs one king.": "Cada bando necesita un rey.",
+"One king per side.": "Un rey por bando.",
 "Both kings are in check.": "Los dos reyes están en jaque.",
-"Tap a square to change its piece.": "Toca una casilla para cambiar su pieza.",
 "Can castle": "Enroque",
 "Empty square": "Casilla vacía",
 "In your repertoire": "En tu repertorio",
@@ -10221,9 +10224,8 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Read it": "Leggi",
 "Load": "Carica",
 "Adjust the frame": "Regola il riquadro",
-"Each side needs one king.": "Ogni lato deve avere un re.",
+"One king per side.": "Un re per lato.",
 "Both kings are in check.": "Entrambi i re sono sotto scacco.",
-"Tap a square to change its piece.": "Tocca una casa per cambiare il pezzo.",
 "Can castle": "Arrocco",
 "Empty square": "Casa vuota",
 "In your repertoire": "Nel tuo repertorio",
@@ -15984,7 +15986,7 @@ const picCastles = P=>[['K', 'e1', 'h1'], ['Q', 'e1', 'a1'], ['k', 'e8', 'h8'], 
 // (what's wrong with it, or the side that must be to move: { err } or { must })
 function picCheck(P){
   const n = c=>P.sq.filter(x=>x===c).length;
-  if(n('K')!==1 || n('k')!==1) return { err:'Each side needs one king.' };
+  if(n('K')!==1 || n('k')!==1) return { err:'One king per side.' };
   const inC = c=>{ const g = new Chess(); return g.load(picFen({ ...P, ep:null }, c)) && g.in_check(); }, w = inC('w'), b = inC('b');
   return w && b ? { err:'Both kings are in check.' } : w ? { must:'w' } : b ? { must:'b' } : {};
 }
@@ -16022,7 +16024,7 @@ async function openPicture(file){
   const frame = (g, undo)=>{   // (undo: back to the board as it was)
     back = undo ? ()=>{ deep(false); undo(); } : close; if(undo) deep(true);
     const m = Math.min(cv.width, cv.height) * .8; let f = g ? { x:g.x, y:g.y, w:g.sx * 8, h:g.sy * 8 } : { x:(cv.width - m) / 2, y:(cv.height - m) / 2, w:m, h:m };
-    box.innerHTML = `<p class="pp-note">${undo ? '' : 'No board found. '}Drag the corners onto the board's.</p><div class="pp-pic"><div class="pp-fr"><i data-c="0"></i><i data-c="1"></i></div></div>${act('Read it')}`;
+    box.innerHTML = `<p class="pp-note">${undo ? '' : 'No board found. '}Drag the corners onto the board's.</p><div class="pp-pic"><div class="pp-fr"><i data-c="0"></i><i data-c="1"></i></div></div><div class="pp-end">${act('Read it')}</div>`;
     const pic = box.querySelector('.pp-pic'), fr = box.querySelector('.pp-fr'); pic.prepend(cv);
     const draw = ()=>{ fr.style.cssText = `left:${f.x / cv.width * 100}%; top:${f.y / cv.height * 100}%; width:${f.w / cv.width * 100}%; height:${f.h / cv.height * 100}%`; }; draw();
     pic.onpointerdown = e=>{ const r = cv.getBoundingClientRect(), s = cv.width / r.width, X = v=>(v.clientX - r.left) * s, Y = v=>(v.clientY - r.top) * s, x0 = X(e), y0 = Y(e), f0 = { ...f }, near = (a, b)=>Math.hypot(a - x0, b - y0) < 34 * s;
@@ -16043,12 +16045,12 @@ async function openPicture(file){
     const draw = ()=>{ back = close;
       const ck = picCheck(P), turn = ck.must || P.turn, can = picCastles(P), edge = P.sel!=null && (P.sel < 8 || P.sel > 55);
       const tog = (id, c, t, cls)=>`<button class="btn secondary pp-tog${cls || ''}" id="${id}"${cls===' must' ? ' disabled' : ''}><i class="${c || 'none'}" aria-hidden="true"></i><span>${t}</span></button>`;   // (a tap: the other side)
-      box.innerHTML = `<div class="pp-cols"><div class="pp-l"><div class="board pp-board">${P.sq.map((p, q)=>{ const n = picName(q, P.flip); return `<button class="sq ${((q >> 3) + q) % 2 ? 'dark' : 'light'}${P.sel===q ? ' selected' : ''}" data-q="${q}" aria-label="${n}">${q > 55 ? `<span class="coord coord-f">${n[0]}</span>` : ''}${q % 8===7 ? `<span class="coord coord-r">${n[1]}</span>` : ''}${pc(p)}</button>`; }).join('')}</div>
-        <div class="pp-pal${P.sel==null ? ' off' : ''}">${[...'KQRBNP', '', ...'kqrbnp'].map(p=>`<button data-p="${p}"${P.sel==null || edge && /p/i.test(p) ? ' disabled' : ''} aria-label="${p ? '' : 'Empty square'}">${pc(p) || '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'}</button>`).join('')}</div></div>
-        <div class="pp-r"><div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button><p class="pp-note">${ck.err ? `<b>${ck.err}</b>` : 'Tap a square to change its piece.'}</p></div>
+      box.innerHTML = `<div class="pp-cols"><div class="board pp-board">${P.sq.map((p, q)=>{ const n = picName(q, P.flip); return `<button class="sq ${((q >> 3) + q) % 2 ? 'dark' : 'light'}${P.sel===q ? ' selected' : ''}" data-q="${q}" aria-label="${n}">${q > 55 ? `<span class="coord coord-f">${n[0]}</span>` : ''}${q % 8===7 ? `<span class="coord coord-r">${n[1]}</span>` : ''}${pc(p)}</button>`; }).join('')}</div>
+        <div class="pp-pal${P.sel==null ? ' off' : ''}">${[...'KQRBNP', '', ...'kqrbnp'].map(p=>`<button data-p="${p}"${P.sel==null || edge && /p/i.test(p) ? ' disabled' : ''} aria-label="${p ? '' : 'Empty square'}">${pc(p) || '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'}</button>`).join('')}</div>
+        <div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button></div>
         <div class="pp-togs">${tog('ppFlip', P.flip ? 'b' : 'w', P.flip ? 'Seen from Black' : 'Seen from White')}${tog('ppTurn', turn, !turn ? "Who's to move?" : turn==='w' ? 'White to move' : 'Black to move', ck.must ? ' must' : turn || ck.err ? '' : ' ask')}</div>
         <div class="pp-cas" role="group" aria-label="Can castle">${['K', 'k'].map(c=>{ return `<span class="pp-side">${pc(c)}${(c==='K' ? ['K', 'Q'] : ['k', 'q']).map(k=>{ const ok = can.includes(k), on = ok && !P.no.has(k); return `<button class="chip-btn${on ? ' on' : ''}" aria-pressed="${on}" data-k="${k}"${ok ? '' : ' disabled'} aria-label="${c==='K' ? 'White' : 'Black'} ${/k/i.test(k) ? 'O-O' : 'O-O-O'}" data-no-i18n>${/k/i.test(k) ? 'O-O' : 'O-O-O'}</button>`; }).join('')}</span>`; }).join('')}</div>
-        ${act('Load', ck.err || !turn)}</div></div>`;
+        <div class="pp-end"><p class="pp-err" role="status">${ck.err || ''}</p>${act('Load', ck.err || !turn)}</div></div>`;
       document.getElementById('ppFrame').prepend(crop);
       box.querySelectorAll('[data-q]').forEach(b=>b.onclick = ()=>{ const q = +b.dataset.q; P.sel = P.sel===q ? null : q; draw(); });
       box.querySelectorAll('[data-p]').forEach(b=>b.onclick = ()=>{ const p = b.dataset.p; if(/k/i.test(p)) P.sq = P.sq.map(x=>x===p ? '' : x);   // (one king a side: it moves there)
