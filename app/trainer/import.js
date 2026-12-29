@@ -153,12 +153,12 @@ const repImNote = ()=>!repImJob ? '' : repImJob.err ? "Lichess didn't answer: no
 // (the note and a study's mark changed in place: the list isn't drawn again under your finger)
 function repImShow(id){
   const n = document.getElementById('repImChk'); if(n) n.textContent = repImNote();
-  if(id){ const b = document.querySelector(`[data-study="${id}"]`); if(b){ const o = b.parentNode.querySelector('.rep-im-in'); if(o) o.remove(); b.insertAdjacentHTML('afterend', repImMark(id)); } }
+  if(id){ const b = document.querySelector(`[data-study="${id}"]`); if(b) b.querySelector('.rep-op-mv').innerHTML = repImMark(id); }
 }
-const repImBadge = (n, of)=>!n ? '' : n >= of ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} of ${of} lines</span>`;   // (a study's lines, or a chapter's)
+const repImBadge = (n, of)=>!n ? '' : n >= of ? '<span class="rep-badge easy rep-im-in">' + (of > 1 ? 'All in your repertoire' : 'In your repertoire') + '</span>' : `<span class="rep-badge rep-im-in">${n} in your repertoire</span>`;   // (after its number of lines, a study's or a chapter's)
 function repImMark(id){   // (as last counted, while it's counted again)
   const k = repImMem && repImMem.by[id], ch = k && k.ch; if(!ch || !ch.length) return '';
-  return repImBadge(ch.reduce((a, x)=>a + (x.in || 0), 0), ch.reduce((a, x)=>a + x.lines, 0));
+  const of = ch.reduce((a, x)=>a + x.lines, 0); return `<span>${of} ${of > 1 ? 'lines' : 'line'}</span>${repImBadge(ch.reduce((a, x)=>a + (x.in || 0), 0), of)}`;
 }
 async function repImImport(){
   const im = rep.im, st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!im.sel || !st.study || !tok) return;
@@ -355,7 +355,7 @@ function renderRepImportGames(app, im){
 function renderRepImportFrom(app, im){
   const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);
   if(im.src==='study' && lichessAuth && !im.studies) repImStudies(); else if(im.src==='study' && !im.sel && !(repImJob && repImJob.err)) repImCheck();
-  const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv">${BETA && repImIn(x) && !repImDone(x) ? `<span>${x.col==='b' ? 'Black' : 'White'}</span>` : `<span>${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}</span>`}${BETA ? repImBadge(repImIn(x), x.lines) : ''}</span></span></button>`).join('') : '';
+  const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv"><span>${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}</span>${BETA ? repImBadge(repImIn(x), x.lines) : ''}</span></span></button>`).join('') : '';
   const n = im.sel ? im.sel.on.size : 0;
   // (what Import needs: your repertoire study, signed in with Lichess and studies allowed; asked at Import, the forms
   // open to all; what you pasted kept through the sign-in)
@@ -368,7 +368,7 @@ function renderRepImportFrom(app, im){
         ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}
         <h3 class="rep-hs rep-im-hs"><span>Your studies</span>${BETA && lichessAuth ? `<span class="rep-im-chk" id="repImChk" role="status">${repImNote()}</span>` : ''}</h3>
         ${!lichessAuth ? '<p class="rep-sub">Sign in with Lichess to see your studies.</p>' : im.studies==='loading' ? '<p class="rep-sub">Looking…</p>' : !im.studies.length ? '<p class="rep-sub">No other study of yours.</p>'
-          : `<div class="rep-op-list">${im.studies.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-study="${escHtml(x.id)}"><span class="rep-op-name">${escHtml(x.name)}</span></button>${BETA ? repImMark(x.id) : ''}</div>`).join('')}</div>`}`
+          : `<div class="rep-op-list">${im.studies.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-study="${escHtml(x.id)}"><span class="rep-op-name">${escHtml(x.name)}</span>${BETA ? `<span class="rep-op-mv rep-im-st">${repImMark(x.id)}</span>` : ''}</button></div>`).join('')}</div>`}`
     : '';
   app.innerHTML = `
     <div class="title-row">

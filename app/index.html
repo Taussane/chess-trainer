@@ -668,7 +668,7 @@
 html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .rep-depth .card.rep-wcard:active, html .rep-depth .card.rep-wcard:focus, html .card.rep-wiz-sum, html .card.rep-wiz-sum:hover, html .card.rep-wiz-sum:active, html .card.rep-wiz-sum:focus, html .rep-review .card.rep-op, html .rep-review .card.rep-op:hover, html .rep-review .card.rep-op:active{cursor:default; transform:none; background:var(--panel); border-color:transparent; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.22); transition:none; -webkit-tap-highlight-color:transparent;} .rep-op{display:flex; flex-direction:column; align-items:stretch; text-align:left; gap:8px; padding:12px 14px 14px;} .rep-review .rep-op > h3.rep-hs{margin:0;} .rep-review .rep-op h4.rep-hch{color:var(--accent);} .rep-op .rep-ch + .rep-ch, .rep-op > .rep-lines + .rep-ch{border-top:1px solid rgba(255,255,255,.06); padding-top:10px;} .rep-ch{display:flex; flex-direction:column; gap:6px;} .rep-review .rep-ch > h4.rep-hch{margin:0;}
 .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid transparent; background:var(--panel-2); color:var(--text-dim);}
-  .rep-im-in{flex:none;} .rep-op-mv .rep-im-in{margin-left:8px;} .rep-im-in:not(.easy){color:var(--text);} .rep-im-hs{display:flex; align-items:baseline; justify-content:space-between; gap:12px;} .rep-im-chk{color:var(--text-mute); font-size:.8rem; font-weight:400; text-align:right;}
+  .rep-im-in{margin-left:8px; white-space:nowrap;} .rep-im-st{min-height:1.6em;} .rep-im-in:not(.easy){color:var(--text);} .rep-im-hs{display:flex; align-items:baseline; justify-content:space-between; gap:12px;} .rep-im-chk{color:var(--text-mute); font-size:.8rem; font-weight:400; text-align:right;}
   .rep-badge.easy{background:color-mix(in srgb, var(--good) 16%, transparent); color:var(--good);}
   .rep-gl{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:2px 0; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer;} .rep-gl .rep-op-mv{font-size:0.92rem; line-height:1.45;}
   @media (hover:hover){ button.rep-gl:hover .rep-op-mv, button.rep-gl:hover .rep-op-mv b{color:var(--accent);} } button.rep-gl:active .rep-op-mv, button.rep-gl:active .rep-op-mv b{color:var(--accent);} .rep-gl-pre{margin:0; cursor:default;}
@@ -7338,6 +7338,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "To move": "Au trait",
 "Can castle": "Peut roquer",
 "Empty square": "Case vide",
+"All in your repertoire": "Toutes dans votre répertoire",
 "In your repertoire": "Dans votre répertoire",
 "Lichess studies allowed: create the study now.": "Études Lichess autorisées : créez l'étude maintenant.",
 "Lichess didn't give the permission. Try again.": "Lichess n'a pas donné l'autorisation. Réessayez.",
@@ -8025,7 +8026,7 @@ const I18N_FR_RE = [
   [/^Importing chapter (\d+) of (\d+)…$/, 'Import du chapitre $1 sur $2…'],
   // the line screens' question
   [/^Checking (\d+) of (\d+)…$/, 'Vérification $1 sur $2…'],
-  [/^(\d+) of (\d+) lines$/, '$1 lignes sur $2'],
+  [/^(\d+) in your repertoire$/, '$1 dans votre répertoire'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Chapitres renommés sur Lichess ($1).'],
   [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, "Lichess n'a pas renommé les chapitres ($1) : supprimez l'étude et recréez-la pour avoir les nouveaux noms."],
   [/^Unreadable after move (\d+)$/, 'Illisible après le coup $1'],
@@ -8158,6 +8159,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "To move": "Am Zug",
 "Can castle": "Rochade",
 "Empty square": "Leeres Feld",
+"All in your repertoire": "Alle in deinem Repertoire",
 "In your repertoire": "In deinem Repertoire",
 "Lichess studies allowed: create the study now.": "Lichess-Studien erlaubt: Erstelle jetzt die Studie.",
 "Lichess didn't give the permission. Try again.": "Lichess hat die Erlaubnis nicht erteilt. Versuche es erneut.",
@@ -8850,6 +8852,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "To move": "Le toca",
 "Can castle": "Enroque",
 "Empty square": "Casilla vacía",
+"All in your repertoire": "Todas en tu repertorio",
 "In your repertoire": "En tu repertorio",
 "Lichess studies allowed: create the study now.": "Estudios de Lichess autorizados: crea el estudio ahora.",
 "Lichess didn't give the permission. Try again.": "Lichess no dio el permiso. Inténtalo de nuevo.",
@@ -9542,6 +9545,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "To move": "Al tratto",
 "Can castle": "Arrocco",
 "Empty square": "Casa vuota",
+"All in your repertoire": "Tutte nel tuo repertorio",
 "In your repertoire": "Nel tuo repertorio",
 "Lichess studies allowed: create the study now.": "Studi Lichess autorizzati: crea ora lo studio.",
 "Lichess didn't give the permission. Try again.": "Lichess non ha dato il permesso. Riprova.",
@@ -10233,7 +10237,7 @@ const I18N_DE_RE = [
   [/^Importing chapter (\d+) of (\d+)…$/, 'Kapitel $1 von $2 wird importiert…'],
   // the line screens' question
   [/^Checking (\d+) of (\d+)…$/, 'Prüfung $1 von $2…'],
-  [/^(\d+) of (\d+) lines$/, '$1 von $2 Linien'],
+  [/^(\d+) in your repertoire$/, '$1 in deinem Repertoire'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Kapitel auf Lichess umbenannt ($1).'],
   [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, 'Lichess hat die Kapitel nicht umbenannt ($1): Lösche die Studie und erstelle sie neu, um die neuen Namen zu erhalten.'],
   [/^Unreadable after move (\d+)$/, 'Nach Zug $1 nicht lesbar'],
@@ -10362,7 +10366,7 @@ const I18N_ES_RE = [
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importando el capítulo $1 de $2…'],
   // the line screens' question
   [/^Checking (\d+) of (\d+)…$/, 'Revisando $1 de $2…'],
-  [/^(\d+) of (\d+) lines$/, '$1 de $2 líneas'],
+  [/^(\d+) in your repertoire$/, '$1 en tu repertorio'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capítulos renombrados en Lichess ($1).'],
   [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, 'Lichess no renombró los capítulos ($1): elimina el estudio y créalo de nuevo para tener los nuevos nombres.'],
   [/^Unreadable after move (\d+)$/, 'Ilegible tras la jugada $1'],
@@ -10490,7 +10494,7 @@ const I18N_IT_RE = [
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importazione del capitolo $1 di $2…'],
   // the line screens' question
   [/^Checking (\d+) of (\d+)…$/, 'Controllo $1 di $2…'],
-  [/^(\d+) of (\d+) lines$/, '$1 di $2 linee'],
+  [/^(\d+) in your repertoire$/, '$1 nel tuo repertorio'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capitoli rinominati su Lichess ($1).'],
   [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, 'Lichess non ha rinominato i capitoli ($1): elimina lo studio e crealo di nuovo per avere i nuovi nomi.'],
   [/^Unreadable after move (\d+)$/, 'Illeggibile dopo la mossa $1'],
