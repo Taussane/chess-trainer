@@ -8018,7 +8018,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "To move": "Au trait",
 "Can castle": "Peut roquer",
 "Empty square": "Case vide",
-"All in your repertoire": "Toutes dans votre répertoire",
 "In your repertoire": "Dans votre répertoire",
 "Lichess studies allowed: create the study now.": "Études Lichess autorisées : créez l'étude maintenant.",
 "Lichess didn't give the permission. Try again.": "Lichess n'a pas donné l'autorisation. Réessayez.",
@@ -8839,7 +8838,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "To move": "Am Zug",
 "Can castle": "Rochade",
 "Empty square": "Leeres Feld",
-"All in your repertoire": "Alle in deinem Repertoire",
 "In your repertoire": "In deinem Repertoire",
 "Lichess studies allowed: create the study now.": "Lichess-Studien erlaubt: Erstelle jetzt die Studie.",
 "Lichess didn't give the permission. Try again.": "Lichess hat die Erlaubnis nicht erteilt. Versuche es erneut.",
@@ -9532,7 +9530,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "To move": "Le toca",
 "Can castle": "Enroque",
 "Empty square": "Casilla vacía",
-"All in your repertoire": "Todas en tu repertorio",
 "In your repertoire": "En tu repertorio",
 "Lichess studies allowed: create the study now.": "Estudios de Lichess autorizados: crea el estudio ahora.",
 "Lichess didn't give the permission. Try again.": "Lichess no dio el permiso. Inténtalo de nuevo.",
@@ -10225,7 +10222,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "To move": "Al tratto",
 "Can castle": "Arrocco",
 "Empty square": "Casa vuota",
-"All in your repertoire": "Tutte nel tuo repertorio",
 "In your repertoire": "Nel tuo repertorio",
 "Lichess studies allowed: create the study now.": "Studi Lichess autorizzati: crea ora lo studio.",
 "Lichess didn't give the permission. Try again.": "Lichess non ha dato il permesso. Riprova.",
@@ -15555,10 +15551,10 @@ function repImShow(id){
   const n = document.getElementById('repImChk'); if(n) n.textContent = repImNote();
   if(id){ const b = document.querySelector(`[data-study="${id}"]`); if(b) b.querySelector('.rep-op-mv').innerHTML = repImMark(id); }
 }
-const repImBadge = (n, of)=>!n ? '' : n >= of ? '<span class="rep-badge easy rep-im-in">' + (of > 1 ? 'All in your repertoire' : 'In your repertoire') + '</span>' : `<span class="rep-badge rep-im-in">${n} in your repertoire</span>`;   // (after its number of lines, a study's or a chapter's)
+const repImBadge = (n, of)=>!n ? '' : n >= of ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} in your repertoire</span>`;   // (after its number of lines, a study's or a chapter's)
 function repImMark(id){   // (as last counted, while it's counted again)
   const k = repImMem && repImMem.by[id], ch = k && k.ch; if(!ch || !ch.length) return '';
-  const of = ch.reduce((a, x)=>a + x.lines, 0); return `<span>${of} ${of > 1 ? 'lines' : 'line'}</span>${repImBadge(ch.reduce((a, x)=>a + (x.in || 0), 0), of)}`;
+  const of = ch.reduce((a, x)=>a + x.lines, 0); return `<span>${ch.length} ${ch.length > 1 ? 'chapters' : 'chapter'} · ${of} ${of > 1 ? 'lines' : 'line'}</span>${repImBadge(ch.reduce((a, x)=>a + (x.in || 0), 0), of)}`;
 }
 async function repImImport(){
   const im = rep.im, st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!im.sel || !st.study || !tok) return;

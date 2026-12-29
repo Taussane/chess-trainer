@@ -155,10 +155,10 @@ function repImShow(id){
   const n = document.getElementById('repImChk'); if(n) n.textContent = repImNote();
   if(id){ const b = document.querySelector(`[data-study="${id}"]`); if(b) b.querySelector('.rep-op-mv').innerHTML = repImMark(id); }
 }
-const repImBadge = (n, of)=>!n ? '' : n >= of ? '<span class="rep-badge easy rep-im-in">' + (of > 1 ? 'All in your repertoire' : 'In your repertoire') + '</span>' : `<span class="rep-badge rep-im-in">${n} in your repertoire</span>`;   // (after its number of lines, a study's or a chapter's)
+const repImBadge = (n, of)=>!n ? '' : n >= of ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} in your repertoire</span>`;   // (after its number of lines, a study's or a chapter's)
 function repImMark(id){   // (as last counted, while it's counted again)
   const k = repImMem && repImMem.by[id], ch = k && k.ch; if(!ch || !ch.length) return '';
-  const of = ch.reduce((a, x)=>a + x.lines, 0); return `<span>${of} ${of > 1 ? 'lines' : 'line'}</span>${repImBadge(ch.reduce((a, x)=>a + (x.in || 0), 0), of)}`;
+  const of = ch.reduce((a, x)=>a + x.lines, 0); return `<span>${ch.length} ${ch.length > 1 ? 'chapters' : 'chapter'} · ${of} ${of > 1 ? 'lines' : 'line'}</span>${repImBadge(ch.reduce((a, x)=>a + (x.in || 0), 0), of)}`;
 }
 async function repImImport(){
   const im = rep.im, st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!im.sel || !st.study || !tok) return;
