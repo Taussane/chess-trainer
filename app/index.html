@@ -822,7 +822,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .pp-pal{container-type:inline-size; display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; margin:8px auto 0; max-width:min(100%, 46svh);} .pp-pal button{height:38px; min-width:0; padding:0; border:0; border-radius:6px; background:var(--board-dark); color:#fff; font-size:32px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer;} .pp-pal button:nth-child(7){grid-row:span 2; height:auto; background:var(--panel-2); color:var(--text);} .pp-pal button svg{width:20px; height:20px;} .pp-pal .pc{width:34px; height:34px;} .pp-pal.off{opacity:.35;} .pp-pal.off button{cursor:default;}
   .pp-orig{display:flex; align-items:center; gap:12px; margin:10px 0;} .pp-orig button{flex:none; width:76px; height:76px; padding:0; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:none; cursor:pointer;} .pp-orig canvas{display:block; width:100%; height:100%;} .modal-box .pp-orig p{margin:0;}
   .pp-row{display:flex; align-items:center; gap:10px; min-height:36px; margin:0 0 8px; font-size:.86rem;} .pp-row > span{flex:0 0 96px; color:var(--text-dim);} .pp-row.ask > span{color:var(--accent); font-weight:600;} .pp-row .seg{flex:1; margin:0; background:var(--panel-2);} .pp-row .seg-btn.active{background:var(--accent); color:#1b1b1b;} .pp-row .seg-btn:disabled{opacity:.4; cursor:default;}
-  .pp-cas{display:flex; flex-wrap:wrap; gap:6px;} .pp-cas .title-chip{margin:0; padding:3px 9px 3px 6px; gap:3px; font-size:.78rem; background:var(--panel-2);} .pp-cas .title-chip.on{border-color:var(--accent); color:var(--accent);} .pp-cas .pc{flex:none; width:20px; height:20px; font-size:20px; background-color:var(--board-dark); border-radius:4px;}
+  .pp-cas{display:flex; flex-wrap:wrap; gap:6px 14px;} .pp-side{display:flex; align-items:center; gap:6px;} .pp-cas .pc{flex:none; width:22px; height:22px; font-size:22px; background-color:var(--board-dark); border-radius:4px;} .pp-cas .chip-btn{padding:4px 9px; font-weight:600;} .pp-cas .chip-btn.on{background:var(--accent); color:var(--bg); border-color:var(--accent);} .pp-cas .chip-btn:not(.on){color:var(--text-mute); opacity:.55;} .pp-cas .chip-btn:disabled{cursor:default;} .pp-pal:not(.off) button:disabled{opacity:.3; cursor:default;}
   .pp-pic{position:relative; width:fit-content; max-width:100%; margin:0 auto 10px; touch-action:none; overflow:hidden;} .pp-pic > canvas{display:block; max-width:100%; max-height:62svh; width:auto; height:auto;} .pp-fr{position:absolute; box-sizing:border-box; border:2px solid var(--accent); cursor:move; box-shadow:0 0 0 2000px rgba(0,0,0,.45);} .pp-fr i{position:absolute; width:22px; height:22px; border-radius:50%; background:var(--accent); border:2px solid #1b1b1b; box-sizing:border-box;} .pp-fr i:first-child{left:-11px; top:-11px; cursor:nwse-resize;} .pp-fr i:last-child{right:-11px; bottom:-11px; cursor:nwse-resize;}
   @media (min-aspect-ratio:6/5){ .modal-box.pp-box:has(.pp-pic){max-width:min(700px, 94vw);} .modal-box.pp-box:has(.pp-cols){max-width:min(780px, 94vw);} .pp-cols{display:grid; grid-template-columns:minmax(0, auto) minmax(260px, 1fr); gap:20px; align-items:start;} .pp-l{width:min(400px, 60svh);} .pp-board, .pp-pal{max-width:none;} .pp-orig{margin-top:0;} }
   @media (min-aspect-ratio:6/5) and (min-height:601px){ .pp-orig{flex-direction:column; align-items:flex-start;} .pp-orig button{width:200px; height:200px;} }
@@ -7068,7 +7068,7 @@ function reviewOpened(){
 // (from the profile) 2; ... and the grades' scale open, one more. Going up by the page's own arrow takes the
 // entries back off; the phone's back button goes up one level.
 const openModal = ()=>{ const m = document.querySelectorAll('.modal-backdrop'); return m[m.length-1] || null; };
-function pageDepth(){ return pageDepth0() + (openModal() ? 1 : 0); }   // (a pop-up open: one level more, the back button closes it)
+function pageDepth(){ const m = openModal(); return pageDepth0() + (m ? 1 + (+m.dataset.deep || 0) : 0); }   // (a pop-up open: one level more, the back button closes it; a page within it: another)
 function pageDepth0(){
   if(screen==='home') return 0;
   if(screen==='doc') return (doc.from==='home' ? 0 : 1) + 1 + doc.stack.length;
@@ -7330,7 +7330,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Load": "Charger",
 "Adjust the frame": "Ajuster le cadre",
 "Each side needs one king.": "Il faut un roi de chaque côté.",
-"A pawn can't stand on the first or last rank.": "Un pion ne peut pas être sur la première ou la dernière rangée.",
 "Both kings are in check.": "Les deux rois sont en échec.",
 "Check the outlined squares. Tap a square to change its piece.": "Vérifiez les cases entourées. Touchez une case pour changer sa pièce.",
 "Tap a square to change its piece.": "Touchez une case pour changer sa pièce.",
@@ -8150,7 +8149,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Load": "Laden",
 "Adjust the frame": "Rahmen anpassen",
 "Each side needs one king.": "Jede Seite braucht einen König.",
-"A pawn can't stand on the first or last rank.": "Ein Bauer kann nicht auf der ersten oder letzten Reihe stehen.",
 "Both kings are in check.": "Beide Könige stehen im Schach.",
 "Check the outlined squares. Tap a square to change its piece.": "Prüfe die umrandeten Felder. Tippe auf ein Feld, um die Figur zu ändern.",
 "Tap a square to change its piece.": "Tippe auf ein Feld, um die Figur zu ändern.",
@@ -8842,7 +8840,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Load": "Cargar",
 "Adjust the frame": "Ajustar el marco",
 "Each side needs one king.": "Cada bando necesita un rey.",
-"A pawn can't stand on the first or last rank.": "Un peón no puede estar en la primera ni en la última fila.",
 "Both kings are in check.": "Los dos reyes están en jaque.",
 "Check the outlined squares. Tap a square to change its piece.": "Revisa las casillas marcadas. Toca una casilla para cambiar su pieza.",
 "Tap a square to change its piece.": "Toca una casilla para cambiar su pieza.",
@@ -9534,7 +9531,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Load": "Carica",
 "Adjust the frame": "Regola il riquadro",
 "Each side needs one king.": "Ogni lato deve avere un re.",
-"A pawn can't stand on the first or last rank.": "Un pedone non può stare sulla prima o ultima traversa.",
 "Both kings are in check.": "Entrambi i re sono sotto scacco.",
 "Check the outlined squares. Tap a square to change its piece.": "Controlla le case evidenziate. Tocca una casa per cambiare il pezzo.",
 "Tap a square to change its piece.": "Tocca una casa per cambiare il pezzo.",

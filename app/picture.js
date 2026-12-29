@@ -111,7 +111,6 @@ const picCastles = P=>[['K', 'e1', 'h1'], ['Q', 'e1', 'a1'], ['k', 'e8', 'h8'], 
 function picCheck(P){
   const n = c=>P.sq.filter(x=>x===c).length;
   if(n('K')!==1 || n('k')!==1) return { err:'Each side needs one king.' };
-  if(P.sq.some((x, q)=>/p/i.test(x) && (q < 8 || q > 55))) return { err:"A pawn can't stand on the first or last rank." };
   const inC = c=>{ const g = new Chess(); return g.load(picFen({ ...P, ep:null }, c)) && g.in_check(); }, w = inC('w'), b = inC('b');
   return w && b ? { err:'Both kings are in check.' } : w ? { must:'w' } : b ? { must:'b' } : {};
 }
@@ -124,14 +123,21 @@ function picGuess(P, lit){
     const a = picName(from, P.flip), b = picName(to, P.flip);   // (a pawn's two steps: it can be taken in passing, by a pawn beside it)
     if(/p/i.test(x) && a[0]===b[0] && a[1]===(w ? '2' : '7') && b[1]===(w ? '4' : '5') && [to - 1, to + 1].some(q=>q >> 3===to >> 3 && P.sq[q]===(w ? 'p' : 'P'))) P.ep = { t:P.turn, s:a[0] + (w ? 3 : 6) }; }
 }
+// (what was read, made a possible position: one king a side, the likeliest; no pawn on the first or last rank. A square
+// that isn't what it looked most like is one to check)
+function picSettle(R){
+  const E = R.map((e, q)=>{ const x = Array.from(e); if(q < 8 || q > 55) x[1] = x[7] = 0; return x; }), top = x=>x.indexOf(Math.max(...x));
+  let w = -1; for(const k of [6, 12]){ let b = -1; E.forEach((x, q)=>{ if(q!==w && top(x)===k && (b < 0 || x[k] > E[b][k])) b = q; }); E.forEach((x, q)=>{ if(q!==b) x[k] = 0; }); if(k===6) w = b; }
+  return E.map(x=>{ const i = top(x); return [PIC_P[i], x[i] > .75]; });
+}
 async function openPicture(file){
   if(document.getElementById('ppModal')) return;
   const div = document.createElement('div'); div.className = 'modal-backdrop'; div.id = 'ppModal'; div.dataset.scr = screen;
   div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box pp-box" role="dialog" aria-label="Position from a picture"><h3>Position from a picture</h3><div class="pp-in"><p class="pp-note">Reading the picture…</p></div></div></div>`;
   document.body.appendChild(div);
-  const box = div.querySelector('.pp-in'), close = ()=>div.remove(), alive = ()=>div.isConnected, act = (go, off)=>`<div class="modal-actions"><button class="btn secondary" id="ppClose">Cancel</button>${go ? `<button class="btn" id="ppGo"${off ? ' disabled' : ''}>${go}</button>` : ''}</div>`;
+  const box = div.querySelector('.pp-in'), close = ()=>div.remove(), deep = on=>{ if(on) div.dataset.deep = 1; else delete div.dataset.deep; syncHistory(); }, alive = ()=>div.isConnected, act = (go, off)=>`<div class="modal-actions"><button class="btn secondary" id="ppClose">Cancel</button>${go ? `<button class="btn" id="ppGo"${off ? ' disabled' : ''}>${go}</button>` : ''}</div>`;
   const fail = t=>{ box.innerHTML = `<p class="pp-note">${t}</p>${act('')}`; document.getElementById('ppClose').onclick = close; };
-  let cv, px, grey, net;
+  let cv, px, grey, net, back = close; div.onclick = e=>{ if(e.target===div && !e.isTrusted) back(); };   // (the phone's Back, as Cancel; a tap outside does nothing: it would lose what was corrected)
   try{
     const url = URL.createObjectURL(file), im = new Image(); im.src = url; await im.decode(); URL.revokeObjectURL(url);
     const k = Math.min(1, PIC_MAX / Math.max(im.naturalWidth, im.naturalHeight)); cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
@@ -140,9 +146,10 @@ async function openPicture(file){
   try{ net = await picLoadNet(); }catch(e){ if(alive()) fail('The reader could not be loaded: check your connection.'); return; }
   if(!alive()) return;
   // --- the frame placed by hand (no board found, or the wrong one)
-  const frame = (g, none)=>{
+  const frame = (g, undo)=>{   // (undo: back to the board as it was)
+    back = undo ? ()=>{ deep(false); undo(); } : close; if(undo) deep(true);
     const m = Math.min(cv.width, cv.height) * .8; let f = g ? { x:g.x, y:g.y, w:g.sx * 8, h:g.sy * 8 } : { x:(cv.width - m) / 2, y:(cv.height - m) / 2, w:m, h:m };
-    box.innerHTML = `<p class="pp-note">${none ? 'No board found. ' : ''}Drag the corners onto the board's.</p><div class="pp-pic"><div class="pp-fr"><i data-c="0"></i><i data-c="1"></i></div></div>${act('Read it')}`;
+    box.innerHTML = `<p class="pp-note">${undo ? '' : 'No board found. '}Drag the corners onto the board's.</p><div class="pp-pic"><div class="pp-fr"><i data-c="0"></i><i data-c="1"></i></div></div>${act('Read it')}`;
     const pic = box.querySelector('.pp-pic'), fr = box.querySelector('.pp-fr'); pic.prepend(cv);
     const draw = ()=>{ fr.style.cssText = `left:${f.x / cv.width * 100}%; top:${f.y / cv.height * 100}%; width:${f.w / cv.width * 100}%; height:${f.h / cv.height * 100}%`; }; draw();
     pic.onpointerdown = e=>{ const r = cv.getBoundingClientRect(), s = cv.width / r.width, X = v=>(v.clientX - r.left) * s, Y = v=>(v.clientY - r.top) * s, x0 = X(e), y0 = Y(e), f0 = { ...f }, near = (a, b)=>Math.hypot(a - x0, b - y0) < 34 * s;
@@ -152,35 +159,36 @@ async function openPicture(file){
         else if(c) f = { ...f0, w:lim(f0.w + dx, 80, cv.width - f0.x), h:lim(f0.h + dy, 80, cv.height - f0.y) };
         else { const x = lim(f0.x + dx, 0, f0.x + f0.w - 80), y = lim(f0.y + dy, 0, f0.y + f0.h - 80); f = { x, y, w:f0.x + f0.w - x, h:f0.y + f0.h - y }; } draw(); };
       pic.onpointerup = pic.onpointercancel = ()=>{ pic.onpointermove = null; }; };
-    document.getElementById('ppClose').onclick = close; document.getElementById('ppGo').onclick = ()=>read({ x:f.x, y:f.y, sx:f.w / 8, sy:f.h / 8 });
+    document.getElementById('ppClose').onclick = ()=>back(); document.getElementById('ppGo').onclick = ()=>{ if(undo) deep(false); read({ x:f.x, y:f.y, sx:f.w / 8, sy:f.h / 8 }); };
   };
   // --- the board to check
   const read = g=>{
     const R = picRead(grey, g, net), P = { sq:[], sure:[], no:new Set(), sel:null };
-    R.forEach(e=>{ let i = 0; e.forEach((v, j)=>{ if(v > e[i]) i = j; }); P.sq.push(PIC_P[i]); P.sure.push(e[i] > .75); });
+    for(const [p, sure] of picSettle(R)){ P.sq.push(p); P.sure.push(sure); }
     picGuess(P, picLit(px, cv.width, cv.height, g));
     const crop = document.createElement('canvas'); crop.width = crop.height = 480; { const c = crop.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, g.x, g.y, g.sx * 8, g.sy * 8, 0, 0, 480, 480); }
     const pc = p=>p ? `<span class="${p===p.toUpperCase() ? 'piece-w' : 'piece-b'} pc pc-${p===p.toUpperCase() ? 'w' : 'b'}${p.toUpperCase()}">${PIECES[p]}</span>` : '';
-    const draw = ()=>{
-      const ck = picCheck(P), turn = ck.must || P.turn, can = ck.err ? [] : picCastles(P), doubt = P.sure.some(x=>!x), last = [...Array(8).keys()];
+    const draw = ()=>{ back = close;
+      const ck = picCheck(P), turn = ck.must || P.turn, now = picCastles(P), can = now.length ? now : picCastles({ ...P, flip:!P.flip }), doubt = P.sure.some(x=>!x), edge = P.sel!=null && (P.sel < 8 || P.sel > 55);   // (can castle: kept in place, greyed, while the board is turned the other way)
       const seg = (id, on, a)=>`<div class="seg seg-sm" role="radiogroup" id="${id}">${a.map(([v, l, off])=>`<button class="seg-btn${on===v ? ' active' : ''}" role="radio" aria-checked="${on===v}" data-v="${v}"${off ? ' disabled' : ''}>${l}</button>`).join('')}</div>`;
       box.innerHTML = `<div class="pp-cols"><div class="pp-l"><div class="board pp-board">${P.sq.map((p, q)=>{ const n = picName(q, P.flip); return `<button class="sq ${((q >> 3) + q) % 2 ? 'dark' : 'light'}${P.sel===q ? ' selected' : ''}${P.sure[q] ? '' : ' pp-doubt'}" data-q="${q}" aria-label="${n}">${q > 55 ? `<span class="coord coord-f">${n[0]}</span>` : ''}${q % 8===7 ? `<span class="coord coord-r">${n[1]}</span>` : ''}${pc(p)}</button>`; }).join('')}</div>
-        <div class="pp-pal${P.sel==null ? ' off' : ''}">${[...'KQRBNP', '', ...'kqrbnp'].map(p=>`<button data-p="${p}"${P.sel==null ? ' disabled' : ''} aria-label="${p ? '' : 'Empty square'}">${pc(p) || '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'}</button>`).join('')}</div></div>
+        <div class="pp-pal${P.sel==null ? ' off' : ''}">${[...'KQRBNP', '', ...'kqrbnp'].map(p=>`<button data-p="${p}"${P.sel==null || edge && /p/i.test(p) ? ' disabled' : ''} aria-label="${p ? '' : 'Empty square'}">${pc(p) || '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'}</button>`).join('')}</div></div>
         <div class="pp-r"><div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"></button><p class="pp-note">${ck.err ? `<b>${ck.err}</b>` : doubt ? 'Check the outlined squares. Tap a square to change its piece.' : 'Tap a square to change its piece.'}</p></div>
         <div class="pp-row"><span>At the bottom</span>${seg('ppFlip', P.flip ? 'b' : 'w', [['w', 'White'], ['b', 'Black']])}</div>
         <div class="pp-row${turn || ck.err ? '' : ' ask'}"><span>To move</span>${seg('ppTurn', turn, [['w', 'White', ck.must==='b'], ['b', 'Black', ck.must==='w']])}</div>
-        ${can.length ? `<div class="pp-row"><span>Can castle</span><div class="pp-cas">${can.map(k=>`<button class="title-chip${P.no.has(k) ? '' : ' on'}" aria-pressed="${!P.no.has(k)}" data-k="${k}">${pc(k===k.toUpperCase() ? 'K' : 'k')}<span data-no-i18n>${/k/i.test(k) ? 'O-O' : 'O-O-O'}</span></button>`).join('')}</div></div>` : ''}
+        ${can.length ? `<div class="pp-row"><span>Can castle</span><div class="pp-cas">${['K', 'k'].map(c=>{ const l = can.filter(k=>(k===k.toUpperCase())===(c==='K')); return !l.length ? '' : `<span class="pp-side">${pc(c)}${l.map(k=>{ const on = !!now.length && !P.no.has(k); return `<button class="chip-btn${on ? ' on' : ''}" aria-pressed="${on}" data-k="${k}"${now.length ? '' : ' disabled'} aria-label="${c==='K' ? 'White' : 'Black'} ${/k/i.test(k) ? 'O-O' : 'O-O-O'}" data-no-i18n>${/k/i.test(k) ? 'O-O' : 'O-O-O'}</button>`; }).join('')}</span>`; }).join('')}</div></div>` : ''}
         ${act('Load', ck.err || !turn)}</div></div>`;
       document.getElementById('ppFrame').appendChild(crop);
       box.querySelectorAll('[data-q]').forEach(b=>b.onclick = ()=>{ const q = +b.dataset.q; P.sel = P.sel===q ? null : q; draw(); });
-      box.querySelectorAll('[data-p]').forEach(b=>b.onclick = ()=>{ P.sq[P.sel] = b.dataset.p; P.sure[P.sel] = true; P.sel = null; P.ep = null; draw(); });
+      box.querySelectorAll('[data-p]').forEach(b=>b.onclick = ()=>{ const p = b.dataset.p; if(/k/i.test(p)) P.sq = P.sq.map(x=>x===p ? '' : x);   // (one king a side: it moves there)
+        P.sq[P.sel] = p; P.sure[P.sel] = true; P.sel = null; P.ep = null; draw(); });
       box.querySelectorAll('#ppFlip [data-v]').forEach(b=>b.onclick = ()=>{ P.flip = b.dataset.v==='b'; P.ep = null; draw(); });
       box.querySelectorAll('#ppTurn [data-v]').forEach(b=>b.onclick = ()=>{ P.turn = b.dataset.v; draw(); });
       box.querySelectorAll('[data-k]').forEach(b=>b.onclick = ()=>{ const k = b.dataset.k; P.no.has(k) ? P.no.delete(k) : P.no.add(k); draw(); });
-      document.getElementById('ppFrame').onclick = ()=>frame(g); document.getElementById('ppClose').onclick = close;
+      document.getElementById('ppFrame').onclick = ()=>frame(g, draw); document.getElementById('ppClose').onclick = close;
       document.getElementById('ppGo').onclick = ()=>{ const fen = picFen(P, turn); close(); const ret = explorer && explorer.ret; explorer = null; explorerInit(); Object.assign(explorer, { fens:[fen], flip:P.flip, ret:ret || null, source:'From a picture' }); helpVisible = false; selSquare = null; promoPending = null; screen = 'explorer'; render(); };
     };
     draw();
   };
-  const g = picGrid(grey); if(g) read(g); else frame(null, true);
+  const g = picGrid(grey); if(g) read(g); else frame(null);
 }
