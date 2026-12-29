@@ -748,7 +748,7 @@
 html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .rep-depth .card.rep-wcard:active, html .rep-depth .card.rep-wcard:focus, html .card.rep-wiz-sum, html .card.rep-wiz-sum:hover, html .card.rep-wiz-sum:active, html .card.rep-wiz-sum:focus, html .rep-review .card.rep-op, html .rep-review .card.rep-op:hover, html .rep-review .card.rep-op:active{cursor:default; transform:none; background:var(--panel); border-color:transparent; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.22); transition:none; -webkit-tap-highlight-color:transparent;} .rep-op{display:flex; flex-direction:column; align-items:stretch; text-align:left; gap:8px; padding:12px 14px 14px;} .rep-review .rep-op > h3.rep-hs{margin:0;} .rep-review .rep-op h4.rep-hch{color:var(--accent);} .rep-op .rep-ch + .rep-ch, .rep-op > .rep-lines + .rep-ch{border-top:1px solid rgba(255,255,255,.06); padding-top:10px;} .rep-ch{display:flex; flex-direction:column; gap:6px;} .rep-review .rep-ch > h4.rep-hch{margin:0;}
 .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid transparent; background:var(--panel-2); color:var(--text-dim);}
-  .rep-im-in{flex:none;}
+  .rep-im-in{flex:none;} .rep-im-hs{display:flex; align-items:baseline; justify-content:space-between; gap:12px;} .rep-im-chk{color:var(--text-mute); font-size:.8rem; font-weight:400; text-align:right;}
   .rep-badge.easy{background:color-mix(in srgb, var(--good) 16%, transparent); color:var(--good);}
   .rep-gl{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:2px 0; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer;} .rep-gl .rep-op-mv{font-size:0.92rem; line-height:1.45;}
   @media (hover:hover){ button.rep-gl:hover .rep-op-mv, button.rep-gl:hover .rep-op-mv b{color:var(--accent);} } button.rep-gl:active .rep-op-mv, button.rep-gl:active .rep-op-mv b{color:var(--accent);} .rep-gl-pre{margin:0; cursor:default;}
@@ -6203,6 +6203,7 @@ async function finishLichessLogin(){
 // Log out: when your progress is kept in your account, this browser's copy is cleared (it is safe
 // in the account, and the next person to log in here must not get it); otherwise it stays here.
 async function lichessLogout(){
+  await repImForget();   // (your studies, kept for their marks)
   const a = lichessAuth, synced = !!localOwner();
   if(a && synced) try{ await serverCall(a, 'DELETE', '/api/session'); }catch(e){}
   setLichessAuth(null);
@@ -7995,6 +7996,7 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess didn't answer: not all checked": "Lichess n'a pas répondu : tout n'est pas vérifié",
 "Position from a picture": "Position depuis une image",
 "From a picture": "Depuis une image",
 "Reading the picture…": "Lecture de l'image…",
@@ -8700,6 +8702,7 @@ const I18N_FR_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Vérification de ${n} ${n==='1' ? 'position' : 'positions'} de vos parties…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Import du chapitre $1 sur $2…'],
   // the line screens' question
+  [/^Checking (\d+) of (\d+)…$/, 'Vérification $1 sur $2…'],
   [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Blancs' : 'Noirs'} · ${a} ${a==='1' ? 'ligne' : 'lignes'} · ${b} ${b==='1' ? 'nouvelle' : 'nouvelles'}`],
   [/^(\d+) of (\d+) chapters$/, '$1 chapitres sur $2'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Chapitres renommés sur Lichess ($1).'],
@@ -8814,6 +8817,7 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess didn't answer: not all checked": "Lichess antwortet nicht: nicht alles geprüft",
 "Position from a picture": "Stellung aus einem Bild",
 "From a picture": "Aus einem Bild",
 "Reading the picture…": "Bild wird gelesen…",
@@ -9505,6 +9509,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess didn't answer: not all checked": "Lichess no respondió: no se revisó todo",
 "Position from a picture": "Posición desde una imagen",
 "From a picture": "Desde una imagen",
 "Reading the picture…": "Leyendo la imagen…",
@@ -10196,6 +10201,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess didn't answer: not all checked": "Lichess non risponde: controllo incompleto",
 "Position from a picture": "Posizione da un'immagine",
 "From a picture": "Da un'immagine",
 "Reading the picture…": "Lettura dell'immagine…",
@@ -10905,6 +10911,7 @@ const I18N_DE_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>n==='1' ? 'Noch 1 Stellung deiner Partien wird geprüft…' : `Noch ${n} Stellungen deiner Partien werden geprüft…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Kapitel $1 von $2 wird importiert…'],
   // the line screens' question
+  [/^Checking (\d+) of (\d+)…$/, 'Prüfung $1 von $2…'],
   [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Weiß' : 'Schwarz'} · ${a} ${a==='1' ? 'Linie' : 'Linien'} · ${b} ${b==='1' ? 'neu' : 'neu'}`],
   [/^(\d+) of (\d+) chapters$/, '$1 von $2 Kapiteln'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Kapitel auf Lichess umbenannt ($1).'],
@@ -11034,6 +11041,7 @@ const I18N_ES_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Comprobando ${n} ${n==='1' ? 'posición' : 'posiciones'} más de tus partidas…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importando el capítulo $1 de $2…'],
   // the line screens' question
+  [/^Checking (\d+) of (\d+)…$/, 'Revisando $1 de $2…'],
   [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Blancas' : 'Negras'} · ${a} ${a==='1' ? 'línea' : 'líneas'} · ${b} ${b==='1' ? 'nueva' : 'nuevas'}`],
   [/^(\d+) of (\d+) chapters$/, '$1 de $2 capítulos'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capítulos renombrados en Lichess ($1).'],
@@ -11162,6 +11170,7 @@ const I18N_IT_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Verifica di ${n==='1' ? "un'altra posizione" : `altre ${n} posizioni`} delle tue partite…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importazione del capitolo $1 di $2…'],
   // the line screens' question
+  [/^Checking (\d+) of (\d+)…$/, 'Controllo $1 di $2…'],
   [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Bianco' : 'Nero'} · ${a} ${a==='1' ? 'linea' : 'linee'} · ${b} ${b==='1' ? 'nuova' : 'nuove'}`],
   [/^(\d+) of (\d+) chapters$/, '$1 di $2 capitoli'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capitoli rinominati su Lichess ($1).'],
@@ -15481,41 +15490,72 @@ async function repImLoadStudy(id){
 }
 async function repImStudies(){
   const im = rep.im, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token); if(!lichessAuth || im.studies) return;
-  im.studies = 'loading';
+  im.studies = 'loading'; const own = [repLoad().study, repLoad().studyB], user = lichessAuth.username, show = l=>{ im.studies = l.filter(x=>x && x.id && !own.includes(x.id)).sort((a, b)=>(b.updatedAt || 0) - (a.updatedAt || 0)); repImDraw(im); };
+  const kept = BETA ? await repImKept(user) : null; if(kept && kept.list) show(kept.list);   // (last time's list and marks at once, then what changed)
   try{
-    const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(lichessAuth.username)}`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
-    const t = r.ok ? await r.text() : ''; const own = [repLoad().study, repLoad().studyB];
-    im.studies = t.split('\n').filter(Boolean).map(l=>{ try{ return JSON.parse(l); }catch(e){ return null; } }).filter(x=>x && x.id && !own.includes(x.id)).sort((a, b)=>(b.updatedAt || 0) - (a.updatedAt || 0));
-  }catch(e){ im.studies = []; }
-  if(screen==='repertoire' && rep.view==='import') render();
-  if(BETA) repImMarks();
+    const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(user)}`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
+    if(!r.ok) throw new Error(r.status);
+    const l = (await r.text()).split('\n').filter(Boolean).map(l=>{ try{ return JSON.parse(l); }catch(e){ return null; } }).filter(Boolean).map(({ id, name, updatedAt })=>({ id, name, updatedAt })); if(kept) kept.list = l; im.listed = true;
+    if(!Array.isArray(im.studies) || JSON.stringify(l)!==im.was) show(l); im.was = JSON.stringify(l);
+  }catch(e){ if(!Array.isArray(im.studies)) show([]); }
+  repImCheck();
 }
+// (drawn again only on the studies' list, and not under a link being typed)
+function repImDraw(im){ if(screen==='repertoire' && rep.view==='import' && rep.im===im && im.src==='study' && !im.sel && !im.busy && document.activeElement!==document.getElementById('repImLink')) render(); }
 // What of a study is in your repertoire already: a chapter's lines whose moves are all there, for its side (up to a move
 // you keep only as one to avoid: what follows it isn't kept). Imported or added another way: the same to you.
 function repImIn(x){
-  if(x.inV===repDataVer + '|' + repLinesVer) return x.in; x.inV = repDataVer + '|' + repLinesVer; x.in = 0;
+  if(x.inV===repDataVer + '|' + repLinesVer) return x.in; x.inV = repDataVer + '|' + repLinesVer; const sg = repImSig(); if(x.inS===sg) return x.in; x.inS = sg; x.in = 0;   // (known from last time, the repertoire the same)
   const c = x.col==='b' ? 'b' : 'w', root = pgnRead(x.pgn)[0].root;
   const walk = (n, g)=>{ if(!n.kids.length){ x.in++; return; } const ms = repMoves(c, repKey(g.fen()));
     for(const k of n.kids){ const h = new Chess(g.fen()), mv = h.move(k.san), m = mv && ms.find(y=>y[0]===mv.san); if(!m) continue; if(m[1]===2){ const all = z=>z.kids.length ? z.kids.reduce((a, y)=>a + all(y), 0) : 1; x.in += all(k); } else walk(k, h); } };
   walk(root, new Chess(root.fen)); return x.in;
 }
 const repImDone = x=>repImIn(x) >= x.lines;
-// (the studies' list: every study read at once, once a visit, to say on each how much of it is in; none said if Lichess doesn't answer)
-async function repImMarks(){
-  const im = rep.im, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token); if(im.marks || !Array.isArray(im.studies) || !im.studies.length) return;
-  im.marks = new Map();
-  try{
-    const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(lichessAuth.username)}/export.pgn?comments=false&variations=true&clocks=false&orientation=true`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
-    if(!r.ok) return;
-    const by = new Map(), want = new Set(im.studies.map(x=>x.id));
-    for(const p of (await r.text()).replace(/\r/g, '').split(/\n\s*\n(?=\[Event )/)){ const m = p.match(/^\[(?:ChapterURL|Site) "[^"]*\/study\/(\w{8})/m); if(m && want.has(m[1])) by.set(m[1], (by.get(m[1]) || []).concat(p)); }
-    for(const [id, ps] of by){ im.marks.set(id, repImChapters(ps.join('\n\n'), true)); await new Promise(ok=>setTimeout(ok, 0)); }   // (one study at a time: the page stays responsive)
-  }catch(e){ return; }
-  if(screen==='repertoire' && rep.view==='import' && rep.im===im && im.src==='study' && !im.sel && !im.busy && document.activeElement!==document.getElementById('repImLink')) render();
+// (your repertoire as a short number, the same from one visit to the next while nothing in it changes)
+let repImSigM = ['', ''];
+function repImSig(){ const v = repDataVer + '|' + repLinesVer; if(repImSigM[0]===v) return repImSigM[1]; const t = JSON.stringify(['w', 'b'].map(c=>REPERTOIRE[c] && REPERTOIRE[c].n)) + repLinesSig; let h = 5381, k = 52711; for(let i = 0; i < t.length; i++){ const z = t.charCodeAt(i); h = (h * 33) ^ z; k = (k * 31 + z) | 0; } repImSigM = [v, (h >>> 0).toString(36) + (k >>> 0).toString(36) + t.length]; return repImSigM[1]; }
+// --- The studies' marks. Kept on the device (repXDb, 'studies'): each study's chapters as last read, when Lichess said it
+// last changed, and how much of them was in. Next time: shown at once; only a study changed since is read again; your
+// repertoire changed: counted again here, nothing asked to Lichess.
+let repImMem = null, repImJob = null;   // (repImJob: { n, of } while checking, { err } when Lichess didn't answer)
+const REP_IM_V = 1;
+async function repImKept(user){
+  if(repImMem && repImMem.user===user) return repImMem; let d = null; try{ d = await repXDb('readonly', s=>s.get('studies')); }catch(e){}
+  if(!repImMem || repImMem.user!==user) repImMem = d && d.user===user && d.v===REP_IM_V ? d : { v:REP_IM_V, user, list:null, by:{} }; return repImMem;
 }
-function repImMark(id){
-  const ch = rep.im.marks && rep.im.marks.get(id); if(!ch || !ch.length) return '';
-  const n = ch.filter(repImDone).length; return !n ? '' : n===ch.length ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} of ${ch.length} chapters</span>`;
+const repImForget = ()=>{ repImMem = null; repImJob = null; return repXDb('readwrite', s=>s.delete('studies')).catch(()=>{}); };   // (logged out)
+const repImCur = x=>{ const k = repImMem && repImMem.by[x.id]; return !!k && k.t===x.updatedAt; }, repImSet = x=>repImCur(x) && repImMem.by[x.id].ch.every(c=>c.inV===repDataVer + '|' + repLinesVer);
+async function repImCheck(){
+  const im = rep.im, mem = repImMem; if(!BETA || !mem || !im || !im.listed || !Array.isArray(im.studies) || repImJob && !repImJob.err || im.studies.every(repImSet)) return;
+  const L0 = im.studies.slice(), job = repImJob = { n:0, of:L0.length }, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token), H = { headers:tok ? { Authorization:'Bearer ' + tok } : {} }, q = 'comments=false&variations=true&clocks=false&orientation=true', same = ()=>repImMem===mem && repImJob===job;
+  const rest = ()=>new Promise(ok=>setTimeout(ok, 0)), count = async x=>{ let t = performance.now(); for(const c of mem.by[x.id].ch){ repImIn(c); if(performance.now() - t > 30){ await rest(); t = performance.now(); } } job.n++; if(same()) repImShow(x.id); };   // (in small steps: the page stays responsive)
+  const put = (x, text)=>{ mem.by[x.id] = { t:x.updatedAt, ch:text ? repImChapters(text, true) : [] }; return count(x); };
+  try{
+    for(const x of L0) if(repImCur(x)) await count(x);
+    const old = L0.filter(x=>!repImCur(x)); if(old.length && same()) repImShow();
+    if(old.length > 4){   // (many: all of them in one read, each checked as it comes)
+      const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(mem.user)}/export.pgn?${q}`, H); if(!r.ok) throw new Error(r.status);
+      const want = new Map(old.map(x=>[x.id, x])); let buf = '', id = '', ps = []; const end = async()=>{ const x = want.get(id); if(x && ps.length){ want.delete(id); await put(x, ps.join('\n\n')); } ps = []; };
+      const take = async all=>{ const A = buf.split(/\n\s*\n(?=\[Event )/); buf = all ? '' : A.pop(); for(const p of A){ const m = p.match(/^\[(?:ChapterURL|Site) "[^"]*\/study\/(\w{8})/m); if(!m) continue; if(m[1]!==id){ await end(); id = m[1]; } ps.push(p); } if(all) await end(); };
+      const rd = r.body.getReader(), dec = new TextDecoder(); for(;;){ const { done, value } = await rd.read(); if(!same()) return; if(done) break; buf += dec.decode(value, { stream:true }).replace(/\r/g, ''); await take(false); } await take(true);
+      for(const x of want.values()) await put(x, '');   // (nothing in it)
+    } else for(const x of old){ const r = await fetch(LICHESS + `/api/study/${x.id}.pgn?${q}`, H); if(!r.ok) throw new Error(r.status); await put(x, await r.text()); if(!same()) return; }
+    if(same()) repImJob = null;
+  }catch(e){ if(same()) repImJob = { err:1 }; }
+  if(repImMem!==mem) return;
+  { const ids = new Set((mem.list || []).map(x=>x.id)); for(const id of Object.keys(mem.by)) if(!ids.has(id)) delete mem.by[id]; } repXDb('readwrite', s=>s.put(mem, 'studies')).catch(()=>{});
+  repImShow(); if(!repImJob) repImCheck();   // (your repertoire changed meanwhile: again)
+}
+const repImNote = ()=>!repImJob ? '' : repImJob.err ? "Lichess didn't answer: not all checked" : `Checking ${Math.min(repImJob.n + 1, repImJob.of)} of ${repImJob.of}…`;
+// (the note and a study's mark changed in place: the list isn't drawn again under your finger)
+function repImShow(id){
+  const n = document.getElementById('repImChk'); if(n) n.textContent = repImNote();
+  if(id){ const b = document.querySelector(`[data-study="${id}"]`); if(b){ const o = b.parentNode.querySelector('.rep-im-in'); if(o) o.remove(); b.insertAdjacentHTML('afterend', repImMark(id)); } }
+}
+function repImMark(id){   // (as last counted, while it's counted again)
+  const k = repImMem && repImMem.by[id], ch = k && k.ch; if(!ch || !ch.length) return '';
+  const n = ch.filter(x=>x.in >= x.lines).length; return !n ? '' : n===ch.length ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} of ${ch.length} chapters</span>`;
 }
 async function repImImport(){
   const im = rep.im, st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!im.sel || !st.study || !tok) return;
@@ -15711,7 +15751,7 @@ function renderRepImportGames(app, im){
 }
 function renderRepImportFrom(app, im){
   const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);
-  if(im.src==='study' && lichessAuth && !im.studies) repImStudies();
+  if(im.src==='study' && lichessAuth && !im.studies) repImStudies(); else if(im.src==='study' && !im.sel && !(repImJob && repImJob.err)) repImCheck();
   const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv">${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}${BETA && !repImDone(x) && repImIn(x) ? ` · ${x.lines - repImIn(x)} new` : ''}</span></span>${BETA && repImDone(x) ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : ''}</button>`).join('') : '';
   const n = im.sel ? im.sel.on.size : 0;
   // (what Import needs: your repertoire study, signed in with Lichess and studies allowed; asked at Import, the forms
@@ -15723,7 +15763,7 @@ function renderRepImportFrom(app, im){
         ${canWrite ? `<div class="actions-row rep-im-go"><button class="btn" id="repImGo" ${n ? '' : 'disabled'}>${n ? `Import ${n} ${n > 1 ? 'chapters' : 'chapter'}` : 'Tick the chapters to import'}</button></div>` : gate}`
     : im.src==='study' ? `<div class="rep-im-link"><input class="cc-field" id="repImLink" type="url" autocomplete="off" spellcheck="false" placeholder="A study's link" aria-label="A study's link" value="${escHtml(im.link || '')}"><button class="title-chip" id="repImOpen" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</button></div>
         ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}
-        <h3 class="rep-hs">Your studies</h3>
+        <h3 class="rep-hs rep-im-hs"><span>Your studies</span>${BETA && lichessAuth ? `<span class="rep-im-chk" id="repImChk" role="status">${repImNote()}</span>` : ''}</h3>
         ${!lichessAuth ? '<p class="rep-sub">Sign in with Lichess to see your studies.</p>' : im.studies==='loading' ? '<p class="rep-sub">Looking…</p>' : !im.studies.length ? '<p class="rep-sub">No other study of yours.</p>'
           : `<div class="rep-op-list">${im.studies.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-study="${escHtml(x.id)}"><span class="rep-op-name">${escHtml(x.name)}</span></button>${BETA ? repImMark(x.id) : ''}</div>`).join('')}</div>`}`
     : '';

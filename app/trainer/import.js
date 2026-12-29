@@ -92,41 +92,72 @@ async function repImLoadStudy(id){
 }
 async function repImStudies(){
   const im = rep.im, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token); if(!lichessAuth || im.studies) return;
-  im.studies = 'loading';
+  im.studies = 'loading'; const own = [repLoad().study, repLoad().studyB], user = lichessAuth.username, show = l=>{ im.studies = l.filter(x=>x && x.id && !own.includes(x.id)).sort((a, b)=>(b.updatedAt || 0) - (a.updatedAt || 0)); repImDraw(im); };
+  const kept = BETA ? await repImKept(user) : null; if(kept && kept.list) show(kept.list);   // (last time's list and marks at once, then what changed)
   try{
-    const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(lichessAuth.username)}`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
-    const t = r.ok ? await r.text() : ''; const own = [repLoad().study, repLoad().studyB];
-    im.studies = t.split('\n').filter(Boolean).map(l=>{ try{ return JSON.parse(l); }catch(e){ return null; } }).filter(x=>x && x.id && !own.includes(x.id)).sort((a, b)=>(b.updatedAt || 0) - (a.updatedAt || 0));
-  }catch(e){ im.studies = []; }
-  if(screen==='repertoire' && rep.view==='import') render();
-  if(BETA) repImMarks();
+    const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(user)}`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
+    if(!r.ok) throw new Error(r.status);
+    const l = (await r.text()).split('\n').filter(Boolean).map(l=>{ try{ return JSON.parse(l); }catch(e){ return null; } }).filter(Boolean).map(({ id, name, updatedAt })=>({ id, name, updatedAt })); if(kept) kept.list = l; im.listed = true;
+    if(!Array.isArray(im.studies) || JSON.stringify(l)!==im.was) show(l); im.was = JSON.stringify(l);
+  }catch(e){ if(!Array.isArray(im.studies)) show([]); }
+  repImCheck();
 }
+// (drawn again only on the studies' list, and not under a link being typed)
+function repImDraw(im){ if(screen==='repertoire' && rep.view==='import' && rep.im===im && im.src==='study' && !im.sel && !im.busy && document.activeElement!==document.getElementById('repImLink')) render(); }
 // What of a study is in your repertoire already: a chapter's lines whose moves are all there, for its side (up to a move
 // you keep only as one to avoid: what follows it isn't kept). Imported or added another way: the same to you.
 function repImIn(x){
-  if(x.inV===repDataVer + '|' + repLinesVer) return x.in; x.inV = repDataVer + '|' + repLinesVer; x.in = 0;
+  if(x.inV===repDataVer + '|' + repLinesVer) return x.in; x.inV = repDataVer + '|' + repLinesVer; const sg = repImSig(); if(x.inS===sg) return x.in; x.inS = sg; x.in = 0;   // (known from last time, the repertoire the same)
   const c = x.col==='b' ? 'b' : 'w', root = pgnRead(x.pgn)[0].root;
   const walk = (n, g)=>{ if(!n.kids.length){ x.in++; return; } const ms = repMoves(c, repKey(g.fen()));
     for(const k of n.kids){ const h = new Chess(g.fen()), mv = h.move(k.san), m = mv && ms.find(y=>y[0]===mv.san); if(!m) continue; if(m[1]===2){ const all = z=>z.kids.length ? z.kids.reduce((a, y)=>a + all(y), 0) : 1; x.in += all(k); } else walk(k, h); } };
   walk(root, new Chess(root.fen)); return x.in;
 }
 const repImDone = x=>repImIn(x) >= x.lines;
-// (the studies' list: every study read at once, once a visit, to say on each how much of it is in; none said if Lichess doesn't answer)
-async function repImMarks(){
-  const im = rep.im, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token); if(im.marks || !Array.isArray(im.studies) || !im.studies.length) return;
-  im.marks = new Map();
-  try{
-    const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(lichessAuth.username)}/export.pgn?comments=false&variations=true&clocks=false&orientation=true`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
-    if(!r.ok) return;
-    const by = new Map(), want = new Set(im.studies.map(x=>x.id));
-    for(const p of (await r.text()).replace(/\r/g, '').split(/\n\s*\n(?=\[Event )/)){ const m = p.match(/^\[(?:ChapterURL|Site) "[^"]*\/study\/(\w{8})/m); if(m && want.has(m[1])) by.set(m[1], (by.get(m[1]) || []).concat(p)); }
-    for(const [id, ps] of by){ im.marks.set(id, repImChapters(ps.join('\n\n'), true)); await new Promise(ok=>setTimeout(ok, 0)); }   // (one study at a time: the page stays responsive)
-  }catch(e){ return; }
-  if(screen==='repertoire' && rep.view==='import' && rep.im===im && im.src==='study' && !im.sel && !im.busy && document.activeElement!==document.getElementById('repImLink')) render();
+// (your repertoire as a short number, the same from one visit to the next while nothing in it changes)
+let repImSigM = ['', ''];
+function repImSig(){ const v = repDataVer + '|' + repLinesVer; if(repImSigM[0]===v) return repImSigM[1]; const t = JSON.stringify(['w', 'b'].map(c=>REPERTOIRE[c] && REPERTOIRE[c].n)) + repLinesSig; let h = 5381, k = 52711; for(let i = 0; i < t.length; i++){ const z = t.charCodeAt(i); h = (h * 33) ^ z; k = (k * 31 + z) | 0; } repImSigM = [v, (h >>> 0).toString(36) + (k >>> 0).toString(36) + t.length]; return repImSigM[1]; }
+// --- The studies' marks. Kept on the device (repXDb, 'studies'): each study's chapters as last read, when Lichess said it
+// last changed, and how much of them was in. Next time: shown at once; only a study changed since is read again; your
+// repertoire changed: counted again here, nothing asked to Lichess.
+let repImMem = null, repImJob = null;   // (repImJob: { n, of } while checking, { err } when Lichess didn't answer)
+const REP_IM_V = 1;
+async function repImKept(user){
+  if(repImMem && repImMem.user===user) return repImMem; let d = null; try{ d = await repXDb('readonly', s=>s.get('studies')); }catch(e){}
+  if(!repImMem || repImMem.user!==user) repImMem = d && d.user===user && d.v===REP_IM_V ? d : { v:REP_IM_V, user, list:null, by:{} }; return repImMem;
 }
-function repImMark(id){
-  const ch = rep.im.marks && rep.im.marks.get(id); if(!ch || !ch.length) return '';
-  const n = ch.filter(repImDone).length; return !n ? '' : n===ch.length ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} of ${ch.length} chapters</span>`;
+const repImForget = ()=>{ repImMem = null; repImJob = null; return repXDb('readwrite', s=>s.delete('studies')).catch(()=>{}); };   // (logged out)
+const repImCur = x=>{ const k = repImMem && repImMem.by[x.id]; return !!k && k.t===x.updatedAt; }, repImSet = x=>repImCur(x) && repImMem.by[x.id].ch.every(c=>c.inV===repDataVer + '|' + repLinesVer);
+async function repImCheck(){
+  const im = rep.im, mem = repImMem; if(!BETA || !mem || !im || !im.listed || !Array.isArray(im.studies) || repImJob && !repImJob.err || im.studies.every(repImSet)) return;
+  const L0 = im.studies.slice(), job = repImJob = { n:0, of:L0.length }, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token), H = { headers:tok ? { Authorization:'Bearer ' + tok } : {} }, q = 'comments=false&variations=true&clocks=false&orientation=true', same = ()=>repImMem===mem && repImJob===job;
+  const rest = ()=>new Promise(ok=>setTimeout(ok, 0)), count = async x=>{ let t = performance.now(); for(const c of mem.by[x.id].ch){ repImIn(c); if(performance.now() - t > 30){ await rest(); t = performance.now(); } } job.n++; if(same()) repImShow(x.id); };   // (in small steps: the page stays responsive)
+  const put = (x, text)=>{ mem.by[x.id] = { t:x.updatedAt, ch:text ? repImChapters(text, true) : [] }; return count(x); };
+  try{
+    for(const x of L0) if(repImCur(x)) await count(x);
+    const old = L0.filter(x=>!repImCur(x)); if(old.length && same()) repImShow();
+    if(old.length > 4){   // (many: all of them in one read, each checked as it comes)
+      const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(mem.user)}/export.pgn?${q}`, H); if(!r.ok) throw new Error(r.status);
+      const want = new Map(old.map(x=>[x.id, x])); let buf = '', id = '', ps = []; const end = async()=>{ const x = want.get(id); if(x && ps.length){ want.delete(id); await put(x, ps.join('\n\n')); } ps = []; };
+      const take = async all=>{ const A = buf.split(/\n\s*\n(?=\[Event )/); buf = all ? '' : A.pop(); for(const p of A){ const m = p.match(/^\[(?:ChapterURL|Site) "[^"]*\/study\/(\w{8})/m); if(!m) continue; if(m[1]!==id){ await end(); id = m[1]; } ps.push(p); } if(all) await end(); };
+      const rd = r.body.getReader(), dec = new TextDecoder(); for(;;){ const { done, value } = await rd.read(); if(!same()) return; if(done) break; buf += dec.decode(value, { stream:true }).replace(/\r/g, ''); await take(false); } await take(true);
+      for(const x of want.values()) await put(x, '');   // (nothing in it)
+    } else for(const x of old){ const r = await fetch(LICHESS + `/api/study/${x.id}.pgn?${q}`, H); if(!r.ok) throw new Error(r.status); await put(x, await r.text()); if(!same()) return; }
+    if(same()) repImJob = null;
+  }catch(e){ if(same()) repImJob = { err:1 }; }
+  if(repImMem!==mem) return;
+  { const ids = new Set((mem.list || []).map(x=>x.id)); for(const id of Object.keys(mem.by)) if(!ids.has(id)) delete mem.by[id]; } repXDb('readwrite', s=>s.put(mem, 'studies')).catch(()=>{});
+  repImShow(); if(!repImJob) repImCheck();   // (your repertoire changed meanwhile: again)
+}
+const repImNote = ()=>!repImJob ? '' : repImJob.err ? "Lichess didn't answer: not all checked" : `Checking ${Math.min(repImJob.n + 1, repImJob.of)} of ${repImJob.of}…`;
+// (the note and a study's mark changed in place: the list isn't drawn again under your finger)
+function repImShow(id){
+  const n = document.getElementById('repImChk'); if(n) n.textContent = repImNote();
+  if(id){ const b = document.querySelector(`[data-study="${id}"]`); if(b){ const o = b.parentNode.querySelector('.rep-im-in'); if(o) o.remove(); b.insertAdjacentHTML('afterend', repImMark(id)); } }
+}
+function repImMark(id){   // (as last counted, while it's counted again)
+  const k = repImMem && repImMem.by[id], ch = k && k.ch; if(!ch || !ch.length) return '';
+  const n = ch.filter(x=>x.in >= x.lines).length; return !n ? '' : n===ch.length ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} of ${ch.length} chapters</span>`;
 }
 async function repImImport(){
   const im = rep.im, st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!im.sel || !st.study || !tok) return;
@@ -322,7 +353,7 @@ function renderRepImportGames(app, im){
 }
 function renderRepImportFrom(app, im){
   const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);
-  if(im.src==='study' && lichessAuth && !im.studies) repImStudies();
+  if(im.src==='study' && lichessAuth && !im.studies) repImStudies(); else if(im.src==='study' && !im.sel && !(repImJob && repImJob.err)) repImCheck();
   const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv">${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}${BETA && !repImDone(x) && repImIn(x) ? ` · ${x.lines - repImIn(x)} new` : ''}</span></span>${BETA && repImDone(x) ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : ''}</button>`).join('') : '';
   const n = im.sel ? im.sel.on.size : 0;
   // (what Import needs: your repertoire study, signed in with Lichess and studies allowed; asked at Import, the forms
@@ -334,7 +365,7 @@ function renderRepImportFrom(app, im){
         ${canWrite ? `<div class="actions-row rep-im-go"><button class="btn" id="repImGo" ${n ? '' : 'disabled'}>${n ? `Import ${n} ${n > 1 ? 'chapters' : 'chapter'}` : 'Tick the chapters to import'}</button></div>` : gate}`
     : im.src==='study' ? `<div class="rep-im-link"><input class="cc-field" id="repImLink" type="url" autocomplete="off" spellcheck="false" placeholder="A study's link" aria-label="A study's link" value="${escHtml(im.link || '')}"><button class="title-chip" id="repImOpen" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</button></div>
         ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}
-        <h3 class="rep-hs">Your studies</h3>
+        <h3 class="rep-hs rep-im-hs"><span>Your studies</span>${BETA && lichessAuth ? `<span class="rep-im-chk" id="repImChk" role="status">${repImNote()}</span>` : ''}</h3>
         ${!lichessAuth ? '<p class="rep-sub">Sign in with Lichess to see your studies.</p>' : im.studies==='loading' ? '<p class="rep-sub">Looking…</p>' : !im.studies.length ? '<p class="rep-sub">No other study of yours.</p>'
           : `<div class="rep-op-list">${im.studies.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-study="${escHtml(x.id)}"><span class="rep-op-name">${escHtml(x.name)}</span></button>${BETA ? repImMark(x.id) : ''}</div>`).join('')}</div>`}`
     : '';

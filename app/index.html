@@ -668,7 +668,7 @@
 html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .rep-depth .card.rep-wcard:active, html .rep-depth .card.rep-wcard:focus, html .card.rep-wiz-sum, html .card.rep-wiz-sum:hover, html .card.rep-wiz-sum:active, html .card.rep-wiz-sum:focus, html .rep-review .card.rep-op, html .rep-review .card.rep-op:hover, html .rep-review .card.rep-op:active{cursor:default; transform:none; background:var(--panel); border-color:transparent; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.22); transition:none; -webkit-tap-highlight-color:transparent;} .rep-op{display:flex; flex-direction:column; align-items:stretch; text-align:left; gap:8px; padding:12px 14px 14px;} .rep-review .rep-op > h3.rep-hs{margin:0;} .rep-review .rep-op h4.rep-hch{color:var(--accent);} .rep-op .rep-ch + .rep-ch, .rep-op > .rep-lines + .rep-ch{border-top:1px solid rgba(255,255,255,.06); padding-top:10px;} .rep-ch{display:flex; flex-direction:column; gap:6px;} .rep-review .rep-ch > h4.rep-hch{margin:0;}
 .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid transparent; background:var(--panel-2); color:var(--text-dim);}
-  .rep-im-in{flex:none;}
+  .rep-im-in{flex:none;} .rep-im-hs{display:flex; align-items:baseline; justify-content:space-between; gap:12px;} .rep-im-chk{color:var(--text-mute); font-size:.8rem; font-weight:400; text-align:right;}
   .rep-badge.easy{background:color-mix(in srgb, var(--good) 16%, transparent); color:var(--good);}
   .rep-gl{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:2px 0; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer;} .rep-gl .rep-op-mv{font-size:0.92rem; line-height:1.45;}
   @media (hover:hover){ button.rep-gl:hover .rep-op-mv, button.rep-gl:hover .rep-op-mv b{color:var(--accent);} } button.rep-gl:active .rep-op-mv, button.rep-gl:active .rep-op-mv b{color:var(--accent);} .rep-gl-pre{margin:0; cursor:default;}
@@ -5525,6 +5525,7 @@ async function finishLichessLogin(){
 // Log out: when your progress is kept in your account, this browser's copy is cleared (it is safe
 // in the account, and the next person to log in here must not get it); otherwise it stays here.
 async function lichessLogout(){
+  await repImForget();   // (your studies, kept for their marks)
   const a = lichessAuth, synced = !!localOwner();
   if(a && synced) try{ await serverCall(a, 'DELETE', '/api/session'); }catch(e){}
   setLichessAuth(null);
@@ -7317,6 +7318,7 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess didn't answer: not all checked": "Lichess n'a pas répondu : tout n'est pas vérifié",
 "Position from a picture": "Position depuis une image",
 "From a picture": "Depuis une image",
 "Reading the picture…": "Lecture de l'image…",
@@ -8022,6 +8024,7 @@ const I18N_FR_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Vérification de ${n} ${n==='1' ? 'position' : 'positions'} de vos parties…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Import du chapitre $1 sur $2…'],
   // the line screens' question
+  [/^Checking (\d+) of (\d+)…$/, 'Vérification $1 sur $2…'],
   [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Blancs' : 'Noirs'} · ${a} ${a==='1' ? 'ligne' : 'lignes'} · ${b} ${b==='1' ? 'nouvelle' : 'nouvelles'}`],
   [/^(\d+) of (\d+) chapters$/, '$1 chapitres sur $2'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Chapitres renommés sur Lichess ($1).'],
@@ -8136,6 +8139,7 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess didn't answer: not all checked": "Lichess antwortet nicht: nicht alles geprüft",
 "Position from a picture": "Stellung aus einem Bild",
 "From a picture": "Aus einem Bild",
 "Reading the picture…": "Bild wird gelesen…",
@@ -8827,6 +8831,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess didn't answer: not all checked": "Lichess no respondió: no se revisó todo",
 "Position from a picture": "Posición desde una imagen",
 "From a picture": "Desde una imagen",
 "Reading the picture…": "Leyendo la imagen…",
@@ -9518,6 +9523,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Lichess didn't answer: not all checked": "Lichess non risponde: controllo incompleto",
 "Position from a picture": "Posizione da un'immagine",
 "From a picture": "Da un'immagine",
 "Reading the picture…": "Lettura dell'immagine…",
@@ -10227,6 +10233,7 @@ const I18N_DE_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>n==='1' ? 'Noch 1 Stellung deiner Partien wird geprüft…' : `Noch ${n} Stellungen deiner Partien werden geprüft…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Kapitel $1 von $2 wird importiert…'],
   // the line screens' question
+  [/^Checking (\d+) of (\d+)…$/, 'Prüfung $1 von $2…'],
   [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Weiß' : 'Schwarz'} · ${a} ${a==='1' ? 'Linie' : 'Linien'} · ${b} ${b==='1' ? 'neu' : 'neu'}`],
   [/^(\d+) of (\d+) chapters$/, '$1 von $2 Kapiteln'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Kapitel auf Lichess umbenannt ($1).'],
@@ -10356,6 +10363,7 @@ const I18N_ES_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Comprobando ${n} ${n==='1' ? 'posición' : 'posiciones'} más de tus partidas…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importando el capítulo $1 de $2…'],
   // the line screens' question
+  [/^Checking (\d+) of (\d+)…$/, 'Revisando $1 de $2…'],
   [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Blancas' : 'Negras'} · ${a} ${a==='1' ? 'línea' : 'líneas'} · ${b} ${b==='1' ? 'nueva' : 'nuevas'}`],
   [/^(\d+) of (\d+) chapters$/, '$1 de $2 capítulos'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capítulos renombrados en Lichess ($1).'],
@@ -10484,6 +10492,7 @@ const I18N_IT_RE = [
   [/^Checking (\d+) more positions? of your games…$/, (m, n)=>`Verifica di ${n==='1' ? "un'altra posizione" : `altre ${n} posizioni`} delle tue partite…`],
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importazione del capitolo $1 di $2…'],
   // the line screens' question
+  [/^Checking (\d+) of (\d+)…$/, 'Controllo $1 di $2…'],
   [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Bianco' : 'Nero'} · ${a} ${a==='1' ? 'linea' : 'linee'} · ${b} ${b==='1' ? 'nuova' : 'nuove'}`],
   [/^(\d+) of (\d+) chapters$/, '$1 di $2 capitoli'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capitoli rinominati su Lichess ($1).'],
