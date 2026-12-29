@@ -15940,6 +15940,10 @@ function picGrid(p0){
 function picRead(p, g, net){
   const T = picCrop(p, g.x, g.y, g.sx * 8, g.sy * 8, 256, 256).d, out = [], t = new Float32Array(1024);
   for(let q = 0; q < 64; q++){ const X = (q % 8) * 32, Y = (q >> 3) * 32; for(let j = 0; j < 32; j++) for(let i = 0; i < 32; i++) t[j * 32 + i] = (T[(Y + j) * 256 + X + i] / 255 - .5) * 2; out.push(picNet(t, net)); }
+  // (sure of the piece but not of its side, such as a dark grey queen on dark wood: the side of the pieces it is sure of, by the shade of their middle)
+  const shade = q=>{ const S = []; for(let j = 13; j < 27; j++) for(let i = 11; i < 21; i++) S.push(T[((q >> 3) * 32 + j) * 256 + (q % 8) * 32 + i]); return S.sort((m, n)=>m - n)[70]; }, best = out.map(e=>e.indexOf(Math.max(...e))), other = c=>c > 6 ? c - 6 : c + 6;
+  const usual = w=>{ const S = [...Array(64).keys()].filter(q=>best[q] && best[q] < 7===w && out[q][best[q]] > .93).map(shade).sort((m, n)=>m - n); return S.length > 2 ? S[S.length >> 1] : null; }, W = usual(true), B = usual(false);
+  if(W!==null && B!==null && W - B > 60) out.forEach((e, q)=>{ const c = best[q], o = other(c); if(!c || e[c] > .93 || e[o] < .04 || e[c] + e[o] < .85) return; const v = shade(q); if(Math.abs(v - W) < Math.abs(v - B)===c > 6) [e[c], e[o]] = [e[o], e[c]]; });
   return out;
 }
 function picNet(t, N){
