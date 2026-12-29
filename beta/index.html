@@ -193,10 +193,12 @@
     .wrap.home .pv-cards .pv-side{padding-top:6px;} .wrap.home .pv-cards > .source-row{margin:1px 0;}
     .wrap.home .pv-more .card{padding:8px 12px; gap:10px;} .wrap.home .pv-more .card-title{font-size:1rem; white-space:nowrap;} .wrap.home .pv-more .card-glyph{font-size:1.4rem; width:26px;}
     .wrap.home .home-donate{margin-top:8px;} .wrap.home{padding-bottom:12px;}
+    .wrap.home .pv-card .card-desc{font-size:.82rem; letter-spacing:-.01em;}   /* (two lines at most at 412 px) */
   }
   .pv-cards > .source-row{margin:6px 0 0;} .pv-cards > .source-row .seg{flex:1; margin:0;}   /* (no label: the two sources the row's width) */ .pv-more{display:grid; grid-template-columns:1fr 1fr; gap:10px;} .pv-more .card{padding:12px 14px;}
+  .wrap.home .pv-more.tight .card{padding-inline:8px; gap:7px;} .wrap.home .pv-more.tight .card-title{font-size:var(--more-fs);}   /* (names too long for the row: fitHomeMore) */
   .card{
-    display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:14px;
+    font-family:inherit; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:14px;
     width:100%; text-align:left; cursor:pointer; color:var(--text);
     background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px 14px;
   }
@@ -7680,6 +7682,16 @@ document.addEventListener('focusout', e=>{ if(e.target.tagName==='SELECT') relea
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' || e.key==='Enter') releaseSel(); }, true);
 // A subtitle's lines (split at its <br>s), each fitted to the width: a smaller font when too long, down to 80%, its
 // line height kept (the board doesn't move), then cut with "…"
+// The home's two buttons stay within the cards' width: names too long for the row get tighter, then smaller, both alike.
+function fitHomeMore(){
+  const m = document.querySelector('.wrap.home .pv-more'); if(!m || !m.clientWidth) return;
+  m.classList.remove('tight');
+  const over = ()=>m.lastElementChild.getBoundingClientRect().right > m.getBoundingClientRect().right + .5;
+  if(!over()) return;
+  m.classList.add('tight');
+  for(let f = 1; f >= .7; f -= .02){ m.style.setProperty('--more-fs', f.toFixed(2) + 'rem'); if(!over()) break; }
+}
+if(document.fonts) document.fonts.ready.then(fitHomeMore);
 function fitPosTitles(){
   for(const h of document.querySelectorAll('.wrap.ex > #app > .title-row h1')){   // (a board screen's title: on one line, smaller if needed; longer, it wraps)
     const chips = ['#xpLoad', '#repSkipLine', '#repAddLine'].map(q=>h.parentNode.querySelector(q)).filter(Boolean), k = ()=>h.clientWidth / h.scrollWidth, min = h.parentNode.querySelector('#xpLoad') ? 0.8 : 0.72;   // (the smallest it goes: still a title)
@@ -7699,7 +7711,7 @@ function fitPosTitles(){
     }
   }
 }
-addEventListener('resize', ()=>requestAnimationFrame(fitPosTitles));
+addEventListener('resize', ()=>requestAnimationFrame(()=>{ fitPosTitles(); fitHomeMore(); }));
 function render(){
   for(const id of ['fbModal', 'gpModal', 'ppModal', 'flModal', 'cnModal']){ const m = document.getElementById(id); if(m && m.dataset.scr!==screen) m.remove(); }
   if(renderHeld || selHold){ renderWaiting = true; return; }
@@ -7715,7 +7727,7 @@ function render(){
   appEl.classList.add('redrawing'); clearTimeout(render.settle);
   render.settle = setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>appEl.classList.remove('redrawing'))), 0);
   renderScreen();
-  requestAnimationFrame(fitPosTitles);   // (after the page's translation: its own lengths)
+  requestAnimationFrame(()=>{ fitPosTitles(); fitHomeMore(); });   // (after the page's translation: its own lengths)
   shownScreen = screen;
   prefetchShort();   // (a share button shown: its short link asked for now)
   // pages slide: in from the right going deeper (home → a page, profile → settings), from the left coming back

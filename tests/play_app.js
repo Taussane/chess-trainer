@@ -29,6 +29,12 @@ const U = 'http://localhost:8937/';
     }
     await w.context().close(); await a.context().close();
   }
+  for (const width of [360, 412]) {   // (fitHomeMore: the home's two buttons within the cards' width, in every language)
+    const p = await open({ width, height: 915 }, U), over = [];
+    for (const l of ['en', 'fr', 'de', 'es', 'it']) { await p.evaluate(l => { settings.lang = l; setLanguage(); render(); }, l); await p.waitForTimeout(300);
+      if (await p.evaluate(() => { const m = document.querySelector('.pv-more'); return m.lastElementChild.getBoundingClientRect().right > m.getBoundingClientRect().right + 1; })) over.push(l); }
+    check(width + ' px: Opening trainer and Strategy explorer fit the row', !over.length, over);
+  }
   const link = await open({ width: 412, height: 915 }, U + '?daily', 'android-app://org.chessstrategy.app/');
   check('a link opened by the app counts as the app', await link.evaluate(() => IN_PLAY), true);
   const other = await open({ width: 412, height: 915 }, U, 'android-app://com.google.android.gm/');

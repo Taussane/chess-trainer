@@ -1,5 +1,5 @@
 // android/store-shots.js (node; needs playwright and the engine): Google Play's pictures, taken from the built site.
-//   node android/store-shots.js OUT [en,fr,...]
+//   node android/store-shots.js OUT [en,fr,...] [1-home,...]
 // Phone 1080 x 1920 in each language, tablet 1920 x 1080 in English, banner 1024 x 500 in each language.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '..'), OUT = path.resolve(process.argv[2] || 'store'), LANGS = (process.argv[3] || 'en,fr,de,es,it').split(',');
@@ -32,7 +32,7 @@ const SHOTS = {
   await new Promise(r=>setTimeout(r, 800)); const b = await chromium.launch();
   const jobs = [...LANGS.map(l=>[PHONE, l, 'phone-' + l]), ...(LANGS.includes('en') ? [[TABLET, 'en', 'tablet-en']] : [])];
   for(const [vp, lang, dir] of jobs){ fs.mkdirSync(path.join(OUT, dir), { recursive:true });
-    for(const [n, go] of Object.entries(SHOTS)){ const p = await open(b, vp, lang, n[0]==='4'); await go(p); await p.screenshot({ path:path.join(OUT, dir, n + '.png') }); console.log(dir, n); await p.context().close(); } }
+    for(const [n, go] of Object.entries(SHOTS)){ if(process.argv[4] && !process.argv[4].split(',').includes(n)) continue; const p = await open(b, vp, lang, n[0]==='4'); await go(p); await p.screenshot({ path:path.join(OUT, dir, n + '.png') }); console.log(dir, n); await p.context().close(); } }
   // the banner: the icon, the name, the starting position from the explorer
   const e = await open(b, { viewport:{ width:1440, height:900 }, deviceScaleFactor:1.5 }, 'en');
   await e.evaluate(()=>{ explorerLoadGame('masters', 'g601', 0, { mode:'imbalances' }); screen = 'explorer'; render(); }); await e.waitForTimeout(2500); await e.addStyleTag({ content:'svg.arrows{display:none !important}' });
