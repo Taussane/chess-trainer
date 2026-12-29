@@ -124,12 +124,11 @@ function picGuess(P, lit){
     const a = picName(from, P.flip), b = picName(to, P.flip);   // (a pawn's two steps: it can be taken in passing, by a pawn beside it)
     if(/p/i.test(x) && a[0]===b[0] && a[1]===(w ? '2' : '7') && b[1]===(w ? '4' : '5') && [to - 1, to + 1].some(q=>q >> 3===to >> 3 && P.sq[q]===(w ? 'p' : 'P'))) P.ep = { t:P.turn, s:a[0] + (w ? 3 : 6) }; }
 }
-// (what was read, made a possible position: one king a side, the likeliest; no pawn on the first or last rank. A square
-// that isn't what it looked most like is one to check)
+// (what was read, made a possible position: one king a side, the likeliest; no pawn on the first or last rank.)
 function picSettle(R){
   const E = R.map((e, q)=>{ const x = Array.from(e); if(q < 8 || q > 55) x[1] = x[7] = 0; return x; }), top = x=>x.indexOf(Math.max(...x));
   let w = -1; for(const k of [6, 12]){ let b = -1; E.forEach((x, q)=>{ if(q!==w && top(x)===k && (b < 0 || x[k] > E[b][k])) b = q; }); E.forEach((x, q)=>{ if(q!==b) x[k] = 0; }); if(k===6) w = b; }
-  return E.map(x=>{ const i = top(x); return [PIC_P[i], x[i] > .75]; });
+  return E.map(x=>PIC_P[top(x)]);
 }
 async function openPicture(file){
   if(document.getElementById('ppModal')) return;
@@ -164,24 +163,23 @@ async function openPicture(file){
   };
   // --- the board to check
   const read = g=>{
-    const R = picRead(grey, g, net), P = { sq:[], sure:[], no:new Set(), sel:null };
-    for(const [p, sure] of picSettle(R)){ P.sq.push(p); P.sure.push(sure); }
+    const R = picRead(grey, g, net), P = { sq:picSettle(R), no:new Set(), sel:null };
     picGuess(P, picLit(px, cv.width, cv.height, g));
     const crop = document.createElement('canvas'); crop.width = crop.height = 480; { const c = crop.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, g.x, g.y, g.sx * 8, g.sy * 8, 0, 0, 480, 480); }
     const pc = p=>p ? `<span class="${p===p.toUpperCase() ? 'piece-w' : 'piece-b'} pc pc-${p===p.toUpperCase() ? 'w' : 'b'}${p.toUpperCase()}">${PIECES[p]}</span>` : '';
     const draw = ()=>{ back = close;
-      const ck = picCheck(P), turn = ck.must || P.turn, can = picCastles(P), doubt = P.sure.some(x=>!x), edge = P.sel!=null && (P.sel < 8 || P.sel > 55);
+      const ck = picCheck(P), turn = ck.must || P.turn, can = picCastles(P), edge = P.sel!=null && (P.sel < 8 || P.sel > 55);
       const tog = (id, c, t, cls)=>`<button class="btn secondary pp-tog${cls || ''}" id="${id}"${cls===' must' ? ' disabled' : ''}><i class="${c || 'none'}" aria-hidden="true"></i><span>${t}</span></button>`;   // (a tap: the other side)
-      box.innerHTML = `<div class="pp-cols"><div class="pp-l"><div class="board pp-board">${P.sq.map((p, q)=>{ const n = picName(q, P.flip); return `<button class="sq ${((q >> 3) + q) % 2 ? 'dark' : 'light'}${P.sel===q ? ' selected' : ''}${P.sure[q] ? '' : ' pp-doubt'}" data-q="${q}" aria-label="${n}">${q > 55 ? `<span class="coord coord-f">${n[0]}</span>` : ''}${q % 8===7 ? `<span class="coord coord-r">${n[1]}</span>` : ''}${pc(p)}</button>`; }).join('')}</div>
+      box.innerHTML = `<div class="pp-cols"><div class="pp-l"><div class="board pp-board">${P.sq.map((p, q)=>{ const n = picName(q, P.flip); return `<button class="sq ${((q >> 3) + q) % 2 ? 'dark' : 'light'}${P.sel===q ? ' selected' : ''}" data-q="${q}" aria-label="${n}">${q > 55 ? `<span class="coord coord-f">${n[0]}</span>` : ''}${q % 8===7 ? `<span class="coord coord-r">${n[1]}</span>` : ''}${pc(p)}</button>`; }).join('')}</div>
         <div class="pp-pal${P.sel==null ? ' off' : ''}">${[...'KQRBNP', '', ...'kqrbnp'].map(p=>`<button data-p="${p}"${P.sel==null || edge && /p/i.test(p) ? ' disabled' : ''} aria-label="${p ? '' : 'Empty square'}">${pc(p) || '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'}</button>`).join('')}</div></div>
-        <div class="pp-r"><div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button><p class="pp-note">${ck.err ? `<b>${ck.err}</b>` : doubt ? 'Less sure about the circled squares. Tap a square to change its piece.' : 'Tap a square to change its piece.'}</p></div>
+        <div class="pp-r"><div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button><p class="pp-note">${ck.err ? `<b>${ck.err}</b>` : 'Tap a square to change its piece.'}</p></div>
         <div class="pp-togs">${tog('ppFlip', P.flip ? 'b' : 'w', P.flip ? 'Seen from Black' : 'Seen from White')}${tog('ppTurn', turn, !turn ? "Who's to move?" : turn==='w' ? 'White to move' : 'Black to move', ck.must ? ' must' : turn || ck.err ? '' : ' ask')}</div>
         <div class="pp-cas" role="group" aria-label="Can castle">${['K', 'k'].map(c=>{ return `<span class="pp-side">${pc(c)}${(c==='K' ? ['K', 'Q'] : ['k', 'q']).map(k=>{ const ok = can.includes(k), on = ok && !P.no.has(k); return `<button class="chip-btn${on ? ' on' : ''}" aria-pressed="${on}" data-k="${k}"${ok ? '' : ' disabled'} aria-label="${c==='K' ? 'White' : 'Black'} ${/k/i.test(k) ? 'O-O' : 'O-O-O'}" data-no-i18n>${/k/i.test(k) ? 'O-O' : 'O-O-O'}</button>`; }).join('')}</span>`; }).join('')}</div>
         ${act('Load', ck.err || !turn)}</div></div>`;
       document.getElementById('ppFrame').prepend(crop);
       box.querySelectorAll('[data-q]').forEach(b=>b.onclick = ()=>{ const q = +b.dataset.q; P.sel = P.sel===q ? null : q; draw(); });
       box.querySelectorAll('[data-p]').forEach(b=>b.onclick = ()=>{ const p = b.dataset.p; if(/k/i.test(p)) P.sq = P.sq.map(x=>x===p ? '' : x);   // (one king a side: it moves there)
-        P.sq[P.sel] = p; P.sure[P.sel] = true; P.sel = null; P.ep = null; draw(); });
+        P.sq[P.sel] = p; P.sel = null; P.ep = null; draw(); });
       document.getElementById('ppFlip').onclick = ()=>{ P.flip = !P.flip; P.ep = null; draw(); };
       document.getElementById('ppTurn').onclick = ()=>{ P.turn = turn==='w' ? 'b' : 'w'; draw(); };
       box.querySelectorAll('[data-k]').forEach(b=>b.onclick = ()=>{ const k = b.dataset.k; P.no.has(k) ? P.no.delete(k) : P.no.add(k); draw(); });
