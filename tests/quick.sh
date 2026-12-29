@@ -44,6 +44,7 @@ TESTS=(
   tests/explorer_engine.js
   tests/explorer_review.js
   tests/explorer_pgn.js
+  tests/explorer_picture.js
   tests/docs.js
   tests/website.py
 )

@@ -815,6 +815,18 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
     .gp-box > .gp-count{grid-area:2/1; margin:0 0 8px;} .gp-box > .gp-filters{grid-area:2/2; margin:0 0 8px;}
     .gp-box > .gp-list{grid-column:1 / -1; align-self:stretch; min-height:0;} .gp-box > .modal-actions{grid-column:1 / -1;}
   }
+  .gp-box h3:has(.gp-cam){display:flex; align-items:center; justify-content:space-between; gap:12px;} .gp-cam{flex:none; width:36px; height:36px; margin:-6px 0;} .gp-cam svg{width:20px; height:20px;}
+  /* (a position from a picture: the board to check, its pieces to pick, then the picture and what to say about it; side by side on a wide screen) */
+  .modal-box.pp-box{width:100%; max-width:min(400px, 94vw); max-height:94svh; box-sizing:border-box;} .pp-note{color:var(--text-mute);} .pp-note b{color:var(--mistake); font-weight:600;}
+  .pp-board{max-width:min(100%, 46svh); margin:0 auto;} .pp-board .sq{border:0; padding:0; margin:0; border-radius:0; font-family:inherit; cursor:pointer; min-width:0; min-height:0;} .pp-board .sq.pp-doubt::after{content:""; position:absolute; inset:0; box-shadow:inset 0 0 0 3px var(--dubious); z-index:5; pointer-events:none;}
+  .pp-pal{container-type:inline-size; display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; margin:8px auto 0; max-width:min(100%, 46svh);} .pp-pal button{height:38px; min-width:0; padding:0; border:0; border-radius:6px; background:var(--board-dark); color:#fff; font-size:32px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer;} .pp-pal button:nth-child(7){grid-row:span 2; height:auto; background:var(--panel-2); color:var(--text);} .pp-pal button svg{width:20px; height:20px;} .pp-pal .pc{width:34px; height:34px;} .pp-pal.off{opacity:.35;} .pp-pal.off button{cursor:default;}
+  .pp-orig{display:flex; align-items:center; gap:12px; margin:10px 0;} .pp-orig button{flex:none; width:76px; height:76px; padding:0; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:none; cursor:pointer;} .pp-orig canvas{display:block; width:100%; height:100%;} .modal-box .pp-orig p{margin:0;}
+  .pp-row{display:flex; align-items:center; gap:10px; min-height:36px; margin:0 0 8px; font-size:.86rem;} .pp-row > span{flex:0 0 96px; color:var(--text-dim);} .pp-row.ask > span{color:var(--accent); font-weight:600;} .pp-row .seg{flex:1; margin:0; background:var(--panel-2);} .pp-row .seg-btn.active{background:var(--accent); color:#1b1b1b;} .pp-row .seg-btn:disabled{opacity:.4; cursor:default;}
+  .pp-cas{display:flex; flex-wrap:wrap; gap:6px;} .pp-cas .title-chip{margin:0; padding:3px 9px 3px 6px; gap:3px; font-size:.78rem; background:var(--panel-2);} .pp-cas .title-chip.on{border-color:var(--accent); color:var(--accent);} .pp-cas .pc{flex:none; width:20px; height:20px; font-size:20px; background-color:var(--board-dark); border-radius:4px;}
+  .pp-pic{position:relative; width:fit-content; max-width:100%; margin:0 auto 10px; touch-action:none; overflow:hidden;} .pp-pic > canvas{display:block; max-width:100%; max-height:62svh; width:auto; height:auto;} .pp-fr{position:absolute; box-sizing:border-box; border:2px solid var(--accent); cursor:move; box-shadow:0 0 0 2000px rgba(0,0,0,.45);} .pp-fr i{position:absolute; width:22px; height:22px; border-radius:50%; background:var(--accent); border:2px solid #1b1b1b; box-sizing:border-box;} .pp-fr i:first-child{left:-11px; top:-11px; cursor:nwse-resize;} .pp-fr i:last-child{right:-11px; bottom:-11px; cursor:nwse-resize;}
+  @media (min-aspect-ratio:6/5){ .modal-box.pp-box:has(.pp-pic){max-width:min(700px, 94vw);} .modal-box.pp-box:has(.pp-cols){max-width:min(780px, 94vw);} .pp-cols{display:grid; grid-template-columns:minmax(0, auto) minmax(260px, 1fr); gap:20px; align-items:start;} .pp-l{width:min(400px, 60svh);} .pp-board, .pp-pal{max-width:none;} .pp-orig{margin-top:0;} }
+  @media (min-aspect-ratio:6/5) and (min-height:601px){ .pp-orig{flex-direction:column; align-items:flex-start;} .pp-orig button{width:200px; height:200px;} }
+  @media (min-aspect-ratio:6/5) and (max-height:600px){ .modal-box.pp-box{padding:10px 14px;} .modal-box.pp-box h3{margin:0 0 6px;} .pp-l{width:58svh;} .pp-pal button{height:26px; font-size:24px;} .pp-pal .pc{width:24px; height:24px;} .pp-orig{margin:0 0 6px;} .pp-orig button{width:56px; height:56px;} .pp-row{min-height:30px; margin-bottom:5px;} }
   .gp-list{overflow-y:auto; min-height:120px; flex:1; display:flex; flex-direction:column; gap:4px; margin-bottom:10px;}
   .gp-row{display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:8px 10px; color:var(--text); font:inherit; cursor:pointer;}
   .gp-row:hover{border-color:var(--accent);} @media not (min-aspect-ratio:6/5){ .gp-sep{display:none;} .gp-mv{display:block;} }   /* (portrait: length and errors on a line of their own) */ .gp-t{display:flex; justify-content:space-between; gap:10px; width:100%;} .gp-res{flex:none; color:var(--text-mute); font-variant-numeric:tabular-nums;} .gp-row small{color:var(--text-mute); font-size:0.78rem;}
@@ -6988,7 +7000,7 @@ function fitPosTitles(){
 }
 addEventListener('resize', ()=>requestAnimationFrame(fitPosTitles));
 function render(){
-  for(const id of ['fbModal', 'gpModal', 'flModal', 'cnModal']){ const m = document.getElementById(id); if(m && m.dataset.scr!==screen) m.remove(); }
+  for(const id of ['fbModal', 'gpModal', 'ppModal', 'flModal', 'cnModal']){ const m = document.getElementById(id); if(m && m.dataset.scr!==screen) m.remove(); }
   if(renderHeld || selHold){ renderWaiting = true; return; }
   if(screen!=='repertoire' && rep && rep._v){ rep._v = null; rep.dropAsk = null; rep.resetAsk = false; rep.cancelAsk = null; }   // (left the trainer: Confirm back to Remove / Reset)
   if(firstVisit && screen!=='final') firstVisit = null;   // (the first visit's way in is over once the player goes elsewhere)
@@ -7305,6 +7317,25 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Position from a picture": "Position depuis une image",
+"From a picture": "Depuis une image",
+"Reading the picture…": "Lecture de l'image…",
+"That picture can't be opened.": "Cette image ne peut pas être ouverte.",
+"The reader could not be loaded: check your connection.": "L'outil de lecture n'a pas pu être chargé : vérifiez votre connexion.",
+"No board found. Drag the corners onto the board's.": "Aucun échiquier trouvé. Placez les coins sur ceux de l'échiquier.",
+"Drag the corners onto the board's.": "Placez les coins sur ceux de l'échiquier.",
+"Read it": "Lire",
+"Load": "Charger",
+"Adjust the frame": "Ajuster le cadre",
+"Each side needs one king.": "Il faut un roi de chaque côté.",
+"A pawn can't stand on the first or last rank.": "Un pion ne peut pas être sur la première ou la dernière rangée.",
+"Both kings are in check.": "Les deux rois sont en échec.",
+"Check the outlined squares. Tap a square to change its piece.": "Vérifiez les cases entourées. Touchez une case pour changer sa pièce.",
+"Tap a square to change its piece.": "Touchez une case pour changer sa pièce.",
+"At the bottom": "En bas",
+"To move": "Au trait",
+"Can castle": "Peut roquer",
+"Empty square": "Case vide",
 "In your repertoire": "Dans votre répertoire",
 "Lichess studies allowed: create the study now.": "Études Lichess autorisées : créez l'étude maintenant.",
 "Lichess didn't give the permission. Try again.": "Lichess n'a pas donné l'autorisation. Réessayez.",
@@ -8105,6 +8136,25 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Position from a picture": "Stellung aus einem Bild",
+"From a picture": "Aus einem Bild",
+"Reading the picture…": "Bild wird gelesen…",
+"That picture can't be opened.": "Dieses Bild lässt sich nicht öffnen.",
+"The reader could not be loaded: check your connection.": "Die Bilderkennung konnte nicht geladen werden: Prüfe deine Verbindung.",
+"No board found. Drag the corners onto the board's.": "Kein Brett gefunden. Zieh die Ecken auf die des Bretts.",
+"Drag the corners onto the board's.": "Zieh die Ecken auf die des Bretts.",
+"Read it": "Lesen",
+"Load": "Laden",
+"Adjust the frame": "Rahmen anpassen",
+"Each side needs one king.": "Jede Seite braucht einen König.",
+"A pawn can't stand on the first or last rank.": "Ein Bauer kann nicht auf der ersten oder letzten Reihe stehen.",
+"Both kings are in check.": "Beide Könige stehen im Schach.",
+"Check the outlined squares. Tap a square to change its piece.": "Prüfe die umrandeten Felder. Tippe auf ein Feld, um die Figur zu ändern.",
+"Tap a square to change its piece.": "Tippe auf ein Feld, um die Figur zu ändern.",
+"At the bottom": "Unten",
+"To move": "Am Zug",
+"Can castle": "Rochade",
+"Empty square": "Leeres Feld",
 "In your repertoire": "In deinem Repertoire",
 "Lichess studies allowed: create the study now.": "Lichess-Studien erlaubt: Erstelle jetzt die Studie.",
 "Lichess didn't give the permission. Try again.": "Lichess hat die Erlaubnis nicht erteilt. Versuche es erneut.",
@@ -8777,6 +8827,25 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Position from a picture": "Posición desde una imagen",
+"From a picture": "Desde una imagen",
+"Reading the picture…": "Leyendo la imagen…",
+"That picture can't be opened.": "No se puede abrir esta imagen.",
+"The reader could not be loaded: check your connection.": "No se pudo cargar el lector: comprueba tu conexión.",
+"No board found. Drag the corners onto the board's.": "No se encontró ningún tablero. Arrastra las esquinas hasta las del tablero.",
+"Drag the corners onto the board's.": "Arrastra las esquinas hasta las del tablero.",
+"Read it": "Leer",
+"Load": "Cargar",
+"Adjust the frame": "Ajustar el marco",
+"Each side needs one king.": "Cada bando necesita un rey.",
+"A pawn can't stand on the first or last rank.": "Un peón no puede estar en la primera ni en la última fila.",
+"Both kings are in check.": "Los dos reyes están en jaque.",
+"Check the outlined squares. Tap a square to change its piece.": "Revisa las casillas marcadas. Toca una casilla para cambiar su pieza.",
+"Tap a square to change its piece.": "Toca una casilla para cambiar su pieza.",
+"At the bottom": "Abajo",
+"To move": "Le toca",
+"Can castle": "Enroque",
+"Empty square": "Casilla vacía",
 "In your repertoire": "En tu repertorio",
 "Lichess studies allowed: create the study now.": "Estudios de Lichess autorizados: crea el estudio ahora.",
 "Lichess didn't give the permission. Try again.": "Lichess no dio el permiso. Inténtalo de nuevo.",
@@ -9449,6 +9518,25 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Position from a picture": "Posizione da un'immagine",
+"From a picture": "Da un'immagine",
+"Reading the picture…": "Lettura dell'immagine…",
+"That picture can't be opened.": "Impossibile aprire questa immagine.",
+"The reader could not be loaded: check your connection.": "Impossibile caricare il lettore: controlla la connessione.",
+"No board found. Drag the corners onto the board's.": "Nessuna scacchiera trovata. Trascina gli angoli su quelli della scacchiera.",
+"Drag the corners onto the board's.": "Trascina gli angoli su quelli della scacchiera.",
+"Read it": "Leggi",
+"Load": "Carica",
+"Adjust the frame": "Regola il riquadro",
+"Each side needs one king.": "Ogni lato deve avere un re.",
+"A pawn can't stand on the first or last rank.": "Un pedone non può stare sulla prima o ultima traversa.",
+"Both kings are in check.": "Entrambi i re sono sotto scacco.",
+"Check the outlined squares. Tap a square to change its piece.": "Controlla le case evidenziate. Tocca una casa per cambiare il pezzo.",
+"Tap a square to change its piece.": "Tocca una casa per cambiare il pezzo.",
+"At the bottom": "In basso",
+"To move": "Al tratto",
+"Can castle": "Arrocco",
+"Empty square": "Casa vuota",
 "In your repertoire": "Nel tuo repertorio",
 "Lichess studies allowed: create the study now.": "Studi Lichess autorizzati: crea ora lo studio.",
 "Lichess didn't give the permission. Try again.": "Lichess non ha dato il permesso. Riprova.",
@@ -11603,17 +11691,22 @@ const gp = { tab:'masters', f:{}, pgn:[] };   // (f: the lists' choices, per tab
 function openGamePicker(){
   if(document.getElementById('gpModal')) return;
   const div = document.createElement('div'); div.className = 'modal-backdrop'; div.id = 'gpModal'; div.dataset.scr = screen;
-  div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box gp-box" role="dialog" aria-label="Load a game"><h3>Load a game</h3>
+  div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box gp-box" role="dialog" aria-label="Load a game"><h3>Load a game${BETA ? `<button class="icon-btn gp-cam" id="gpCam" aria-label="Position from a picture" title="Position from a picture">${PIC_CAMERA}</button><input type="file" id="gpCamIn" accept="image/*" hidden>` : ''}</h3>
     <div class="seg seg-sm" role="tablist">${[['masters', 'Masters'], ['mine', 'My games'], ['pgn', 'PGN']].map(([k, l])=>`<button class="seg-btn${gp.tab===k ? ' active' : ''}" data-gp="${k}">${l}</button>`).join('')}</div>
     <div class="gp-filters" id="gpF"></div>
     <p class="gp-count" id="gpCount"></p>
     <div class="gp-list" id="gpList"></div>
-    <div class="modal-actions">${explorer && explorer.game ? '<button class="btn secondary" id="gpReset">Reset game</button>' : ''}<button class="btn secondary" id="gpClose">Close</button></div></div></div>`;
+    <div class="modal-actions">${explorer && explorer.game ? '<button class="btn secondary" id="gpReset">Reset game</button>' : explorer && explorer.fens[0]!==EXPLORER_START ? '<button class="btn secondary" id="gpReset">Reset</button>' : ''}<button class="btn secondary" id="gpClose">Close</button></div></div></div>`;
   document.body.appendChild(div);
   const close = ()=>div.remove();
   { const r = document.getElementById('gpReset'); if(r) r.onclick = ()=>{ close(); const ret = explorer.ret; explorer = null; explorerInit(); explorer.ret = ret; render(); }; }   // (no game: the explorer's own board, from the start)
   div.addEventListener('click', e=>{ if(e.target===div || e.target.classList.contains('modal-backdrop-inner')) close(); });
   document.getElementById('gpClose').onclick = close;
+  // (a position from a picture: the camera; on a computer, a picture pasted here too)
+  if(BETA){ const cam = document.getElementById('gpCam'), ci = document.getElementById('gpCamIn'), go = f=>{ close(); openPicture(f); };
+    cam.onclick = ()=>ci.click(); ci.onchange = ()=>{ if(ci.files[0]) go(ci.files[0]); };
+    const paste = e=>{ if(!div.isConnected){ document.removeEventListener('paste', paste); return; } const f = [...(e.clipboardData && e.clipboardData.files || [])].find(f=>/^image\//.test(f.type)); if(f){ e.preventDefault(); document.removeEventListener('paste', paste); go(f); } };
+    document.addEventListener('paste', paste); }
   // the drop-down lists: Masters by player, result and decade; yours by speed, result and site (each its name first, for all);
   // each choice with its number of games, the other lists' choices applied
   const mineRes = g=>!g.result || g.result==='*' ? null : g.result==='1/2-1/2' ? 'draw' : (g.result==='1-0')===(g.me==='w') ? 'win' : 'loss';
@@ -11855,6 +11948,7 @@ function renderExplorer(){
 /*PART trainer/study*//*END PART trainer/study*/
 /*PART trainer/openings*//*END PART trainer/openings*/
 /*PART trainer/import*//*END PART trainer/import*/
+/*PART picture*//*END PART picture*/
 // ================= Imbalance reading's agreement with Stockfish 10 =================
 // Our grades against Stockfish 10's own terms (parseAspects, in pawns; Material left out, a plain count, and Activity
 // while it's Development, King safety in an endgame): one of its three biggest (half a pawn or more) on the other

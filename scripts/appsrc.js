@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), APP = path.join(ROOT, 'app/index.html'), DIR = path.join(ROOT, 'app/data');
 const BLOCKS = ['PIECE_CSS', 'SF_EVAL', 'POOLS', 'GAME_INFO', 'GAME_MOVES', 'STARTERS', 'DAILY', 'OPENINGS_POP', 'REPERTOIRE', 'OPENINGS'];
-const PARTS = ['trainer/lines', 'trainer/games', 'trainer/study', 'trainer/openings', 'trainer/import'];   // (the Opening trainer's code, app/trainer/*.js)
+const PARTS = ['trainer/lines', 'trainer/games', 'trainer/study', 'trainer/openings', 'trainer/import', 'picture'];   // (the Opening trainer's code, app/trainer/*.js)
 function read(){
   let s = fs.readFileSync(APP, 'utf8');
   for(const n of PARTS){ const a = `/*PART ${n}*/`, e = `/*END PART ${n}*/`;

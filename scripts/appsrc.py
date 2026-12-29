@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP, DIR = ROOT / 'app' / 'index.html', ROOT / 'app' / 'data'
 BLOCKS = ['PIECE_CSS', 'SF_EVAL', 'POOLS', 'GAME_INFO', 'GAME_MOVES', 'STARTERS', 'DAILY', 'OPENINGS_POP', 'REPERTOIRE', 'OPENINGS']
 
-PARTS = ['trainer/lines', 'trainer/games', 'trainer/study', 'trainer/openings', 'trainer/import']
+PARTS = ['trainer/lines', 'trainer/games', 'trainer/study', 'trainer/openings', 'trainer/import', 'picture']
 
 def read():
     s = APP.read_text(encoding='utf-8')
