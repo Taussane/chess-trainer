@@ -155,9 +155,10 @@ function repImShow(id){
   const n = document.getElementById('repImChk'); if(n) n.textContent = repImNote();
   if(id){ const b = document.querySelector(`[data-study="${id}"]`); if(b){ const o = b.parentNode.querySelector('.rep-im-in'); if(o) o.remove(); b.insertAdjacentHTML('afterend', repImMark(id)); } }
 }
+const repImBadge = (n, of)=>!n ? '' : n >= of ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} of ${of} lines</span>`;   // (a study's lines, or a chapter's)
 function repImMark(id){   // (as last counted, while it's counted again)
   const k = repImMem && repImMem.by[id], ch = k && k.ch; if(!ch || !ch.length) return '';
-  const n = ch.filter(x=>x.in >= x.lines).length; return !n ? '' : n===ch.length ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} of ${ch.length} chapters</span>`;
+  return repImBadge(ch.reduce((a, x)=>a + (x.in || 0), 0), ch.reduce((a, x)=>a + x.lines, 0));
 }
 async function repImImport(){
   const im = rep.im, st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!im.sel || !st.study || !tok) return;
@@ -354,7 +355,7 @@ function renderRepImportGames(app, im){
 function renderRepImportFrom(app, im){
   const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);
   if(im.src==='study' && lichessAuth && !im.studies) repImStudies(); else if(im.src==='study' && !im.sel && !(repImJob && repImJob.err)) repImCheck();
-  const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv">${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}${BETA && !repImDone(x) && repImIn(x) ? ` · ${x.lines - repImIn(x)} new` : ''}</span></span>${BETA && repImDone(x) ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : ''}</button>`).join('') : '';
+  const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv">${BETA && repImIn(x) && !repImDone(x) ? `<span>${x.col==='b' ? 'Black' : 'White'}</span>` : `<span>${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}</span>`}${BETA ? repImBadge(repImIn(x), x.lines) : ''}</span></span></button>`).join('') : '';
   const n = im.sel ? im.sel.on.size : 0;
   // (what Import needs: your repertoire study, signed in with Lichess and studies allowed; asked at Import, the forms
   // open to all; what you pasted kept through the sign-in)

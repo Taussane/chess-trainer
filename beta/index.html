@@ -750,7 +750,7 @@
 html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .rep-depth .card.rep-wcard:active, html .rep-depth .card.rep-wcard:focus, html .card.rep-wiz-sum, html .card.rep-wiz-sum:hover, html .card.rep-wiz-sum:active, html .card.rep-wiz-sum:focus, html .rep-review .card.rep-op, html .rep-review .card.rep-op:hover, html .rep-review .card.rep-op:active{cursor:default; transform:none; background:var(--panel); border-color:transparent; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.22); transition:none; -webkit-tap-highlight-color:transparent;} .rep-op{display:flex; flex-direction:column; align-items:stretch; text-align:left; gap:8px; padding:12px 14px 14px;} .rep-review .rep-op > h3.rep-hs{margin:0;} .rep-review .rep-op h4.rep-hch{color:var(--accent);} .rep-op .rep-ch + .rep-ch, .rep-op > .rep-lines + .rep-ch{border-top:1px solid rgba(255,255,255,.06); padding-top:10px;} .rep-ch{display:flex; flex-direction:column; gap:6px;} .rep-review .rep-ch > h4.rep-hch{margin:0;}
 .rep-depth-top{display:flex; align-items:center; justify-content:space-between; gap:10px;} .rep-depth .rep-layers{margin-top:8px;} .rep-depth{margin-bottom:6px;}
   .rep-badges{display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 2px;} .rep-badge{font-size:.72rem; line-height:1.2; padding:2px 7px; border-radius:999px; border:1px solid transparent; background:var(--panel-2); color:var(--text-dim);}
-  .rep-im-in{flex:none;} .rep-im-hs{display:flex; align-items:baseline; justify-content:space-between; gap:12px;} .rep-im-chk{color:var(--text-mute); font-size:.8rem; font-weight:400; text-align:right;}
+  .rep-im-in{flex:none;} .rep-op-mv .rep-im-in{margin-left:8px;} .rep-im-in:not(.easy){color:var(--text);} .rep-im-hs{display:flex; align-items:baseline; justify-content:space-between; gap:12px;} .rep-im-chk{color:var(--text-mute); font-size:.8rem; font-weight:400; text-align:right;}
   .rep-badge.easy{background:color-mix(in srgb, var(--good) 16%, transparent); color:var(--good);}
   .rep-gl{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:2px 0; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer;} .rep-gl .rep-op-mv{font-size:0.92rem; line-height:1.45;}
   @media (hover:hover){ button.rep-gl:hover .rep-op-mv, button.rep-gl:hover .rep-op-mv b{color:var(--accent);} } button.rep-gl:active .rep-op-mv, button.rep-gl:active .rep-op-mv b{color:var(--accent);} .rep-gl-pre{margin:0; cursor:default;}
@@ -7756,8 +7756,8 @@ function pageDepth0(){
   let d = ['settings', 'metrics', 'tests'].includes(screen) ? 2
         : screen==='support' ? (supportFrom==='home' ? 1 : 2)
         : ACTIVITIES.includes(screen) ? (testMode ? 3 : replayMode || rushMode ? 2 : 1) : 1;
-  if(screen==='repertoire' && typeof rep!=='undefined' && rep) { const imD = rep.im && !rep.im.q && Array.isArray(rep.im.path) ? rep.im.path.length : 0;   // (Import's openings: a level per opening opened)
-    d += rep.view==='review' ? 1 : rep.view==='line' && rep.lv && (rep.lv.op || rep.lv.from==='import') ? 3 + imD : rep.view==='line' && rep.lv && rep.lv.edit ? 3 : rep.view==='import' ? 2 + imD : rep.view==='line' || rep.view==='see' ? 2 : rep.view==='wizard' && rep.wz ? rep.wz.i + (rep.wz.more ? 1 : 0) + (repChunks('w').length || repChunks('b').length ? 1 : 0) : 0; }   // (the starter: a level per step, More one more)   // (the drills 1, Review 2, a line from it or Import 3, a line edited or imported 4)
+  if(screen==='repertoire' && typeof rep!=='undefined' && rep) { const imD = rep.im && !rep.im.q && Array.isArray(rep.im.path) ? rep.im.path.length : 0;   // (Import's openings: a level per opening opened; a study opened: one)
+    d += rep.view==='review' ? 1 : rep.view==='line' && rep.lv && (rep.lv.op || rep.lv.from==='import') ? 3 + imD : rep.view==='line' && rep.lv && rep.lv.edit ? 3 : rep.view==='import' ? 2 + (rep.im && rep.im.src==='study' ? rep.im.sel ? 1 : 0 : imD) : rep.view==='line' || rep.view==='see' ? 2 : rep.view==='wizard' && rep.wz ? rep.wz.i + (rep.wz.more ? 1 : 0) + (repChunks('w').length || repChunks('b').length ? 1 : 0) : 0; }   // (the starter: a level per step, More one more)   // (the drills 1, Review 2, a line from it or Import 3, a line edited or imported 4)
   if(aspPicker) d++;
   return d;
 }
@@ -8705,8 +8705,7 @@ const I18N_FR_RE = [
   [/^Importing chapter (\d+) of (\d+)…$/, 'Import du chapitre $1 sur $2…'],
   // the line screens' question
   [/^Checking (\d+) of (\d+)…$/, 'Vérification $1 sur $2…'],
-  [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Blancs' : 'Noirs'} · ${a} ${a==='1' ? 'ligne' : 'lignes'} · ${b} ${b==='1' ? 'nouvelle' : 'nouvelles'}`],
-  [/^(\d+) of (\d+) chapters$/, '$1 chapitres sur $2'],
+  [/^(\d+) of (\d+) lines$/, '$1 lignes sur $2'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Chapitres renommés sur Lichess ($1).'],
   [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, "Lichess n'a pas renommé les chapitres ($1) : supprimez l'étude et recréez-la pour avoir les nouveaux noms."],
   [/^Unreadable after move (\d+)$/, 'Illisible après le coup $1'],
@@ -10914,8 +10913,7 @@ const I18N_DE_RE = [
   [/^Importing chapter (\d+) of (\d+)…$/, 'Kapitel $1 von $2 wird importiert…'],
   // the line screens' question
   [/^Checking (\d+) of (\d+)…$/, 'Prüfung $1 von $2…'],
-  [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Weiß' : 'Schwarz'} · ${a} ${a==='1' ? 'Linie' : 'Linien'} · ${b} ${b==='1' ? 'neu' : 'neu'}`],
-  [/^(\d+) of (\d+) chapters$/, '$1 von $2 Kapiteln'],
+  [/^(\d+) of (\d+) lines$/, '$1 von $2 Linien'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Kapitel auf Lichess umbenannt ($1).'],
   [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, 'Lichess hat die Kapitel nicht umbenannt ($1): Lösche die Studie und erstelle sie neu, um die neuen Namen zu erhalten.'],
   [/^Unreadable after move (\d+)$/, 'Nach Zug $1 nicht lesbar'],
@@ -11044,8 +11042,7 @@ const I18N_ES_RE = [
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importando el capítulo $1 de $2…'],
   // the line screens' question
   [/^Checking (\d+) of (\d+)…$/, 'Revisando $1 de $2…'],
-  [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Blancas' : 'Negras'} · ${a} ${a==='1' ? 'línea' : 'líneas'} · ${b} ${b==='1' ? 'nueva' : 'nuevas'}`],
-  [/^(\d+) of (\d+) chapters$/, '$1 de $2 capítulos'],
+  [/^(\d+) of (\d+) lines$/, '$1 de $2 líneas'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capítulos renombrados en Lichess ($1).'],
   [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, 'Lichess no renombró los capítulos ($1): elimina el estudio y créalo de nuevo para tener los nuevos nombres.'],
   [/^Unreadable after move (\d+)$/, 'Ilegible tras la jugada $1'],
@@ -11173,8 +11170,7 @@ const I18N_IT_RE = [
   [/^Importing chapter (\d+) of (\d+)…$/, 'Importazione del capitolo $1 di $2…'],
   // the line screens' question
   [/^Checking (\d+) of (\d+)…$/, 'Controllo $1 di $2…'],
-  [/^(White|Black) · (\d+) lines? · (\d+) new$/, (m, c, a, b)=>`${c==='White' ? 'Bianco' : 'Nero'} · ${a} ${a==='1' ? 'linea' : 'linee'} · ${b} ${b==='1' ? 'nuova' : 'nuove'}`],
-  [/^(\d+) of (\d+) chapters$/, '$1 di $2 capitoli'],
+  [/^(\d+) of (\d+) lines$/, '$1 di $2 linee'],
   [/^Chapters renamed on Lichess \((\d+)\)\.$/, 'Capitoli rinominati su Lichess ($1).'],
   [/^Lichess didn't rename the chapters \((\d+)\): delete the study .+$/, 'Lichess non ha rinominato i capitoli ($1): elimina lo studio e crealo di nuovo per avere i nuovi nomi.'],
   [/^Unreadable after move (\d+)$/, 'Illeggibile dopo la mossa $1'],
@@ -15555,9 +15551,10 @@ function repImShow(id){
   const n = document.getElementById('repImChk'); if(n) n.textContent = repImNote();
   if(id){ const b = document.querySelector(`[data-study="${id}"]`); if(b){ const o = b.parentNode.querySelector('.rep-im-in'); if(o) o.remove(); b.insertAdjacentHTML('afterend', repImMark(id)); } }
 }
+const repImBadge = (n, of)=>!n ? '' : n >= of ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} of ${of} lines</span>`;   // (a study's lines, or a chapter's)
 function repImMark(id){   // (as last counted, while it's counted again)
   const k = repImMem && repImMem.by[id], ch = k && k.ch; if(!ch || !ch.length) return '';
-  const n = ch.filter(x=>x.in >= x.lines).length; return !n ? '' : n===ch.length ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : `<span class="rep-badge rep-im-in">${n} of ${ch.length} chapters</span>`;
+  return repImBadge(ch.reduce((a, x)=>a + (x.in || 0), 0), ch.reduce((a, x)=>a + x.lines, 0));
 }
 async function repImImport(){
   const im = rep.im, st = repLoad(), tok = lichessAuth && lichessAuth.studyToken; if(!im.sel || !st.study || !tok) return;
@@ -15754,7 +15751,7 @@ function renderRepImportGames(app, im){
 function renderRepImportFrom(app, im){
   const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);
   if(im.src==='study' && lichessAuth && !im.studies) repImStudies(); else if(im.src==='study' && !im.sel && !(repImJob && repImJob.err)) repImCheck();
-  const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv">${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}${BETA && !repImDone(x) && repImIn(x) ? ` · ${x.lines - repImIn(x)} new` : ''}</span></span>${BETA && repImDone(x) ? '<span class="rep-badge easy rep-im-in">In your repertoire</span>' : ''}</button>`).join('') : '';
+  const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv">${BETA && repImIn(x) && !repImDone(x) ? `<span>${x.col==='b' ? 'Black' : 'White'}</span>` : `<span>${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}</span>`}${BETA ? repImBadge(repImIn(x), x.lines) : ''}</span></span></button>`).join('') : '';
   const n = im.sel ? im.sel.on.size : 0;
   // (what Import needs: your repertoire study, signed in with Lichess and studies allowed; asked at Import, the forms
   // open to all; what you pasted kept through the sign-in)
