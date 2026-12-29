@@ -900,9 +900,9 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .gp-box h3:has(.gp-cam){display:flex; align-items:center; justify-content:space-between; gap:12px;} .gp-cam{flex:none; width:36px; height:36px; margin:-6px 0;} .gp-cam svg{width:20px; height:20px;}
   /* (a position from a picture: the board to check, its pieces to pick, then the picture and what to say about it; side by side on a wide screen) */
   .modal-box.pp-box{width:100%; max-width:min(400px, 94vw); max-height:94svh; box-sizing:border-box;} .pp-note{color:var(--text-mute);} .pp-note b{color:var(--mistake); font-weight:600;}
-  .pp-board{max-width:min(100%, 46svh); margin:0 auto;} .pp-board .sq{border:0; padding:0; margin:0; border-radius:0; font-family:inherit; cursor:pointer; min-width:0; min-height:0;} .pp-board .sq.pp-doubt::after{content:""; position:absolute; inset:0; box-shadow:inset 0 0 0 3px var(--dubious); z-index:5; pointer-events:none;}
+  .pp-board{max-width:min(100%, 46svh); margin:0 auto;} .pp-board .sq{border:0; padding:0; margin:0; border-radius:0; font-family:inherit; cursor:pointer; min-width:0; min-height:0;} .pp-board .sq.pp-doubt::after{content:""; position:absolute; inset:7%; border:3px solid var(--accent); border-radius:50%; box-sizing:border-box; filter:drop-shadow(0 0 1px rgba(0,0,0,.6)); z-index:5; pointer-events:none;}
   .pp-pal{container-type:inline-size; display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; margin:8px auto 0; max-width:min(100%, 46svh);} .pp-pal button{height:38px; min-width:0; padding:0; border:0; border-radius:6px; background:var(--board-dark); color:#fff; font-size:32px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer;} .pp-pal button:nth-child(7){grid-row:span 2; height:auto; background:var(--panel-2); color:var(--text);} .pp-pal button svg{width:20px; height:20px;} .pp-pal .pc{width:34px; height:34px;} .pp-pal.off{opacity:.35;} .pp-pal.off button{cursor:default;}
-  .pp-orig button{position:relative;} .pp-edit{position:absolute; right:-8px; bottom:-8px; width:22px; height:22px; border-radius:50%; background:var(--panel-2); border:2px solid var(--panel); box-sizing:content-box; color:var(--text); display:flex; align-items:center; justify-content:center;} .pp-edit svg{width:13px; height:13px;} .pp-orig canvas{border-radius:5px;}
+  .pp-orig button{position:relative;} .pp-edit{position:absolute; right:4px; bottom:4px; width:20px; height:20px; color:var(--accent); filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1.5px #000);} .pp-edit svg{display:block; width:100%; height:100%;} .pp-orig canvas{border-radius:5px;}
   .pp-orig{display:flex; align-items:center; gap:12px; margin:10px 0;} .pp-orig button{flex:none; width:76px; height:76px; padding:0; border:1px solid var(--border); border-radius:6px; background:none; cursor:pointer;} .pp-orig canvas{display:block; width:100%; height:100%;} .modal-box .pp-orig p{margin:0;}
   @media (max-width:385px){ .pp-cas .pp-side{gap:4px;} .pp-cas .pp-side .chip-btn{padding:4px 6px;} .pp-box .pp-cas{gap:6px;} }
   .pp-togs{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 10px;} .btn.pp-tog{display:flex; align-items:center; justify-content:center; gap:7px; min-width:0; margin:0; padding:9px 6px; font-size:.84rem; white-space:nowrap;} .pp-tog i{flex:none; width:12px; height:12px; border-radius:50%; box-sizing:border-box; border:1.5px solid var(--text-mute);} .pp-tog i.w{background:#fff; border-color:#fff;} .pp-tog i.b{background:#111;} .pp-tog i.none{display:none;} .btn.pp-tog.ask{border-color:var(--accent); color:var(--accent);} .btn.pp-tog.must{opacity:1; cursor:default;}
@@ -8018,7 +8018,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Adjust the frame": "Ajuster le cadre",
 "Each side needs one king.": "Il faut un roi de chaque côté.",
 "Both kings are in check.": "Les deux rois sont en échec.",
-"Check the outlined squares. Tap a square to change its piece.": "Vérifiez les cases entourées. Touchez une case pour changer sa pièce.",
+"Less sure about the circled squares. Tap a square to change its piece.": "Moins sûr pour les cases entourées. Touchez une case pour changer sa pièce.",
 "Tap a square to change its piece.": "Touchez une case pour changer sa pièce.",
 "Can castle": "Peut roquer",
 "Empty square": "Case vide",
@@ -8840,7 +8840,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Adjust the frame": "Rahmen anpassen",
 "Each side needs one king.": "Jede Seite braucht einen König.",
 "Both kings are in check.": "Beide Könige stehen im Schach.",
-"Check the outlined squares. Tap a square to change its piece.": "Prüfe die umrandeten Felder. Tippe auf ein Feld, um die Figur zu ändern.",
+"Less sure about the circled squares. Tap a square to change its piece.": "Bei den eingekreisten Feldern weniger sicher. Tippe auf ein Feld, um die Figur zu ändern.",
 "Tap a square to change its piece.": "Tippe auf ein Feld, um die Figur zu ändern.",
 "Can castle": "Rochade",
 "Empty square": "Leeres Feld",
@@ -9534,7 +9534,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Adjust the frame": "Ajustar el marco",
 "Each side needs one king.": "Cada bando necesita un rey.",
 "Both kings are in check.": "Los dos reyes están en jaque.",
-"Check the outlined squares. Tap a square to change its piece.": "Revisa las casillas marcadas. Toca una casilla para cambiar su pieza.",
+"Less sure about the circled squares. Tap a square to change its piece.": "Menos seguro en las casillas con círculo. Toca una casilla para cambiar su pieza.",
 "Tap a square to change its piece.": "Toca una casilla para cambiar su pieza.",
 "Can castle": "Enroque",
 "Empty square": "Casilla vacía",
@@ -10228,7 +10228,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Adjust the frame": "Regola il riquadro",
 "Each side needs one king.": "Ogni lato deve avere un re.",
 "Both kings are in check.": "Entrambi i re sono sotto scacco.",
-"Check the outlined squares. Tap a square to change its piece.": "Controlla le case evidenziate. Tocca una casa per cambiare il pezzo.",
+"Less sure about the circled squares. Tap a square to change its piece.": "Meno sicuro sulle case cerchiate. Tocca una casa per cambiare il pezzo.",
 "Tap a square to change its piece.": "Tocca una casa per cambiare il pezzo.",
 "Can castle": "Arrocco",
 "Empty square": "Casa vuota",
@@ -16049,13 +16049,13 @@ async function openPicture(file){
     const crop = document.createElement('canvas'); crop.width = crop.height = 480; { const c = crop.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, g.x, g.y, g.sx * 8, g.sy * 8, 0, 0, 480, 480); }
     const pc = p=>p ? `<span class="${p===p.toUpperCase() ? 'piece-w' : 'piece-b'} pc pc-${p===p.toUpperCase() ? 'w' : 'b'}${p.toUpperCase()}">${PIECES[p]}</span>` : '';
     const draw = ()=>{ back = close;
-      const ck = picCheck(P), turn = ck.must || P.turn, now = picCastles(P), can = now.length ? now : picCastles({ ...P, flip:!P.flip }), doubt = P.sure.some(x=>!x), edge = P.sel!=null && (P.sel < 8 || P.sel > 55);   // (can castle: kept in place, greyed, while the board is turned the other way)
+      const ck = picCheck(P), turn = ck.must || P.turn, can = picCastles(P), doubt = P.sure.some(x=>!x), edge = P.sel!=null && (P.sel < 8 || P.sel > 55);
       const tog = (id, c, t, cls)=>`<button class="btn secondary pp-tog${cls || ''}" id="${id}"${cls===' must' ? ' disabled' : ''}><i class="${c || 'none'}" aria-hidden="true"></i><span>${t}</span></button>`;   // (a tap: the other side)
       box.innerHTML = `<div class="pp-cols"><div class="pp-l"><div class="board pp-board">${P.sq.map((p, q)=>{ const n = picName(q, P.flip); return `<button class="sq ${((q >> 3) + q) % 2 ? 'dark' : 'light'}${P.sel===q ? ' selected' : ''}${P.sure[q] ? '' : ' pp-doubt'}" data-q="${q}" aria-label="${n}">${q > 55 ? `<span class="coord coord-f">${n[0]}</span>` : ''}${q % 8===7 ? `<span class="coord coord-r">${n[1]}</span>` : ''}${pc(p)}</button>`; }).join('')}</div>
         <div class="pp-pal${P.sel==null ? ' off' : ''}">${[...'KQRBNP', '', ...'kqrbnp'].map(p=>`<button data-p="${p}"${P.sel==null || edge && /p/i.test(p) ? ' disabled' : ''} aria-label="${p ? '' : 'Empty square'}">${pc(p) || '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'}</button>`).join('')}</div></div>
-        <div class="pp-r"><div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button><p class="pp-note">${ck.err ? `<b>${ck.err}</b>` : doubt ? 'Check the outlined squares. Tap a square to change its piece.' : 'Tap a square to change its piece.'}</p></div>
+        <div class="pp-r"><div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button><p class="pp-note">${ck.err ? `<b>${ck.err}</b>` : doubt ? 'Less sure about the circled squares. Tap a square to change its piece.' : 'Tap a square to change its piece.'}</p></div>
         <div class="pp-togs">${tog('ppFlip', P.flip ? 'b' : 'w', P.flip ? 'Seen from Black' : 'Seen from White')}${tog('ppTurn', turn, !turn ? "Who's to move?" : turn==='w' ? 'White to move' : 'Black to move', ck.must ? ' must' : turn || ck.err ? '' : ' ask')}</div>
-        ${can.length ? `<div class="pp-cas" role="group" aria-label="Can castle">${['K', 'k'].map(c=>{ const l = can.filter(k=>(k===k.toUpperCase())===(c==='K')); return !l.length ? '' : `<span class="pp-side">${pc(c)}${l.map(k=>{ const on = !!now.length && !P.no.has(k); return `<button class="chip-btn${on ? ' on' : ''}" aria-pressed="${on}" data-k="${k}"${now.length ? '' : ' disabled'} aria-label="${c==='K' ? 'White' : 'Black'} ${/k/i.test(k) ? 'O-O' : 'O-O-O'}" data-no-i18n>${/k/i.test(k) ? 'O-O' : 'O-O-O'}</button>`; }).join('')}</span>`; }).join('')}</div>` : ''}
+        <div class="pp-cas" role="group" aria-label="Can castle">${['K', 'k'].map(c=>{ return `<span class="pp-side">${pc(c)}${(c==='K' ? ['K', 'Q'] : ['k', 'q']).map(k=>{ const ok = can.includes(k), on = ok && !P.no.has(k); return `<button class="chip-btn${on ? ' on' : ''}" aria-pressed="${on}" data-k="${k}"${ok ? '' : ' disabled'} aria-label="${c==='K' ? 'White' : 'Black'} ${/k/i.test(k) ? 'O-O' : 'O-O-O'}" data-no-i18n>${/k/i.test(k) ? 'O-O' : 'O-O-O'}</button>`; }).join('')}</span>`; }).join('')}</div>
         ${act('Load', ck.err || !turn)}</div></div>`;
       document.getElementById('ppFrame').prepend(crop);
       box.querySelectorAll('[data-q]').forEach(b=>b.onclick = ()=>{ const q = +b.dataset.q; P.sel = P.sel===q ? null : q; draw(); });
