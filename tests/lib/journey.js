@@ -51,7 +51,7 @@ async function device(browser, port, site, F, { signedIn = true, storage = null 
     if (await p.$('#repImStudy')) { await D.tap('#repImStudy', 500); await D.settle(); }
     await D.tap('#repImGo', 800); await D.settle(); return p.evaluate(() => repStudyNote); };
   D.toImport = async src => { if (await p.evaluate(() => screen !== 'repertoire' || !rep)) await D.open();
-    if (await p.evaluate(() => rep.view !== 'import')) { if (await p.$('#repWBook')) await D.tap('#repWBook'); else { if (await p.evaluate(() => rep.view === 'wizard')) await D.leaveWizard(); await D.toRepertoire(); await D.tap('#repImport'); } }
+    if (await p.evaluate(() => rep.view !== 'import')) { if (await p.evaluate(() => rep.view === 'wizard')) await D.leaveWizard(); await D.toRepertoire(); await D.tap('#repImport'); }
     await D.tap(`[data-src="${src}"]`, 700); };
   // (your study, made by its button only)
   D.createStudy = async () => { await D.toRepertoire(); await D.tap('#repStudy', 800); await D.settle(); };

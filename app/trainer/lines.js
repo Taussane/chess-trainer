@@ -1,4 +1,4 @@
-// ================= Repertoire (beta; the owner's own repertoire for now) =================
+// ================= The Opening trainer: its lines and drills =================
 // Your openings, from your Lichess studies (scripts/repertoire.py: one tree per colour, positions keyed so that
 // transpositions meet). A drill is a line: a path through the study cut where its chapter changes (setup chapters
 // their own), from your first move in it to its end, the moves before skipped (the one just before played on the
@@ -258,7 +258,7 @@ function repGameStats_(){
         if(!main) break;
         if(!mains.some(m=>m[0]===san)){   // (one of your alternatives: still your line)
           if(i > 1){ const d = devs[c + '|' + k] = devs[c + '|' + k] || { c, k, sans:g.sans.slice(0, i), main:main[0], played:{}, n:0 }; d.n++; d.played[san] = (d.played[san] || 0) + 1; }   // (your very first move: another opening, not a forgotten line)
-          if(i > 1 || repGamesInImport){ const id = 'd|' + c + '|' + k + '|' + san, y = dm[id] = dm[id] || { id, kind:'dev', c, k, san, sans:g.sans.slice(0, i + 1), main:main[0], replies:{}, n:0 }; y.n++; }   // (the beta: your first move too, Off your line as any other)
+          { const id = 'd|' + c + '|' + k + '|' + san, y = dm[id] = dm[id] || { id, kind:'dev', c, k, san, sans:g.sans.slice(0, i + 1), main:main[0], replies:{}, n:0 }; y.n++; }   // (your first move too, Off your line as any other)
           break;
         }
       } else if(!moves.some(m=>m[0]===san)){
@@ -373,7 +373,7 @@ function repChunks(c, every){ const t0 = performance.now(); try{ return repChunk
 function repChunks_(c, every){   // (every: no transposition cut, every path, for a chapter's size)
   const mk = every ? c + '*' : c, idx = repIndex(c); if(repChunkIdx[mk] && repChunkIdx[mk].idx===idx) return repChunkIdx[mk].list;
   const list = [], seenChunk = new Set(), done = new Map();
-  // (the beta: a position already gone on from by another order of moves in the same chapter ends this way there, a
+  // (a position already gone on from by another order of moves in the same chapter ends this way there, a
   // line of its own, its continuation drilled once, by the first order: as many lines as the starter gave)
   let sk = null; const studyKeys = ()=>sk || (sk = repStudyPaths(c).map(x=>x[1].join(' ') + ' '));
   const walk = (fen, path, seen)=>{
@@ -646,9 +646,6 @@ function repActRemove(c, keys){
     for(const k of Object.keys(st.sto || {})) if(k[0]===c && under(keys[0], k) && !st.lines.some(x=>x.c===c && under(x.line.join(' '), k))) delete st.sto[k]; }));
 }
 // Remove, on a side move of your study
-function repActRemoveVar(x){
-  const st = repLoad(); repSendChapters(x.c, repChanged(x.c, ()=>{ repDropMove(st, x.c, x.k, x.san); delete st.alt[x.c + '|' + x.k + '|' + x.san]; st.skip = (st.skip || []).filter(s=>s.id!==x.id); }));
-}
 // Edit, Save: the line (ed: { c, p, from, ch }) as it is now, cut or gone on from, in place of the one it was: yours
 // from here on, whichever opening added it; one of your study's cut: there too
 function repActSave(ed, line, cut){
@@ -751,42 +748,6 @@ const REP_ICONS = {
 // The colour dropdown (drills and Review): White, Black or both
 const repColourSel = ()=>`<select class="title-chip rep-sel" id="repColour" aria-label="Colour">${[['w', 'White'], ['b', 'Black'], ['both', 'Both']].map(([k, l])=>
   `<option value="${k}"${rep.c===k ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
-// The trainer with nothing in it yet: your Lichess studies (signed in, a study of your own made, kept in sync), your
-// games (once you have lines: what they show is missing), or the book (Import's openings list)
-function renderRepWelcome(){
-  const app = document.getElementById('app');
-  app.innerHTML = `
-    <div class="title-row">
-      <button class="icon-btn back" id="homeBtn" aria-label="Back">${BACK_ARROW}</button>
-      <h1>Opening trainer</h1>
-    </div>
-    <p class="rep-wintro">No repertoire yet. Start from your studies, your games or the book.</p>
-    <div class="cards rep-wcards">${repWelcomeCards()}</div>
-    ${repStudyNote ? `<p class="rep-sub">${escHtml(repStudyNote)}</p>` : ''}`;
-  const el = document.getElementById('homeBtn'); if(el) el.onclick = ()=>{ screen = 'home'; render(); };
-  repWelcomeWire();
-}
-// (the other ways to start: under the starter's first step on the beta, the welcome otherwise)
-function repWelcomeCards(){
-  const st = repLoad();
-  const card = (id, title, desc, btn)=>`<div class="card rep-wcard"><span><span class="card-title">${title}</span><span class="card-desc">${desc}</span></span><button class="btn secondary" id="${id}">${btn}</button></div>`;
-  return card('repWStudy', 'Your Lichess studies', 'Import your studies. Your repertoire is kept in a study of its own, in sync both ways.',
-        !lichessAuth ? 'Sign in with Lichess' : st.study ? 'Import' : 'Create my study')
-    + card('repWGames', 'Your games', myGames.length ? 'The openings you play most, from your games, ready to add.' : 'Connect your Lichess or Chess.com account: the openings you play most, ready to add.',
-        myGames.length ? 'Build from them' : 'Connect')
-    + card('repWBook', 'The book', 'Pick openings from the named lines, the most played first.', 'Choose openings');
-}
-function repWelcomeWire(){
-  const st = repLoad(), tok = lichessAuth && lichessAuth.studyToken;
-  const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
-  on('repWStudy', async ()=>{
-    if(!tok){ lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; }
-    if(!st.study) await repCreateStudy();
-    rep.view = 'import'; rep.im = { path:[], q:'', src:'study' }; render(); window.scrollTo(0, 0); });
-  // (Your games, nothing connected: the popup to connect, as Load a game's)
-  on('repWGames', ()=>{ if(!myGames.length){ if(connectNeeded()){ openConnect(); return; } screen = 'account'; render(); window.scrollTo(0, 0); return; } rep.view = 'import'; rep.im = { path:[], q:'', src:'games' }; render(); window.scrollTo(0, 0); });
-  on('repWBook', ()=>{ rep.view = 'import'; rep.im = { path:[], q:'', src:'open' }; render(); window.scrollTo(0, 0); });
-}
 // (timed, for the owner's Timing log: trainer: page drawn)
 function renderRepertoire(){ const t0 = performance.now(); try{ return renderRepertoire_(); } finally{ diagJob('trainer: page drawn', performance.now() - t0); } }
 function renderRepertoire_(){
@@ -803,11 +764,10 @@ function renderRepertoire_(){
   if(rep.view==='see') return renderRepSee();
   if(rep.view==='import') return renderRepImport();
   const empty = !repChunks('w').length && !repChunks('b').length;
-  if(empty && rep.view==='train' && !repBuilds.length){ rep.view = 'wizard'; rep.wz = null; }   // (the beta: nothing yet, the starter's first step at once)
+  if(empty && rep.view==='train' && !repBuilds.length){ rep.view = 'wizard'; rep.wz = null; }   // (nothing yet: the starter's first step at once)
   if(empty && repBuilds.length && rep.view==='train'){ rep.view = 'review'; return renderRepReview(); }   // (nothing to drill yet: the list of lines, the opening coming there)
   if(rep.view==='stbuild') return renderRepStarterBuild();
   if(rep.view==='wizard') return renderRepWizard();
-  if(empty) return renderRepWelcome();
   // (the drill shown: one of your lines still; one removed or skipped meanwhile: another)
   if(rep.drill && rep.drill.chunk && !repDrillChunks(rep.drill.c).some(x=>x.key===rep.drill.chunk.key)) rep.drill = null;
   if(!rep.drill){ repStart(); repIntro(); }

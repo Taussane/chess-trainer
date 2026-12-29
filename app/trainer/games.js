@@ -14,22 +14,6 @@ function repEval(fen, opts){
 const repBoardShown = ()=>screen==='repertoire' && typeof rep!=='undefined' && rep && ['line', 'see', 'train'].includes(rep.view);
 const repIdle = ()=>repWait(()=>repBoardShown() ? null : true, 864e5);
 function repYieldBg(){ const j = sfCurrentJob; if(j && j.bg && !j.yielded){ j.yielded = true; stopForWait(j); } }
-// The engine on a position, for the line builder: its evaluation (White's side) and its top move, searched once
-const repInfo = new Map();
-function repFenInfo(fen){
-  const k = fen.split(' ').slice(0, 4).join(' ');
-  if(repInfo.has(k)) return repInfo.get(k);
-  repInfo.set(k, null);
-  const g = new Chess(fen);
-  if(!g.moves().length){ const v = g.in_checkmate ? (g.in_checkmate() ? { mate:0 } : { cp:0 }) : { cp:0 }; repInfo.set(k, v); return v; }
-  repEval(fen, { multipv:3, movetime:800, depth:LIVE_DEPTH }).then(r=>{
-    if(evalFailed(r) || !r.lines || !r.lines.length){ repInfo.delete(k); return; }
-    const l = r.lines[0], sgn = fen.split(' ')[1]==='w' ? 1 : -1, m = new Chess(fen).move({ from:l.uci.slice(0, 2), to:l.uci.slice(2, 4), promotion:l.uci[4] });
-    repInfo.set(k, { cp:l.mate!=null ? null : l.cp * sgn, mate:l.mate!=null ? l.mate * sgn : null, uci:l.uci, san:m && m.san, alts:goodAlts(r.lines) });
-    if(screen==='repertoire' && rep && rep.view==='line') render();
-  });
-  return null;
-}
 // A move graded against the engine's top move (its lines from the position's search; a move not among them searched
 // on its own), with its evaluation from White's side
 const repMoveG = new Map();
@@ -57,9 +41,7 @@ function repGapAnswers(x){
   if(!mv.length){ repAnswers.set(x.id, []); return []; }
   Promise.all([repEval(fen, { multipv:3, movetime:800, depth:LIVE_DEPTH }), repEval(fen, { searchmoves:mv.map(m=>m.from + m.to + (m.promotion || '')).join(' '), multipv:mv.length, movetime:800, depth:LIVE_DEPTH })]).then(([b, r])=>{
     if(evalFailed(b) || evalFailed(r) || !b.lines.length){ repAnswers.delete(x.id); return; }
-    const best = b.lines[0], bm = new Chess(fen).move({ from:best.uci.slice(0, 2), to:best.uci.slice(2, 4), promotion:best.uci[4] });
-    // (the same numbers everywhere: this search is the position's top move too, and the top move's own grade reads it)
-    repInfo.set(fen.split(' ').slice(0, 4).join(' '), { cp:best.mate!=null ? null : best.cp * sgn, mate:best.mate!=null ? best.mate * sgn : null, uci:best.uci, san:bm && bm.san, alts:goodAlts(b.lines) });
+    const best = b.lines[0];
     repAnswers.set(x.id, mv.map(m=>{ let l = r.lines.find(z=>z.uci.slice(0, 4)===m.from + m.to); if(!l) return null; if(l.uci===best.uci) l = best;
       const { label } = lineGrade(best, l, l.uci===best.uci);
       return { san:m.san, label, info:l.mate!=null ? { mate:l.mate * sgn } : { cp:l.cp * sgn } }; }).filter(Boolean));
@@ -71,24 +53,12 @@ function repGapAnswers(x){
 // skipped, or skipped and met in more games since
 // Replies your study has no answer to, met in your games, all colours
 function repCandidates(){
-  const gs = repGameStats(), st = repLoad(), vars = repVars();
+  const gs = repGameStats(), st = repLoad();
   return Object.values(gs.gaps).filter(x=>x.n >= 1 && !repMoves(x.c, x.k).some(m=>m[0]===x.san))
     .concat(Object.values(gs.dm).filter(x=>!repMoves(x.c, x.k).some(m=>m[0]===x.san)))   // (a move to avoid you played: with that move below)
-    .concat(repGamesInImport ? [] : vars).concat(repPopGaps().list);   // (the beta: your study's moves to avoid aren't from your games: not here)
+    .concat(repPopGaps().list);   // (your study's moves to avoid aren't from your games: not here)
 }
-// Your study's moves to avoid graded Ok or worse: proposals of their own (add one: an alternative of yours), with the games
-// you played them in
-function repVars(){
-  const gs = repGameStats(), st = repLoad(), out = [];
-  for(const c of ['w', 'b']){ if(!REPERTOIRE[c]) continue; const at = repIndex(c).at;
-    for(const [k, lst] of Object.entries(REPERTOIRE[c].n)) for(const m of lst){
-      if(m[1]!==2 || !at[k] || (st.rm || []).some(r=>r.c===c && r.k===k && r.san===m[0])) continue; const id0 = c + '|' + k + '|' + m[0], g = st.vg[id0]; if(!g || REP_ALT_OK.includes(g.label) || st.alt[id0]) continue;
-      const main = repMain(c, k), d = gs.dm['d|' + id0];
-      out.push({ id:'v|' + id0, kind:'var', c, k, san:m[0], sans:at[k].sans.concat(m[0]), main:main && main[0], replies:{}, n:d ? d.n : 0, label:g.label, info:g.info });
-    } }
-  return out;
-}
-const repPropById = id=>{ const gs = repGameStats(); return repPopGaps().list.find(x=>x.id===id) || gs.gaps[id] || gs.dm[id] || repVars().find(x=>x.id===id) || null; };
+const repPropById = id=>{ const gs = repGameStats(); return repPopGaps().list.find(x=>x.id===id) || gs.gaps[id] || gs.dm[id] || null; };
 // a move graded as the reviews grade it (the position searched to depth 20, at most 3 s as the reviews' searches, the
 // move on its own as deep if it isn't among the top lines): the same reading as the lines' screens give
 async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
@@ -105,9 +75,9 @@ async function repGradeAsync(fen, san, mt = REVIEW_CAP_MS, bg = false){
 let repChkRun = false;
 const repChkShown = ()=>screen==='repertoire' && rep && (rep.view==='review' || rep.view==='import' && rep.im && rep.im.src==='games');   // (where its progress shows: Repertoire, Import › Games)
 const repWait = (fn, ms)=>new Promise(ok=>{ const t0 = Date.now(); const tick = ()=>{ const v = fn(); if(v!=null || Date.now() - t0 > ms) ok(v); else setTimeout(tick, 250); }; tick(); });
-// (checked again when more games meet it, or when the rules change: REP_CHK_V)
+// (checked again when more games meet it, or when the rules change: repChkV)
 const REP_VG_V = 3;   // (the study's alternatives' grades: 2, depth 20; 3, Lichess's scale)
-const repChkV = ()=>repGamesInImport ? 8 : 7, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (st.chk[x.id].v || 0)!==repChkV();   // (7, 8: Lichess's scale for the grades; 8: Weak answer and Worth preparing)
+const repChkV = ()=>8, repChkDue = (st, x)=>!st.chk[x.id] || st.chk[x.id].n!==x.n || (st.chk[x.id].v || 0)!==repChkV();   // (7: Lichess's scale for the grades; 8: Weak answer and Worth preparing)
 async function repCheckAll(){
   if(repChkRun) return; repChkRun = true;
   try{
@@ -124,7 +94,7 @@ async function repCheckAll(){
       const st = repLoad(), x = repCandidates().find(x=>repChkDue(st, x));
       if(!x){   // (then the engine's best reply where your games reach their turn in your line, one position at a time: the replies worth preparing)
         if(st.engV!==2){ st.eng = {}; st.engV = 2; }   // (2: searched as the board's arrows; the shorter searches before redone)
-        const o = lichessAuth && lichessAuth.token || repGamesInImport ? Object.values(repGameStats().oreach || {}).find(o=>!st.eng[o.c + '|' + o.k] && o.sans.length <= 23) : null; if(!o || repBoardShown()) break;   // (a board on screen: later, without holding up the rest)
+        const o = Object.values(repGameStats().oreach || {}).find(o=>!st.eng[o.c + '|' + o.k] && o.sans.length <= 23); if(!o || repBoardShown()) break;   // (a board on screen: later, without holding up the rest)
         // (never waited on: a board shown meanwhile, or the search held up, the rest goes on; this position another time)
         const r = await Promise.race([repEval(o.fen, { multipv:1, movetime:LIVE_CAP_MS, depth:LIVE_DEPTH, bg:true }), repWait(()=>repBoardShown() ? false : null, LIVE_CAP_MS + 20000).then(()=>null)]);   // (as deep as the board's own arrows: the same 3 moves)
         if(!r) break;
@@ -144,17 +114,14 @@ async function repCheckAll(){
       const pct = lichessAuth && lichessAuth.token ? popNum(await repWait(()=>movePopularity(pre.fen()), 30000), x.san) : null;
       let show = true, grade = null, why = null;
       if(x.kind==='dev'){ await repIdle(); const g = await repGradeAsync(pre.fen(), x.san, REVIEW_CAP_MS, true); if(!g){ if(sfState==='error') break; continue; } grade = { label:g.label, info:g.info }; }
-      else if(!x.popTop && x.kind!=='var' && Object.keys(x.replies || {}).length){
-        // (a reply your games met: proposed only when one of your answers to it wasn't Best or Good; found each time,
-        // nothing to learn, whatever the reply)
+      else if(!x.popTop && Object.keys(x.replies || {}).length){
+        // (a reply your games met: an answer Inaccuracy or worse, Weak answer; answered Ok or better, as one not met: Worth
+        // preparing only when it's the engine's best or the most played)
         await repIdle(); const ans = await repWait(()=>repGapAnswers(x), 60000);
-        if(!repGamesInImport){ if(ans && ans.length && ans.every(a=>REP_ALT_OK.includes(a.label))) show = false; }
-        // (the beta: an answer Inaccuracy or worse, Weak answer; answered Ok or better, as one not met: Worth preparing
-        // only when it's the engine's best or the most played)
-        else if(ans && ans.some(a=>BAD_GRADES.includes(a.label))) why = 'weak';
+        if(ans && ans.some(a=>BAD_GRADES.includes(a.label))) why = 'weak';
         else { const w = await bestTop(pre); if(w==null){ if(sfState==='error') break; continue; } if(w) why = w; else show = false; }
       }
-      else if(!x.popTop && x.kind!=='var'){   // (not your own moves: Alternative, Off your line)
+      else if(!x.popTop){   // (not your own moves: Alternative, Off your line)
         // (a reply your games met but never answered, a game ending there: as one not met, proposed only when it's the
         // engine's best (its search for the replies worth preparing, else a grade) or the most played there)
         const w = await bestTop(pre); if(w==null){ if(sfState==='error') break; continue; } if(w) why = w; else show = false;

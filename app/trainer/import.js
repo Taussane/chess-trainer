@@ -188,26 +188,9 @@ function repImWire(app, im){
   app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>{ if(im.src!==b.dataset.src) im.sel = null; im.src = b.dataset.src; im.err = ''; render(); });   // (another tab: not the chapters picked in this one)
 }
 // (a study or a PGN: where it comes from, then its chapters to tick, then Import)
-// Import from your games: the openings you play most (each game's moves as far as a named opening goes), for the colour
-// you had, the most played first; the ones your repertoire has already, left out; one, opened as Import line
-function repGameOpenings(){
-  // (each game's named openings along its moves; a game, under the deepest of them two games or more share (one alone:
-  // its deepest), so a game gone a move further doesn't split them)
-  const root = openingRoot(), seen = new Map(), games = [];
-  for(const g of myGames){ if(!g.sans || !g.me) continue;
-    let n = root; const at = []; for(let i = 0; i < g.sans.length; i++){ n = n.k[g.sans[i]]; if(!n) break; if(n.name && i >= 1) at.push({ i, name:n.name }); }
-    if(!at.length) continue; games.push({ g, at });
-    for(const x of at){ const key = g.me + '|' + g.sans.slice(0, x.i + 1).join(' '); seen.set(key, (seen.get(key) || 0) + 1); } }
-  const by = new Map();
-  for(const { g, at } of games){ const k = (x=>g.me + '|' + g.sans.slice(0, x.i + 1).join(' '));
-    const x = [...at].reverse().find(x=>seen.get(k(x)) >= 2) || at[at.length - 1], key = k(x);
-    const o = by.get(key) || { c:g.me, sans:g.sans.slice(0, x.i + 1), name:x.name, n:0 }; o.n++; by.set(key, o); }
-  const known = o=>{ const h = new Chess(); for(const m of o.sans){ if(h.turn()===o.c && !repMoves(o.c, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
-  return [...by.values()].filter(o=>!known(o)).sort((a, b)=>b.n - a.n || a.name.localeCompare(b.name));
-}
 // Game proposals you skipped (a reply you have no line for, a place you left your line), both colours: listed in
 // Import › Games, not in Repertoire, until more games against them
-// Replies worth preparing (beta): at their turn in your line, reached by one of your games or more (up to move 12), the
+// Replies worth preparing: at their turn in your line, reached by one of your games or more (up to move 12), the
 // engine's best reply (as deep as the board's arrows: repCheckAll, st.eng on this device) and the most played one
 // (everyone on Lichess), when your repertoire doesn't answer it and your games haven't met it. Proposed in Repertoire like
 // your games' replies (the same id: met later, they merge), ranked by how likely you are to meet it (your games reaching
@@ -216,7 +199,7 @@ function repGameOpenings(){
 let repPopMemo = null;
 function repPopGaps(){
   const gs = repGameStats(), list = []; let need = 0;
-  const tok = !!(lichessAuth && lichessAuth.token); if(!tok && !repGamesInImport) return { list, need };   // (the beta: without Lichess, the engine's best alone)
+  const tok = !!(lichessAuth && lichessAuth.token);   // (without Lichess, the engine's best alone)
   // (the same games' reading, repertoire and numbers: the list as last time; a line added or removed, read again)
   const st = repLoad(), key = [gs.n, repDataVer, popCache.size, Object.keys(st.eng || {}).length, repLinesVer, st.lines.length, (st.rm || []).length].join('|');
   if(repPopMemo && repPopMemo.gs===gs && repPopMemo.key===key && !repPopMemo.need) return repPopMemo;
@@ -232,12 +215,9 @@ function repPopGaps(){
 }
 // Why a reply not answered in your games is proposed: the engine's best there, the most played, or both (none: met
 // and answered, or one of your own moves)
-// A proposal's figures, the same in Repertoire and Import › Games: how often their move is played there, your games
-const repPropMeta = x=>{ const sh = x.pct ?? x.pop, pc = sh==null ? '' : sh < 1 ? '<1%' : Math.round(sh) + '%';
-  return [pc, x.n ? `${x.n} ${x.n > 1 ? 'games' : 'game'}` : ''].filter(Boolean).join(' · '); };
 function repWhy(x){
   if(x.why) return x.why;
-  const ck = repLoad().chk[x.id]; if(!ck || !ck.show || x.kind==='var' || x.kind==='dev' || Object.keys(x.replies || {}).length && !repGamesInImport) return null;
+  const ck = repLoad().chk[x.id]; if(!ck || !ck.show || x.kind==='dev') return null;
   if(ck.why==='weak') return 'weak';
   const st = repLoad(), e = (st.engV===2 && st.eng || {})[x.c + '|' + x.k], g = new Chess(); x.sans.slice(0, -1).forEach(m=>g.move(m));
   const pop = lichessAuth && lichessAuth.token ? movePopularity(g.fen()) : null, best = e && e[0] ? e[0][0]===x.san : ck.why==='best', top = !!(pop && pop.top && pop.top[0]===x.san);
@@ -245,24 +225,21 @@ function repWhy(x){
 }
 function repSkippedGames(){
   const st = repLoad(); repOffers();   // (its skips in today's form)
-  return repCandidates().filter(x=>x.kind!=='var' && st.chk[x.id] && !repChkDue(st, x) && st.chk[x.id].show && st.skip.some(k=>k.id===x.id && k.n >= x.n)).sort((a, b)=>(b.exp ?? b.n) - (a.exp ?? a.n));
+  return repCandidates().filter(x=>st.chk[x.id] && !repChkDue(st, x) && st.chk[x.id].show && st.skip.some(k=>k.id===x.id && k.n >= x.n)).sort((a, b)=>(b.exp ?? b.n) - (a.exp ?? a.n));
 }
 // An opening from your games, new for its colour, that your repertoire has for the other: all its moves there
 // The first of these moves your repertoire of that colour doesn't have (from there, what Add puts in), or none
 // (repFresh: where the moves shown in white start: there, or the first move when the line makes a chapter of its own)
-const repFresh = (x, line, firstNew)=>firstNew < 0 || firstNew >= 1e9 ? 1e9 : (x.kind==='open' ? repOpenPlace(x, line, firstNew) : repPropPlace(x)).i < 0 && x.kind!=='var' ? 0 : firstNew;
+const repFresh = (x, line, firstNew)=>firstNew < 0 || firstNew >= 1e9 ? 1e9 : (x.kind==='open' ? repOpenPlace(x, line, firstNew) : repPropPlace(x)).i < 0 ? 0 : firstNew;
 const repOpOf = (c, o)=>{ const g = new Chess(); o.sans.slice(0, -1).forEach(m=>g.move(m)); return { id:'o|' + c + '|' + o.name, kind:'open', c, name:o.name, sans:o.sans.slice(), k:repKey(g.fen()), san:o.sans[o.sans.length - 1], replies:{}, n:0 }; };
-const repFirstNew = (c, sans)=>{ const h = new Chess(); for(let i = 0; i < sans.length; i++){ if(!repMoves(c, repKey(h.fen())).some(x=>x[0]===sans[i] && x[1]!==2)) return i; h.move(sans[i]); } return 1e9; };
 const repHasLine = (c, sans)=>{ const h = new Chess(); for(const m of sans){ if(!repMoves(c, repKey(h.fen())).some(x=>x[0]===m && x[1]!==2)) return false; h.move(m); } return true; };
-const repOtherHas = o=>repHasLine(o.c==='w' ? 'b' : 'w', o.sans);
 document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-rep-connect]')) openConnect(); });   // (the trainer's Connect: the popup)
 // Import › Games' Skipped sections, each colour's: open or folded (folded at first), as you left them on this device
 function repSkipOpen(c, v){ const k = 'cst.repSkipOpen.' + c; repSkipOpen.m = repSkipOpen.m || {};
   try{ if(v!==undefined){ localStorage.setItem(k, v ? '1' : ''); return v; } return localStorage.getItem(k)==='1'; }catch(e){ if(v!==undefined) repSkipOpen.m[c] = v; return !!(v ?? repSkipOpen.m[c]); } }
 // (back from a line opened in Import's lists: the list where you left it)
 const repImScroll = im=>{ if(im.y!=null){ const y = im.y; im.y = null; requestAnimationFrame(()=>window.scrollTo(0, y)); } };
-let repGamesInImport = true;   // (your games' proposals in Import › Games, not in Repertoire)
-// The beta: your games' proposals as a repertoire of their own, by colour and opening (the line's own opening name),
+// Your games' proposals (Import › Games, not Repertoire) as a repertoire of their own, by colour and opening (the line's own opening name),
 // each opening's lines as a tree, each with why it's proposed; your games counted at opening only
 const REP_CAUSE = { off:'Off your line', weak:'Weak answer', common:'Worth preparing' };
 const repCause = x=>x.kind==='dev' ? 'off' : (repLoad().chk[x.id] || {}).why==='weak' ? 'weak' : 'common';
@@ -290,7 +267,7 @@ function repGamesHtml(xs){
     root.kids.forEach(k=>chain(k, 0)); return out.join(''); };
   return repGamesTree(xs).map(o=>`<div class="card rep-op"><h3 class="rep-hs">${escHtml(o.op)}${cnt(o.n)}</h3>${o.chs.map(c=>c.ch ? `<div class="rep-ch"><h4 class="rep-hch">${escHtml(c.ch)}${cnt(c.n)}</h4><div class="rep-lines">${lines(c.l)}</div></div>` : `<div class="rep-lines">${lines(c.l)}</div>`).join('')}</div>`).join('');
 }
-function renderRepImportGamesB(app, im){
+function renderRepImportGames(app, im){
   const props = myGames.length ? repOffers().filter(x=>!x.skipped) : [], skipped = myGames.length ? repSkippedGames() : [], left = myGames.length ? repChkLeft() : 0;
   const body = !myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account to see them here.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
     : !props.length && !skipped.length ? (left ? '' : `<p class="rep-sub">Nothing to examine: your games follow your repertoire.</p>`)
@@ -314,44 +291,6 @@ function renderRepImportGamesB(app, im){
     const nb = document.querySelector(`[data-fold="${c}"]`); if(nb) window.scrollBy(0, nb.getBoundingClientRect().top - y); });
   app.querySelectorAll('[data-gskip]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.gskip); if(!x) return;
     im.y = window.scrollY; rep.view = 'line'; xpBar.shown = null; rep.lv = { id:x.id, ply:x.sans.length - (x.kind==='dev' ? 1 : 0), from:'import' }; render(); window.scrollTo(0, 0); });
-}
-function renderRepImportGames(app, im){
-  if(repGamesInImport) return renderRepImportGamesB(app, im);   // (the beta)
-  const list = myGames.length ? repGameOpenings() : [], skipped = myGames.length ? repSkippedGames() : [];
-  // (the beta: what your games bring to examine, here, not in Repertoire)
-  const props = repGamesInImport && myGames.length ? repOffers().filter(x=>!x.skipped) : [], left = repGamesInImport && myGames.length ? repChkLeft() : 0;
-  // (a game proposal you skipped: among them, where it was, to add when you want; Unskip on its line puts it back in Repertoire)
-  // (what you skipped: in a section of its own under each colour's openings, folded until you open it)
-  const rows = (c, part)=>[...(part ? [] : list.filter(o=>o.c===c).map((o, i)=>({ o, i, n:o.n }))), ...(part!=='skip' ? [] : skipped.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n }))), ...(part!=='prop' ? [] : props.filter(x=>x.c===c).map(x=>({ x, n:x.exp ?? x.n })))].sort((a, b)=>b.n - a.n)
-    .filter((r, i, all)=>r.x || all.slice(0, i).filter(y=>!y.x).length < 30)   // (up to 30 openings; what you skipped, always)
-    .map(({ o, i, x })=>x ? `<div class="rep-op-row"><button class="rep-op-main" data-gskip="${escHtml(x.id)}"><span class="rep-op-name">${escHtml((openingOf(x.sans) || '').replace(': ', ' · '))}${(m=>m ? `<span class="rep-op-pct"> · ${m}</span>` : '')(repPropMeta(x))}</span><span class="rep-op-mv">${repMoveHtml(x.sans, 0, -1, repFresh(x, x.sans, x.sans.length - 1))}</span></button></div>`
-      : `<div class="rep-op-row"><button class="rep-op-main" data-gop="${c}${i}"><span class="rep-op-name">${escHtml(o.name.replace(': ', ' · '))}<span class="rep-op-pct"> · ${o.n} ${o.n > 1 ? 'games' : 'game'}</span></span><span class="rep-op-mv">${repMoveHtml(o.sans, 0, -1, repFresh(repOpOf(c, o), o.sans, repFirstNew(c, o.sans)))}</span>${repOtherHas(o) ? `<span class="rep-op-note">${c==='w' ? 'In your Black repertoire' : 'In your White repertoire'}</span>` : ''}</button></div>`).join('');
-  app.innerHTML = `
-    <div class="title-row">
-      <button class="icon-btn back keep" id="repImBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>Import</h1>
-    </div>
-    <div class="rep-review rep-import">
-      ${repImTabs(im)}
-      ${left ? `<p class="rep-sub rep-checking">Checking ${left} more ${left > 1 ? "positions" : "position"} of your games…</p>` : ''}
-      ${!myGames.length ? `<p class="rep-sub">Connect your Lichess or Chess.com account: the openings you play most show here.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}`
-        : (!list.length && !skipped.length && !props.length ? `<p class="rep-sub">The openings you play are all in your repertoire.</p>`
-          : ['w', 'b'].map(c=>{ const r = rows(c), pr = rows(c, 'prop'), sk = skipped.filter(x=>x.c===c).length, open = repSkipOpen(c);
-            return r || sk || pr ? `<h3 class="rep-hs">As ${c==='w' ? 'White' : 'Black'}</h3>${pr ? `<h4 class="rep-hch">To examine</h4><div class="rep-op-list">${pr}</div>` : ''}${r ? `${pr ? '<h4 class="rep-hch">Openings you play</h4>' : ''}<div class="rep-op-list">${r}</div>` : ''}${sk ? `<button class="rep-fold" data-fold="${c}" aria-expanded="${open}"><span>Skipped</span><span class="rep-op-pct">${sk}</span><span class="rep-chev" aria-hidden="true"></span></button>${open ? `<div class="rep-op-list">${rows(c, 'skip')}</div>` : ''}` : ''}` : ''; }).join(''))}
-    </div>`;
-  repImWire(app, im); repImScroll(im);
-  const on = (id, f)=>{ const el = document.getElementById(id); if(el) el.onclick = f; };
-  on('repImBack', ()=>{ rep.view = 'review'; render(); });
-  // (the heading you clicked stays where it was on screen)
-  app.querySelectorAll('[data-fold]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.fold, y = b.getBoundingClientRect().top; repSkipOpen(c, !repSkipOpen(c)); render();
-    const nb = document.querySelector(`[data-fold="${c}"]`); if(nb) window.scrollBy(0, nb.getBoundingClientRect().top - y); });
-  app.querySelectorAll('[data-gop]').forEach(b=>b.onclick = ()=>{ const c = b.dataset.gop[0], o = list.filter(x=>x.c===c)[+b.dataset.gop.slice(1)]; if(!o) return;
-    const op = repOpOf(c, o);
-    delete repLoad().prop[op.id];   // (picked from the list: its own moves, not the ones last played after it)
-    im.y = window.scrollY; rep.view = 'line'; xpBar.shown = null; rep.lv = { id:op.id, op, ply:o.sans.length }; render(); });
-  // (a skipped one: its line, as from Repertoire; back here)
-  app.querySelectorAll('[data-gskip]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.gskip); if(!x) return;
-    rep.view = 'line'; xpBar.shown = null; rep.lv = { id:x.id, ply:x.sans.length - (x.kind==='dev' ? 1 : 0), from:'import' }; render(); window.scrollTo(0, 0); });
 }
 function renderRepImportFrom(app, im){
   const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);

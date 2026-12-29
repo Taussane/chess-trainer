@@ -1,11 +1,11 @@
-// tests/repertoire_popular.js (node; needs playwright): which replies the Opening trainer proposes (beta), one case
+// tests/repertoire_popular.js (node; needs playwright): which replies the Opening trainer proposes, one case
 // each, on a small White repertoire (1.e4 e5 2.Nf3 Nc6 3.Bb5 a6) with Lichess's numbers and the engine's best move
 // given (no network, no long searches):
 //  - not met in your games, the engine's best or the most played: proposed (1…c5; 2…Nf6), with why;
-//  - met and answered well each time: not proposed (1…e6 2.d4), whatever the reply;
+//  - met and answered well each time, neither the engine's best nor the most played: not proposed (1…e6 2.d4);
 //  - met and answered badly: proposed (1…g5 2.Ke2), a move to punish;
 //  - met, never answered (a game ending there): proposed only if the engine's best or the most played (3…Nf6 yes, 2…d6 no);
-//  - skipped: out of Repertoire, in Import › Games ("30%", in a Skipped section, folded at first); added: gone; a reload: the same at once;
+//  - skipped: in Import › Games' Skipped section, folded at first; added: gone; a reload: the same at once;
 //  - the live site: the same proposals.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), { spawn } = require('child_process');
@@ -31,7 +31,7 @@ const setup = (beta) => () => {
 const state = () => {
   const st = repLoad(), cands = repCandidates().filter(x => x.c === 'w').map(x => x.sans.join(' '));
   const offers = repOffers().filter(x => !x.skipped).map(x => x.sans.join(' ') + (x.why ? ' [' + x.why + ']' : ''));
-  return { left: repChkLeft(), cands, offers, rows: [...document.querySelectorAll('.layer:not(.ghost) [data-rline], .rep-review [data-rline]')].map(e => e.dataset.rline).filter((v, i, a) => a.indexOf(v) === i).length };
+  return { left: repChkLeft(), cands, offers };
 };
 (async () => {
   await new Promise(r => setTimeout(r, 800));
@@ -39,7 +39,6 @@ const state = () => {
   p.on('pageerror', e => fail.push('page error: ' + e.message));
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   await p.goto('http://localhost:8786/beta/');
-  await p.waitForFunction(() => typeof repGamesInImport !== 'undefined', null, { timeout: 60000 }).catch(() => {}); await p.evaluate(() => { repGamesInImport = false; });   // (your games' proposals in Repertoire, as on the site)
   await p.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 });
   await p.evaluate(setup(true));
   await p.evaluate(() => repOffers());
@@ -55,13 +54,12 @@ const state = () => {
   const why2 = await p.evaluate(async () => { const x = repOffers().find(x => x.sans.join(' ') === 'e4 e5 Nf3 Nc6 Bb5 Nf6'); rep = { c: 'w', view: 'line', lv: { id: x.id, ply: x.sans.length } }; render(); await new Promise(r => setTimeout(r, 300));
     const t = document.querySelector('.rep-rows') ? document.querySelector('.rep-rows').textContent : ''; rep = { c: 'w', view: 'review' }; render(); return t; });
   check('never answered: says why too (the engine\'s best)', /Not answered in your games/.test(why2) && /The engine's best move here \(30%\)/.test(why2), why2);
-  // skip: out of Repertoire, in Import › Games
+  // skip: under Skipped in Import › Games
   const sk = await p.evaluate(async () => { const x = repOffers().find(x => x.sans.join(' ') === 'e4 c5'); const st = repLoad(); st.skip.push({ id: x.id, n: x.n }); repSave();
-    rep = { c: 'w', view: 'review' }; render(); const inRep = !!document.querySelector(`[data-rline="${x.id}"]:not(.rep-skipped)`);
     rep = { c: 'w', view: 'import', im: { src: 'games' } }; render(); await new Promise(r => setTimeout(r, 300));
-    const folded = !document.querySelector('[data-gskip]'), fold = document.querySelector('[data-fold]').textContent; document.querySelector('[data-fold]').click();
-    return { inRep, folded, fold, imp: [...document.querySelectorAll('.rep-op-row .rep-op-main')].map(e => e.textContent) }; });
-  check('skipped: out of Repertoire, in Import › Games\' Skipped section (folded at first) with its share', !sk.inRep && sk.folded && sk.fold === 'Skipped1' && sk.imp.some(t => /^Sicilian Defense · 30%1\. e4 c5$/.test(t)), sk);
+    const folded = !document.querySelector(`[data-gskip="${x.id}"]`), fold = document.querySelector('[data-fold]').textContent; document.querySelector('[data-fold]').click();
+    return { folded, fold, there: !!document.querySelector(`[data-gskip="${x.id}"]`) }; });
+  check('skipped: under Import › Games\' Skipped section, folded at first', sk.folded && sk.fold === 'Skipped1' && sk.there, sk);
   // add: gone
   const ad = await p.evaluate(async () => { const x = repOffers().find(x => x.sans.join(' ') === 'e4 e5 Nf3 Nf6'); repLoad().prop[x.id] = { line: x.sans.concat(['Ng5']), auto: false };
     rep = { c: 'w', view: 'line', lv: { id: x.id, ply: x.sans.length + 1 } }; render(); await new Promise(r => setTimeout(r, 500)); document.getElementById('repAddLine').click(); await new Promise(r => setTimeout(r, 500));
@@ -69,14 +67,14 @@ const state = () => {
   check('added: no longer proposed', ad === false, ad);
   // a reload: the same proposals at once (Lichess's numbers and the engine's moves kept on the device)
   await p.waitForTimeout(2500);
-  await p.reload(); await p.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 }); await p.evaluate(() => { repGamesInImport = false; });
+  await p.reload(); await p.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 });
   const re = await p.evaluate(() => { repLoad(); const st = repLoad(); return { pop: popCache.size >= 3, eng: Object.keys(st.eng || {}).length, chk: Object.keys(st.chk || {}).length, skip: st.skip.length }; });
   check('after a reload: the numbers, the engine\'s moves, the checks and the skip still there', re.pop && re.eng === 3 && re.chk >= 4 && re.skip === 1, re);
   // the live site: the same rules
   const lp = await ctx.newPage(); await lp.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   lp.on('pageerror', e => fail.push('live page error: ' + e.message));
   await lp.goto('http://localhost:8786/'); await lp.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 });
-  await lp.evaluate(() => { repGamesInImport = false; }); await lp.evaluate(setup(false)); await lp.evaluate(() => repOffers());
+  await lp.evaluate(setup(false)); await lp.evaluate(() => repOffers());
   await lp.waitForFunction(() => !repChkLeft() && !repChkRun, null, { timeout: 300000 });
   const live = await lp.evaluate(state);
   const wantL = want.filter(w => w !== 'e4 e5 Nf3 Nf6 [best]');   // (2…Nf6: added above, the same storage)

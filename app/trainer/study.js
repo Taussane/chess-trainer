@@ -602,37 +602,24 @@ function repVarLabel(s, sans){
   const x = lab(s.tn(sans)), n = s.labs.n; return x && (!n.size || !n.has(x) || n.get(x) > 1) ? x : '';
 }
 function renderRepReview(){
-  // (a game proposal skipped: in Import › Games only; a study's example skipped: here, greyed)
-  const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), gaps = repGamesInImport ? [] : repOffers().filter(x=>!x.skipped || x.kind==='var'); repViewLines = [];   // (the beta: your games' proposals in Import › Games only)
-  const groups = [];   // { c, ch, rows:[{ chunk, props:[] }] }
-  const where = {};    // gap id -> row
+  const app = document.getElementById('app'), st = repLoad(); repViewLines = [];   // (your games' proposals: in Import › Games only)
+  const groups = [];   // { c, ch, rows:[{ ch }] }
   for(const c of repColours()){
-    // (the beta: each opening picked, its first moves then its lines by variation; your study's own lines, by chapter)
+    // (each opening picked, its first moves then its lines by variation; your study's own lines, by chapter)
     const SU = repSetups(c);
-    if(SU) for(const s of SU.all) groups.push({ c, ch:s.shown || s.name || openingOf(s.sans) || 'Openings', s, first:true, rows:[{ ch:{ c, key:s.sans.join(' '), sans:s.sans, start:0, ch:([...SU.of].find(([, h])=>h.s===s)[0] || {}).ch }, props:[], keys:new Set() }] });
+    if(SU) for(const s of SU.all) groups.push({ c, ch:s.shown || s.name || openingOf(s.sans) || 'Openings', s, first:true, rows:[{ ch:{ c, key:s.sans.join(' '), sans:s.sans, start:0, ch:([...SU.of].find(([, h])=>h.s===s)[0] || {}).ch }}] });
     for(const ch of repChunks(c)){
       const h = SU && SU.of.get(ch), lab = h ? repVarLabel(h.s, ch.sans) : null, fam0 = h ? (h.s.shown || h.s.name || '').split(': ')[0] : '', dch = h ? (lab ? fam0 + ': ' + lab : groups.find(x=>x.s===h.s).ch) : repShownCh(ch);
       if(h){ let gr = groups.find(x=>lab ? x.c===c && !x.first && x.ch===dch && (!x.s || x.s===h.s) : x.s===h.s && x.first); if(!gr) groups.push(gr = { c, ch:dch, s:h.s, rows:[] }); gr.s = h.s;   // (a variation of your study's too: one heading)
-        gr.rows.push({ ch, props:[], keys:new Set(), grey:h.n }); continue; }
+        gr.rows.push({ ch, grey:h.n }); continue; }
       let gr = groups.find(x=>x.c===c && !x.first && x.ch===dch); if(!gr) groups.push(gr = { c, ch:dch, rows:[] });
-      const row = { ch, props:[], keys:new Set(), grey:Math.max(0, ch.start - (ch.start ? 1 : 0)) }; gr.rows.push(row);
-      const g = repGame(); ch.sans.forEach((m, i)=>{ if(i >= Math.max(0, ch.start - 1)) row.keys.add(repKey(g.fen())); g.move(m); });
+      gr.rows.push({ ch, grey:Math.max(0, ch.start - (ch.start ? 1 : 0)) });
     }
   }
-  const rows = groups.flatMap(gr=>gr.rows);
-  for(const x of gaps){ const pl = repPropPlace(x), want = REPERTOIRE[x.c].ch[pl.i];   // (in its chapter's tree, as its header says)
-    if(pl.i < 0 && pl.name){   // (a new opening: under its own name, after your chapters of its colour)
-      let gr = groups.find(g=>g.c===x.c && g.ch===pl.name); if(!gr){ const at = groups.map(g=>g.c).lastIndexOf(x.c); groups.splice(at + 1, 0, gr = { c:x.c, ch:pl.name, rows:[{ ch:{ sans:[] }, props:[], keys:new Set() }], fresh:true }); }
-      gr.rows[0].props.push(x); where[x.id] = gr.rows[0]; continue; }
-    const row = rows.find(r=>r.ch.c===x.c && r.ch.ch===want && r.keys.has(x.k)) || rows.find(r=>r.ch.c===x.c && r.keys.has(x.k)); if(row){ row.props.push(x); where[x.id] = row; } }
   // (each opening's Other lines after its named variations, whenever added)
   const fam = g=>g.c + '|' + String(g.ch || '').split(': ')[0], firstAt = new Map(); const at0 = new Map(); groups.forEach((g, i)=>{ at0.set(g, i); if(!firstAt.has(fam(g))) firstAt.set(fam(g), i); });
   const SO = [...new Set(groups.map(g=>g.s).filter(Boolean))];   // (an opening with several first ways: each followed by its own lines)
   groups.sort((a, b)=>firstAt.get(fam(a)) - firstAt.get(fam(b)) || (a.s && b.s ? (a.s===b.s ? !!b.first - !!a.first : SO.indexOf(a.s) - SO.indexOf(b.s)) : 0) || /: Other lines$/.test(a.ch || '') - /: Other lines$/.test(b.ch || '') || at0.get(a) - at0.get(b));
-  const loose = gaps.filter(x=>!where[x.id]);
-  // (their move only: the line is searched once you open it)
-  const propRow = (x, full)=>{   // (full: its moves from the start, under a new opening's name)
-    return `<button class="rep-prop-row${x.skipped ? ' rep-skipped' : ''}" data-rline="${escHtml(x.id)}"><span class="rep-plus">+</span><span class="rep-pm">${repMoveHtml(x.sans, full ? 0 : x.sans.length - 1)}</span> ${x.skipped ? '' : `<span class="rep-meta">${repPropMeta(x)}</span>`}</button>`; };
   const cs0 = rep.c==='both' ? ['w', 'b'] : [rep.c];
   app.innerHTML = `
     <div class="title-row">
@@ -640,29 +627,26 @@ function renderRepReview(){
       <h1>Repertoire</h1><button class="title-chip" id="repImport">Import</button>
     </div>
     <!-- (how many lines, and the colour: as on Opening trainer, the screen before) -->
-      ${(()=>{ const n = gaps.filter(x=>!x.skipped).length, left = repGamesInImport ? 0 : repChkLeft(), cs = rep.c==='both' ? ['w', 'b'] : [rep.c];   // (the beta: what your games bring, and its checking, in Import › Games)
-        // (its size first, chapters and lines, to see a reorganization coming; then what's to examine)
+      ${(()=>{ const cs = cs0;   // (its size, chapters and lines, to see a reorganization coming)
         const all = c=>repFromSetups(c), lines = cs.reduce((n, c)=>n + all(c).length, 0), chs = groups.length;   // (the chapters with lines in them)
         const skipped = lines - cs.reduce((n, c)=>n + repDrillChunks(c).length, 0);   // (out of the drills)
         const size = `${chs} ${chs===1 ? 'chapter' : 'chapters'} · ${lines} ${lines===1 ? 'line' : 'lines'}${skipped > 0 ? ` · ${skipped} skipped` : ''}`;
-        return `<div class="posbar rep-pb"><div class="pos-title">${left && !n && !lines ? 'Looking at your games…' : size + (n ? ` · ${n} to examine` : '')}${left ? ` <span class="rep-checking">· checking ${left} more</span>` : ''}</div>${repColourSel()}</div>`; })()}
+        return `<div class="posbar rep-pb"><div class="pos-title">${size}</div>${repColourSel()}</div>`; })()}
     <div class="rep-review">
-      ${!myGames.length && !repGamesInImport ? `<p class="rep-sub">Connect your Lichess or Chess.com account: your games are compared with your repertoire.</p>${connectNeeded() ? `<div class="actions-row rep-im-go"><button class="btn" data-rep-connect>Connect</button></div>` : ''}` : ''}
       ${!repChunks('w').length && !repChunks('b').length && !repBuilds.length ? `<div class="rep-empty"><p class="rep-sub">Your repertoire is empty. Start again with the wizard, or add openings one by one from Import.</p>
         <div class="actions-row"><button class="btn" id="repEmptyWiz">Start again</button><button class="btn secondary" id="repEmptyIm">Import</button></div></div>` : ''}
       ${(()=>{ const parts = groups.map((gr, gi)=>{ const sp = t=>{ const i = t.indexOf(': '); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 2)]; };
         const prev = groups[gi - 1], [study, chap] = sp(gr.ch), newC = !prev || prev.c!==gr.c, newS = newC || sp(prev.ch)[0]!==study;
         // (the colour, then the study, then each chapter: each said once)
         return `${newC ? `<h2 class="rep-hc">${gr.c==='w' ? 'White' : 'Black'}</h2>` : ''}${newS ? `<h3 class="rep-hs">${escHtml(study)}</h3>` : ''}${chap ? `<h4 class="rep-hch">${escHtml(chap)}</h4>` : ''}
-        <div class="rep-lines">${gr.fresh ? gr.rows[0].props.map(x=>propRow(x, true)).join('') : repTreeHtml(gr, st, propRow)}</div>`; }).join('\u0001').split('\u0001');
+        <div class="rep-lines">${repTreeHtml(gr)}</div>`; }).join('\u0001').split('\u0001');
         // (an opening being added: where it'll sit, at the end of its colour, its name and "Adding its common lines…")
         const adding = c=>repBuilds.filter(b=>b.c===c && cs0.includes(c)).map((b, i)=>`<h3 class="rep-hs">${escHtml(b.name.split(' · ')[0])}</h3><div class="rep-adding">${repBuilds[0]===b ? repProgHtml(b.prog, 'Adding its common lines…') : '<p class="rep-sub">Its common lines next.</p>'}</div>`).join('');
         let out = ''; for(const c of ['w', 'b']){ const mine = groups.map((g, i)=>g.c===c ? parts[i] : '').join(''), add = adding(c);
           out += mine + (add ? (mine ? '' : `<h2 class="rep-hc">${c==='w' ? 'White' : 'Black'}</h2>`) + add : ''); }
         return out; })()}
-      ${loose.length ? `<h2>Other</h2><div class="rep-lines">${loose.map(propRow).join('')}</div>` : ''}
       ${repRoomHtml(false)}
-      ${(()=>{   // (the beta: Reset left, the study right, the Lichess logo; a note only when it says something (an error, a wait))
+      ${(()=>{   // (Reset left, the study right, the Lichess logo; a note only when it says something (an error, a wait))
         const reset = `<button class="btn danger" id="repReset">${rep.resetAsk ? 'Confirm' : 'Reset'}</button>`;
         const tok = lichessAuth && lichessAuth.studyToken, open = (id, t)=>`<a class="btn secondary lichess-btn" href="${LICHESS}/study/${escHtml(id)}" target="_blank" rel="noopener">${LICHESS_LOGO} ${t}</a>`;
         const study = st.study && tok ? (st.studyB ? open(st.study, 'White study') + open(st.studyB, 'Black study') : open(st.study, 'Open study')) : `<button class="btn secondary lichess-btn" id="repStudy"${repMaking ? ' disabled' : ''}>${LICHESS_LOGO} ${st.study ? 'Open study' : 'Create study'}</button>`;
@@ -688,9 +672,6 @@ function renderRepReview(){
   const sel = document.getElementById('repColour'); if(sel) sel.onchange = ()=>{ rep.c = repStore.c = sel.value; repSave(); repStart(); render(); };
   app.querySelectorAll('.rep-view').forEach(b=>b.onclick = ()=>{ const v = repViewLines[+b.dataset.vline]; if(!v) return;   // (a row: one button, its line from where the row starts)
     rep.view = 'see'; rep.vw = Object.assign({}, v, { ply:v.from, auto:true }); render(); });   // (their move first: played for you)
-  app.querySelectorAll('[data-rline]').forEach(b=>b.onclick = ()=>{ const x = repPropById(b.dataset.rline); if(!x) return;
-    rep.view = 'line'; xpBar.shown = null;   // (the bar starts at this line's own reading)
-    rep.lv = { id:x.id, ply:x.sans.length - (x.kind==='dev' || x.kind==='var' ? 1 : 0) }; render(); });   // (on the decision: after their move, before yours)
 }
 // Opening names: Lichess's list of named openings (scripts/openings.py writes it here), each named position by its FEN,
 // read from its tree of moves the first time a name's needed
@@ -733,7 +714,7 @@ function repChFam(c, name){
 // opening, or that opening, a chapter to make ({ i:-1, name:'Three Knights Opening' }). (A move naming nothing: a
 // sideline of the chapter's line, kept there.)
 function repPropPlace(x){
-  const i = repGapChIdx(x.c, x.k); if(x.kind==='var') return { i };
+  const i = repGapChIdx(x.c, x.k);
   const nm = openingOf(x.sans, true), fam = openingFam(nm); if(!nm) return { i };
   const names = REPERTOIRE[x.c] ? REPERTOIRE[x.c].ch : [];   // (no repertoire for that side yet: a new chapter)
   if(i >= 0 && repChFam(x.c, names[i])===fam) return { i };

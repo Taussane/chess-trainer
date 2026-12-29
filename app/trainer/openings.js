@@ -1,5 +1,4 @@
-// ---- A starter repertoire (the beta): the common lines of one opening at once (the rules: repStarterLinesX).
-const REP_STARTER_MAX = 20;
+// ---- A starter repertoire: the common lines of one opening at once (the rules: repStarterLinesX).
 // (the common lines' rules, the wizard's file and Import alike: repStarterLinesX)
 // (one short look a position, yours or theirs, as you'd do in the explorer: half a second while you wait, a second for the
 // owner's builder. Three seconds chose no better, 59 positions against a 5 second search, 23 December 2026: 0.01 of a pawn
@@ -49,20 +48,12 @@ function repNamedGraph(){   // (all of them, once: any opening's moves found fro
     const e = repKey(g.fen()); if(!seen.has(e)) node(e).w++; }
   return repGraphAll = nodes;
 }
-// (a position's moves on through the named lines, the most played first, with their games: Lichess's, or as many per
-// named line as the known moves here)
-function repNamedMoves(nodes, fen){
-  const n = nodes.get(repKey(fen)) || { k:new Map(), w:0 }, w = m=>{ const x = nodes.get(n.k.get(m)); return x ? x.w : 0; };
-  const kids = [...n.k.keys()], pop = repPopAt(fen) || {}, known = kids.filter(m=>pop[m]);
-  const per = known.length ? known.reduce((a, m)=>a + pop[m], 0) / Math.max(1, known.reduce((a, m)=>a + w(m), 0)) : 1, sc = m=>pop[m] || per * w(m);
-  return { kids:kids.sort((a, b)=>sc(b) - sc(a)), sc };
-}
 // (an opening's common lines built here: signed in with Lichess, every move as played there; otherwise the engine's
 // sound moves; either way the complete tree, kept on the device, and the depth asked)
 const REP_TREE_V = 17;   // (a rule changed: the lines kept on devices worked out again)
 async function repStarterLines(c, base, onStep, layer = REP_LAYER_DEF){
   const lich = !!(lichessAuth && lichessAuth.token), pre = Object.assign(await repStarterLinesX(c, repStarterBases(c, base), onStep, null, lich ? repMixMoves : async ()=>Object.assign([], { eng:true })), { eng:lich ? undefined : 1, v:REP_TREE_V });   // (without Lichess: the engine's moves, the same rules)
-  repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre; repStarterN.clear();   // (its depths, as for the openings worked out ahead)
+  repStarters = repStarters || {}; repStarters[c + '|' + base.join(' ')] = pre;   // (its depths, as for the openings worked out ahead)
   try{ const T = JSON.parse(localStorage.getItem('cst.repTrees') || '{}'); T[c + '|' + base.join(' ')] = pre; localStorage.setItem('cst.repTrees', JSON.stringify(T)); }catch(e){}   // (kept on this device)
   return repStarterLayer(pre, layer);
 }
@@ -277,7 +268,7 @@ async function stbRun(){
   }catch(e){ S.err = e.message; }
   if(S.id!==id) return;
   S.run = false; S.now = ''; keepAwake(false);
-  if(Object.keys(S.lines).length===stbList().length){ repStarters = Object.assign({}, repStarters || {}, S.lines); repStarterN.clear(); }   // (used here at once)
+  if(Object.keys(S.lines).length===stbList().length){ repStarters = Object.assign({}, repStarters || {}, S.lines); }   // (used here at once)
   draw();
 }
 // (measuring the owner's own studies: Lichess's counts at each of their positions, rep-measure.json, downloaded, to
@@ -336,8 +327,8 @@ function repStarterNote(c, sans, name, layer){ const st = repLoad(); st.sto = st
 // (an opening's lines at each depth, worked out on a device: kept with your repertoire (t), so in your account too: there
 // after a refresh, on your other devices, after a rule changed, until you take the opening out. The wizard's: its file)
 let repFileKeys = new Set();
-function repTreesIn(){ if(!repStarters) return; for(const [k, v] of Object.entries(repLoad().sto || {})) if(v.t && !repStarters[k]){ repStarters[k] = v.t; repStarterN.clear(); } }
-// (Import › Openings, on the beta: each opening added with its common lines, and how deep, as when picked: another
+function repTreesIn(){ if(!repStarters) return; for(const [k, v] of Object.entries(repLoad().sto || {})) if(v.t && !repStarters[k]){ repStarters[k] = v.t; } }
+// (Import › Openings: each opening added with its common lines, and how deep, as when picked: another
 // depth, its lines added, or the ones past it taken out)
 function repDepthHtml(){
   repTreesIn(); if(!repStarters) repStartersLoad();   // (the depths need the starter's lines: after a reload, fetched, then drawn)
@@ -383,7 +374,7 @@ function repSetDepth(k, to){
     st.lines.push({ c, line:t.split(' '), src:'open', ch:nm || undefined }); }   // (a line cut back: in again, shorter)
   repHideLeft(c, out.map(x=>x.line), was, (l, nm)=>to < 0 && under(l) && (REPERTOIRE[c].bi || made0.has(nm)) && !st.lines.some(x=>x.c===c && x.line.join(' ')===l.join(' ')));
   st.skipL = st.skipL.filter(x=>x.c!==c || !out.some(o=>o.line.join(' ')===x.p) || st.lines.some(l=>l.c===c && (l.line.join(' ') + ' ').startsWith(x.p + ' ')));
-  if(to < 0){ delete st.sto[k]; if(pre && pre.v < REP_TREE_V){ delete repStarters[k]; repStarterN.clear(); } } else v.l = to;   // (from before a rule changed: worked out again when added)
+  if(to < 0){ delete st.sto[k]; if(pre && pre.v < REP_TREE_V){ delete repStarters[k]; } } else v.l = to;   // (from before a rule changed: worked out again when added)
   repSave(); repGames = null;
   const made = new Set((st.newCh || []).filter(x=>x.c===c).map(x=>x.name));   // (the app's chapters only: your study's own never rewritten by an opening's depth)
   const nm = !st.study ? [] : REPERTOIRE[c].ch.filter((n, i)=>made.has(n) && before[nms.indexOf(n)]!==repChapterPgn(c, i));   // (a chapter just made for a line back in: too)
@@ -420,7 +411,6 @@ function repGroupNames(lines){
 }
 // (a line's opening, as the explorer names it: the last named position it goes through, whatever the order of moves
 // (the Caro-Kann's Classical by 3. Nc3), else its moves' own order)
-const repLineName = line=>openingOf(line);
 // (a chapter the app split by variation, past 10 lines: a line that comes later goes into its own variation's)
 function repFileCh(c, name, line){
   const st = repLoad(), kids = (st.newCh || []).filter(x=>x.c===c && x.name!==name && x.name.startsWith(name + (name.includes(': ') ? ', ' : ': ')) && REPERTOIRE[c].ch.includes(x.name)).map(x=>x.name); if(!kids.length) return name;
@@ -519,32 +509,13 @@ function repStarterCut(lines, br, want){
     cur = next; }
   repCutMemo.set(key, cur); return cur;
 }
-// (how many lines adding an opening's common lines would give, about: its named lines walked without the engine)
-const repStarterN = new Map();
-function repStarterCount(c, base){
-  const key = c + '|' + base.join(' '); if(repStarterN.has(key)) return repStarterN.get(key);
-  const pre = repStarters && repStarters[key]; if(pre){ const n = repStarterLayer(pre).length; repStarterN.set(key, n); return n; }
-  const nodes = repNamedGraph(), g = new Chess(), on = new Set(); let n = 0;
-  for(const m of base) if(!g.move(m)) return 0;
-  const walk = depth=>{
-    if(n > REP_STARTER_MAX) return;
-    const k = repKey(g.fen()), nm = repNamedMoves(nodes, g.fen()), kids = depth >= 24 || on.has(k) ? [] : nm.kids;
-    if(!kids.length){ n++; return; }
-    on.add(k);
-    const keep = g.turn()===c ? [(repMain(c, k) || [kids[0]])[0]] : kids.filter((m, i)=>i===0 || i < 4 && nm.sc(m) * 10 >= nm.sc(kids[0]));
-    for(const m of keep){ if(!g.move(m)){ n++; continue; } walk(depth + 1); g.undo(); }
-    on.delete(k);
-  };
-  walk(base.length);
-  n = Math.min(n, REP_STARTER_MAX); repStarterN.set(key, n); return n;
-}
 const repSansText = sans=>sans.map((m, i)=>(i % 2 ? '' : (i / 2 + 1) + '. ') + sanIn(m, i % 2 ? 'b' : 'w')).join(' ');
 // (a progress bar: 0 to 1)
 const repProgHtml = (f, label)=>`<div class="rep-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(f * 100)}"><span style="width:${Math.max(2, Math.round(f * 100))}%"></span></div><p class="rep-sub">${escHtml(label)}</p>`;
 // The wizard: one step per colour (White; Black against 1. e4; against 1. d4), each skippable; the openings of the
 // step, or More: any of the list that this side chooses (as White, White's own openings: not White's answers inside a
 // defence, the Sicilian's Alapin, which depend on what Black plays; as Black, Black's own defences). The back button and
-// the arrow: a step back, your pick shown. On the beta, an empty repertoire opens on it, the other ways to start below.
+// the arrow: a step back, your pick shown. An empty repertoire opens on it.
 function renderRepWizard(){
   const app = document.getElementById('app'), wz = rep.wz = rep.wz || { i:0, pick:{}, layer:{}, q:'', more:false }; wz.layer = wz.layer || {};
   repStartersLoad();
@@ -697,32 +668,25 @@ function repGapChapter(x){
   return !t ? 'Your repertoire' : escHtml(j < 0 ? t : t.slice(0, j) + ' · ' + t.slice(j + 2));
 }
 // A chapter's lines as a tree: the moves they share once, then each branch on its own line, indented where it
-// differs (a black move starting a line: "5… Nf6"); a proposal as a branch of its own, in its box, where it leaves
-// your lines; "Added" after a branch holding moves you added
+// differs (a black move starting a line: "5… Nf6")
 let repViewLines = [];
-function repTreeHtml(gr, st, propRow){
+function repTreeHtml(gr){
   const root = { kids:[] };
-  const put = (sans, prop)=>{ let n = root; const g = repGame();
+  const put = sans=>{ let n = root; const g = repGame();
     sans.forEach((m, i)=>{ const k = repKey(g.fen()); g.move(m);
-      let c = !prop && n.kids.find(x=>x.m===m && !x.prop);
-      if(!c){ c = { m, i, kids:[], prop:null, path:sans.slice(0, i + 1), key:repKey(g.fen()), added: (repAdds(gr.c).at.get(k) || []).some(a=>a[0]===m) }; n.kids.push(c); }
+      let c = n.kids.find(x=>x.m===m);
+      if(!c){ c = { m, i, kids:[], path:sans.slice(0, i + 1), key:repKey(g.fen()), added: (repAdds(gr.c).at.get(k) || []).some(a=>a[0]===m) }; n.kids.push(c); }
       n = c; });
     return n; };
   // (grey: the moves every line through them starts after, on the board already in its drill; a row of their own, what's
   // drilled as a branch under it, even a single one)
-  for(const r of gr.rows){ { put(r.ch.sans); const g = r.grey || 0, p = r.ch.sans; let c = root; for(let i = 0; i < p.length; i++){ c = c.kids.find(x=>x.m===p[i] && !x.prop); c.g = (c.g===undefined || c.g) && i < g; } }
-    for(const x of r.props){ let n = root, i = 0; const pre = x.sans.slice(0, -1);   // (the proposal hangs where it leaves your line)
-      for(; i < pre.length; i++){ const c = n.kids.find(k=>k.m===pre[i] && !k.prop); if(!c) break; n = c; }
-      // (reached in your games by another move order: under your line's node of that same position)
-      if(i < pre.length){ const find = nd=>{ for(const c of nd.kids){ if(c.prop) continue; if(c.key===x.k) return c; const f = find(c); if(f) return f; } return null; }; const f = find(root); if(f){ n = f; i = f.i + 1; } }
-      n.kids.push({ prop:x, i }); } }
+  for(const r of gr.rows){ put(r.ch.sans); const g = r.grey || 0, p = r.ch.sans; let c = root; for(let i = 0; i < p.length; i++){ c = c.kids.find(x=>x.m===p[i]); c.g = (c.g===undefined || c.g) && i < g; } }
   const out = [], setup = gr.first ? gr.s.sans.join(' ') : null;
   const chain = (n, depth)=>{   // n: the first node of a line
-    if(n.prop){ out.push(`<div class="rep-branch" style="--d:${depth}">${propRow(n.prop)}</div>`); return; }
     const sans = [], from = n.i; let cur = n;
-    let grey = 0; for(;;){ sans[cur.i] = cur.m; if(cur.g) grey = cur.i + 1; if(cur.kids.length!==1 || cur.kids[0].prop || cur.g && !cur.kids[0].g || setup && cur.i===gr.s.ply - 1 && cur.path.join(' ')===setup) break; cur = cur.kids[0]; }
+    let grey = 0; for(;;){ sans[cur.i] = cur.m; if(cur.g) grey = cur.i + 1; if(cur.kids.length!==1 || cur.g && !cur.kids[0].g || setup && cur.i===gr.s.ply - 1 && cur.path.join(' ')===setup) break; cur = cur.kids[0]; }
     // (a row: the line on the board from where the row starts, followed to its end)
-    let end = cur; while(end.kids.some(k=>!k.prop)) end = end.kids.find(k=>!k.prop);
+    let end = cur; while(end.kids.length) end = end.kids[0];
     // (the first moves alone: opened on the first line that goes on from them)
     if(setup && end.path.join(' ')===setup){ const x = [...repSetups(gr.c).of].find(([, h])=>h.s===gr.s && h.n===gr.s.ply); if(x) end = Object.assign({}, end, { path:x[0].sans }); }
     const p = end.path.join(' ');   // (the line a row opens: skipped as a whole)
@@ -744,7 +708,7 @@ function renderRepLine(){
   const app = document.getElementById('app'), gs = repGameStats(), st = repLoad(), lv = rep.lv, ed = lv && lv.edit;
   const x = ed ? { id:'edit', c:ed.c, sans:[], replies:{} } : lv && (lv.op || repPropById(lv.id));
   const opn = !!x && x.kind==='open';   // (an opening from Import's list: its moves, yours to take on)
-  const yours = !ed && !!x && (x.kind==='dev' || x.kind==='var');   // (a move of yours: from your games, or your study's move to avoid)
+  const yours = !ed && !!x && x.kind==='dev';   // (a move of yours, from your games)
   if(x && x.kind==='dev'){ const ck = st.chk[x.id]; if(ck && ck.label){ x.label = ck.label; x.info = ck.info; } }   // (its latest grade: the one on screen)
   const bad = yours && BAD_GRADES.includes(x.label);   // (Off your line: a weaker move of yours, not to add; Skip only)
   if(!x){ rep.view = 'review'; return renderRepReview(); }
@@ -771,7 +735,7 @@ function renderRepLine(){
   const rmKids = ed ? (()=>{ const o = ed.line, all = repChunks(ed.c), ends = all.filter(x=>!all.some(y=>y!==x && y.sans.length > x.sans.length && x.sans.every((m, i)=>y.sans[i]===m)));
     return ends.filter(e=>{ if(e.key===o.join(' ')) return false; let i = 0; while(i < e.sans.length && i < o.length && e.sans[i]===o[i]) i++; return i > rmFrom; }); })() : [];
   const rmOk = !!ed && rmKids.every(e=>repSkippedAt(ed.c, e.key));
-  const hasNew = ed ? edMode==='more' || edMode==='add' : opn ? firstNew >= 0 : yours ? !(bad && x.kind==='dev') : pr.line.length > gapN;   // (a move of yours: added as it is; an error from your games: not to add)
+  const hasNew = ed ? edMode==='more' || edMode==='add' : opn ? firstNew >= 0 : yours ? !(bad) : pr.line.length > gapN;   // (a move of yours: added as it is; an error from your games: not to add)
   const skipped = ed ? repSkippedAt(ed.c, ed.p) : opn ? false : st.skip.some(k=>k.id===x.id && k.n >= x.n);   // (a proposal: until more games against it)   // (skipped: Unskip; not to add, a line of yours to remove)
   const line = pr.line, ply = lv.ply = Math.max(0, Math.min(lv.ply, line.length));
   const yourTurn = opn && (line.length % 2 ? 'w' : 'b')!==x.c;   // (a new line stopping on your own turn: nothing to add before you pick your move)
@@ -820,11 +784,10 @@ function renderRepLine(){
   const dil = ed ? -1 : opn ? line.length : yours ? gapN - 1 : gapN, nx = line[ply];
   const atDil = ()=>{
     const sd = (gapN - 1) % 2 ? 'b' : 'w', mv = no(gapN - 1) + sanIn(x.san, sd), alt = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
-    const out = [escHtml(bad && x.kind==='dev' && alt.length ? `${mv} instead of ${no(gapN - 1)}${sanIn(alt[0][0], sd)}: your line is better.` : yours ? (alt.length ? `${mv} instead of ${no(gapN - 1)}${sanIn(alt[0][0], sd)}: keep both?` : `Keep ${mv}?`) : `${mv}: what's your answer?`)];   // (then your games' or study's move, your repertoire's, the top move)
-    if(x.kind==='var') out.push(list('Study', [grade(x.san, popPct(pop, x.san), true)]));
-    else if(yours) out.push(list('Game', [grade(x.san, x.n ? games(x.n) : '', true)]));
+    const out = [escHtml(bad && alt.length ? `${mv} instead of ${no(gapN - 1)}${sanIn(alt[0][0], sd)}: your line is better.` : yours ? (alt.length ? `${mv} instead of ${no(gapN - 1)}${sanIn(alt[0][0], sd)}: keep both?` : `Keep ${mv}?`) : `${mv}: what's your answer?`)];   // (then your games' or study's move, your repertoire's, the top move)
+    if(yours) out.push(list('Game', [grade(x.san, x.n ? games(x.n) : '', true)]));
     else { const rs = Object.entries(x.replies).sort((a, b)=>b[1] - a[1]); out.push(rs.length ? list('Game', rs.map(([m, n])=>grade(m, games(n), true))) : x.popTop ? 'Not met in your games yet.' : 'Not answered in your games.');
-      const why = (!rs.length || repGamesInImport) && x.kind!=='var' && repWhy(x);   // (why it's proposed: not met, or met and never answered; the beta: met and answered well too)
+      const why = repWhy(x);   // (why it's proposed: not met, met and never answered, or met and answered well)
       if(why && why!=='weak'){ const sh = x.pop ?? (st.chk[x.id] || {}).pct, pc = sh==null ? '' : ` (${sh < 1 ? '<1' : Math.round(sh)}%)`;   // (without Lichess: no share)
         out.push(why==='both' ? `The engine's best move and the most played here${pc}.` : why==='best' ? `The engine's best move here${pc}.` : `The most played here${pc}.`); } }   // (a popular reply: from Import › Games)
     const mine = yours ? repMoves(x.c, repKey(fen)).filter(m=>m[1]!==2 && m[0]!==x.san) : [];
@@ -843,20 +806,20 @@ function renderRepLine(){
   app.innerHTML = `
     <div class="title-row rep-tr">
       <button class="icon-btn back keep" id="repLineBack" aria-label="Back">${BACK_ARROW}</button>
-      <h1>${ed ? 'Edit line' : opn ? 'New line' : repGamesInImport && x.kind!=='var' ? REP_CAUSE[repCause(x)] : bad && x.kind==='dev' ? 'Off your line' : yours ? 'Alternative' : 'New answer'}</h1>
+      <h1>${ed ? 'Edit line' : opn ? 'New line' : REP_CAUSE[repCause(x)]}</h1>
       ${ed && edMode ? `<button class="title-chip" id="repEdCancel">Cancel</button>${edMode==='add' ? `<button class="title-chip rep-add" id="repAddLine">Add</button>` : `<button class="title-chip rep-add" id="repSaveLine">Save</button>`}`   /* (Edit, the line changed: Cancel, then Save or Add) */
-       : `${skipped && (ed || x.kind==='var') ? (ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : x.kind==='var' ? `<button class="title-chip rep-rm" id="repRmVar">${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : '') : bad && x.kind==='dev' || ed ? '' : `<button class="title-chip rep-add${yourTurn ? ' rep-off' : ''}" id="repAddLine" ${yourTurn ? 'aria-disabled="true"' : (hasNew || opn && !lv.back && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' '))) ? '' : 'disabled'} aria-label="Add"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="xl-t">Add</span></button>`}${opn || lv.from==='import' && !repGamesInImport ? '' : `<button class="title-chip rep-skipc" id="repSkipLine" aria-label="${skipped ? 'Unskip' : 'Skip'}"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${skipped ? 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3' : 'M6 5l9 7-9 7zM19 5v14'}"/></svg><span class="xl-t">${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
+       : `${skipped && ed ? `<button class="title-chip rep-rm${rmOk ? '' : ' rep-off'}" id="repRmLine" ${rmOk ? '' : 'aria-disabled="true"'}>${lv.rmAsk ? 'Confirm' : 'Remove'}</button>` : bad || ed ? '' : `<button class="title-chip rep-add${yourTurn ? ' rep-off' : ''}" id="repAddLine" ${yourTurn ? 'aria-disabled="true"' : (hasNew || opn && !lv.back && !repBuilds.some(b=>b.key===x.c + '|' + line.join(' '))) ? '' : 'disabled'} aria-label="Add"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="xl-t">Add</span></button>`}${opn ? '' : `<button class="title-chip rep-skipc" id="repSkipLine" aria-label="${skipped ? 'Unskip' : 'Skip'}"><svg class="xl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${skipped ? 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3' : 'M6 5l9 7-9 7zM19 5v14'}"/></svg><span class="xl-t">${skipped ? 'Unskip' : 'Skip'}</span></button>`}`}
     ${lv.rmWhy ? '<p class="depth-note rep-why">Other lines go on from this one: remove or skip them first.</p>' : ''}${lv.addWhy && yourTurn ? `<p class="depth-note rep-why">Can't add for ${x.c==='w' ? 'White' : 'Black'} on ${x.c==='w' ? 'White' : 'Black'}'s turn. Pick your move first.</p>` : ''}
     </div>
     ${repBuilds.some(b=>b.key===x.c + '|' + line.join(' ')) ? `<div class="rep-add-busy">${repProgHtml(repBuilds[0].key===x.c + '|' + line.join(' ') ? repBuilds[0].prog : 0, `Adding its common lines (${REP_BUILD_WAIT}).`)}</div>` : ''}
-    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${escHtml((openingOf(x.sans) || '').replace(': ', ' · ')) || repGapChapter(x)}<br>${(()=>{ const pl = repPropPlace(x), nm = repChName(x.c, pl); return bad && x.kind==='dev' ? 'In ' + escHtml(nm) : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(x.sans) || '').replace(': ', ' · ') || !nm ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}`}</div></div>
+    <div class="posbar"><div class="pos-title">${ed ? repSeeChapter(ed) : opn ? `${escHtml((openingOf(line) || x.name).replace(': ', ' · '))}<br>${(()=>{ const pl = repOpenPlace(x, line, firstNew); const nm = repChName(x.c, pl); return firstNew < 0 ? 'In your repertoire already' : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(line) || x.name).replace(': ', ' · ') ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}` : `${escHtml((openingOf(x.sans) || '').replace(': ', ' · ')) || repGapChapter(x)}<br>${(()=>{ const pl = repPropPlace(x), nm = repChName(x.c, pl); return bad ? 'In ' + escHtml(nm) : pl.i >= 0 ? 'Into ' + escHtml(nm) : nm===(openingOf(x.sans) || '').replace(': ', ' · ') || !nm ? 'Into a new chapter' : 'Into a new chapter: ' + escHtml(nm); })()}`}</div></div>
     <div class="stage"><div class="board-col">${explorerHbarHtml(info || lv.lastInfo, pct, x.c==='b', false)}${repPlayer(fen, top)}<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>${repPlayer(fen, top==='w' ? 'b' : 'w')}</div></div>
     ${REP_SIDES_ROOM}
     ${stackedPanel(`
       ${repMvIn(repMoveHtml(line, 0, ply - 1, ed ? Math.min(ed.from, firstNew < 0 ? ed.from : firstNew) : repFresh(x, line, opn ? firstNew : gapN - 1)))}
       ${repTxtHtml(String(promptHtml).split('<br>').concat(noteHtml ? [`<span class="rep-q">${noteHtml}</span>`] : []), lv.open)}
       <div class="actions-row xp-nav">
-        <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>${opn ? `<button class="icon-btn" id="repLineFlip" aria-label="Add it for the other side" title="Add it for the other side">${FLIP_ICON}</button>` : ed || repGamesInImport ? `<button class="icon-btn" id="repEdFlip" aria-label="Flip the board" title="Flip the board">${FLIP_ICON}</button>` : `<button class="icon-btn" id="repLineXp" aria-label="Explore" title="Explore">${SIDE_ICONS.explorer}</button>`}${(ps=>`<button class="icon-btn rep-pop${popOn ? ' on' : ''}${ps.cls}" id="repPop" aria-pressed="${popOn}" aria-label="${ps.label}" title="${ps.label}">${ps.badge}`)(popBtnState(popOn, fen))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+        <a class="btn secondary lichess-open icon-only xp-li" href="${lichess}" target="_blank" rel="noopener" aria-label="Analyze on Lichess" title="Analyze on Lichess">${LICHESS_LOGO}</a>${opn ? `<button class="icon-btn" id="repLineFlip" aria-label="Add it for the other side" title="Add it for the other side">${FLIP_ICON}</button>` : `<button class="icon-btn" id="repEdFlip" aria-label="Flip the board" title="Flip the board">${FLIP_ICON}</button>`}${(ps=>`<button class="icon-btn rep-pop${popOn ? ' on' : ''}${ps.cls}" id="repPop" aria-pressed="${popOn}" aria-label="${ps.label}" title="${ps.label}">${ps.badge}`)(popBtnState(popOn, fen))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <span class="xp-steps"><button class="icon-btn" id="repCut" aria-label="Remove the last move" title="Remove the last move" ${canCut ? '' : 'disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z M12 9l6 6 M18 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button class="icon-btn" id="repPrev" aria-label="Previous move" ${ply ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3L5 8l6 5z" fill="currentColor"/></svg></button><button class="icon-btn" id="repNextMv" aria-label="Next move" ${ply < line.length ? '' : 'disabled'}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5z" fill="currentColor"/></svg></button></span>
       </div>`, [])}`;
   repTxtWire(lv);
@@ -894,9 +857,8 @@ function renderRepLine(){
   // a step back, the line cut there (their move stays)
   on('repCut', ()=>{ if(!canCut) return; pr.line = line.slice(0, ply - 1); pr.auto = false; lv.ply = ply - 1; lv.sel = null; repSave(); render(); });
   on('repPop', ()=>{ st.o.pop = !popOn; repSave(); render(); });
-  on('repLineXp', ()=>exploreFrom({ fen, sans:sansL, ply, flip:x.c==='b' }));
   // (an opening from Import's list: added for White or Black, the board turned to that side)
-  // (Edit, and the beta's lines from your games: flipped, the line for your other side, a new line there (as the openings
+  // (Edit, and the lines from your games: flipped, the line for your other side, a new line there (as the openings
   // list's); flipped again, back to it as it was, with the moves you played)
   on('repEdFlip', ()=>{ const c = x.c==='w' ? 'b' : 'w', op = repOpOf(c, { name:openingOf(pr.line) || 'New line', sans:pr.line.slice(0, 1) }); op.id = 'o|' + c + '|flip';
     st.prop[op.id] = { line:pr.line.slice(), auto:false }; rep.lv = { id:op.id, op, ply, from:lv.from, back:lv }; repSave(); render(); });
@@ -917,11 +879,6 @@ function renderRepLine(){
     if(!lv.rmAsk){ lv.rmAsk = true; render(); return; }
     repActRemove(ed.c, [ed.p].concat(rmKids.map(e=>e.key)));   // (this line, and the skipped ones going on from it)
     rep.view = 'review'; render(); });
-  // Remove (a study's example, skipped): out of your study, here and in the Lichess chapters holding it
-  on('repRmVar', ()=>{
-    if(!lv.rmAsk){ lv.rmAsk = true; render(); return; }
-    repActRemoveVar(x);
-    rep.view = 'review'; render(); });
   on('repEdCancel', ()=>{ pr.line = ed.line.slice(); lv.ply = lv.ply0; lv.sel = null; lv.rmAsk = lv.rmWhy = false; render(); });   // (as you entered it)
   on('repSaveLine', ()=>{
     if(edMode!=='cut' && edMode!=='more') return;
@@ -929,7 +886,7 @@ function renderRepLine(){
     // (back to your line as it is now; cut to nothing of its own: the tree)
     if(line.length <= ed.from){ rep.view = 'review'; render(); return; }
     rep.vw = Object.assign({}, ed, { line:line.slice(), p:line.join(' '), ply:Math.min(ply, line.length) }); rep.view = 'see'; render(); });
-  const common = opn && !lv.back && !repBuilds.some(b=>b.key===x.c + '|' + repWizBase(x.c, line).join(' '));   // (the beta, from the openings list: this line alone, or with its common lines)
+  const common = opn && !lv.back && !repBuilds.some(b=>b.key===x.c + '|' + repWizBase(x.c, line).join(' '));   // (from the openings list: this line alone, or with its common lines)
   on('repAddLine', ()=>{
     if(yourTurn){ lv.addWhy = !lv.addWhy; render(); if(lv.addWhy) setTimeout(()=>document.addEventListener('click', ()=>{ if(lv.addWhy){ lv.addWhy = false; render(); } }, { once:true }), 0); return; }   // (off: why, as Remove's note)
     if(common){ const wb = repWizBase(x.c, line); repAddChoice(repStarterCounts(x.c, wb), hasNew, addOne, layer=>{ repCommonAdd(x.c, wb.slice(), layer); repShowAdded(); }); return; }
@@ -938,7 +895,6 @@ function renderRepLine(){
   function addOne(){
     if(!hasNew) return;
     stat('rep', { a:'add', src:ed ? 'edit' : opn ? 'new' : yours ? 'alt' : 'answer' });   // (usage: a line added, by its case)
-    if(x.kind==='var') st.alt[x.c + '|' + x.k + '|' + x.san] = true;   // (your study's move to avoid: one of yours now)
     // (its chapter: as a proposal's; Edit, a branch naming another opening (3. Bc4 off a Ruy Lopez: the Italian) goes to that
     // opening's chapter, otherwise the line's own)
     const edK = ed ? (()=>{ const g7 = new Chess(); line.slice(0, edDiv).forEach(m=>g7.move(m)); return repKey(g7.fen()); })() : null;

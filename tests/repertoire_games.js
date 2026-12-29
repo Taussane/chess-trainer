@@ -1,4 +1,4 @@
-// tests/repertoire_games.js (node; needs playwright): Import › Games (beta, phone, by taps): your games' proposals as a
+// tests/repertoire_games.js (node; needs playwright): Import › Games (phone, by taps): your games' proposals as a
 // repertoire of their own, by colour, opening card and variation, games counted there, one badge per line:
 //  - Off your line: a move of yours leaving your repertoire (2.Bc4, 2 games); your very first move too (1.d4);
 //  - Weak answer: a reply met and answered Inaccuracy or worse (1…g5 2.Ke2);
@@ -36,7 +36,7 @@ const setup = () => {
   p.on('pageerror', e => fail.push('page error: ' + e.message));
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
   await p.goto('http://localhost:8787/beta/');
-  await p.waitForFunction(() => typeof repPopGaps === 'function' && typeof repGamesInImport !== 'undefined', null, { timeout: 60000 });
+  await p.waitForFunction(() => typeof repPopGaps === 'function', null, { timeout: 60000 });
   await p.evaluate(setup);
   await p.evaluate(() => repOffers());
   await p.waitForFunction(() => !repChkLeft() && !repChkRun, null, { timeout: 300000 });
