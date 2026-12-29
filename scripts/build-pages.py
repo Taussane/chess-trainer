@@ -171,7 +171,7 @@ GUIDES = [
 <ul>
   <li><strong>Imbalances</strong>: the six, sized from = to ++ for each side, updated after every move. Tap one to see it on the board.</li>
   <li><strong>Evaluation</strong>: Stockfish's bar, and its best move as an arrow. Tap the depth to switch the engine off.</li>
-  <li><strong>Game</strong>: load a master game or one of yours. Each move gets its grade, and a chart shows where the game turned.</li>
+  <li><strong>Game</strong>: load a master game or one of yours. Each move gets its grade, and a chart shows where the game turned. Its camera loads a position from a picture, such as a video's screenshot.</li>
   <li><strong>Statistics</strong>: each player's accuracy, and how many moves got each grade.</li>
 </ul>
 
@@ -204,7 +204,7 @@ GUIDES = [
 <ul>
   <li><strong>Déséquilibres</strong> : les six, de = à ++ pour chaque camp, mis à jour à chaque coup. Touchez-en un pour le voir sur l'échiquier.</li>
   <li><strong>Évaluation</strong> : la barre de Stockfish, et son meilleur coup en flèche. Touchez la profondeur pour arrêter le moteur.</li>
-  <li><strong>Partie</strong> : chargez une partie de maître ou l'une des vôtres. Chaque coup reçoit sa note, et un graphique montre où la partie a basculé.</li>
+  <li><strong>Partie</strong> : chargez une partie de maître ou l'une des vôtres. Chaque coup reçoit sa note, et un graphique montre où la partie a basculé. L'appareil photo charge une position depuis une image, comme une capture d'écran de vidéo.</li>
   <li><strong>Statistiques</strong> : la précision de chaque joueur, et le nombre de coups par note.</li>
 </ul>
 

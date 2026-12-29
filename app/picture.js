@@ -163,7 +163,7 @@ async function openPicture(file){
   };
   // --- the board to check
   const read = g=>{
-    const R = picRead(grey, g, net), P = { sq:picSettle(R), no:new Set(), sel:null };
+    const R = picRead(grey, g, net), sq0 = picSettle(R), P = { sq:sq0.slice(), no:new Set(), sel:null };
     picGuess(P, picLit(px, cv.width, cv.height, g));
     const crop = document.createElement('canvas'); crop.width = crop.height = 480; { const c = crop.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, g.x, g.y, g.sx * 8, g.sy * 8, 0, 0, 480, 480); }
     const pc = p=>p ? `<span class="${p===p.toUpperCase() ? 'piece-w' : 'piece-b'} pc pc-${p===p.toUpperCase() ? 'w' : 'b'}${p.toUpperCase()}">${PIECES[p]}</span>` : '';
@@ -183,9 +183,10 @@ async function openPicture(file){
       document.getElementById('ppTurn').onclick = ()=>{ P.turn = turn==='w' ? 'b' : 'w'; draw(); };
       box.querySelectorAll('[data-k]').forEach(b=>b.onclick = ()=>{ const k = b.dataset.k; P.no.has(k) ? P.no.delete(k) : P.no.add(k); draw(); });
       document.getElementById('ppFrame').onclick = ()=>frame(g, draw); document.getElementById('ppClose').onclick = close;
-      document.getElementById('ppGo').onclick = ()=>{ const fen = picFen(P, turn); close(); const ret = explorer && explorer.ret; explorer = null; explorerInit(); Object.assign(explorer, { fens:[fen], flip:P.flip, ret:ret || null, source:'From a picture' }); helpVisible = false; selSquare = null; promoPending = null; screen = 'explorer'; render(); };
+      document.getElementById('ppGo').onclick = ()=>{ const fen = picFen(P, turn); stat('pic', { a:'load', n1:P.sq.filter((x, q)=>x!==sq0[q]).length }); close();   // (usage: never the picture nor the position)
+        const ret = explorer && explorer.ret; explorer = null; explorerInit(); Object.assign(explorer, { fens:[fen], flip:P.flip, ret:ret || null, source:'From a picture' }); helpVisible = false; selSquare = null; promoPending = null; screen = 'explorer'; render(); };
     };
     draw();
   };
-  const g = picGrid(grey); if(g) read(g); else frame(null);
+  const g = picGrid(grey); stat('pic', { a:g ? 'read' : 'none' }); if(g) read(g); else frame(null);
 }

@@ -10995,7 +10995,7 @@ function renderMetrics(){
       <section class="pf-card"><table class="mx-table"><thead><tr><th></th><th>Runs</th><th>Devices</th><th>Avg</th><th>Best</th><th>Answered</th></tr></thead><tbody>
         ${(d.rush || []).map(x=>`<tr><td>${x.a==='mixed' ? 'Mixed' : ACT_SHORT[x.a] || x.a || '?'}</td><td>${x.runs}</td><td>${x.devices}</td><td>${x.avg ?? '—'}</td><td>${x.best ?? '—'}</td><td>${x.answered ?? '—'}</td></tr>`).join('') || '<tr><td colspan="6">No runs yet</td></tr>'}
       </tbody></table><p class="mx-note">Runs finished in the period, by rush. Avg / Best: points per run. Answered: positions per run.</p></section>
-      </div>${d.trainer ? `<div class="mx-grp" data-cat="exercises"><h2 class="pf-h">Opening trainer</h2>
+      </div>${d.pictures ? (()=>{ const g = k=>d.pictures.find(x=>x.a===k) || { n:0, devices:0 }, l = g('load'); return `<div class="mx-grp" data-cat="exercises"><h2 class="pf-h">Position from a picture</h2><section class="pf-card"><table class="mx-table"><thead><tr><th>Pictures</th><th>Times</th><th>Devices</th></tr></thead><tbody>${[['read', 'Board found'], ['none', 'No board found'], ['load', 'Loaded']].map(([k, t])=>`<tr><td>${t}</td><td>${g(k).n}</td><td>${g(k).devices}</td></tr>`).join('')}</tbody></table><p class="mx-note">Squares corrected before loading: ${l.n ? l.fixed : '—'} on average.</p></section></div>`; })() : ''}${d.trainer ? `<div class="mx-grp" data-cat="exercises"><h2 class="pf-h">Opening trainer</h2>
       <section class="pf-card mx-lines">
         <div><span>Devices using it</span><b>${d.trainer.devices}</b></div>
         <div><span>Devices drilling</span><b>${d.trainer.drilling}</b></div>
@@ -11706,7 +11706,7 @@ const gp = { tab:'masters', f:{}, pgn:[] };   // (f: the lists' choices, per tab
 function openGamePicker(){
   if(document.getElementById('gpModal')) return;
   const div = document.createElement('div'); div.className = 'modal-backdrop'; div.id = 'gpModal'; div.dataset.scr = screen;
-  div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box gp-box" role="dialog" aria-label="Load a game"><h3>Load a game${BETA ? `<button class="icon-btn gp-cam" id="gpCam" aria-label="Position from a picture" title="Position from a picture">${PIC_CAMERA}</button><input type="file" id="gpCamIn" accept="image/*" hidden>` : ''}</h3>
+  div.innerHTML = `<div class="modal-backdrop-inner"><div class="modal-box gp-box" role="dialog" aria-label="Load a game"><h3>Load a game<button class="icon-btn gp-cam" id="gpCam" aria-label="Position from a picture" title="Position from a picture">${PIC_CAMERA}</button><input type="file" id="gpCamIn" accept="image/*" hidden></h3>
     <div class="seg seg-sm" role="tablist">${[['masters', 'Masters'], ['mine', 'My games'], ['pgn', 'PGN']].map(([k, l])=>`<button class="seg-btn${gp.tab===k ? ' active' : ''}" data-gp="${k}">${l}</button>`).join('')}</div>
     <div class="gp-filters" id="gpF"></div>
     <p class="gp-count" id="gpCount"></p>
@@ -11718,7 +11718,7 @@ function openGamePicker(){
   div.addEventListener('click', e=>{ if(e.target===div || e.target.classList.contains('modal-backdrop-inner')) close(); });
   document.getElementById('gpClose').onclick = close;
   // (a position from a picture: the camera; on a computer, a picture pasted here too)
-  if(BETA){ const cam = document.getElementById('gpCam'), ci = document.getElementById('gpCamIn'), go = f=>{ close(); openPicture(f); };
+  { const cam = document.getElementById('gpCam'), ci = document.getElementById('gpCamIn'), go = f=>{ close(); openPicture(f); };
     cam.onclick = ()=>ci.click(); ci.onchange = ()=>{ if(ci.files[0]) go(ci.files[0]); };
     const paste = e=>{ if(!div.isConnected){ document.removeEventListener('paste', paste); return; } const f = [...(e.clipboardData && e.clipboardData.files || [])].find(f=>/^image\//.test(f.type)); if(f){ e.preventDefault(); document.removeEventListener('paste', paste); go(f); } };
     document.addEventListener('paste', paste); }

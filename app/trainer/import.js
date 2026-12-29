@@ -93,11 +93,11 @@ async function repImLoadStudy(id){
 async function repImStudies(){
   const im = rep.im, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token); if(!lichessAuth || im.studies) return;
   im.studies = 'loading'; const own = [repLoad().study, repLoad().studyB], user = lichessAuth.username, show = l=>{ im.studies = l.filter(x=>x && x.id && !own.includes(x.id)).sort((a, b)=>(b.updatedAt || 0) - (a.updatedAt || 0)); repImDraw(im); };
-  const kept = BETA ? await repImKept(user) : null; if(kept && kept.list) show(kept.list);   // (last time's list and marks at once, then what changed)
+  const kept = await repImKept(user); if(kept.list) show(kept.list);   // (last time's list and marks at once, then what changed)
   try{
     const r = await fetch(LICHESS + `/api/study/by/${encodeURIComponent(user)}`, { headers:tok ? { Authorization:'Bearer ' + tok } : {} });
     if(!r.ok) throw new Error(r.status);
-    const l = (await r.text()).split('\n').filter(Boolean).map(l=>{ try{ return JSON.parse(l); }catch(e){ return null; } }).filter(Boolean).map(({ id, name, updatedAt })=>({ id, name, updatedAt })); if(kept) kept.list = l; im.listed = true;
+    const l = (await r.text()).split('\n').filter(Boolean).map(l=>{ try{ return JSON.parse(l); }catch(e){ return null; } }).filter(Boolean).map(({ id, name, updatedAt })=>({ id, name, updatedAt })); kept.list = l; im.listed = true;
     if(!Array.isArray(im.studies) || JSON.stringify(l)!==im.was) show(l); im.was = JSON.stringify(l);
   }catch(e){ if(!Array.isArray(im.studies)) show([]); }
   repImCheck();
@@ -129,7 +129,7 @@ async function repImKept(user){
 const repImForget = ()=>{ repImMem = null; repImJob = null; return repXDb('readwrite', s=>s.delete('studies')).catch(()=>{}); };   // (logged out)
 const repImCur = x=>{ const k = repImMem && repImMem.by[x.id]; return !!k && k.t===x.updatedAt; }, repImSet = x=>repImCur(x) && repImMem.by[x.id].ch.every(c=>c.inV===repDataVer + '|' + repLinesVer);
 async function repImCheck(){
-  const im = rep.im, mem = repImMem; if(!BETA || !mem || !im || !im.listed || !Array.isArray(im.studies) || repImJob && !repImJob.err || im.studies.every(repImSet)) return;
+  const im = rep.im, mem = repImMem; if(!mem || !im || !im.listed || !Array.isArray(im.studies) || repImJob && !repImJob.err || im.studies.every(repImSet)) return;
   const L0 = im.studies.slice(), job = repImJob = { n:0, of:L0.length }, tok = lichessAuth && (lichessAuth.studyToken || lichessAuth.token), H = { headers:tok ? { Authorization:'Bearer ' + tok } : {} }, q = 'comments=false&variations=true&clocks=false&orientation=true', same = ()=>repImMem===mem && repImJob===job;
   const rest = ()=>new Promise(ok=>setTimeout(ok, 0)), count = async x=>{ let t = performance.now(); for(const c of mem.by[x.id].ch){ repImIn(c); if(performance.now() - t > 30){ await rest(); t = performance.now(); } } job.n++; if(same()) repImShow(x.id); };   // (in small steps: the page stays responsive)
   const put = (x, text)=>{ mem.by[x.id] = { t:x.updatedAt, ch:text ? repImChapters(text, true) : [] }; return count(x); };
@@ -355,7 +355,7 @@ function renderRepImportGames(app, im){
 function renderRepImportFrom(app, im){
   const st = repLoad(), canWrite = !!(st.study && lichessAuth && lichessAuth.studyToken);
   if(im.src==='study' && lichessAuth && !im.studies) repImStudies(); else if(im.src==='study' && !im.sel && !(repImJob && repImJob.err)) repImCheck();
-  const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv"><span>${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}</span>${BETA ? repImBadge(repImIn(x), x.lines) : ''}</span></span></button>`).join('') : '';
+  const chRows = im.sel ? im.sel.ch.map((x, i)=>`<button class="rep-op-row rep-im-ch${im.sel.on.has(i) ? ' on' : ''}" data-ch="${i}"><span class="rep-im-box" aria-hidden="true"></span><span class="rep-op-main"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv"><span>${x.col==='b' ? 'Black' : 'White'} · ${x.lines} ${x.lines > 1 ? 'lines' : 'line'}</span>${repImBadge(repImIn(x), x.lines)}</span></span></button>`).join('') : '';
   const n = im.sel ? im.sel.on.size : 0;
   // (what Import needs: your repertoire study, signed in with Lichess and studies allowed; asked at Import, the forms
   // open to all; what you pasted kept through the sign-in)
@@ -366,9 +366,9 @@ function renderRepImportFrom(app, im){
         ${canWrite ? `<div class="actions-row rep-im-go"><button class="btn" id="repImGo" ${n ? '' : 'disabled'}>${n ? `Import ${n} ${n > 1 ? 'chapters' : 'chapter'}` : 'Tick the chapters to import'}</button></div>` : gate}`
     : im.src==='study' ? `<div class="rep-im-link"><input class="cc-field" id="repImLink" type="url" autocomplete="off" spellcheck="false" placeholder="A study's link" aria-label="A study's link" value="${escHtml(im.link || '')}"><button class="title-chip" id="repImOpen" data-no-i18n>${L({ en:'Open', fr:'Ouvrir', de:'Öffnen', es:'Abrir', it:'Apri' })}</button></div>
         ${im.err ? `<p class="rep-sub">${escHtml(im.err)}</p>` : ''}
-        <h3 class="rep-hs rep-im-hs"><span>Your studies</span>${BETA && lichessAuth ? `<span class="rep-im-chk" id="repImChk" role="status">${repImNote()}</span>` : ''}</h3>
+        <h3 class="rep-hs rep-im-hs"><span>Your studies</span>${lichessAuth ? `<span class="rep-im-chk" id="repImChk" role="status">${repImNote()}</span>` : ''}</h3>
         ${!lichessAuth ? '<p class="rep-sub">Sign in with Lichess to see your studies.</p>' : im.studies==='loading' ? '<p class="rep-sub">Looking…</p>' : !im.studies.length ? '<p class="rep-sub">No other study of yours.</p>'
-          : `<div class="rep-op-list">${im.studies.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-study="${escHtml(x.id)}"><span class="rep-op-name">${escHtml(x.name)}</span>${BETA ? `<span class="rep-op-mv rep-im-st">${repImMark(x.id)}</span>` : ''}</button></div>`).join('')}</div>`}`
+          : `<div class="rep-op-list">${im.studies.map(x=>`<div class="rep-op-row"><button class="rep-op-main" data-study="${escHtml(x.id)}"><span class="rep-op-name">${escHtml(x.name)}</span><span class="rep-op-mv rep-im-st">${repImMark(x.id)}</span></button></div>`).join('')}</div>`}`
     : '';
   app.innerHTML = `
     <div class="title-row">
@@ -386,7 +386,7 @@ function renderRepImportFrom(app, im){
   on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ try{ sessionStorage.setItem('cst.repIm', JSON.stringify({ src:im.src, link:im.link || '' })); }catch(e){} lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
   on('repImOpen', ()=>{ const v = (document.getElementById('repImLink') || {}).value || ''; im.link = v; const m = v.match(/study\/([A-Za-z0-9]{8})/); if(!m){ im.err = "That isn't a Lichess study's link."; render(); return; } repImLoadStudy(m[1]); });
   app.querySelectorAll('[data-study]').forEach(b=>b.onclick = ()=>repImLoadStudy(b.dataset.study));
-  on('repImAll', ()=>{ { const all = im.sel.ch.map((x, i)=>i), fresh = BETA ? all.filter(i=>!repImDone(im.sel.ch[i])) : all, to = fresh.length ? fresh : all; im.sel.on = to.every(i=>im.sel.on.has(i)) ? new Set() : new Set(to); } render(); });   // (all ticked: none; else all, those in your repertoire already left out unless they all are)
+  on('repImAll', ()=>{ { const all = im.sel.ch.map((x, i)=>i), fresh = all.filter(i=>!repImDone(im.sel.ch[i])), to = fresh.length ? fresh : all; im.sel.on = to.every(i=>im.sel.on.has(i)) ? new Set() : new Set(to); } render(); });   // (all ticked: none; else all, those in your repertoire already left out unless they all are)
   app.querySelectorAll('[data-ch]').forEach(b=>b.onclick = ()=>{ const i = +b.dataset.ch; im.sel.on.has(i) ? im.sel.on.delete(i) : im.sel.on.add(i); render(); });
   on('repImGo', ()=>repImImport());
 }

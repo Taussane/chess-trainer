@@ -1,4 +1,4 @@
-// tests/explorer_picture.js (node; needs playwright): Load a game's camera (beta), by taps on a phone, with the real
+// tests/explorer_picture.js (node; needs playwright): Load a game's camera, by taps on a phone, with the real
 // reader: a video's page (White at the bottom, the last move lit: White to move without asking) and a phone's picture
 // (Black at the bottom, nothing lit: who is to move asked first), each read whole; a square corrected; what can't be a
 // position not allowed, or said; no board in the picture: the frame, placed by hand; a file that isn't a picture; a picture pasted.
@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8977, cj = fs.readFileSync(path.
     const p = await (await b.newContext({ ...devices['Pixel 5'] })).newPage(); p.on('pageerror', e => check('no page error', false, e.message));
     await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://localhost')) return r.continue(); if (u.includes('chess.js')) return r.fulfill({ body: cj, contentType: 'application/javascript' }); return r.abort(); });
     const go = async at => { await p.goto(`http://localhost:${PORT}/${at}`); await p.waitForTimeout(2000); await p.evaluate(() => { bgEval = () => new Promise(() => {}); screen = 'explorer'; render(); }); await p.tap('#xpLoad'); };
-    await go(''); check('not on the live site yet', !(await p.$('#gpCam'))); await go('beta/');
+    await go('');
     const shown = () => p.evaluate(() => ({ at: document.getElementById('ppTurn') ? document.getElementById('ppFlip').innerText.trim() + '|' + document.getElementById('ppTurn').innerText.trim() : '', off: (document.getElementById('ppGo') || {}).disabled, cas: [...document.querySelectorAll('[data-k]:not(:disabled)')].map(x => x.dataset.k).join(''), note: (document.querySelector('.pp-err, .pp-note') || {}).innerText }));
     const load = async f => { if (!(await p.$('#gpCamIn'))) await p.tap('#xpLoad'); await p.setInputFiles('#gpCamIn', f); }, board = () => p.waitForSelector('.pp-board', { timeout: 20000 });
     const fen = () => p.evaluate(() => explorer.fens.join('|') + ' ' + (explorer.flip ? 'flipped' : ''));

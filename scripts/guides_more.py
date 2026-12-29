@@ -228,7 +228,7 @@ GUIDES_MORE = {
 <ul>
   <li><strong>Ungleichgewichte</strong>: alle sechs, von = bis ++ für jede Seite, nach jedem Zug aktualisiert. Tippe auf eines, um es auf dem Brett zu sehen.</li>
   <li><strong>Bewertung</strong>: der Balken von Stockfish und sein bester Zug als Pfeil. Tippe auf die Tiefe, um die Engine auszuschalten.</li>
-  <li><strong>Partie</strong>: Lade eine Meisterpartie oder eine deiner Partien. Jeder Zug bekommt seine Note, und ein Diagramm zeigt, wo die Partie kippte.</li>
+  <li><strong>Partie</strong>: Lade eine Meisterpartie oder eine deiner Partien. Jeder Zug bekommt seine Note, und ein Diagramm zeigt, wo die Partie kippte. Die Kamera lädt eine Stellung aus einem Bild, etwa dem Screenshot eines Videos.</li>
   <li><strong>Statistik</strong>: die Genauigkeit jedes Spielers und wie viele Züge welche Note bekamen.</li>
 </ul>
 
@@ -261,7 +261,7 @@ GUIDES_MORE = {
 <ul>
   <li><strong>Desequilibrios</strong>: los seis, de = a ++ para cada bando, actualizados tras cada jugada. Toca uno para verlo en el tablero.</li>
   <li><strong>Evaluación</strong>: la barra de Stockfish y su mejor jugada como flecha. Toca la profundidad para apagar el motor.</li>
-  <li><strong>Partida</strong>: carga una partida de maestros o una tuya. Cada jugada recibe su nota, y un gráfico muestra dónde cambió la partida.</li>
+  <li><strong>Partida</strong>: carga una partida de maestros o una tuya. Cada jugada recibe su nota, y un gráfico muestra dónde cambió la partida. La cámara carga una posición desde una imagen, como una captura de un vídeo.</li>
   <li><strong>Estadísticas</strong>: la precisión de cada jugador y cuántas jugadas recibieron cada nota.</li>
 </ul>
 
@@ -294,7 +294,7 @@ GUIDES_MORE = {
 <ul>
   <li><strong>Squilibri</strong>: tutti e sei, da = a ++ per ciascun lato, aggiornati a ogni mossa. Toccane uno per vederlo sulla scacchiera.</li>
   <li><strong>Valutazione</strong>: la barra di Stockfish e la sua mossa migliore come freccia. Tocca la profondità per spegnere il motore.</li>
-  <li><strong>Partita</strong>: carica una partita di maestri o una delle tue. Ogni mossa riceve il suo giudizio, e un grafico mostra dove la partita è girata.</li>
+  <li><strong>Partita</strong>: carica una partita di maestri o una delle tue. Ogni mossa riceve il suo giudizio, e un grafico mostra dove la partita è girata. La fotocamera carica una posizione da un'immagine, come lo screenshot di un video.</li>
   <li><strong>Statistiche</strong>: la precisione di ciascun giocatore e quante mosse hanno ricevuto ciascun giudizio.</li>
 </ul>
 
