@@ -32,6 +32,7 @@ TESTS=(
   tests/repertoire_side.js
   tests/sideways_bars.js
   tests/repertoire_import.js
+  tests/repertoire_marks.js
   tests/repertoire_ownbest.js
   tests/repertoire_rules.js
   tests/repertoire_engine.js

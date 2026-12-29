@@ -33,6 +33,7 @@ function lichess({ user = 'JourneyTester', others = {} } = {}) {
     }
     if (F.down) return [503, 'down'];
     if ((m = p.match(/^\/api\/study\/by\/(\w+)$/))) return [200, Object.values(F.studies).filter(s => s.owner.toLowerCase() === m[1].toLowerCase()).map(s => JSON.stringify({ id: s.id, name: s.name, createdAt: 1, updatedAt: 2 })).join('\n')];
+    if ((m = p.match(/^\/api\/study\/by\/(\w+)\/export\.pgn$/))) return [200, Object.values(F.studies).filter(s => s.owner.toLowerCase() === m[1].toLowerCase()).map(F.pgn).join('\n\n\n')];
     if (p === '/api/study' && method === 'POST') { if (!auth) return [401, '{}']; const sid = id('St'); add(sid, q.name, user, [{ id: id('Ch'), name: 'Chapter 1', o: 'white', fen: '', body: '*' }]).made = true; return [200, JSON.stringify({ id: sid })]; }
     if ((m = p.match(/^\/api\/study\/(\w{8})\.pgn$/))) { const s = F.studies[m[1]]; return s ? [200, F.pgn(s)] : [404, 'Not found']; }
     if ((m = p.match(/^\/api\/study\/(\w{8})\/import-pgn$/))) { const s = F.studies[m[1]]; if (!s) return [404, '']; if (!auth) return [401, ''];
