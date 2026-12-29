@@ -821,12 +821,13 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .pp-board{max-width:min(100%, 46svh); margin:0 auto;} .pp-board .sq{border:0; padding:0; margin:0; border-radius:0; font-family:inherit; cursor:pointer; min-width:0; min-height:0;} .pp-board .sq.pp-doubt::after{content:""; position:absolute; inset:0; box-shadow:inset 0 0 0 3px var(--dubious); z-index:5; pointer-events:none;}
   .pp-pal{container-type:inline-size; display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; margin:8px auto 0; max-width:min(100%, 46svh);} .pp-pal button{height:38px; min-width:0; padding:0; border:0; border-radius:6px; background:var(--board-dark); color:#fff; font-size:32px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer;} .pp-pal button:nth-child(7){grid-row:span 2; height:auto; background:var(--panel-2); color:var(--text);} .pp-pal button svg{width:20px; height:20px;} .pp-pal .pc{width:34px; height:34px;} .pp-pal.off{opacity:.35;} .pp-pal.off button{cursor:default;}
   .pp-orig{display:flex; align-items:center; gap:12px; margin:10px 0;} .pp-orig button{flex:none; width:76px; height:76px; padding:0; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:none; cursor:pointer;} .pp-orig canvas{display:block; width:100%; height:100%;} .modal-box .pp-orig p{margin:0;}
-  .pp-row{display:flex; align-items:center; gap:10px; min-height:36px; margin:0 0 8px; font-size:.86rem;} .pp-row > span{flex:0 0 96px; color:var(--text-dim);} .pp-row.ask > span{color:var(--accent); font-weight:600;} .pp-row .seg{flex:1; margin:0; background:var(--panel-2);} .pp-row .seg-btn.active{background:var(--accent); color:#1b1b1b;} .pp-row .seg-btn:disabled{opacity:.4; cursor:default;}
-  .pp-cas{display:flex; flex-wrap:wrap; gap:6px 14px;} .pp-side{display:flex; align-items:center; gap:6px;} .pp-cas .pc{flex:none; width:22px; height:22px; font-size:22px; background-color:var(--board-dark); border-radius:4px;} .pp-cas .chip-btn{padding:4px 9px; font-weight:600;} .pp-cas .chip-btn.on{background:var(--accent); color:var(--bg); border-color:var(--accent);} .pp-cas .chip-btn:not(.on){color:var(--text-mute); opacity:.55;} .pp-cas .chip-btn:disabled{cursor:default;} .pp-pal:not(.off) button:disabled{opacity:.3; cursor:default;}
+  @media (max-width:385px){ .pp-cas .pp-side{gap:4px;} .pp-cas .pp-side .chip-btn{padding:4px 6px;} .pp-box .pp-cas{gap:6px;} }
+  .pp-togs{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 10px;} .btn.pp-tog{display:flex; align-items:center; justify-content:center; gap:7px; min-width:0; margin:0; padding:9px 6px; font-size:.84rem; white-space:nowrap;} .pp-tog i{flex:none; width:12px; height:12px; border-radius:50%; box-sizing:border-box; border:1.5px solid var(--text-mute);} .pp-tog i.w{background:#fff; border-color:#fff;} .pp-tog i.b{background:#111;} .pp-tog i.none{display:none;} .btn.pp-tog.ask{border-color:var(--accent); color:var(--accent);} .btn.pp-tog.must{opacity:1; cursor:default;}
+  .pp-cas{display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 10px; margin:0 0 10px;} .pp-side{display:flex; align-items:center; gap:6px;} .pp-cas .pc{flex:none; width:22px; height:22px; font-size:22px; background-color:var(--board-dark); border-radius:4px;} .pp-cas .chip-btn{padding:4px 9px; font-weight:600;} .pp-cas .chip-btn.on{background:var(--accent); color:var(--bg); border-color:var(--accent);} .pp-cas .chip-btn:not(.on){color:var(--text-mute); opacity:.55;} .pp-cas .chip-btn:disabled{cursor:default;} .pp-pal:not(.off) button:disabled{opacity:.3; cursor:default;}
   .pp-pic{position:relative; width:fit-content; max-width:100%; margin:0 auto 10px; touch-action:none; overflow:hidden;} .pp-pic > canvas{display:block; max-width:100%; max-height:62svh; width:auto; height:auto;} .pp-fr{position:absolute; box-sizing:border-box; border:2px solid var(--accent); cursor:move; box-shadow:0 0 0 2000px rgba(0,0,0,.45);} .pp-fr i{position:absolute; width:22px; height:22px; border-radius:50%; background:var(--accent); border:2px solid #1b1b1b; box-sizing:border-box;} .pp-fr i:first-child{left:-11px; top:-11px; cursor:nwse-resize;} .pp-fr i:last-child{right:-11px; bottom:-11px; cursor:nwse-resize;}
   @media (min-aspect-ratio:6/5){ .modal-box.pp-box:has(.pp-pic){max-width:min(700px, 94vw);} .modal-box.pp-box:has(.pp-cols){max-width:min(780px, 94vw);} .pp-cols{display:grid; grid-template-columns:minmax(0, auto) minmax(260px, 1fr); gap:20px; align-items:start;} .pp-l{width:min(400px, 60svh);} .pp-board, .pp-pal{max-width:none;} .pp-orig{margin-top:0;} }
   @media (min-aspect-ratio:6/5) and (min-height:601px){ .pp-orig{flex-direction:column; align-items:flex-start;} .pp-orig button{width:200px; height:200px;} }
-  @media (min-aspect-ratio:6/5) and (max-height:600px){ .modal-box.pp-box{padding:10px 14px;} .modal-box.pp-box h3{margin:0 0 6px;} .pp-l{width:58svh;} .pp-pal button{height:26px; font-size:24px;} .pp-pal .pc{width:24px; height:24px;} .pp-orig{margin:0 0 6px;} .pp-orig button{width:56px; height:56px;} .pp-row{min-height:30px; margin-bottom:5px;} }
+  @media (min-aspect-ratio:6/5) and (max-height:600px){ .modal-box.pp-box{padding:10px 14px;} .modal-box.pp-box h3{margin:0 0 6px;} .pp-l{width:58svh;} .pp-pal button{height:26px; font-size:24px;} .pp-pal .pc{width:24px; height:24px;} .pp-orig{margin:0 0 6px;} .pp-orig button{width:56px; height:56px;} .pp-togs{margin-bottom:6px;} .btn.pp-tog{padding:6px;} }
   .gp-list{overflow-y:auto; min-height:120px; flex:1; display:flex; flex-direction:column; gap:4px; margin-bottom:10px;}
   .gp-row{display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; padding:8px 10px; color:var(--text); font:inherit; cursor:pointer;}
   .gp-row:hover{border-color:var(--accent);} @media not (min-aspect-ratio:6/5){ .gp-sep{display:none;} .gp-mv{display:block;} }   /* (portrait: length and errors on a line of their own) */ .gp-t{display:flex; justify-content:space-between; gap:10px; width:100%;} .gp-res{flex:none; color:var(--text-mute); font-variant-numeric:tabular-nums;} .gp-row small{color:var(--text-mute); font-size:0.78rem;}
@@ -7318,6 +7319,11 @@ const FAQ_PATH = Object.fromEntries(Object.entries({ en:'learn/', fr:'fr/guides/
 const legalPath = k=>k + (LANG==='en' ? '' : '-' + LANG) + '.html';
 const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 // the Opening trainer, the home page without the Plan finder
+"Seen from White": "Vu des Blancs",
+"Seen from Black": "Vu des Noirs",
+"Who's to move?": "À qui de jouer ?",
+"White to move": "Aux Blancs de jouer",
+"Black to move": "Aux Noirs de jouer",
 "Lichess didn't answer: not all checked": "Lichess n'a pas répondu : tout n'est pas vérifié",
 "Position from a picture": "Position depuis une image",
 "From a picture": "Depuis une image",
@@ -7333,8 +7339,6 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Both kings are in check.": "Les deux rois sont en échec.",
 "Check the outlined squares. Tap a square to change its piece.": "Vérifiez les cases entourées. Touchez une case pour changer sa pièce.",
 "Tap a square to change its piece.": "Touchez une case pour changer sa pièce.",
-"At the bottom": "En bas",
-"To move": "Au trait",
 "Can castle": "Peut roquer",
 "Empty square": "Case vide",
 "In your repertoire": "Dans votre répertoire",
@@ -8137,6 +8141,11 @@ const I18N_FR_RE = [
 ];
 const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 // the Opening trainer, the home page without the Plan finder
+"Seen from White": "Sicht von Weiß",
+"Seen from Black": "Sicht von Schwarz",
+"Who's to move?": "Wer ist am Zug?",
+"White to move": "Weiß am Zug",
+"Black to move": "Schwarz am Zug",
 "Lichess didn't answer: not all checked": "Lichess antwortet nicht: nicht alles geprüft",
 "Position from a picture": "Stellung aus einem Bild",
 "From a picture": "Aus einem Bild",
@@ -8152,8 +8161,6 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Both kings are in check.": "Beide Könige stehen im Schach.",
 "Check the outlined squares. Tap a square to change its piece.": "Prüfe die umrandeten Felder. Tippe auf ein Feld, um die Figur zu ändern.",
 "Tap a square to change its piece.": "Tippe auf ein Feld, um die Figur zu ändern.",
-"At the bottom": "Unten",
-"To move": "Am Zug",
 "Can castle": "Rochade",
 "Empty square": "Leeres Feld",
 "In your repertoire": "In deinem Repertoire",
@@ -8828,6 +8835,11 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 }/*END I18N_DE*/));
 const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 // the Opening trainer, the home page without the Plan finder
+"Seen from White": "Desde las blancas",
+"Seen from Black": "Desde las negras",
+"Who's to move?": "¿A quién le toca?",
+"White to move": "Juegan blancas",
+"Black to move": "Juegan negras",
 "Lichess didn't answer: not all checked": "Lichess no respondió: no se revisó todo",
 "Position from a picture": "Posición desde una imagen",
 "From a picture": "Desde una imagen",
@@ -8843,8 +8855,6 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Both kings are in check.": "Los dos reyes están en jaque.",
 "Check the outlined squares. Tap a square to change its piece.": "Revisa las casillas marcadas. Toca una casilla para cambiar su pieza.",
 "Tap a square to change its piece.": "Toca una casilla para cambiar su pieza.",
-"At the bottom": "Abajo",
-"To move": "Le toca",
 "Can castle": "Enroque",
 "Empty square": "Casilla vacía",
 "In your repertoire": "En tu repertorio",
@@ -9519,6 +9529,11 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 }/*END I18N_ES*/));
 const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 // the Opening trainer, the home page without the Plan finder
+"Seen from White": "Visto dal Bianco",
+"Seen from Black": "Visto dal Nero",
+"Who's to move?": "A chi tocca?",
+"White to move": "Tocca al Bianco",
+"Black to move": "Tocca al Nero",
 "Lichess didn't answer: not all checked": "Lichess non risponde: controllo incompleto",
 "Position from a picture": "Posizione da un'immagine",
 "From a picture": "Da un'immagine",
@@ -9534,8 +9549,6 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Both kings are in check.": "Entrambi i re sono sotto scacco.",
 "Check the outlined squares. Tap a square to change its piece.": "Controlla le case evidenziate. Tocca una casa per cambiare il pezzo.",
 "Tap a square to change its piece.": "Tocca una casa per cambiare il pezzo.",
-"At the bottom": "In basso",
-"To move": "Al tratto",
 "Can castle": "Arrocco",
 "Empty square": "Casa vuota",
 "In your repertoire": "Nel tuo repertorio",
