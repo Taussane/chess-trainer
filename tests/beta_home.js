@@ -29,6 +29,10 @@ const fail = [], check = (name, ok, got) => { console.log((ok ? 'ok   ' : 'FAIL 
     return ownPositionsOf(g, new Set(['final|own:t:21'])).map(x => x.key + ' ' + x.acts.join(','));
   });
   check('your games: your side only, played ones kept', JSON.stringify(own) === JSON.stringify(['own:t:13 imbalances', 'own:t:14 candidates,final', 'own:t:16 candidates', 'own:t:21 final']), own);
+  // the top row with a long name: the logo smaller, then the name, "…" only after that; the cards never move
+  const top = await p.evaluate(() => ['Taussane', 'GrandmasterWannabe99', 'a.very.long.google.address.name'].map(t => { const n = document.querySelector('.home-top .acct-name'), h = document.querySelector('.home-top h1'); n.textContent = t; fitHomeTop();
+    const r = document.createRange(); r.selectNodeContents(n); return { logo: parseFloat(getComputedStyle(h).fontSize), cut: r.getBoundingClientRect().width > n.getBoundingClientRect().width + .1, y: document.querySelector('.pv-cards').getBoundingClientRect().top, over: document.documentElement.scrollWidth > innerWidth }; }));
+  check('a long name: 20 letters whole at 412 px, the cards in place', !top[0].cut && !top[1].cut && top[2].cut && top[1].logo < top[0].logo && top[1].logo >= 23 && top.every(x => x.y === top[0].y && !x.over), top);
   const dl = await p.evaluate(() => { const t = dailyToday(); lineCache = {}; const v = candidatesFor(t.a, 'masters'); return { core: v.core.some(x => x.key === t.p.key), replay: v.replay.some(x => x.key === t.p.key), n: v.core.length }; });
   check("today's position of the day is not a regular exercise", !dl.core && !dl.replay && dl.n > 100, dl);
   // the profile

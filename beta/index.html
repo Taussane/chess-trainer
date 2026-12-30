@@ -1185,6 +1185,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   :root{--font-display:"Inter Display","Inter",system-ui,sans-serif; --font-body:"Inter",system-ui,sans-serif;}
   h1, h2, .card-title, .routine-title{font-weight:700; letter-spacing:-0.02em;}
   .home-head .home-top h1{font-family:var(--font-display); letter-spacing:-0.03em;}
+  .home-top:has(> .acct-chip){align-items:center;}   /* (the button sets the row's height: a smaller logo moves nothing) */
   @media (max-width:400px){ .home-head .home-top h1{font-size:1.5rem;} }   /* one line, with room for the account button's name */
   .card-level b, .score-num{font-weight:700; letter-spacing:-0.02em;}
   /* surfaces: shade and a soft shadow */
@@ -7692,6 +7693,17 @@ function fitHomeMore(){
   for(let f = 1; f >= .7; f -= .02){ m.style.setProperty('--more-fs', f.toFixed(2) + 'rem'); if(!over()) break; }
 }
 if(document.fonts) document.fonts.ready.then(fitHomeMore);
+// The home's top row on a phone held upright: a long name first makes the logo smaller (down to 23 px), then itself
+// (down to 85%), and only then ends in "…"
+function fitHomeTop(){
+  const h = document.querySelector('.home-top h1'), n = document.querySelector('.home-top .acct-name'); if(!h || !n) return;
+  h.style.fontSize = n.style.fontSize = ''; if(!n.clientWidth) return;
+  const r = document.createRange(); r.selectNodeContents(n);
+  const cut = ()=>r.getBoundingClientRect().width > n.getBoundingClientRect().width + .1, fs = el=>parseFloat(getComputedStyle(el).fontSize);
+  for(let f = fs(h); f > 23 && cut(); ){ f = Math.max(23, f - .5); h.style.fontSize = f + 'px'; }
+  for(let f = fs(n), min = f * .85; f > min && cut(); ){ f = Math.max(min, f - .25); n.style.fontSize = f + 'px'; }
+}
+if(document.fonts) document.fonts.ready.then(fitHomeTop);
 function fitPosTitles(){
   for(const h of document.querySelectorAll('.wrap.ex > #app > .title-row h1')){   // (a board screen's title: on one line, smaller if needed; longer, it wraps)
     const chips = ['#xpLoad', '#repSkipLine', '#repAddLine'].map(q=>h.parentNode.querySelector(q)).filter(Boolean), k = ()=>h.clientWidth / h.scrollWidth, min = h.parentNode.querySelector('#xpLoad') ? 0.8 : 0.72;   // (the smallest it goes: still a title)
@@ -7711,7 +7723,7 @@ function fitPosTitles(){
     }
   }
 }
-addEventListener('resize', ()=>requestAnimationFrame(()=>{ fitPosTitles(); fitHomeMore(); }));
+addEventListener('resize', ()=>requestAnimationFrame(()=>{ fitPosTitles(); fitHomeMore(); fitHomeTop(); }));
 function render(){
   for(const id of ['fbModal', 'gpModal', 'ppModal', 'flModal', 'cnModal']){ const m = document.getElementById(id); if(m && m.dataset.scr!==screen) m.remove(); }
   if(renderHeld || selHold){ renderWaiting = true; return; }
@@ -7727,7 +7739,7 @@ function render(){
   appEl.classList.add('redrawing'); clearTimeout(render.settle);
   render.settle = setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>appEl.classList.remove('redrawing'))), 0);
   renderScreen();
-  requestAnimationFrame(()=>{ fitPosTitles(); fitHomeMore(); });   // (after the page's translation: its own lengths)
+  requestAnimationFrame(()=>{ fitPosTitles(); fitHomeMore(); fitHomeTop(); });   // (after the page's translation: its own lengths)
   shownScreen = screen;
   prefetchShort();   // (a share button shown: its short link asked for now)
   // pages slide: in from the right going deeper (home → a page, profile → settings), from the left coming back
