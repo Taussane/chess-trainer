@@ -312,6 +312,7 @@
   .donate-badge{display:inline-flex; align-items:center; gap:6px; padding:6px 14px 6px 10px; border:none; border-radius:999px; background:#C9A227; color:#fff; font:inherit; font-size:0.84rem; font-weight:700; cursor:pointer;}
   .feedback-badge{display:inline-flex; align-items:center; gap:6px; padding:5px 14px 5px 11px; border:1px solid var(--accent); border-radius:999px; background:none; color:var(--accent); font:inherit; font-size:0.84rem; font-weight:700; cursor:pointer;}
   .pill-row{display:flex; flex-wrap:wrap; gap:8px;}
+  html.in-play{overscroll-behavior-y:contain;} @media (display-mode:standalone){ html{overscroll-behavior-y:contain;} }   /* (as an app, dragging down doesn't reload the page and lose the position being played) */
   html.in-play .donate-badge{display:none !important;} html.in-play .home-donate .feedback-badge{margin-left:auto;}   /* (the Google Play app: no donations) */
   .donate-badge img{width:20px; height:auto;} .kofi-btn img{width:28px; height:auto;}
   .kofi-slot{display:flex; justify-content:center;}
@@ -4565,7 +4566,7 @@ function renderSide(){
     ${ROUTINE.map(a=>item('rush:' + a, `<span class="side-ic">${ACT_GLYPHS[a]}<span class="side-chrono">${RUSH_ICON}</span></span>`, ACT_NAMES[a], progressLoaded && rushBest(a)!=null ? rushBest(a) : '', !rushCan(a))).join('')}`}
     <div class="side-sec">Tools</div>${repOn() ? item('repertoire', SIDE_ICONS.repertoire, 'Opening trainer', (()=>{ if(!progressLoaded) return ''; try{ repLoad(); const d = repCounts(rep ? repColours() : ['w', 'b']); return d.total ? d.due + ' due' : ''; }catch(e){ return ''; } })()) : ''}${item('explorer', SIDE_ICONS.explorer, 'Strategy explorer')}
     <div class="side-sec">You</div>
-    ${item('account', '<img class="side-app-icon" src="icons/icon.svg" alt="" aria-hidden="true">', displayName() || 'Profile')}
+    ${item('account', '<img class="side-app-icon" src="icons/icon.svg" alt="" aria-hidden="true">', DIRECT_LICHESS && !signedIn() ? 'Log in' : displayName() || 'Profile')}
     ${item('settings', SIDE_ICONS.settings, 'Settings')}
     ${isOwner() ? item('metrics', SIDE_ICONS.metrics, 'Metrics') .replace('</button>', inboxBadge() + '</button>') + item('tests', SIDE_ICONS.tests, 'Test') : ''}
     <div class="side-foot">

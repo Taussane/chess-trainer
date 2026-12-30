@@ -22,6 +22,9 @@ const U = 'http://localhost:8937/';
     check(name + ': the website shows Support me', web.give > 0, web);
     check(name + ': the app does not', app.give === 0, app);
     if (name !== 'desktop') check(name + ': Feedback stays in place', Math.abs(web.feedback - app.feedback) <= 1, [web.feedback, app.feedback]);
+    const pull = p => p.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY);
+    check(name + ': dragging down reloads the website only', await pull(w) === 'auto' && await pull(a) === 'contain', [await pull(w), await pull(a)]);
+    if (name === 'desktop') { const t = await w.evaluate(() => document.querySelector('[data-side=account] .side-name').textContent); check('the menu says Log in when signed out', t === 'Log in', t); }
     if (name === 'phone') {
       await a.goto('about:blank'); await ready(a, U);   // (a login leaves and comes back without ?app)
       check('still the app after leaving and coming back', (await see(a)).give === 0, await see(a));
