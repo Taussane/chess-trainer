@@ -6089,7 +6089,7 @@ function renderHome(){
 const OWN = { minMove:5, maxMove:40, openingFrom:16, masterOpeningFrom:20, minLegal:4, mistakeDrop:GRADE_LINES.inaccuracy, spacing:{ imbalances:4 }, maxMaterialDiff:3, bigMaterialMaxWin:85, 
               candidatesMinLegal:2, finalMinLegal:4, maxGamesPerUpload:200,
               // your other positions (either side to move), after your mistakes: the master rules (finder/rules.js)
-              candidatesSpacing:10, finalSpacing:2,
+              candidatesSpacing:10, finalSpacing:2, mineSpacing:{ candidates:6, final:2 },   // (mineSpacing: between the positions where you're to move, the ones you see)
               // Imbalance reading: from the middlegame's start, or after move 8 (half-move 16; master games:
               // after move 10, half-move 20) when the opening lasts longer (development still counts), whichever comes first
               passMs:1000,       // the pass: one top-5 search per position, depth 20 at most (see ownPass)
@@ -6779,22 +6779,27 @@ function extractOwnPositions0(g){
   // Candidate moves' and Move selection's other positions, either side to move: after your mistakes (kept first), the
   // master rules read from the pass, each kept one spaced from those already kept, mistakes included (10 half-moves
   // apart for Candidate moves, 2 for Move selection). Once the game's pass is complete, so they never change after.
+  // Then a second walk over your side only: the opponent's positions, which you never see (ownSideActs), don't take the
+  // place of yours, and yours can be closer (OWN.mineSpacing). It only adds: what the first walk finds stays.
   if(!out.some(e=>e.pending) && passComplete(g, passPliesOf(g, fens, hist))){
     const mist = new Set(out.filter(e=>e.mistake).map(e=>e.ply));
     const keptC = out.filter(e=>e.acts.includes('candidates')).map(e=>e.ply), keptF = out.filter(e=>e.acts.includes('final')).map(e=>e.ply), near = (k, ply, n)=>k.some(x=>Math.abs(x - ply) < n);
-    const found = {};
-    for(let ply = 1; ply < hist.length; ply++){
-      if(mist.has(ply)) continue;
+    const found = {}, sideOf = ply=>fens[ply].split(' ')[1];
+    const walk = (keptC, keptF, spC, spF, mine)=>{ for(let ply = 1; ply < hist.length; ply++){
+      if(mist.has(ply) || mine && sideOf(ply)!==g.me) continue;
       const fen = fens[ply], moveNo = +fen.split(' ')[5]; if(moveNo < OWN.minMove || moveNo > OWN.maxMove) continue;
-      const needC = !near(keptC, ply, OWN.candidatesSpacing), needF = !near(keptF, ply, OWN.finalSpacing); if(!needC && !needF) continue;
+      const needC = !near(keptC, ply, spC), needF = !near(keptF, ply, spF); if(!needC && !needF) continue;
       const pc = new Chess(fen); if(pc.perft(1) < OWN.minLegal) continue;
       const prev = hist[ply-1]; if(prev && prev.captured && pc.moves({verbose:true}).some(m=>m.to===prev.to && m.captured)) continue;
       const e0 = g.evals[ply-2], e1 = g.evals[ply-1]; if(e0 && e1 && e0.mate!=null && e1.mate!=null) continue;   // (a mate already under way)
       const top = passLines(g, ply); if(!top || top.length < 2) continue;
-      const rc = candFits(top), rf = needF && passFinalOk(top, uciOf(hist[ply]), nextLine(ply));
-      const acts = []; if(needC && rc){ keptC.push(ply); acts.push('candidates'); } if(rf){ keptF.push(ply); acts.push('final'); }
-      if(acts.length) found[ply] = acts;
-    }
+      const rc = needC && candFits(top), rf = needF && passFinalOk(top, uciOf(hist[ply]), nextLine(ply));
+      const acts = []; if(rc){ keptC.push(ply); acts.push('candidates'); } if(rf){ keptF.push(ply); acts.push('final'); }
+      if(acts.length) found[ply] = (found[ply] || []).concat(acts);
+    } };
+    walk(keptC, keptF, OWN.candidatesSpacing, OWN.finalSpacing);
+    const own = k=>k.filter(ply=>sideOf(ply)===g.me);
+    walk(own(keptC), own(keptF), OWN.mineSpacing.candidates, OWN.mineSpacing.final, true);
     const add = (ply, acts, extra)=>{ const e = out.find(x=>x.ply===ply);
       if(e){ e.acts = e.acts.concat(acts); if(extra.open) e.open = (e.open || []).concat(extra.open); if(extra.extra) e.extra = true; } else out.push(entry(ply, acts, extra)); };
     for(const ply of Object.keys(found)) add(+ply, found[ply], { extra:true });

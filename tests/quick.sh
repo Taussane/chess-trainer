@@ -38,6 +38,7 @@ TESTS=(
   tests/repertoire_engine.js
   tests/repertoire_fenimport.js
   tests/candidates_three.js
+  tests/own_spacing.js
   tests/one_eval.js
   tests/lichess_review.js
   tests/mate_grades.js
