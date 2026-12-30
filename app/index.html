@@ -1573,21 +1573,19 @@ const ENGINE_ATTEMPTS = [
   {url: SF_URLS[0], mode:'direct'},
   {url: SF_URLS[1], mode:'direct'}
 ];
+let sfLoadedBy = 0;   // the attempt that worked (the helpers load the same way)
+function engineWorker(i){
+  const {url, mode, wasm} = ENGINE_ATTEMPTS[i];
+  return mode==='bootstrap' ? new Worker(URL.createObjectURL(new Blob(['importScripts('+JSON.stringify(url)+');'], {type:'application/javascript'})) + (wasm ? '#'+encodeURIComponent(wasm) : '')) : new Worker(url);
+}
 function attemptEngineLoad(i){
   if(i>=ENGINE_ATTEMPTS.length){
     failEngine('the engine could not be loaded from any source (fetch, importScripts and direct Worker construction were all blocked)');
     return;
   }
-  const {url, mode, wasm, wait} = ENGINE_ATTEMPTS[i];
+  const {url, wait} = ENGINE_ATTEMPTS[i];
   let worker;
-  try{
-    if(mode==='bootstrap'){
-      const blob = new Blob(['importScripts('+JSON.stringify(url)+');'], {type:'application/javascript'});
-      worker = new Worker(URL.createObjectURL(blob) + (wasm ? '#'+encodeURIComponent(wasm) : ''));
-    } else {
-      worker = new Worker(url);
-    }
-  } catch(err){
+  try{ worker = engineWorker(i); } catch(err){
     attemptEngineLoad(i+1);
     return;
   }
@@ -1608,7 +1606,7 @@ function attemptEngineLoad(i){
       if(line==='uciok'){ worker.postMessage('setoption name MultiPV value '+DISCOVERY_MULTIPV); worker.postMessage('isready'); return; }
       if(line==='readyok' && !settled){
         settled = true; clearTimeout(timeoutId);
-        sfWorker = worker;
+        sfWorker = worker; sfLoadedBy = i;
         sfWorker.onmessage = onEngineMessage;
         sfWorker.onerror = ()=>{ failEngine('stopped'); };
         sfState = 'ready'; sfLastError = null; sfVersion = url.includes(SF19_JS) ? 'SF19' : 'SF10';
@@ -1623,6 +1621,38 @@ function attemptEngineLoad(i){
   };
   worker.postMessage('uci');
 }
+// One "info … score …" line of the engine: its rank, its depth, whether the score is only a bound, and the line itself
+function readInfo(line){
+  const mpvM = line.match(/multipv (\d+)/), mateM = line.match(/score mate (-?\d+)/), cpM = line.match(/score cp (-?\d+)/);
+  const pvM = line.match(/ pv (\S+)/), dM = line.match(/ depth (\d+)/), d = dM ? +dM[1] : 0;   // (pvM: the first move of that line)
+  return { rank: mpvM ? parseInt(mpvM[1],10) : 1, d, bound: / (upper|lower)bound/.test(line), l: {   // (rank 1 if somehow absent)
+    cp: mateM ? null : (cpM ? parseInt(cpM[1],10) : null), mate: mateM ? parseInt(mateM[1],10) : null, uci: pvM ? pvM[1] : null, d,
+    pv: (line.match(/ pv (.+)$/) || [])[1]?.split(' ') || null } };   // (pv: the whole line)
+}
+// A finished search's lines, best first (cur: the last line of each rank; byDepth: those of each depth)
+function rankedLines(cur, byDepth){
+  // Collected in rank-label order (1..N), dropping any rank MultiPV never got to report.
+  let collected = Object.keys(cur).map(Number).sort((a,b)=>a-b).map(r=>cur[r]);
+  // A move under two ranks (one read a depth earlier): its deeper reading only; a move that dropped out
+  // that way comes back from the deepest depths that have every rank (one of them can hold a move twice too).
+  const n = collected.length, byUci = new Map();
+  for(const l of collected){ const o = byUci.get(l.uci); if(!o || l.d > o.d) byUci.set(l.uci, l); }
+  for(const d of Object.keys(byDepth).map(Number).sort((a,b)=>b-a)){
+    if(byUci.size >= n) break;
+    const ls = Object.values(byDepth[d]); if(ls.length >= n) for(const l of ls) if(byUci.size < n && !byUci.has(l.uci)) byUci.set(l.uci, l);
+  }
+  collected = [...byUci.values()].map(({ cp, mate, uci, pv })=>({ cp, mate, uci, pv }));
+  // MultiPV's own rank label is *supposed* to already be best-first, but under a
+  // movetime-bounded search that's not guaranteed: different ranks can finish their last
+  // deepening pass at slightly different moments, so whatever was last printed under
+  // "rank 1" when time ran out can occasionally be a shallower (and lower-scoring) read
+  // than what's sitting under "rank 2" — the exact bug that let a lower-scoring move wear
+  // the "Best" badge. Re-sorting by actual win% here — the same curve every other
+  // comparison in the app already uses — makes lines[0] the true strongest line regardless
+  // of which label the engine happened to leave it under, rather than trusting a rank
+  // number that only holds once every line has finished converging.
+  return collected.slice().sort((a,b)=> winPercent(b.cp,b.mate) - winPercent(a.cp,a.mate));
+}
 // Persistent handler for the working transport: parses MultiPV info lines (one per ranked
 // line Stockfish is tracking) and the closing bestmove for pumpEngineQueue.
 function onEngineMessage(e){
@@ -1631,56 +1661,25 @@ function onEngineMessage(e){
     const line = rawLine.trim();
     if(!line) return;
     if(line.indexOf('info')===0 && line.indexOf('score')!==-1){
-      const mpvM = line.match(/multipv (\d+)/);
-      const rank = mpvM ? parseInt(mpvM[1],10) : 1; // MultiPV always tags its lines; rank 1 if somehow absent
-      const mateM = line.match(/score mate (-?\d+)/);
-      const cpM = line.match(/score cp (-?\d+)/);
-      const pvM = line.match(/ pv (\S+)/); // first move of that line's principal variation
-      const dM = line.match(/ depth (\d+)/);
-      if(dM && rank===1 && !/ (upper|lower)bound/.test(line) && +dM[1] > sfCurrentDepth){
-        sfCurrentDepth = +dM[1];
+      const { rank, d, bound, l } = readInfo(line);
+      if(rank===1 && !bound && d > sfCurrentDepth){
+        sfCurrentDepth = d;
         const b = document.getElementById('depthBtn');   // a review waiting for this very search: its depth climbs as it goes
         if(b && b.dataset.live===sfCurrentFen) b.querySelector('b').textContent = sfCurrentDepth;
       }
       // A line cut off mid-pass (upper/lower bound) isn't a real score: the last full one stands (a stopped
       // search keeps its last complete reading).
-      if(/ (upper|lower)bound/.test(line) && sfCurrentLines[rank]) return;
-      const d = dM ? +dM[1] : 0;
-      sfCurrentLines[rank] = {
-        cp: mateM ? null : (cpM ? parseInt(cpM[1],10) : null),
-        mate: mateM ? parseInt(mateM[1],10) : null,
-        uci: pvM ? pvM[1] : null, d,
-        pv: (line.match(/ pv (.+)$/) || [])[1]?.split(' ') || null   // the whole line
-      };
+      if(bound && sfCurrentLines[rank]) return;
+      sfCurrentLines[rank] = l;
       // each depth's lines kept apart too: a search stopped mid-depth leaves some ranks at the new depth and
       // the others at the one before, so a move can sit under two ranks and another be missing (see bestmove)
       (sfLinesByDepth[d] = sfLinesByDepth[d] || {})[rank] = sfCurrentLines[rank];
-      if(rank===1 && sfCurrentJob && sfCurrentJob.explorer && !/ (upper|lower)bound/.test(line)) explorerLiveLine(sfCurrentFen, sfCurrentLines[1], d);
+      if(rank===1 && sfCurrentJob && sfCurrentJob.explorer && !bound) explorerLiveLine(sfCurrentFen, sfCurrentLines[1], d);
       return;
     }
     if(line.indexOf('bestmove')===0){
       const bestUci = line.split(/\s+/)[1] || null;
-      // Collected in rank-label order (1..N), dropping any rank MultiPV never got to report.
-      let collected = Object.keys(sfCurrentLines).map(Number).sort((a,b)=>a-b).map(r=>sfCurrentLines[r]);
-      // A move under two ranks (one read a depth earlier): its deeper reading only; a move that dropped out
-      // that way comes back from the deepest depth that has every rank.
-      const n = collected.length, byUci = new Map();
-      for(const l of collected){ const o = byUci.get(l.uci); if(!o || l.d > o.d) byUci.set(l.uci, l); }
-      if(byUci.size < n){
-        const full = Object.keys(sfLinesByDepth).map(Number).sort((a,b)=>b-a).find(d=>Object.keys(sfLinesByDepth[d]).length >= n);
-        if(full!=null) for(const l of Object.values(sfLinesByDepth[full])) if(byUci.size < n && !byUci.has(l.uci)) byUci.set(l.uci, l);
-      }
-      collected = [...byUci.values()].map(({ cp, mate, uci, pv })=>({ cp, mate, uci, pv }));
-      // MultiPV's own rank label is *supposed* to already be best-first, but under a
-      // movetime-bounded search that's not guaranteed: different ranks can finish their last
-      // deepening pass at slightly different moments, so whatever was last printed under
-      // "rank 1" when time ran out can occasionally be a shallower (and lower-scoring) read
-      // than what's sitting under "rank 2" — the exact bug that let a lower-scoring move wear
-      // the "Best" badge. Re-sorting by actual win% here — the same curve every other
-      // comparison in the app already uses — makes lines[0] the true strongest line regardless
-      // of which label the engine happened to leave it under, rather than trusting a rank
-      // number that only holds once every line has finished converging.
-      const lines = collected.slice().sort((a,b)=> winPercent(b.cp,b.mate) - winPercent(a.cp,a.mate));
+      const lines = rankedLines(sfCurrentLines, sfLinesByDepth);
       const result = lines.length ? { lines, bestUci, depth: sfCurrentDepth || null, ms: Math.round(performance.now() - sfStartedAt) } : FAILED;
       sfCurrentLines = {}; sfLinesByDepth = {}; sfCurrentDepth = 0; sfCurrentFen = null;
       const resolve = sfCurrentResolve, job = sfCurrentJob;
@@ -1757,7 +1756,7 @@ function pumpEngineQueue(){
   // Once its review is open: 3 s at most; Candidate moves' top 5 (its first search) only the quick 1.2 s, its picks' search next.
   job.cap = job.movetime || (rush && rush.phase!=='end' && rush.fens.has(fen) ? RUSH_SEARCH_MS : fen===reviewFen ? (screen==='candidates' && !searchmoves ? OWN.checkMs : REVIEW_CAP_MS)
                              : fen===pickFen && !job.four ? Math.round(Math.max(500, REVIEW_CAP_MS - (performance.now() - pickAt))) : LIVE_CAP_MS);
-  sfWorker.postMessage((job.movetime ? (job.depth ? 'go depth '+job.depth+' ' : 'go ')+'movetime '+job.movetime : 'go depth '+LIVE_DEPTH+' movetime '+job.cap)+(searchmoves ? ' searchmoves '+searchmoves : ''));
+  sfWorker.postMessage((job.movetime ? (job.depth ? 'go depth '+job.depth+' ' : 'go ')+(job.nodes ? 'nodes '+job.nodes+' ' : '')+'movetime '+job.movetime : 'go depth '+LIVE_DEPTH+' movetime '+job.cap)+(searchmoves ? ' searchmoves '+searchmoves : ''));
   sfStartedAt = performance.now();
   // Watchdog: a search that hasn't answered 5 s after its time is told to stop; 5 s after that,
   // the engine counts as failed (instead of every exercise waiting forever).
@@ -1774,7 +1773,7 @@ function bgEval(fen, opts){
   opts = opts || {};
   return new Promise(resolve=>{
     if(sfState==='error'){ resolve(FAILED); return; }
-    bgQueue.push({fen, searchmoves:opts.searchmoves, multipv:opts.multipv, movetime:opts.movetime || OWN.checkMs, depth:opts.depth, bg:true, own:true, review:!!opts.review, resolve});
+    bgQueue.push({fen, searchmoves:opts.searchmoves, multipv:opts.multipv, movetime:opts.movetime || OWN.checkMs, depth:opts.depth, nodes:opts.nodes, bg:true, own:true, review:!!opts.review, resolve});
     pumpEngineQueue();
   });
 }
@@ -5121,7 +5120,10 @@ function profileMoreSection(){
   if(BETA && isOwner()) out += `<h2 class="pf-h">Beta <span class="title-badge">Owner</span></h2><section class="pf-card"><div class="set-row"><span class="set-label">Classic home: Rush, routine, Imbalance reading</span>
       <button class="set-toggle${classicHome ? ' on' : ''}" id="pfClassic" role="switch" aria-checked="${classicHome}" aria-label="Classic home"><span></span></button></div>
       <div class="set-row"><span class="set-label">Starter lines, from Lichess's games</span><button class="btn secondary" id="pfStb">Build</button></div>
-      <div class="set-row"><span class="set-label">Lichess's figures, for the tests</span><button class="btn secondary" id="pfLxDl">Download</button></div></section>`;   // (the old activities, kept reachable)
+      <div class="set-row"><span class="set-label">Lichess's figures, for the tests</span><button class="btn secondary" id="pfLxDl">Download</button></div>
+      <div class="set-row"><span class="set-label">Engines for your games' analysis</span><div class="seg seg-sm" role="radiogroup" aria-label="Engines">${[1, 2, 3].map(n=>`<button class="seg-btn${enginesFor()===n ? ' active' : ''}" role="radio" aria-checked="${enginesFor()===n}" data-engines="${n}"${n > enginesMax() ? ' disabled' : ''}>${n}</button>`).join('')}</div></div>
+      <div class="set-row"><span class="set-label">${speedT && speedT.now ? escHtml(speedT.now) : myBgRunning ? "Speed test, once your games are analysed" : 'Speed test, about 1 minute'}</span><button class="btn secondary" id="pfSpeed"${speedT && speedT.now || myBgRunning ? ' disabled' : ''}>Start</button></div>
+      ${speedT && speedT.rows.length ? `<div class="mg-table-wrap"><table class="mg-table" id="pfSpeedT"><tbody>${speedT.rows.map(([n, t])=>`<tr><th scope="row">${n}</th><td>${t} s a game</td></tr>`).join('')}</tbody></table></div>` : ''}${speedT && speedT.err ? '<p class="set-label">An engine stopped: try again.</p>' : ''}</section>`;   // (the old activities, kept reachable)
   return out;
 }
 function renderAccount(){
@@ -5163,7 +5165,8 @@ function renderAccount(){
   on('lichessLogin', ()=>lichessLogin()); on('googleLogin', ()=>googleLogin());
   on('pfLogout', logout);
   on('pfClassic', ()=>{ setClassicHome(!classicHome); render(); });
-  on('pfLxDl', lxDownload);
+  on('pfLxDl', lxDownload); on('pfSpeed', speedTest);
+  document.querySelectorAll('[data-engines]').forEach(b=>b.onclick = ()=>{ try{ localStorage.setItem('cst.engines', b.dataset.engines); }catch(e){} render(); });
   on('pfStb', ()=>{ screen = 'repertoire'; repLoad(); rep = rep || { c:repStore.c, drill:null, view:'train' }; rep.view = 'stbuild'; render(); window.scrollTo(0, 0); });
   on('pfDelete', ()=>{ pfConfirmDelete = true; render(); }); on('pfDeleteNo', ()=>{ pfConfirmDelete = false; render(); }); on('pfDeleteYes', deleteMyAccount);
   prog.wire(); wireGames(); if(isOwner()) wireTiming();
@@ -6199,12 +6202,15 @@ function updateMyEta(){
   let min = Math.max(1, Math.round(ms * 1.05 * left / 60000)); if(min >= 60) min = Math.round(min / 5) * 5;   // (past an hour: to 5 minutes)
   myEta = left ? (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ' ' + (min % 60) + ' min' : ''}`) : null;
 }
-// The owner's screen stays on while games are being analysed with the page in view (the browser slows a hidden page
+// The screen stays on (the owner's; everyone's in the beta) while games are being analysed with the page in view (the browser slows a hidden page
 // down, and a sleeping screen stops it), and anyone's while Import's popularity is being fetched: released when it's done.
-let myWakeLock = null;
+let myWakeLock = null, wantAwake = false;
 async function keepAwake(on, anyone){
+  wantAwake = on;
   try{
-    if(on && !myWakeLock && !document.hidden && navigator.wakeLock && (anyone || isOwner())){ myWakeLock = await navigator.wakeLock.request('screen'); myWakeLock.addEventListener('release', ()=>{ myWakeLock = null; }); }
+    if(on && !myWakeLock && !document.hidden && navigator.wakeLock && (anyone || BETA || isOwner())){
+      const l = await navigator.wakeLock.request('screen'); if(!wantAwake || myWakeLock) return l.release();   // (the work ended while the browser was answering)
+      myWakeLock = l; l.addEventListener('release', ()=>{ if(myWakeLock===l) myWakeLock = null; }); }
     else if(!on && myWakeLock){ const l = myWakeLock; myWakeLock = null; await l.release(); }
   }catch(e){ myWakeLock = null; }
 }
@@ -6237,10 +6243,73 @@ async function myBackground(){
       await tick();   // (between two games, the page gets a turn: a run of quick games never holds it)
     }
   } finally {
-    myBgRunning = false; pumpEngineQueue(); if(!retry) keepAwake(false);
+    myBgRunning = false; stopHelpers(); pumpEngineQueue(); if(!retry) keepAwake(false);
     if(onProfile()) render();
     if(retry) setTimeout(myBackground, 5000);   // the engine was briefly unavailable: try again
   }
+}
+// --- Several engines for your games' analysis (beta, 30 Dec 2026) ---
+// The app's engine and one or two helpers, only for the pass; each search stops at PASS_NODES positions (as deep as the 1 s
+// it had, compared on 29 of Guillaume's games: same grades, mistakes and accuracy as two runs of the old way), 1 s at most.
+// The helpers wait while a board is open, so it stays smooth, and stop once the games are done.
+const PASS_NODES = 300000, passNodes = ()=>BETA ? PASS_NODES : undefined;
+const enginesMax = ()=>Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+const enginesFor = ()=>{ if(!BETA) return 1; let n = 0; try{ n = +localStorage.getItem('cst.engines'); }catch(e){} return Math.min(enginesMax(), n>=1 && n<=3 ? n : 2); };
+let passHelpers = [];
+const boardOpen = ()=>ACTIVITIES.includes(screen) || screen==='explorer' || (typeof repBoardShown==='function' && repBoardShown());
+const helpersFree = ()=>!boardOpen();
+function newHelper(){   // resolves to the helper, or null when it can't be loaded
+  return new Promise(resolve=>{
+    let w; try{ w = engineWorker(sfLoadedBy); }catch(e){ return resolve(null); }
+    const h = { w, onLine:null, dead:false }, t = setTimeout(()=>{ stopHelper(h); resolve(null); }, 15000);
+    w.onmessage = e=>String(e.data).split('\n').forEach(x=>{ const line = x.trim(); if(line==='uciok') w.postMessage('isready');
+      else if(line==='readyok' && !h.ready){ h.ready = true; clearTimeout(t); resolve(h); } else if(line && h.onLine) h.onLine(line); });
+    w.onerror = ()=>{ clearTimeout(t); stopHelper(h); resolve(null); };
+    w.postMessage('uci');
+  });
+}
+function stopHelper(h){ if(h.dead) return; h.dead = true; try{ h.w.terminate(); }catch(e){} passHelpers = passHelpers.filter(x=>x!==h); if(h.fail) h.fail(); }
+function helperEval(h, fen, o){   // one search, as bgEval; one that doesn't answer in time counts as failed and its helper stops
+  return new Promise(resolve=>{
+    if(h.dead) return resolve(FAILED);
+    const cur = {}, byDepth = {}; let depth = 0;
+    const t = setTimeout(()=>stopHelper(h), o.movetime + 8000), done = r=>{ clearTimeout(t); h.onLine = h.fail = null; resolve(r); };
+    h.fail = ()=>done(FAILED);
+    h.onLine = line=>{
+      if(line.startsWith('info') && line.includes('score')){
+        const { rank, d, bound, l } = readInfo(line); if(rank===1 && !bound && d > depth) depth = d;
+        if(bound && cur[rank]) return; cur[rank] = l; (byDepth[d] = byDepth[d] || {})[rank] = l;
+      } else if(line.startsWith('bestmove')){ const lines = rankedLines(cur, byDepth); done(lines.length ? { lines, bestUci: line.split(/\s+/)[1] || null, depth: depth || null } : FAILED); }
+    };
+    h.w.postMessage('setoption name MultiPV value ' + o.multipv); h.w.postMessage('position fen ' + fen);
+    h.w.postMessage('go depth ' + o.depth + (o.nodes ? ' nodes ' + o.nodes : '') + ' movetime ' + o.movetime);
+  });
+}
+async function startHelpers(){
+  const want = enginesFor() - 1;
+  while(passHelpers.length > want) stopHelper(passHelpers[passHelpers.length - 1]);
+  const more = await Promise.all(Array.from({ length: Math.max(0, want - passHelpers.length) }, newHelper));
+  passHelpers.push(...more.filter(Boolean));
+}
+const stopHelpers = ()=>passHelpers.slice().forEach(stopHelper);
+// The owner's speed test (Profile › Beta): the same 20 positions the way the live site searches them, then with 1, 2 and 3
+// engines, each from a clean memory; shown for a game of 60 positions. Nothing is kept.
+let speedT = null;   // { rows: [[name, seconds a game]], now }
+async function speedTest(){
+  if(speedT && speedT.now || myBgRunning) return;
+  speedT = { rows:[], now:'Starting…' }; render(); keepAwake(true, true);
+  const E = (await Promise.all(Array.from({ length: enginesMax() }, newHelper))).filter(Boolean), fens = POOLS.final.slice(40, 60).map(x=>x.fen);
+  const o = { multipv:DISCOVERY_MULTIPV, movetime:OWN.passMs, depth:LIVE_DEPTH };
+  for(const h of E) await helperEval(h, fens[0], { ...o, nodes:100000 });   // (warm: the first search also prepares the engine's code)
+  for(const [name, k, nodes] of [['Live site: 1 engine, 1 s', 1, 0], ['1 engine', 1, PASS_NODES], ['2 engines', 2, PASS_NODES], ['3 engines', 3, PASS_NODES]]){
+    if(E.length < k) break;
+    speedT.now = name + '…'; if(onProfile()) render();
+    E.forEach(h=>h.w.postMessage('ucinewgame')); const left = fens.slice(), t0 = Date.now(); let bad = false;
+    await Promise.all(E.slice(0, k).map(async h=>{ while(left.length && !bad) if(evalFailed(await helperEval(h, left.shift(), { ...o, nodes }))) bad = true; }));
+    if(bad){ speedT.err = true; break; }
+    speedT.rows.push([name, Math.round((Date.now() - t0) / fens.length * 60 / 1000)]);
+  }
+  E.forEach(stopHelper); speedT.now = null; keepAwake(false); if(onProfile()) render();
 }
 // The pass over one game: each position not searched yet, one top-5 search (OWN.passMs); kept with the game as it goes
 // (this device at once, the account at the end of the game's turn). Positions show as their searches come in.
@@ -6255,21 +6324,29 @@ async function ownPass(id){
   const order = Array.from(new Set(first.flatMap(ply=>[ply, ply + 1]).filter(ply=>plies.includes(ply)).concat(plies)));
   let n = 0;
   myNow = { id, total: order.length, done: order.filter(ply=>passLines(g, ply)!==null).length }; showNowLine();
-  for(const ply of order){
-    g = currentGame(id); if(!g) return 'gone';
-    if(passLines(g, ply)!==null) continue;
-    if(new Chess(fens[ply]).perft(1)===0) passStore(g, ply, null);   // (mate or stalemate on the board: nothing to search)
-    else {
-      const t0 = Date.now(), res = await diagTimed('pass: one position', bgEval(fens[ply], { multipv:DISCOVERY_MULTIPV, movetime:OWN.passMs, depth:LIVE_DEPTH }));
-      myPassMs.push(Date.now() - t0); if(myPassMs.length > 300) myPassMs.shift();
-      if(evalFailed(res)) return 'retry';
-      g = currentGame(id); if(!g) return 'gone';
-      passStore(g, ply, res);
+  const left = order.filter(ply=>passLines(g, ply)===null), opts = { multipv:DISCOVERY_MULTIPV, movetime:OWN.passMs, depth:LIVE_DEPTH, nodes:passNodes() };
+  let end = null;   // ('gone', 'retry': the pass stops)
+  // the game's positions shared between the app's engine and the helpers, each taking the next one
+  const work = async h=>{
+    while(left.length && !end){
+      if(h && !helpersFree()){ await new Promise(r=>setTimeout(r, 300)); continue; }
+      const ply = left.shift();
+      if(new Chess(fens[ply]).perft(1)===0){ if(!(g = currentGame(id))) return end = 'gone'; passStore(g, ply, null); }   // (mate or stalemate on the board: nothing to search)
+      else {
+        const t0 = Date.now(), res = await (h ? helperEval(h, fens[ply], opts) : diagTimed('pass: one position', bgEval(fens[ply], opts)));
+        if(evalFailed(res)){ left.unshift(ply); if(!h) end = 'retry'; return; }   // (a helper that failed: the others take its position)
+        if(!h){ myPassMs.push((Date.now() - t0) / (1 + (helpersFree() ? passHelpers.length : 0))); if(myPassMs.length > 300) myPassMs.shift(); }
+        if(!(g = currentGame(id))) return end = 'gone';
+        passStore(g, ply, res);
+      }
+      myNow.done++; showNowLine();
+      if(++n % 4===0 && lich){ extractOwnPositions(g); onOwnPositionsChanged(); }
+      if(n % 10===0) saveMyLocal();
     }
-    myNow.done++; showNowLine();
-    if(++n % 4===0 && lich){ extractOwnPositions(g); onOwnPositionsChanged(); }
-    if(n % 10===0) saveMyLocal();
-  }
+  };
+  if(left.length) await startHelpers();
+  do { await Promise.all([null, ...passHelpers].map(work)); } while(left.length && !end);
+  if(end) return end;
   g = currentGame(id); if(!g) return 'gone';
   if(!n && (lich || g.evalBy==='pass')) return 'ok';   // (nothing searched: nothing new to keep)
   if(!lich && g.evalBy!=='pass'){ g.evals = passEvals(g, fens, hist); g.status = 'evaluated'; g.evalBy = 'pass'; g.verified = true; }
