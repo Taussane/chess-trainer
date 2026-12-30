@@ -427,7 +427,7 @@ const EV_KINDS = ['open', 'pos', 'games', 'err', 'rush', 'rep', 'daily', 'share'
 // alt, new, edit; import, n1 chapters; study, your repertoire study made)
 // pic: a position from a picture (a: read, its board found; none, not found; load, n1 the squares corrected)
 const EV_A = { pic: ['read', 'none', 'load'], rush: [...EV_ACTS, 'mixed'], rep: ['line', 'add', 'import', 'study'], open: ['daily', 'shared'], daily: [],
-  share: ['daily', 'position'], home: ['daily', 'candidates', 'final', 'explorer', 'repertoire'] };
+  share: ['daily', 'position'], home: ['daily', 'candidates', 'final', 'explorer', 'repertoire', 'play'] };
 const evA = e => (EV_A[e.k] || EV_ACTS).includes(e.a) ? e.a : null;
 // src: a position's source (masters, mine); a visit's referring domain; the own games' rating bracket (lichess:1600)
 const evSrc = e => e.k === 'pos' ? (['masters', 'mine'].includes(e.src) ? e.src : null)

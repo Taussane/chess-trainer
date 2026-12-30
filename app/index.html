@@ -313,6 +313,8 @@
   .pill-row{display:flex; flex-wrap:wrap; gap:8px;}
   html.in-play{overscroll-behavior-y:contain;} @media (display-mode:standalone){ html{overscroll-behavior-y:contain;} }   /* (as an app, dragging down doesn't reload the page and lose the position being played) */
   html.in-play .donate-badge{display:none !important;} html.in-play .home-donate .feedback-badge{margin-left:auto;}   /* (the Google Play app: no donations) */
+  .play-badge{text-decoration:none;} .home-donate:has(> .play-badge) > *{white-space:nowrap; flex:none;}
+  .home-donate.t1 > *{font-size:.78rem !important; padding-inline:7px 9px !important; gap:4px;} .home-donate.t2 > [data-feedback]{font-size:0 !important; gap:0; padding-inline:9px !important;} .home-donate.t3 .donate-badge img{display:none;} .home-donate.t3 .donate-badge{padding-inline:9px !important;} .home-donate.t4 .play-badge svg{display:none;}
   .donate-badge img{width:20px; height:auto;} .kofi-btn img{width:28px; height:auto;}
   .kofi-slot{display:flex; justify-content:center;}
   .kofi-btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; align-self:center; padding:9px 18px; border-radius:999px; background:var(--accent); color:#fff; font-weight:700; font-size:0.94rem; text-decoration:none; box-shadow:0 2px 6px rgba(0,0,0,.25);}
@@ -4555,7 +4557,7 @@ function renderSide(){
   const c = todayBy(), total = ACTS.reduce((t,a)=>t+Math.min(c[a], DAILY_GOAL), 0);
   const item = (k, icon, name, extra, dis)=>`<button class="side-item${at===k ? ' on' : ''}" data-side="${k}"${dis ? ' disabled' : ''}${at===k ? ' aria-current="page"' : ''}>${icon}<span class="side-name">${name}</span>${extra ? `<span class="side-n">${extra}</span>` : ''}</button>`;
   const html = `
-    <button class="side-logo${at==='home' ? ' on' : ''}" data-side="home" data-no-i18n aria-label="Home"><b>ChessStrategy<span class="tld">.org</span></b></button>
+    <button class="side-logo${at==='home' ? ' on' : ''}" data-side="home" data-no-i18n aria-label="Home"><b>ChessStrategy${SITE_TLD}</b></button>
     <div class="side-sec">Exercises</div>
     ${SIMPLE() ? item('daily', SIDE_ICONS.routine, 'Position of the day', (t=>t && t.acc!=null ? t.acc + '%' : '')(dailyToday()), !dailyToday()) + ['candidates', 'final'].map(a=>{ const lv = levelNow(a); return item(a, ACT_GLYPHS[a], ACT_NAMES[a], progressLoaded && lv.rated ? pct(lv.level) : '', !canOpenFresh(a)); }).join('') : `${item('routine', SIDE_ICONS.routine, "Today's routine", progressLoaded ? `${total}/${DAILY_GOAL*ACTS.length}` : '', !canOpen(routineFrom(routineNext), true))}
     ${ACTS.map(a=>{ const lv = levelNow(a); return item(a, ACT_GLYPHS[a], ACT_NAMES[a], progressLoaded && lv.rated ? pct(lv.level) : '', !canOpenFresh(a)); }).join('')}
@@ -4995,6 +4997,7 @@ function accountSection(){
           ? `</div><div class="mg-confirm"><span>Delete your account, progress and games for good?</span><button class="btn small danger" id="pfDeleteYes">Delete</button><button class="btn small ghost" id="pfDeleteNo">Keep</button></div>`
           : `<button class="link-btn quiet pf-delete" id="pfDelete">Delete my account</button></div>`}`);
 }
+const BETA = document.documentElement.classList.contains('beta');   // (chessstrategy.org/beta/: features being tried)
 // ================= Support (donations) =================
 // The page behind the Donate links: why the app is free, what donations help with, then a button that opens
 // Ko-fi (our own button: no script from another site runs in the page).
@@ -5007,6 +5010,11 @@ const IN_PLAY = (()=>{ try{
 document.documentElement.classList.toggle('in-play', IN_PLAY);
 // The Feedback button beside Support me (home page, desktop menu): opens the Feedback form
 const FEEDBACK_PILL = `<button class="feedback-badge" data-feedback><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Feedback</button>`;
+// The logo's ending: the beta says so. And, tried on the beta: the app on Google Play, between Support me and Feedback, on
+// Android only and never inside the app itself.
+const SITE_TLD = `<span class="tld">${BETA ? ' beta' : '.org'}</span>`;
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=org.chessstrategy.app';
+const PLAY_PILL = BETA && !IN_PLAY && /Android/i.test(navigator.userAgent) ? `<a class="feedback-badge play-badge" id="playBtn" href="${PLAY_URL}" target="_blank" rel="noopener" data-no-i18n aria-label="Get it on Google Play"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 7v8M8.8 12l3.2 3.2 3.2-3.2"/></svg>Google Play</a>` : '';
 const KOFI_CUP = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQxIiBoZWlnaHQ9IjE5NCIgdmlld0JveD0iMCAwIDI0MSAxOTQiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PG1hc2sgaWQ9Im1hc2swXzFfMjE5IiBzdHlsZT0ibWFzay10eXBlOmx1bWluYW5jZSIgbWFza1VuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeD0iLTEiIHk9IjAiIHdpZHRoPSIyNDIiIGhlaWdodD0iMTk0Ij48cGF0aCBkPSJNMjQwLjQ2OSAwLjk1ODk4NEgtMC4wMDU4NTkzOFYxOTMuOTE4SDI0MC40NjlWMC45NTg5ODRaIiBmaWxsPSJ3aGl0ZSIvPjwvbWFzaz48ZyBtYXNrPSJ1cmwoI21hc2swXzFfMjE5KSI+PHBhdGggZD0iTTk2LjEzNDQgMTkzLjkxMUM2MS4xMzEyIDE5My45MTEgMzIuNjU5NyAxNzguMjU2IDE1Ljk3MjEgMTQ5LjgyOUMxLjE5Nzg4IDEyNC45MTIgLTAuMDA1ODU5MzggOTcuOTIyOSAtMC4wMDU4NTkzOCA2Ny43NjYyQy0wLjAwNTg1OTM4IDQ5Ljg4NzYgNS4zNzI5MyAzNC4zMjE1IDE1LjU0MTMgMjIuNzQ2NkMyNC44ODYxIDEyLjExNTcgMzguMTI3MSA1LjIyOTA3IDUyLjgzMTcgMy4zNTM3OEM3MC4yODU4IDEuMTQyNzEgOTEuOTg0OCAwLjk1ODk4NCAxMTQuNTQ1IDAuOTU4OTg0QzE1MS4yNTkgMC45NTg5ODQgMTYxLjYzIDEuNDA4OCAxNzYuMDc1IDIuODUzMjhDMTk1LjI5IDQuNzYwMjYgMjExLjQ1OCAxMS45MzIgMjIyLjgyNCAyMy41OTU1QzIzNC4zNjggMzUuNDQyOCAyNDAuNDY5IDUxLjI2MjQgMjQwLjQ2OSA2OS4zNjI3VjcyLjk5OTRDMjQwLjQ2OSAxMDMuODg1IDIxOS44MjEgMTI5LjczMyAxOTEuMDQ2IDEzNi43NTlDMTg4Ljg5OCAxNDEuODI3IDE4Ni4yMzcgMTQ2Ljg3MSAxODMuMDg5IDE1MS44MzdMMTgzLjAwNiAxNTEuOTY0QzE3Mi44NjkgMTY3LjYzMiAxNDkuMDQyIDE5My45MTggMTAzLjQwMSAxOTMuOTE4SDk2LjEyODFMOTYuMTM0NCAxOTMuOTExWiIgZmlsbD0id2hpdGUiLz48cGF0aCBkPSJNMTc0LjU2OCAxNy45NzcyQzE2MC45MjcgMTYuNjE1MSAxNTEuMzggMTYuMTU4OSAxMTQuNTUyIDE2LjE1ODlDOTAuOTA4IDE2LjE1ODkgNzAuOTAwOCAxNi4zODcgNTQuNzY0NCAxOC40MzM0QzMzLjM5NDkgMjEuMTY0IDE1LjIwNTggMzcuNTI4NSAxNS4yMDU4IDY3Ljc2NzRDMTUuMjA1OCA5OC4wMDY2IDE2Ljc5NiAxMjEuNDIyIDI5LjA3NDEgMTQyLjEwN0M0Mi45NDI1IDE2NS43NTEgNjYuMTMwMiAxNzguNzA3IDk2LjE0MTIgMTc4LjcwN0gxMDMuNDE0QzE0MC4yNDIgMTc4LjcwNyAxNjAuMjUgMTU5LjE1NiAxNzAuMjUzIDE0My42OThDMTc0LjU3NCAxMzYuODc0IDE3Ny43NTQgMTMwLjA1OCAxNzkuODAxIDEyMy4yMzRDMjA1Ljk0NyAxMjAuOTYgMjI1LjI3IDk5LjM2MjQgMjI1LjI3IDcyLjk5NDFWNjkuMzU3N0MyMjUuMjcgNDAuOTQzMiAyMDYuNjMxIDIxLjE2NCAxNzQuNTc0IDE3Ljk3NzJIMTc0LjU2OFoiIGZpbGw9IndoaXRlIi8+PHBhdGggZD0iTTE1LjE5NzUgNjcuNzY3NEMxNS4xOTc1IDM3LjUyODUgMzMuMzg2NiAyMS4xNjQgNTQuNzU1OSAxOC40MzM0QzcwLjg5ODcgMTYuMzg3IDkwLjkwNiAxNi4xNTg5IDExNC41NDQgMTYuMTU4OUMxNTEuMzcyIDE2LjE1ODkgMTYwLjkxOSAxNi42MTUxIDE3NC41NTkgMTcuOTc3MkMyMDYuNjE3IDIxLjE1NzYgMjI1LjI1NSA0MC45MzcgMjI1LjI1NSA2OS4zNTc3VjcyLjk5NDFDMjI1LjI1NSA5OS4zNjg3IDIwNS45MzIgMTIwLjk2NiAxNzkuNzg2IDEyMy4yMzRDMTc3Ljc0IDEzMC4wNTggMTc0LjU1OSAxMzYuODc0IDE3MC4yMzggMTQzLjY5OEMxNjAuMjM1IDE1OS4xNTYgMTQwLjIyOCAxNzguNzA3IDEwMy40IDE3OC43MDdIOTYuMTI2NEM2Ni4xMTU1IDE3OC43MDcgNDIuOTI3NyAxNjUuNzUxIDI5LjA1OTUgMTQyLjEwN0MxNi43ODE0IDEyMS40MjIgMTUuMTkxMiA5OC40NTYzIDE1LjE5MTIgNjcuNzY3NCIgZmlsbD0iIzIwMjAyMCIvPjxwYXRoIGQ9Ik0zMi4yNDY5IDY3Ljk4OTlDMzIuMjQ2OSA5Ny4zMTY4IDM0LjA2NTQgMTE2LjE4NCA0My42MTI3IDEzMy42ODlDNTQuNTIyNSAxNTMuOTI0IDc0LjMwMTggMTYxLjY1MyA5Ni44MTE3IDE2MS42NTNIMTAzLjg1N0MxMzMuNDExIDE2MS42NTMgMTQ3LjczNiAxNDcuMzI5IDE1NS42OTMgMTM0LjgyOUMxNTkuNTU4IDEyOC40NjIgMTYyLjk2NiAxMjEuNDE3IDE2NC43ODQgMTEyLjU0N0wxNjYuMTQ3IDEwNi44NjRIMTc0LjMzMkMxOTIuNTIxIDEwNi44NjQgMjA4LjIwOCA5Mi4wOSAyMDguMjA4IDczLjIxNjZWNjkuODA4MkMyMDguMjA4IDQ4LjY2NjkgMTk1LjAyNCAzNy41MjI4IDE3Mi4wNTggMzQuNzk4N0MxNTkuMTAyIDMzLjY2NDYgMTUxLjM3MiAzMy4yMDg0IDExNC41MzggMzMuMjA4NEM4OS43NjAyIDMzLjIwODQgNzIuMDI3MiAzMy40MzY0IDU4LjYxNTIgMzUuNDgyOEMzOS43NDgzIDM4LjIxMzQgMzIuMjQwNyA0OC44OTUxIDMyLjI0MDcgNjcuOTg5OSIgZmlsbD0id2hpdGUiLz48cGF0aCBkPSJNMTY2LjE1OCA4My42ODAxQzE2Ni4xNTggODYuNDEwNyAxNjguMjA0IDg4LjQ1NzIgMTcxLjg0MSA4OC40NTcyQzE4My40MzUgODguNDU3MiAxODkuODAyIDgxLjg2MTkgMTg5LjgwMiA3MC45NTIzQzE4OS44MDIgNjAuMDQyNyAxODMuNDM1IDUzLjIxOTUgMTcxLjg0MSA1My4yMTk1QzE2OC4yMDQgNTMuMjE5NSAxNjYuMTU4IDU1LjI2NTcgMTY2LjE1OCA1Ny45OTYzVjgzLjY4NjZWODMuNjgwMVoiIGZpbGw9IiMyMDIwMjAiLz48cGF0aCBkPSJNNTQuNTMyMSA4Mi4zMTk4QzU0LjUzMjEgOTUuNzMyIDYyLjAzMzIgMTA3LjMyNiA3MS41ODA3IDExNi40MjRDNzcuOTQ3OCAxMjIuNTYyIDg3Ljk1MTUgMTI4LjkzIDk0Ljc2ODUgMTMzLjAyMkM5Ni44MTQ3IDEzNC4xNTcgOTguODYxMSAxMzQuODQxIDEwMS4xMzYgMTM0Ljg0MUMxMDMuODY2IDEzNC44NDEgMTA2LjEzNCAxMzQuMTU3IDEwNy45NTkgMTMzLjAyMkMxMTQuNzgyIDEyOC45MyAxMjQuNzc5IDEyMi41NjIgMTMwLjkxOSAxMTYuNDI0QzE0MC42OTQgMTA3LjMzMiAxNDguMTk1IDk1LjczODMgMTQ4LjE5NSA4Mi4zMTk4QzE0OC4xOTUgNjcuNzY3MyAxMzcuMjg2IDU0LjgxMTUgMTIxLjU5OSA1NC44MTE1QzExMi4yOCA1NC44MTE1IDEwNS45MTIgNTkuNTg4MiAxMDEuMTM2IDY2LjE3NzJDOTYuODE0NyA1OS41ODIgOTAuMjI1OSA1NC44MTE1IDgwLjkwMDEgNTQuODExNUM2NC45ODU1IDU0LjgxMTUgNTQuNTI1NiA2Ny43NjczIDU0LjUyNTYgODIuMzE5OCIgZmlsbD0iI0ZGNUExNiIvPjwvZz48L3N2Zz4=';   // Ko-fi's cup (their brand kit's symbol), kept in the page: nothing loaded from another site, and it shows offline
 let supportFrom = 'account';   // where the Donate page goes back to: 'home' or 'account'
 const KOFI_URL = 'https://ko-fi.com/L5M0298EP4';   // the Ko-fi page (empty: the button says it's coming soon)
@@ -5310,7 +5318,7 @@ function renderHomeBeta(app){
     return card(`data-go="${a}"`, open && p, ACT_NAMES[a] + (progressLoaded && lv.rated ? `<span class="pv-lv">${pct(lv.level)}</span>` : ''), open ? PV_DESC[a] : waitText(a, false), open && p ? pvWho(p) : '', !open, a); };   // (pv-lv: your average, on a desktop, as in its menu)
   app.innerHTML = `
     <div class="home-head">
-      <div class="home-top"><h1 data-no-i18n>ChessStrategy<span class="tld">.org</span></h1>${isDesk() ? '' : acctChip}</div>
+      <div class="home-top"><h1 data-no-i18n>ChessStrategy${SITE_TLD}</h1>${isDesk() ? '' : acctChip}</div>
     </div>
     <div class="cards pv-cards">
       ${t ? card('data-daily', t.p, 'Position of the day', t.acc!=null ? `<span class="pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : 'Can you play like a grandmaster?',
@@ -5325,7 +5333,7 @@ function renderHomeBeta(app){
         <button class="card xp-entry" id="xpOpen"><span class="card-glyph" aria-hidden="true">${SIDE_ICONS.explorer}</span><span><span class="card-title">Strategy explorer</span></span></button>
       </div>
     </div>
-    <div class="home-donate"><button class="donate-badge" id="donateBtn"><img src="${KOFI_CUP}" alt="" aria-hidden="true">Support me</button>${FEEDBACK_PILL}</div>
+    <div class="home-donate"><button class="donate-badge" id="donateBtn"><img src="${KOFI_CUP}" alt="" aria-hidden="true">Support me</button>${PLAY_PILL}${FEEDBACK_PILL}</div>
     ${engineErrorBanner()}
     ${DESK ? `<p class="home-foot ac-foot">${siteLinks()}</p>` : ''}`;
   app.querySelectorAll('[data-src]').forEach(b=>b.onclick = ()=>b.dataset.src==='mine' && connectNeeded() ? openConnect() : setSource(b.dataset.src));
@@ -5333,6 +5341,7 @@ function renderHomeBeta(app){
   app.querySelectorAll('.card[data-go]').forEach(c=>c.onclick = ()=>{ if(!canOpen(c.dataset.go, false)) return; stat('home', { a:c.dataset.go }); routine = false; openActivity(c.dataset.go); });
   const dc = app.querySelector('[data-daily]'); if(dc) dc.onclick = ()=>{ stat('home', { a:'daily' }); openDaily(); };   // (home: where visitors start)
   { const ab = document.getElementById('accountBtn'); if(ab) ab.onclick = ()=>{ screen = 'account'; render(); }; }
+  { const pb = document.getElementById('playBtn'); if(pb) pb.onclick = ()=>stat('home', { a:'play' }); }
   document.getElementById('xpOpen').onclick = ()=>{ stat('home', { a:'explorer' }); screen = 'explorer'; render(); };
   const repOpen = document.getElementById('repOpen'); if(repOpen) repOpen.onclick = ()=>{ stat('home', { a:'repertoire' }); screen = 'repertoire'; render(); };
   prefetchHome();
@@ -5345,7 +5354,7 @@ function renderHome(){
   const acctChip = `<button class="acct-chip" id="accountBtn"><span class="acct-dot" aria-hidden="true"><span class="pc pc-wK"></span></span><span class="acct-name">${DIRECT_LICHESS && !signedIn() ? 'Log in' : `${displayName().replace(/</g,'&lt;') || 'Guest'}`}</span>${inboxBadge()}</button>`;   // (desktop: beside "Positions from")
   app.innerHTML = `
     <div class="home-head">
-      <div class="home-top"><h1 data-no-i18n>ChessStrategy<span class="tld">.org</span></h1>${isLand() ? (landNew() ? (rushOn ? rushChip() : routineChip()) : '') + rushToggle() : ''}${isDesk() ? '' : isLand() ? acctChip : `<div class="home-chips">${acctChip}${rushToggle()}</div>`}</div>
+      <div class="home-top"><h1 data-no-i18n>ChessStrategy${SITE_TLD}</h1>${isLand() ? (landNew() ? (rushOn ? rushChip() : routineChip()) : '') + rushToggle() : ''}${isDesk() ? '' : isLand() ? acctChip : `<div class="home-chips">${acctChip}${rushToggle()}</div>`}</div>
       ${(DIRECT_LICHESS ? !signedIn() : !results.length) || isWide() && !isLand() ? `<p>Train your strategy beyond tactics puzzles: read the imbalances, find good candidates, choose the best.<br>Learn from master games and your own mistakes.</p>` : ''}
     </div>
     ${isLand() ? (landNew() ? '' : rushOn ? rushRow() : routineRow()) : rushOn ? rushCard() : routineCard()}
@@ -7090,7 +7099,14 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' || e.key==='Enter'
 // A subtitle's lines (split at its <br>s), each fitted to the width: a smaller font when too long, down to 80%, its
 // line height kept (the board doesn't move), then cut with "…"
 // The home's two buttons stay within the cards' width: names too long for the row get tighter, then smaller, both alike.
+function fitHomeFoot(){   // (Support me, Google Play, Feedback on one row: smaller, then Feedback as its icon, then the others without theirs)
+  const d = document.querySelector('.home-donate:has(> .play-badge)'); if(!d || !d.clientWidth) return;
+  d.classList.remove('t1', 't2', 't3', 't4');
+  const over = ()=>[...d.children].reduce((w, x)=>w + x.offsetWidth, 0) + 8 * (d.children.length - 1) > d.clientWidth;
+  for(const t of ['t1', 't2', 't3', 't4']){ if(!over()) break; d.classList.add(t); }
+}
 function fitHomeMore(){
+  fitHomeFoot();
   const m = document.querySelector('.wrap.home .pv-more'); if(!m || !m.clientWidth) return;
   m.classList.remove('tight');
   const over = ()=>m.lastElementChild.getBoundingClientRect().right > m.getBoundingClientRect().right + .5;
@@ -11099,7 +11115,7 @@ function renderMetrics(){
         ${d.exercises.map(x=>`<tr><td>${ACT_SHORT[x.a] || x.a}</td><td>${x.n}</td><td>${pc(x.n, totPos)}</td><td>${x.avg ?? '—'}%</td><td>${pc(x.low, x.n)}</td><td>${pc(x.high, x.n)}</td></tr>`).join('') || '<tr><td colspan="6">No positions yet</td></tr>'}
       </tbody></table><p class="mx-note">Avg: average accuracy. &lt;50 / ≥80: share of positions scored below 50% (hard) or 80% and more (easy).</p></section>
       </div>${d.pod ? (()=>{ const P = d.pod, sh = (k, src)=>{ const r = (P.shares || []).find(x=>x.a===k && x.src===src); return r ? r.n : 0; }, ln = k=>(P.linked || {})[k] || { visits:0, devices:0 };
-        const HOME = { daily:'Position of the day', candidates:ACT_SHORT.candidates, final:ACT_SHORT.final, explorer:'Strategy explorer', repertoire:'Opening trainer' };
+        const HOME = { daily:'Position of the day', candidates:ACT_SHORT.candidates, final:ACT_SHORT.final, explorer:'Strategy explorer', repertoire:'Opening trainer', play:'Google Play' };
         return `<div class="mx-grp mx-2" data-cat="exercises"><h2 class="pf-h">Position of the day</h2>
       <section class="pf-card mx-lines">
         <div><span>Opened (visits)</span><b>${P.opened} <small>(${P.openedDevices} devices)</small></b></div>
@@ -11234,7 +11250,6 @@ function renderMetrics(){
 // A board you play moves on, from the start position: after each move, the six imbalances (and how the
 // move changed them) or the evaluation and the plans for both sides (and which plans are new), with the
 // engine's best move as an arrow to guide the way.
-const BETA = document.documentElement.classList.contains('beta');
 const EXPLORER_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const EXPLORER_MS = 1500;   // the engine's look at each position (its best move, its evaluation)
 let explorer = null;        // { fens, sans, moves, at, flip, mode: 'imbalances' | 'evaluation', view, arrow, sel }
