@@ -6860,7 +6860,8 @@ const myReached = new Set(), myDone = new Set();
 // The time left for your games, updated after each game fully analysed: the positions the pass has left to search, in
 // every game not done yet (a long game counts more than a short one), times the median time of one search in this
 // visit (so searches slowed down while the page was in the background count little), plus 5% for the other checks.
-// null before the first game.
+// null before ETA_FROM searches: until then, only the number of games left is shown.
+const ETA_FROM = 60;   // (about a game: after one or two searches it once said 28 h for 1 h 25)
 const myGameMs = [], myPassMs = [], myPassPlies = {}; let myEta = null;
 // The game being analysed and how far its pass has gone (the line under the status, updated after each search)
 let myNow = null;
@@ -6868,7 +6869,7 @@ const nowLine = ()=>{ const g = myNow && myGames.find(x=>x.id===myNow.id); if(!g
   return `${g.white || '?'} – ${g.black || '?'} · ${Math.ceil(g.sans.length / 2)} moves · ${Math.min(100, Math.round(100 * myNow.done / myNow.total))}%`; };
 function showNowLine(){ const el = document.getElementById('mgNow'); if(el) el.textContent = tr(nowLine()); }
 function updateMyEta(){
-  if(!myPassMs.length) return;
+  if(myPassMs.length < ETA_FROM) return;
   let left = 0;
   for(const g of myGames){
     if(myDone.has(g.id) || gameFinished(g)) continue;
@@ -7013,7 +7014,7 @@ async function ownPass(id){
       else {
         const t0 = Date.now(), res = await (h ? helperEval(h, fens[ply], opts) : diagTimed('pass: one position', bgEval(fens[ply], opts)));
         if(evalFailed(res)){ left.unshift(ply); if(!h) end = 'retry'; return; }   // (a helper that failed: the others take its position)
-        if(!h){ myPassMs.push((Date.now() - t0) / (1 + (helpersFree() ? passHelpers.length : 0))); if(myPassMs.length > 300) myPassMs.shift(); }
+        myPassMs.push((!h && res.ms || Date.now() - t0) / (1 + (helpersFree() ? passHelpers.length : 0))); if(myPassMs.length > 300) myPassMs.shift();   // (res.ms: the search alone, not its wait behind the page's others)
         if(!(g = currentGame(id))) return end = 'gone';
         passStore(g, ply, res);
       }

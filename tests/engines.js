@@ -20,6 +20,9 @@ const PGN = '[Event "x"]\n[Site "https://lichess.org/abcdefgh"]\n[White "TestPla
     for (const k of [2, 3]) { const p = await open('beta/'); await p.evaluate(k => localStorage.setItem('cst.engines', k), k); await start(p); await done(p); await p.waitForTimeout(500); const s = await state(p);
       check(k + ' engines: each position analysed, by all of them, five moves each', s.n === s.plies && s.evals === s.plies && !s.empty && s.w.length === k && s.w.every(x => x[0] > 2), s);
       check(k + ' engines: 300,000 positions a search, the helpers stopped at the end', s.w.slice(1).every(x => x[1] && /nodes 300000 movetime 1000/.test(x[2])) && !s.helpers, s);
+      const eta = await p.evaluate(() => { const ms = myPassMs.slice(), g = i => ({ ...myGames[0], id: 'q' + i, pass: null, status: 'queued' }), keep = myGames; myGames = Array.from({ length: 200 }, (_, i) => g(i)); myEta = null;
+        updateMyEta(); const early = myEta; while (myPassMs.length < ETA_FROM) myPassMs.push(...ms); updateMyEta(); const later = myEta; myGames = keep; myEta = null; return { slowest: Math.max(...ms), early, later }; });
+      check(k + ' engines: the time left counts searches, not their wait, and shows once there are enough', eta.slowest < 1500 && eta.early === null && /^(\d+ min|1 h)/.test(eta.later || ''), eta);
       check(k + ' engines: the screen may sleep once done', s.locks.length > 0 && s.locks.every(x => !x), s.locks); await p.context().close(); }
     { const p = await open('beta/'); await start(p); await p.waitForFunction(() => __w.length === 2 && __w[1].n > 1); check('the screen stays on meanwhile, for everyone', await p.evaluate(() => __lock.some(l => l.on)), 0);
       await p.evaluate(() => { screen = 'explorer'; }); await p.waitForTimeout(1500); const n = await p.evaluate(() => __w[1].n); await p.waitForTimeout(2000); check('the helper waits while a board is open', await p.evaluate(() => __w[1].n) === n, n);
