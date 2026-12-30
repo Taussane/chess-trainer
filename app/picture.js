@@ -171,6 +171,12 @@ async function openPicture(file){
     picGuess(P, picLit(px, cv.width, cv.height, g));
     const crop = document.createElement('canvas'); crop.width = crop.height = 480; { const c = crop.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, g.x, g.y, g.sx * 8, g.sy * 8, 0, 0, 480, 480); }
     const pc = p=>p ? `<span class="${p===p.toUpperCase() ? 'piece-w' : 'piece-b'} pc pc-${p===p.toUpperCase() ? 'w' : 'b'}${p.toUpperCase()}">${PIECES[p]}</span>` : '';
+    // upright, anything still too tall (a bigger text size): the board gives up that much, and keeps the size it got
+    let small = null;   // { w, at }: its width, for a screen this wide
+    const fit = ()=>{ const c = box.querySelector('.pp-cols'), m = box.closest('.modal-box'); if(!c || !m || innerWidth > innerHeight) return;
+      if(small && small.at===innerWidth) c.style.setProperty('--ppb', small.w + 'px');
+      const over = m.scrollHeight - m.clientHeight; if(over < 1) return;
+      small = { w: Math.max(160, Math.floor(c.querySelector('.pp-board').getBoundingClientRect().width - over)), at: innerWidth }; c.style.setProperty('--ppb', small.w + 'px'); };
     const draw = ()=>{ back = close;
       const ck = picCheck(P), turn = ck.must || P.turn, can = picCastles(P), edge = P.sel!=null && (P.sel < 8 || P.sel > 55);
       const tog = (id, c, t, cls)=>`<button class="btn secondary pp-tog${cls || ''}" id="${id}"${cls===' must' ? ' disabled' : ''}><i class="${c || 'none'}" aria-hidden="true"></i><span>${t}</span></button>`;   // (a tap: the other side)
@@ -179,7 +185,7 @@ async function openPicture(file){
         <div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button></div>
         <div class="pp-opts">${tog('ppFlip', P.flip ? 'b' : 'w', P.flip ? 'Seen from Black' : 'Seen from White')}${tog('ppTurn', turn, !turn ? "Who's to move?" : turn==='w' ? 'White to move' : 'Black to move', ck.must ? ' must' : turn || ck.err ? '' : ' ask')}${['K', 'k'].map(c=>{ return `<span class="pp-side" role="group" aria-label="Can castle">${pc(c)}${(c==='K' ? ['K', 'Q'] : ['k', 'q']).map(k=>{ const ok = can.includes(k), on = ok && !P.no.has(k); return `<button class="chip-btn${on ? ' on' : ''}" aria-pressed="${on}" data-k="${k}"${ok ? '' : ' disabled'} aria-label="${c==='K' ? 'White' : 'Black'} ${/k/i.test(k) ? 'O-O' : 'O-O-O'}" data-no-i18n>${/k/i.test(k) ? 'O-O' : 'O-O-O'}</button>`; }).join('')}</span>`; }).join('')}</div>
         <div class="pp-end"><p class="pp-err" role="status">${ck.err || ''}</p>${act('Load', ck.err || !turn)}</div></div>`;
-      document.getElementById('ppFrame').prepend(crop);
+      document.getElementById('ppFrame').prepend(crop); fit(); requestAnimationFrame(fit);   // (again once translated)
       box.querySelectorAll('[data-q]').forEach(b=>b.onclick = ()=>{ const q = +b.dataset.q; P.sel = P.sel===q ? null : q; draw(); });
       box.querySelectorAll('[data-p]').forEach(b=>b.onclick = ()=>{ const p = b.dataset.p; if(/k/i.test(p)) P.sq = P.sq.map(x=>x===p ? '' : x);   // (one king a side: it moves there)
         P.sq[P.sel] = p; P.sel = null; P.ep = null; draw(); });

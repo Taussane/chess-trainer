@@ -49,6 +49,7 @@ TESTS=(
   tests/play_app.js
   tests/offline.js
   tests/engines.js
+  tests/repertoire_slide.js
   tests/website.py
 )
 PICK=()

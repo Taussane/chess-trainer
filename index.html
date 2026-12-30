@@ -902,17 +902,16 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   /* (a position from a picture. Upright: the board, its pieces to pick, then the picture beside the toggles; a computer: the
      picture and the rest beside the board, the buttons in the corner; a phone sideways: the board at full height, all the rest beside it) */
   .modal-box.pp-box{width:100%; max-width:min(400px, 94vw); max-height:94svh; box-sizing:border-box;} .pp-note{color:var(--text-mute);}
-  .pp-cols{display:grid; grid-template-columns:148px minmax(0, 1fr); grid-template-areas:"bd bd" "pl pl" "or op" "en en"; gap:10px 12px;}
-  .pp-board{grid-area:bd; width:100%; max-width:min(100%, 48svh); margin:0 auto;} .pp-board .sq{border:0; padding:0; margin:0; border-radius:0; font-family:inherit; cursor:pointer; min-width:0; min-height:0;}
-  .pp-pal{grid-area:pl; display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; width:100%; max-width:min(100%, 48svh); margin:0 auto;} .pp-pal button{height:38px; min-width:0; padding:0; border:0; border-radius:6px; background:var(--board-dark); color:#fff; font-size:32px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer;} .pp-pal button:nth-child(7){grid-row:span 2; height:auto; background:var(--panel-2); color:var(--text);} .pp-pal button svg{width:20px; height:20px;} .pp-pal .pc{width:34px; height:34px;} .pp-pal.off{opacity:.35;} .pp-pal.off button{cursor:default;} .pp-pal:not(.off) button:disabled{opacity:.3; cursor:default;}
+  .pp-cols{display:grid; grid-template-columns:148px minmax(0, 1fr); grid-template-areas:"bd bd" "pl pl" "or op" "en en"; gap:10px 12px; --ppb:min(100%, 94svh - 374px);}   /* (--ppb, upright: the board as wide as the height left by the other rows, so nothing scrolls) */
+  .pp-board{grid-area:bd; width:100%; max-width:var(--ppb); margin:0 auto;} .pp-board .sq{border:0; padding:0; margin:0; border-radius:0; font-family:inherit; cursor:pointer; min-width:0; min-height:0;}
+  .pp-pal{grid-area:pl; display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; width:100%; max-width:var(--ppb); margin:0 auto;} .pp-pal button{height:38px; min-width:0; padding:0; border:0; border-radius:6px; background:var(--board-dark); color:#fff; font-size:32px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer;} .pp-pal button:nth-child(7){grid-row:span 2; height:auto; background:var(--panel-2); color:var(--text);} .pp-pal button svg{width:20px; height:20px;} .pp-pal .pc{width:34px; height:34px;} .pp-pal.off{opacity:.35;} .pp-pal.off button{cursor:default;} .pp-pal:not(.off) button:disabled{opacity:.3; cursor:default;}
   .pp-orig{grid-area:or;} .pp-orig button{position:relative; display:block; width:100%; aspect-ratio:1; padding:0; border:0; border-radius:6px; background:none; cursor:pointer;} .pp-orig canvas{display:block; width:100%; height:100%; border-radius:6px;} .pp-edit{position:absolute; right:4px; bottom:4px; width:20px; height:20px; color:var(--accent); filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1.5px #000);} .pp-edit svg{display:block; width:100%; height:100%;}
   .pp-opts{grid-area:op; display:grid; gap:7px; align-content:space-between; align-items:center;}   /* (seen from, to move, White's castling, Black's: one under the other on every screen) */
   .btn.pp-tog{display:flex; align-items:center; justify-content:flex-start; gap:7px; min-width:0; margin:0; padding:0 9px; min-height:36px; font-size:.82rem; line-height:1.15; text-align:left;} .pp-tog i{flex:none; width:12px; height:12px; border-radius:50%; box-sizing:border-box; border:1.5px solid var(--text-mute);} .pp-tog i.w{background:#fff; border-color:#fff;} .pp-tog i.b{background:#111;} .pp-tog i.none{display:none;} .btn.pp-tog.ask{border-color:var(--accent); color:var(--accent);} .btn.pp-tog.must{opacity:1; cursor:default;}
   .pp-side{display:flex; align-items:center; gap:6px;} .pp-side .pc{flex:none; width:22px; height:22px; font-size:22px; background-color:var(--board-dark); border-radius:4px;} .pp-side .chip-btn{padding:4px 9px; font-weight:600;} .pp-side .chip-btn.on{background:var(--accent); color:var(--bg); border-color:var(--accent);} .pp-side .chip-btn:not(.on){color:var(--text-mute); opacity:.55;} .pp-side .chip-btn:disabled{cursor:default;}
   .pp-end{grid-area:en; display:flex; align-items:center; justify-content:space-between; gap:10px;} .pp-end .modal-actions{flex:none; margin:0 0 0 auto;} .modal-box .pp-err{margin:0; color:var(--mistake); font-size:.82rem; line-height:1.25; font-weight:600;}
   .pp-pic{position:relative; width:fit-content; max-width:100%; margin:0 auto 10px; touch-action:none; overflow:hidden;} .pp-pic > canvas{display:block; max-width:100%; max-height:62svh; width:auto; height:auto;} .pp-fr{position:absolute; box-sizing:border-box; border:2px solid var(--accent); cursor:move; box-shadow:0 0 0 2000px rgba(0,0,0,.45);} .pp-fr i{position:absolute; width:22px; height:22px; border-radius:50%; background:var(--accent); border:2px solid #1b1b1b; box-sizing:border-box;} .pp-fr i:first-child{left:-11px; top:-11px; cursor:nwse-resize;} .pp-fr i:last-child{right:-11px; bottom:-11px; cursor:nwse-resize;}
-  @media (max-width:385px), (min-aspect-ratio:6/5) and (max-width:700px), (min-aspect-ratio:6/5) and (max-height:360px){ .pp-cols{grid-template-columns:126px minmax(0, 1fr);} .pp-opts{gap:5px;} .btn.pp-tog{min-height:32px; padding:0 7px; font-size:.78rem;} .pp-side{gap:4px;} .pp-side .chip-btn{padding:3px 6px;} .modal-box .pp-err{font-size:.74rem;} }
-  @media (max-aspect-ratio:6/5) and (max-height:700px){ .pp-board, .pp-pal{max-width:min(100%, 40svh);} }
+  @media (max-width:385px), (min-aspect-ratio:6/5) and (max-width:700px), (min-aspect-ratio:6/5) and (max-height:360px){ .pp-cols{grid-template-columns:126px minmax(0, 1fr); --ppb:min(100%, 94svh - 352px);} .pp-opts{gap:5px;} .btn.pp-tog{min-height:32px; padding:0 7px; font-size:.78rem;} .pp-side{gap:4px;} .pp-side .chip-btn{padding:3px 6px;} .modal-box .pp-err{font-size:.74rem;} }
   @media (min-aspect-ratio:6/5) and (min-height:601px){ .modal-box.pp-box:has(.pp-pic){max-width:min(700px, 94vw);} .modal-box.pp-box:has(.pp-cols){width:fit-content; max-width:94vw;}
     .pp-cols{grid-template-columns:min(400px, 60svh) max(min(400px, 60svh) - 166px, 206px); grid-template-rows:auto auto 1fr auto; grid-template-areas:"bd or" "bd op" "bd ." "pl en"; gap:10px 22px;} .pp-board, .pp-pal{max-width:none;} .pp-orig button{width:calc(min(400px, 60svh) - 166px);}   /* (so that the picture and the options are as tall as the board) */ .pp-opts{width:calc(min(400px, 60svh) - 166px);} .pp-end{align-self:end; flex-direction:column; align-items:stretch; gap:6px;} }
   @media (min-aspect-ratio:6/5) and (max-height:600px){ .modal-box.pp-box:has(.pp-cols, .pp-pic){--pph:min(94svh - 24px, 44vw, 420px); display:grid; max-width:min(800px, 96vw); padding:12px 14px;} .pp-box:has(.pp-cols, .pp-pic) > h3{grid-area:ti; margin:0;} .pp-box:has(.pp-cols, .pp-pic) > .pp-in, .pp-cols{display:contents;}
@@ -7736,7 +7735,7 @@ function renderFinal(){
   wireCommon('final', false);
 }
 
-let shownScreen = null, pageSlide = null;   // the screen drawn last (for the page transitions)
+let shownScreen = null, drawnLevel = 0, drawnSearch = false, pageSlide = null;   // the screen drawn last (for the page transitions)
 // While a finger drags something (a move being ranked, the evaluation bar, the grades' scale), the page
 // isn't rebuilt under it: background redraws wait, and one redraw follows when it's let go.
 let renderHeld = false, renderWaiting = false;
@@ -7828,8 +7827,12 @@ function render(){
   // pages slide: in from the right going deeper (home → a page, profile → settings), from the left coming back
   const forced = pageSlide; pageSlide = null;   // (set by the FAQ's pages: openDoc, docBack)
   const sub = x=>x==='settings' || x==='support' || x==='metrics', settingsStep = (sub(from) && onProfile()) || (sub(screen) && ['account', 'progress', 'mygames'].includes(from));
-  if(!isDesk() && (forced || from && from!==screen && (from==='home' || screen==='home' || settingsStep))){   // (not on desktop: the menu reaches any page)
-    const app = document.getElementById('app'), cls = forced ? 'page-' + forced : screen==='home' || sub(from) ? 'page-back' : 'page-fwd';
+  // the Opening trainer's pages, and the explorer opened from them: by their level (pageDepth0). Not Import's search, a letter at a time
+  const level = pageDepth0(), searching = screen==='repertoire' && !!rep && rep.view==='import' && !!rep.im && !!rep.im.q;
+  const step = (from==='repertoire' || screen==='repertoire') && from && from!=='home' && screen!=='home' && !(searching || drawnSearch && from===screen && rep.view==='import') ? Math.sign(level - drawnLevel) : 0;
+  drawnLevel = level; drawnSearch = searching;
+  if(!isDesk() && (forced || step || from && from!==screen && (from==='home' || screen==='home' || settingsStep))){   // (not on desktop: the menu reaches any page)
+    const app = document.getElementById('app'), cls = forced ? 'page-' + forced : step ? (step > 0 ? 'page-fwd' : 'page-back') : screen==='home' || sub(from) ? 'page-back' : 'page-fwd';
     app.classList.remove('page-fwd', 'page-back'); void app.offsetWidth; app.classList.add(cls);
     app.addEventListener('animationend', function done(e){ if(e.target===app){ app.classList.remove(cls); app.removeEventListener('animationend', done); } });
   }
@@ -15160,7 +15163,7 @@ async function repWizardBuild(wz){
     const lines = repStarterReady(c, pk.sans, lay);
     if(lines){ repStarterNote(c, pk.sans, pk.name, lay); n += repAddLinesBulk(c, lines, true); } else repQueueBuild(c, pk.sans, pk.name, REP_LAYER_DEF); }
   stat('rep', { a:'import', src:'starter' });
-  rep.wz = null; rep.view = 'train'; rep.drill = null; render(); if(n) flashNote(`${n} ${n===1 ? 'line' : 'lines'} in your repertoire`);
+  rep.wz = null; rep.view = 'train'; rep.drill = null; pageSlide = 'fwd'; render(); if(n) flashNote(`${n} ${n===1 ? 'line' : 'lines'} in your repertoire`);
 }
 // An opening's common lines worked out and added, in the background (the wizard's openings not worked out ahead, and
 // Import › Openings, a line's Add: "With its common lines"): one at a time, the others waiting; each shown, with its
@@ -16167,6 +16170,12 @@ async function openPicture(file){
     picGuess(P, picLit(px, cv.width, cv.height, g));
     const crop = document.createElement('canvas'); crop.width = crop.height = 480; { const c = crop.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, g.x, g.y, g.sx * 8, g.sy * 8, 0, 0, 480, 480); }
     const pc = p=>p ? `<span class="${p===p.toUpperCase() ? 'piece-w' : 'piece-b'} pc pc-${p===p.toUpperCase() ? 'w' : 'b'}${p.toUpperCase()}">${PIECES[p]}</span>` : '';
+    // upright, anything still too tall (a bigger text size): the board gives up that much, and keeps the size it got
+    let small = null;   // { w, at }: its width, for a screen this wide
+    const fit = ()=>{ const c = box.querySelector('.pp-cols'), m = box.closest('.modal-box'); if(!c || !m || innerWidth > innerHeight) return;
+      if(small && small.at===innerWidth) c.style.setProperty('--ppb', small.w + 'px');
+      const over = m.scrollHeight - m.clientHeight; if(over < 1) return;
+      small = { w: Math.max(160, Math.floor(c.querySelector('.pp-board').getBoundingClientRect().width - over)), at: innerWidth }; c.style.setProperty('--ppb', small.w + 'px'); };
     const draw = ()=>{ back = close;
       const ck = picCheck(P), turn = ck.must || P.turn, can = picCastles(P), edge = P.sel!=null && (P.sel < 8 || P.sel > 55);
       const tog = (id, c, t, cls)=>`<button class="btn secondary pp-tog${cls || ''}" id="${id}"${cls===' must' ? ' disabled' : ''}><i class="${c || 'none'}" aria-hidden="true"></i><span>${t}</span></button>`;   // (a tap: the other side)
@@ -16175,7 +16184,7 @@ async function openPicture(file){
         <div class="pp-orig"><button id="ppFrame" aria-label="Adjust the frame" title="Adjust the frame"><span class="pp-edit">${PIC_EDIT}</span></button></div>
         <div class="pp-opts">${tog('ppFlip', P.flip ? 'b' : 'w', P.flip ? 'Seen from Black' : 'Seen from White')}${tog('ppTurn', turn, !turn ? "Who's to move?" : turn==='w' ? 'White to move' : 'Black to move', ck.must ? ' must' : turn || ck.err ? '' : ' ask')}${['K', 'k'].map(c=>{ return `<span class="pp-side" role="group" aria-label="Can castle">${pc(c)}${(c==='K' ? ['K', 'Q'] : ['k', 'q']).map(k=>{ const ok = can.includes(k), on = ok && !P.no.has(k); return `<button class="chip-btn${on ? ' on' : ''}" aria-pressed="${on}" data-k="${k}"${ok ? '' : ' disabled'} aria-label="${c==='K' ? 'White' : 'Black'} ${/k/i.test(k) ? 'O-O' : 'O-O-O'}" data-no-i18n>${/k/i.test(k) ? 'O-O' : 'O-O-O'}</button>`; }).join('')}</span>`; }).join('')}</div>
         <div class="pp-end"><p class="pp-err" role="status">${ck.err || ''}</p>${act('Load', ck.err || !turn)}</div></div>`;
-      document.getElementById('ppFrame').prepend(crop);
+      document.getElementById('ppFrame').prepend(crop); fit(); requestAnimationFrame(fit);   // (again once translated)
       box.querySelectorAll('[data-q]').forEach(b=>b.onclick = ()=>{ const q = +b.dataset.q; P.sel = P.sel===q ? null : q; draw(); });
       box.querySelectorAll('[data-p]').forEach(b=>b.onclick = ()=>{ const p = b.dataset.p; if(/k/i.test(p)) P.sq = P.sq.map(x=>x===p ? '' : x);   // (one king a side: it moves there)
         P.sq[P.sel] = p; P.sel = null; P.ep = null; draw(); });

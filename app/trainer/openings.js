@@ -572,7 +572,7 @@ async function repWizardBuild(wz){
     const lines = repStarterReady(c, pk.sans, lay);
     if(lines){ repStarterNote(c, pk.sans, pk.name, lay); n += repAddLinesBulk(c, lines, true); } else repQueueBuild(c, pk.sans, pk.name, REP_LAYER_DEF); }
   stat('rep', { a:'import', src:'starter' });
-  rep.wz = null; rep.view = 'train'; rep.drill = null; render(); if(n) flashNote(`${n} ${n===1 ? 'line' : 'lines'} in your repertoire`);
+  rep.wz = null; rep.view = 'train'; rep.drill = null; pageSlide = 'fwd'; render(); if(n) flashNote(`${n} ${n===1 ? 'line' : 'lines'} in your repertoire`);
 }
 // An opening's common lines worked out and added, in the background (the wizard's openings not worked out ahead, and
 // Import › Openings, a line's Add: "With its common lines"): one at a time, the others waiting; each shown, with its
