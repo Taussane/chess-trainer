@@ -6921,7 +6921,7 @@ async function myBackground(){
         if(onProfile()) render(); await tick(); continue;
       }
       myTurnId = g.id; myTurnDirty = false;
-      let r; const t0 = Date.now();
+      let r;
       try{ r = await myGameTurn(g); }
       finally{ const g1 = currentGame(g.id); myTurnId = null; if(myTurnDirty && g1) saveMyGame(g1); myTurnDirty = false; }
       if(r==='retry'){ retry = true; break; }
@@ -7023,7 +7023,7 @@ async function ownPass(id){
       else {
         const res = await (h ? helperEval(h, fens[ply], opts) : diagTimed('pass: one position', bgEval(fens[ply], opts)));
         if(evalFailed(res)){ left.unshift(ply); if(!h) end = 'retry'; return; }   // (a helper that failed: the others take its position)
-countSearch();
+        countSearch();
         if(!(g = currentGame(id))) return end = 'gone';
         passStore(g, ply, res);
       }
