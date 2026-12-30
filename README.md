@@ -50,6 +50,7 @@ The rules are explained in plain words in the **Position finder rules** document
 ```sh
 npm run setup:engine          # once: downloads engine/stockfish
 npm run find                  # runs the finder on library/gm-classics.pgn into data/ (the app's own engine in a headless browser, 1.2 s per search: about 2 minutes per new game; needs playwright and the site built)
+node scripts/masters-search.js 0/2 [minutes]   # (and 1/2) more master positions for Candidate moves (12 half-moves apart) and Move selection (6): goes on where it stopped; `status`, then `write`. About 9.5 hours on 2 cores for all games
 node scripts/candidates-pool.js   # Candidate moves' positions (3 or 4 good moves in the top 5), from data/candidates-3.json: pool, positions of the day, candidates-evals.json (found by candidates-search.js, checked by candidates-verify.js)
 node scripts/final-evals.js 0/2   # (and 1/2, then write) after a change to Move selection's pool: the evaluations its four moves are chosen and graded with, the positions that fit, the positions of the day (about 45 minutes on 2 cores)
 npm run report                # prints the statistics

@@ -23,6 +23,8 @@ for (const g in by) {
 }
 let seed = 20261224; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 for (let i = daily.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [daily[i], daily[j]] = [daily[j], daily[i]]; }
+// (the positions of the day already in the app keep their order, new ones after them: no day changes)
+{ const id = e => e.join(':'), now = new Set(daily.map(id)), old = JSON.parse(fs.readFileSync(R + '/app/data/DAILY.txt', 'utf8')).candidates.filter(e => now.has(id(e))), had = new Set(old.map(id)); daily.splice(0, daily.length, ...old, ...daily.filter(e => !had.has(id(e)))); }
 const D = R + '/app/data/', put = (n, f) => { const o = JSON.parse(fs.readFileSync(D + n + '.txt', 'utf8')); f(o); fs.writeFileSync(D + n + '.txt', JSON.stringify(o)); };
 put('POOLS', o => { o.candidates = pool; }); put('STARTERS', o => { o.candidates = starters; }); put('DAILY', o => { o.candidates = daily; });
 const pj = R + '/data/pools.json', P = JSON.parse(fs.readFileSync(pj, 'utf8')); P.pools.candidates = list; fs.writeFileSync(pj, JSON.stringify(P, null, 1) + '\n');
