@@ -6888,19 +6888,19 @@ function updateMyEta(){
   let min = Math.max(1, Math.round(ms / 60000)); if(min >= 60) min = Math.round(min / 5) * 5;   // (past an hour: to 5 minutes)
   myEta = left ? (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ' ' + (min % 60) + ' min' : ''}`) : null;
 }
-// The screen stays on (the owner's; everyone's in the beta) while games are being analysed with the page in view (the browser slows a hidden page
-// down, and a sleeping screen stops it), and anyone's while Import's popularity is being fetched: released when it's done.
+// The screen stays on while games are being analysed with the page in view (the browser slows a hidden page
+// down, and a sleeping screen stops it), and while Import's popularity is being fetched: released when it's done.
 let myWakeLock = null, wantAwake = false;
-async function keepAwake(on, anyone){
+async function keepAwake(on){
   wantAwake = on;
   try{
-    if(on && !myWakeLock && !document.hidden && navigator.wakeLock && (anyone || BETA || isOwner())){
+    if(on && !myWakeLock && !document.hidden && navigator.wakeLock){
       const l = await navigator.wakeLock.request('screen'); if(!wantAwake || myWakeLock) return l.release();   // (the work ended while the browser was answering)
       myWakeLock = l; l.addEventListener('release', ()=>{ if(myWakeLock===l) myWakeLock = null; }); }
     else if(!on && myWakeLock){ const l = myWakeLock; myWakeLock = null; await l.release(); }
   }catch(e){ myWakeLock = null; }
 }
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && myBgRunning) keepAwake(true); if(!document.hidden && opPopQ.length) keepAwake(true, true); });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && myBgRunning) keepAwake(true); if(!document.hidden && opPopQ.length) keepAwake(true); });
 const gameRank = g=>g.retired ? 3 : siteOf(g)==='chesscom' ? 2 : lichessEvals(g) ? 0 : 1;
 const tick = ()=>new Promise(r=>{ const ch = new MessageChannel(); ch.port1.onmessage = ()=>r(); ch.port2.postMessage(0); });   // (a message, not a timer: a hidden page's timers are slowed down)
 async function myBackground(){
@@ -6934,13 +6934,15 @@ async function myBackground(){
     if(retry) setTimeout(myBackground, 5000);   // the engine was briefly unavailable: try again
   }
 }
-// --- Several engines for your games' analysis (beta, 30 Dec 2026) ---
+// --- Several engines for your games' analysis (30 Dec 2026) ---
 // The app's engine and one or two helpers, only for the pass; each search stops at PASS_NODES positions (as deep as the 1 s
 // it had, compared on 29 of Guillaume's games: same grades, mistakes and accuracy as two runs of the old way), 1 s at most.
 // The helpers wait while a board is open, so it stays smooth, and stop once the games are done.
-const PASS_NODES = 300000, passNodes = ()=>BETA ? PASS_NODES : undefined;
-const enginesMax = ()=>Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
-const enginesFor = ()=>{ if(!BETA) return 1; let n = 0; try{ n = +localStorage.getItem('cst.engines'); }catch(e){} return Math.min(enginesMax(), n>=1 && n<=3 ? n : 2); };
+const PASS_NODES = 300000;
+// One engine only where a second could run the page out of memory: 2 GB or less, and iPhones and iPads (not tried there yet)
+const oneEngine = ()=>(navigator.deviceMemory || 8) <= 2 || isIOS();
+const enginesMax = ()=>oneEngine() ? 1 : Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+const enginesFor = ()=>{ let n = 0; try{ n = +localStorage.getItem('cst.engines'); }catch(e){} return Math.min(enginesMax(), n>=1 && n<=3 ? n : 2); };
 let passHelpers = [];
 const boardOpen = ()=>ACTIVITIES.includes(screen) || screen==='explorer' || (typeof repBoardShown==='function' && repBoardShown());
 const helpersFree = ()=>!boardOpen();
@@ -6978,16 +6980,16 @@ async function startHelpers(){
   passHelpers.push(...more.filter(Boolean));
 }
 const stopHelpers = ()=>passHelpers.slice().forEach(stopHelper);
-// The owner's speed test (Profile › Beta): the same 20 positions the way the live site searches them, then with 1, 2 and 3
+// The owner's speed test (Profile › Beta): the same 20 positions the way they were searched before, then with 1, 2 and 3
 // engines, each from a clean memory; shown for a game of 60 positions. Nothing is kept.
 let speedT = null;   // { rows: [[name, seconds a game]], now }
 async function speedTest(){
   if(speedT && speedT.now || myBgRunning) return;
-  speedT = { rows:[], now:'Starting…' }; render(); keepAwake(true, true);
+  speedT = { rows:[], now:'Starting…' }; render(); keepAwake(true);
   const E = (await Promise.all(Array.from({ length: enginesMax() }, newHelper))).filter(Boolean), fens = POOLS.final.slice(40, 60).map(x=>x.fen);
   const o = { multipv:DISCOVERY_MULTIPV, movetime:OWN.passMs, depth:LIVE_DEPTH };
   for(const h of E) await helperEval(h, fens[0], { ...o, nodes:100000 });   // (warm: the first search also prepares the engine's code)
-  for(const [name, k, nodes] of [['Live site: 1 engine, 1 s', 1, 0], ['1 engine', 1, PASS_NODES], ['2 engines', 2, PASS_NODES], ['3 engines', 3, PASS_NODES]]){
+  for(const [name, k, nodes] of [['Before: 1 engine, 1 s', 1, 0], ['1 engine', 1, PASS_NODES], ['2 engines', 2, PASS_NODES], ['3 engines', 3, PASS_NODES]]){
     if(E.length < k) break;
     speedT.now = name + '…'; if(onProfile()) render();
     E.forEach(h=>h.w.postMessage('ucinewgame')); const left = fens.slice(), t0 = Date.now(); let bad = false;
@@ -7010,7 +7012,7 @@ async function ownPass(id){
   const order = Array.from(new Set(first.flatMap(ply=>[ply, ply + 1]).filter(ply=>plies.includes(ply)).concat(plies)));
   let n = 0;
   myNow = { id, total: order.length, done: order.filter(ply=>passLines(g, ply)!==null).length }; showNowLine();
-  const left = order.filter(ply=>passLines(g, ply)===null), opts = { multipv:DISCOVERY_MULTIPV, movetime:OWN.passMs, depth:LIVE_DEPTH, nodes:passNodes() };
+  const left = order.filter(ply=>passLines(g, ply)===null), opts = { multipv:DISCOVERY_MULTIPV, movetime:OWN.passMs, depth:LIVE_DEPTH, nodes:PASS_NODES };
   let end = null;   // ('gone', 'retry': the pass stops)
   // the game's positions shared between the app's engine and the helpers, each taking the next one
   const work = async h=>{
@@ -11944,7 +11946,7 @@ function opPopAsk(fens){
 }
 async function opPopPump(){
   if(!opPopQ.length && !opPopBusy && !myBgRunning) keepAwake(false);   // (all fetched: the screen may sleep again)
-  if(opPopBusy || !opPopQ.length) return; opPopBusy = true; keepAwake(true, true);
+  if(opPopBusy || !opPopQ.length) return; opPopBusy = true; keepAwake(true);
   const fen = opPopQ.shift(), k = fen.split(' ').slice(0, 4).join(' ');
   try{
     const r = await fetch(`https://explorer.lichess.ovh/lichess?variant=standard&fen=${encodeURIComponent(fen)}&speeds=blitz,rapid,classical&moves=20&topGames=0&recentGames=0`, { headers:{ Authorization:'Bearer ' + lichessAuth.token } });
