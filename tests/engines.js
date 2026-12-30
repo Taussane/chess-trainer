@@ -20,9 +20,9 @@ const PGN = '[Event "x"]\n[Site "https://lichess.org/abcdefgh"]\n[White "TestPla
     for (const k of [2, 3]) { const p = await open('beta/'); await p.evaluate(k => localStorage.setItem('cst.engines', k), k); await start(p); await done(p); await p.waitForTimeout(500); const s = await state(p);
       check(k + ' engines: each position analysed, by all of them, five moves each', s.n === s.plies && s.evals === s.plies && !s.empty && s.w.length === k && s.w.every(x => x[0] > 2), s);
       check(k + ' engines: 300,000 positions a search, the helpers stopped at the end', s.w.slice(1).every(x => x[1] && /nodes 300000 movetime 1000/.test(x[2])) && !s.helpers, s);
-      const eta = await p.evaluate(() => { const ms = myPassMs.slice(), g = i => ({ ...myGames[0], id: 'q' + i, pass: null, status: 'queued' }), keep = myGames; myGames = Array.from({ length: 200 }, (_, i) => g(i)); myEta = null;
-        updateMyEta(); const early = myEta; while (myPassMs.length < ETA_FROM) myPassMs.push(...ms); updateMyEta(); const later = myEta; myGames = keep; myEta = null; return { slowest: Math.max(...ms), early, later }; });
-      check(k + ' engines: the time left counts searches, not their wait, and shows once there are enough', eta.slowest < 1500 && eta.early === null && /^(\d+ min|1 h)/.test(eta.later || ''), eta);
+      const eta = await p.evaluate(() => { const g = i => ({ ...myGames[0], id: 'q' + i, pass: null, status: 'queued' }), keep = myGames, pace = myPace.ms / myPace.n; myGames = Array.from({ length: 200 }, (_, i) => g(i)); myEta = etaShown = null;
+        updateMyEta(); const early = myEta; myPace.ms = pace * 60; myPace.n = 60; updateMyEta(); const later = myEta; myGames = keep; myEta = etaShown = null; return { pace, early, later }; });
+      check(k + ' engines: the time left counts the real pace, not the first wait, and shows once there is enough', eta.pace < 1500 && eta.early === null && /^(\d+ min|1 h)/.test(eta.later || ''), eta);
       check(k + ' engines: the screen may sleep once done', s.locks.length > 0 && s.locks.every(x => !x), s.locks); await p.context().close(); }
     { const p = await open('beta/'); await start(p); await p.waitForFunction(() => __w.length === 2 && __w[1].n > 1); check('the screen stays on meanwhile, for everyone', await p.evaluate(() => __lock.some(l => l.on)), 0);
       await p.evaluate(() => { screen = 'explorer'; }); await p.waitForTimeout(1500); const n = await p.evaluate(() => __w[1].n); await p.waitForTimeout(2000); check('the helper waits while a board is open', await p.evaluate(() => __w[1].n) === n, n);
@@ -36,6 +36,13 @@ const PGN = '[Event "x"]\n[Site "https://lichess.org/abcdefgh"]\n[White "TestPla
     { const p = await open('beta/'); check('a search stopped mid-depth: no move lost', await p.evaluate(() => { const l = (uci, d, cp) => ({ uci, d, cp, mate: null, pv: [uci] });   // (seen on the real engine: c7c6 and b8c6 twice)
         const d12 = { 1: l('e7e5', 12, -28), 2: l('b8c6', 12, -38), 3: l('e7e6', 12, -40), 4: l('c7c6', 12, -41), 5: l('d7d5', 12, -45) }, d13 = { 1: l('e7e5', 13, -29), 2: l('e7e6', 13, -40), 3: l('b8c6', 13, -40), 4: l('c7c6', 13, -41), 5: l('b8c6', 13, -40) }, d14 = { 1: l('e7e5', 14, -29), 2: l('c7c6', 14, -41) };
         return rankedLines({ ...d13, ...d14 }, { 12: d12, 13: d13, 14: d14 }).map(x => x.uci).join(); }) === 'e7e5,b8c6,e7e6,c7c6,d7d5', 0); await p.context().close(); }
+    { const p = await open('beta/'); const r = await p.evaluate(() => {   // 200 games of 55 searches at 0.7 s, every fifth 2.5 times slower, 20 games at half speed in the middle: the time shown after each game
+        let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, now = Date.now; let clock = 1e12; Date.now = () => clock; myGames = Array.from({ length: 200 }, (_, i) => ({ id: 'e' + i, sans: ['e4'], positions: [] })); myDone.clear();
+        myGames.forEach(g => { myPassPlies[g.id] = Array.from({ length: 55 }, (_, i) => i + 1); }); Object.assign(myPace, { ms: 0, n: 0, last: 0, spent: 0 }); etaShown = myEta = null; const seen = [], t0 = clock;
+        for (let i = 0; i < 200; i++) { const v = 700 * (i % 5 ? 1 : 2.5) * (i > 80 && i < 100 ? 2 : 1) * (0.8 + 0.4 * rnd()); for (let k = 0; k < 55; k++) { clock += v; countSearch(); } myDone.add('e' + i); updateMyEta(); if (etaShown && i > 1 && i < 199) seen.push([etaShown.ms / 60000, (clock - t0) / 60000]); }
+        const total = (clock - t0) / 60000; Date.now = now; myGames = []; myDone.clear(); let up = 0; seen.forEach((x, i) => { if (i) up = Math.max(up, x[0] - seen[i - 1][0]); });
+        return { total, up, off: Math.max(...seen.filter((x, i) => i > 10).map(x => Math.abs(x[0] - (total - x[1])))), end: seen.at(-1)[0] }; });
+      check('the time left: up by 5 minutes at most at a time, within a quarter of the truth, down to nothing', r.up <= 5 && r.off <= r.total / 4 && r.end < 3, r); console.log(JSON.stringify(r)); await p.context().close(); }
     check('no page error', !errs.length, errs.slice(0, 3));
   } catch (e) { bad++; console.log('FAIL', e.message); } finally { await b.close(); server.kill(); }
   console.log(bad ? 'FAILED ' + bad : 'all passed'); process.exit(bad ? 1 : 0);

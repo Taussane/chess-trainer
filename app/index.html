@@ -6180,18 +6180,24 @@ const currentGame = id=>myGames.find(x=>x.id===id);   // games can be reloaded m
 // mistake (Candidate moves), Move selection's searches, Imbalance reading's check. Positions come in game by game, in every exercise.
 const myReached = new Set(), myDone = new Set();
 // The time left for your games, updated after each game fully analysed: the positions the pass has left to search, in
-// every game not done yet (a long game counts more than a short one), times the median time of one search in this
-// visit (so searches slowed down while the page was in the background count little), plus 5% for the other checks.
-// null before ETA_FROM searches: until then, only the number of games left is shown.
+// every game not done yet (a long game counts more than a short one), times the real time each has taken in this visit,
+// everything included (the moves past 40, the other checks, a board open meanwhile). The last games count more. A pause
+// (the page in the background) counts 15 s at most. null before ETA_FROM searches: only the number of games left is shown.
 const ETA_FROM = 60;   // (about a game: after one or two searches it once said 28 h for 1 h 25)
-const myGameMs = [], myPassMs = [], myPassPlies = {}; let myEta = null;
+const myPace = { ms:0, n:0, last:0, spent:0 }, myPassPlies = {}; let myEta = null, etaShown = null;   // etaShown: { ms, spent, left }
+function countSearch(){
+  const now = Date.now(); if(myPace.last){ const d = Math.min(now - myPace.last, 15000); myPace.ms += d; myPace.spent += d; myPace.n++; } myPace.last = now;
+  if(myPace.n >= 1200){ myPace.ms /= 2; myPace.n /= 2; }
+}
+// What to show, from the time shown before less the time spent since: down at once, up by a tenth of the gap at a time
+const etaNext = (shown, spent, target)=>{ const due = Math.max(0, shown - spent); return target <= due ? target : due + 0.1 * (target - due); };
 // The game being analysed and how far its pass has gone (the line under the status, updated after each search)
 let myNow = null;
 const nowLine = ()=>{ const g = myNow && myGames.find(x=>x.id===myNow.id); if(!g || !myNow.total) return '';
   return `${g.white || '?'} – ${g.black || '?'} · ${Math.ceil(g.sans.length / 2)} moves · ${Math.min(100, Math.round(100 * myNow.done / myNow.total))}%`; };
 function showNowLine(){ const el = document.getElementById('mgNow'); if(el) el.textContent = tr(nowLine()); }
 function updateMyEta(){
-  if(myPassMs.length < ETA_FROM) return;
+  if(myPace.n < ETA_FROM) return;
   let left = 0;
   for(const g of myGames){
     if(myDone.has(g.id) || gameFinished(g)) continue;
@@ -6199,8 +6205,9 @@ function updateMyEta(){
     if(!plies){ try{ const c = new Chess(), fens = [c.fen()], hist = []; g.sans.forEach(s=>{ const mv = c.move(s); hist.push(mv); fens.push(c.fen()); }); plies = myPassPlies[g.id] = passPliesOf(g, fens, hist); }catch(e){ continue; } }
     left += plies.filter(ply=>passLines(g, ply)===null).length;
   }
-  const ms = myPassMs.slice().sort((a, b)=>a - b)[myPassMs.length >> 1];
-  let min = Math.max(1, Math.round(ms * 1.05 * left / 60000)); if(min >= 60) min = Math.round(min / 5) * 5;   // (past an hour: to 5 minutes)
+  const target = myPace.ms / myPace.n * left, ms = etaShown && left <= etaShown.left ? etaNext(etaShown.ms, myPace.spent - etaShown.spent, target) : target;   // (more games came in: a new estimate)
+  etaShown = { ms, spent: myPace.spent, left };
+  let min = Math.max(1, Math.round(ms / 60000)); if(min >= 60) min = Math.round(min / 5) * 5;   // (past an hour: to 5 minutes)
   myEta = left ? (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ' ' + (min % 60) + ' min' : ''}`) : null;
 }
 // The screen stays on (the owner's; everyone's in the beta) while games are being analysed with the page in view (the browser slows a hidden page
@@ -6238,7 +6245,7 @@ async function myBackground(){
       try{ r = await myGameTurn(g); }
       finally{ const g1 = currentGame(g.id); myTurnId = null; if(myTurnDirty && g1) saveMyGame(g1); myTurnDirty = false; }
       if(r==='retry'){ retry = true; break; }
-      myDone.add(g.id); myGameMs.push(Date.now() - t0); updateMyEta();
+      myDone.add(g.id); updateMyEta();
       if(myDone.size >= myGames.length) diagMark('all games done');
       myPosVersion++; refreshPools(true); onOwnPositionsChanged(); render();
       await tick();   // (between two games, the page gets a turn: a run of quick games never holds it)
@@ -6334,9 +6341,9 @@ async function ownPass(id){
       const ply = left.shift();
       if(new Chess(fens[ply]).perft(1)===0){ if(!(g = currentGame(id))) return end = 'gone'; passStore(g, ply, null); }   // (mate or stalemate on the board: nothing to search)
       else {
-        const t0 = Date.now(), res = await (h ? helperEval(h, fens[ply], opts) : diagTimed('pass: one position', bgEval(fens[ply], opts)));
+        const res = await (h ? helperEval(h, fens[ply], opts) : diagTimed('pass: one position', bgEval(fens[ply], opts)));
         if(evalFailed(res)){ left.unshift(ply); if(!h) end = 'retry'; return; }   // (a helper that failed: the others take its position)
-        myPassMs.push((!h && res.ms || Date.now() - t0) / (1 + (helpersFree() ? passHelpers.length : 0))); if(myPassMs.length > 300) myPassMs.shift();   // (res.ms: the search alone, not its wait behind the page's others)
+countSearch();
         if(!(g = currentGame(id))) return end = 'gone';
         passStore(g, ply, res);
       }
