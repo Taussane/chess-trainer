@@ -1,6 +1,6 @@
-// tests/engines.js (node; needs playwright): the games' analysis with several engines (beta), on the real engine: every position
+// tests/engines.js (node; needs playwright): the games' analysis with several engines on the real engine: every position
 // analysed once, by more than one engine; the helpers wait while a board is open and stop at the end; the screen lock is held
-// only meanwhile, for everyone; the live site is as before; the owner's speed test and switch, on a phone.
+// only meanwhile, for everyone; one on an iPhone or with little memory; the owner's speed test and switch, on a phone.
 const { chromium, devices } = require('playwright'), path = require('path'), { spawn } = require('child_process');
 const server = spawn('python3', ['-m', 'http.server', '8953'], { cwd: path.join(__dirname, '..'), stdio: 'ignore' }); let bad = 0;
 const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : ': ' + JSON.stringify(v))); };
@@ -27,8 +27,10 @@ const PGN = '[Event "x"]\n[Site "https://lichess.org/abcdefgh"]\n[White "TestPla
     { const p = await open('beta/'); await start(p); await p.waitForFunction(() => __w.length === 2 && __w[1].n > 1); check('the screen stays on meanwhile, for everyone', await p.evaluate(() => __lock.some(l => l.on)), 0);
       await p.evaluate(() => { screen = 'explorer'; }); await p.waitForTimeout(1500); const n = await p.evaluate(() => __w[1].n); await p.waitForTimeout(2000); check('the helper waits while a board is open', await p.evaluate(() => __w[1].n) === n, n);
       await p.evaluate(() => { __w[1].dispatchEvent(new Event('error')); screen = 'home'; }); await done(p); const s = await state(p); check('a helper that fails: the game is still complete', s.n === s.plies && !s.empty, s); await p.context().close(); }
-    { const p = await open(''); await start(p); await done(p); const s = await state(p); check('the live site: one engine, no screen lock', s.w.length === 1 && s.n === s.plies && !s.locks.length, s);
-      check('the live site: searches as before', await p.evaluate(() => passNodes() === undefined && enginesFor() === 1), 0); await p.context().close(); }
+    { const p = await open(''); await start(p); await done(p); await p.waitForTimeout(500); const s = await state(p); check('the live site: two engines, the screen lock released', s.w.length === 2 && s.w[1][0] > 2 && s.n === s.plies && !s.empty && s.locks.length > 0 && s.locks.every(x => !x), s);
+      const one = await p.evaluate(() => { const as = o => { for (const k in o) Object.defineProperty(navigator, k, { get: () => o[k], configurable: true }); const n = enginesFor(); for (const k in o) delete navigator[k]; return n; };
+        return [as({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }), as({ platform: 'MacIntel', maxTouchPoints: 5 }), as({ deviceMemory: 2 }), enginesFor()].join(); });
+      check('one engine on an iPhone, an iPad or with little memory', one === '1,1,1,2', one); await p.context().close(); }
     { const p = await open('beta/'); await p.evaluate(() => { lichessAuth = { username: 'Taussane' }; screen = 'account'; render(); }); await p.waitForSelector('#pfSpeed');
       await p.tap('[data-engines="3"]'); check('the switch keeps the choice', await p.evaluate(() => enginesFor() === 3 && document.querySelector('[data-engines="3"]').classList.contains('active')), 0);
       await p.tap('#pfSpeed'); await p.waitForFunction(() => speedT && !speedT.now, null, { timeout: 120000 }); const r = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#pfSpeedT tr')].map(x => x.textContent), off: __w.slice(1).every(x => x.off), wide: document.documentElement.scrollWidth }));
