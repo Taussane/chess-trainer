@@ -16257,6 +16257,23 @@ render();
 loadHidden();
 stat('open', (()=>{ const q = new URLSearchParams(location.search), a = q.has('daily') ? { a:'daily' } : q.has('s') ? { a:'shared' } : {};   // (a: came by a shared link)
   try{ const h = new URL(document.referrer).hostname.toLowerCase().replace(/^(www|m)\./, ''); return h && !/(^|\.)chessstrategy\.org$|github\.io$/.test(h) ? { ...a, src: h.slice(0, 60) } : a; }catch(e){ return a; } })());
+// Offline, the app opens and plays from the copies kept by its helper (sw.js). On a visit's first quiet moment, the files not
+// kept yet are added: those loaded before the helper started, and those a player may not have needed so far. A data file's
+// older copy (another ?g=) goes.
+async function keepOffline(){
+  try{
+    if(!navigator.serviceWorker || (navigator.connection || {}).saveData || !await navigator.serviceWorker.getRegistration()) return;
+    await navigator.serviceWorker.ready;
+    const c = await caches.open('cst-v6'), root = location.pathname.replace(/[^/]*$/, ''), at = f=>new URL(f, document.baseURI).href;
+    const want = [location.origin + root, ...['vendor/chess.js/chess.js', 'vendor/stockfish/' + SF19_JS, 'vendor/stockfish/' + SF19_WASM, 'icons/icon.svg', 'rep-starters.json', 'picture-net.bin?v=1',
+      ...['Regular', 'SemiBold', 'Bold'].map(w=>'vendor/fonts/inter/Inter-' + w + '.woff2'), 'vendor/fonts/inter/InterDisplay-Bold.woff2',
+      'candidates-evals.json?g=' + MASTER_GAMES + '-' + POOLS.candidates.length, 'master-evals.json?g=' + MASTER_GAMES + '-' + POOLS.final.length, 'master-pass.json?g=' + MASTER_GAMES].map(at)];
+    const have = (await c.keys()).map(r=>r.url), bare = u=>u.split('?')[0];
+    for(const u of have) if(u.includes('?') && !want.includes(u) && want.some(w=>bare(w)===bare(u))) await c.delete(u);
+    for(const u of want) if(!have.includes(u)) await c.add(u).catch(()=>{});
+  }catch(e){}
+}
+addEventListener('load', ()=>setTimeout(keepOffline, 8000));
 initEngine();
 (async()=>{
   if(DIRECT_LICHESS){ await finishLichessLogin(); await finishGoogleLogin(); }   // back from lichess.org: signed in before anything loads

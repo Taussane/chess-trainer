@@ -47,6 +47,7 @@ TESTS=(
   tests/explorer_picture.js
   tests/docs.js
   tests/play_app.js
+  tests/offline.js
   tests/website.py
 )
 PICK=()

@@ -28,3 +28,6 @@ App `org.chessstrategy.app`, on the Sunset Bits developer account. Version 1 (1.
   `twa-manifest.json`, build, sign with the upload key, send.
 - **Signing keys:** Google signs with more than one key, all listed in `.well-known/assetlinks.json`. If a phone shows an
   address bar, a fingerprint is missing there (Play Console > App signing).
+
+Once the app is public (production), the website gets a button to it on Google Play (Guillaume's request, 29 Dec 2026): on
+Android only, never inside the app (`IN_PLAY`).
