@@ -59,3 +59,7 @@ Chess.com games are read through Chess.com's public API (by the account server).
 ## Inter
 
 The Inter typeface (https://github.com/rsms/inter), copyright 2016-2023 The Inter Project Authors, is used under the SIL Open Font License 1.1. `vendor/fonts/inter/` holds Latin subsets in WOFF2; its license is in `vendor/fonts/inter/COPYRIGHT.txt`.
+
+## Google Play badge
+
+`vendor/google-play/` holds Google's "Get it on Google Play" badges, unaltered, in the app's five languages, used under its badge guidelines (https://partnermarketinghub.withgoogle.com/brands/google-play/google-play/lockups-icons-badges/): at least 28 px high, with a quarter of its height left clear around it. Google Play and the Google Play logo are trademarks of Google LLC.

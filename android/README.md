@@ -32,4 +32,5 @@ takes countries that already have a production release. Next is production, whic
   address bar, a fingerprint is missing there (Play Console > App signing).
 
 Once the app is public (production), the website gets a button to it on Google Play (Guillaume's request, 29 Dec 2026): on
-Android only, never inside the app (`IN_PLAY`).
+Android and on computers, not on iPhones or iPads, never inside the app (`IN_PLAY`). It's on the beta since 30 Dec 2026
+(`playBadge` in `app/index.html`, Google's own badge in `vendor/google-play/`): take out its `BETA` check then.
