@@ -5210,7 +5210,8 @@ function masterFound(s){
 // The one thing to tap next shines from time to time, at random: the position of the day's border on the home until it's
 // played; Check, with a pulse, as it unlocks (enabled from the start, or come back to: from time to time only); Continue and Next
 // line, once they have faded in.
-const fxNow = { k:'', t0:-1e9, lit:-1e9, timer:0 }, SHINE_MS = { edge:1000, btn:750 }, PULSE_MS = 520;
+const fxNow = { k:'', t0:-1e9, lit:-1e9, timer:0 }, PULSE_MS = 520,
+  shineMs = (el, edge)=>edge ? el.offsetWidth * 1.44 / SHINE_PX : 750, SHINE_PX = 0.57;   // (the border's light goes at the speed Continue's crosses it, in pixels a millisecond, whatever the card's width)
 function fxTarget(){
   if(rushMode || CALM()) return null;
   if(screen==='home'){ const c = document.querySelector('#app .card[data-daily]'); return c && !c.disabled && !c.querySelector('.pv-done') ? { k:'day', el:c, edge:true, wait:1500, min:6000, max:10000 } : null; }
@@ -5235,7 +5236,7 @@ function fxShine(){
 }
 function fxDraw(t, now){
   const at = now - fxNow.t0, lit = now - fxNow.lit;
-  if(at < SHINE_MS[t.edge ? 'edge' : 'btn'] && !t.el.querySelector('.shine')) shineOn(t.el, t.edge, at);
+  if(at < shineMs(t.el, t.edge) && !t.el.querySelector('.shine')) shineOn(t.el, t.edge, at);
   if(lit < PULSE_MS && !t.el.dataset.lit){ t.el.dataset.lit = 1; t.el.animate([{ scale:1, boxShadow:'0 0 0 0 rgba(224,185,60,.6)' }, { scale:1.07, offset:.35 }, { scale:1, boxShadow:'0 0 0 12px rgba(224,185,60,0)' }], { duration:PULSE_MS, easing:'ease-out' }).currentTime = lit; }
 }
 function shineOn(el, edge, at){
@@ -5243,7 +5244,7 @@ function shineOn(el, edge, at){
   for(const c of edge ? ['edge glow', 'edge'] : ['']){
     const w = document.createElement('span'), b = document.createElement('i'); w.className = 'shine ' + c; w.setAttribute('aria-hidden', 'true');
     if(edge){ const m = document.createElement('b'); m.append(b); w.append(m); } else w.append(b);
-    el.append(w); const a = b.animate([{ transform:`translateX(${edge ? -105 : -120}%) skewX(-18deg)` }, { transform:`translateX(${edge ? 255 : 320}%) skewX(-18deg)` }], { duration:SHINE_MS[edge ? 'edge' : 'btn'], easing:edge ? 'cubic-bezier(.4,.2,.6,.8)' : 'cubic-bezier(.4,0,.4,1)', fill:'both' });
+    el.append(w); const a = b.animate([{ transform:`translateX(${edge ? -105 : -120}%) skewX(-18deg)` }, { transform:`translateX(${edge ? 255 : 320}%) skewX(-18deg)` }], { duration:shineMs(el, edge), easing:edge ? 'linear' : 'cubic-bezier(.4,0,.4,1)', fill:'both' });
     a.currentTime = at; a.onfinish = ()=>w.remove();
   }
 }
