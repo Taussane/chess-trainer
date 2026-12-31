@@ -719,6 +719,10 @@
   .shine{position:absolute; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none; z-index:2;} .shine i{position:absolute; top:-20%; bottom:-20%; left:0; width:34%; background:linear-gradient(90deg, transparent, rgba(255,255,255,.8), transparent);}
   .shine.edge{inset:-1px; overflow:visible;} .shine.edge.glow{filter:blur(5px); opacity:.7;} .shine.edge > b{position:absolute; inset:0; padding:2px; border-radius:inherit; overflow:hidden; -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;}
   .shine.edge i{width:40%; background:linear-gradient(90deg, transparent, rgba(255,226,130,.9) 35%, #FFFBE8 50%, rgba(255,226,130,.9) 65%, transparent);}
+  .arrow-glow{filter:drop-shadow(0 0 5px #FFD75E) drop-shadow(0 0 9px #FFD75E);}
+  .rep-prompt.line-ok{overflow:visible; color:var(--system);} .line-tick{width:20px; height:20px; margin-right:8px; vertical-align:-4px; overflow:visible;} .line-tick circle{fill:var(--system);} .line-tick path{fill:none; stroke:var(--bg); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round;}
+  @keyframes tickIn{from{transform:scale(0);} 60%{transform:scale(1.25);} to{transform:none;}}
+  .pv-score{display:flex; align-items:center; gap:7px; color:var(--text); font-family:"Inter Display", "Inter", sans-serif; font-weight:700; font-size:1.75rem; line-height:1.15;} .pv-score.full{color:var(--system);} .pv-score .game-mark{width:17px; height:17px; color:var(--system);}
   .score-num.full{color:var(--system);}   /* (100%: gold, with a bounce and sparks, celebrateFull) */
   @keyframes scorePop{0%,100%{transform:none;} 40%{transform:scale(1.28);}}
   .score-num.full{display:inline-block; transform-origin:20% 60%;}
@@ -5248,6 +5252,22 @@ function shineOn(el, edge, at){
     a.currentTime = at; a.onfinish = ()=>w.remove();
   }
 }
+// The best move's arrow lights up once, as its row does
+function arrowGlow(color){
+  const l = [...document.querySelectorAll('#arrows line')].find(x=>x.getAttribute('stroke')===color), mk = l && document.getElementById((l.getAttribute('marker-end') || '').slice(5, -1)); if(!mk) return;
+  const g = l.cloneNode(), m = mk.cloneNode(true); m.id = 'fxGlow'; m.firstElementChild.setAttribute('fill', '#FFE9A0'); mk.after(m);
+  for(const [k, v] of [['marker-end', 'url(#fxGlow)'], ['stroke', '#FFE9A0'], ['opacity', 1], ['class', 'arrow-glow']]) g.setAttribute(k, v); g.removeAttribute('filter'); l.after(g);
+  g.animate([{ opacity:0 }, { opacity:.95, offset:.35 }, { opacity:0 }], { duration:1100, easing:'ease-in-out', fill:'both' }).onfinish = ()=>{ g.remove(); m.remove(); };
+}
+// The Opening trainer: a line without a mistake gets a gold tick and a sparkle; the one that leaves nothing due, the 100%'s sparks
+// and sound. Once a line.
+const LINE_TICK = '<svg class="line-tick" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4l3.1 3.1 6-7"/></svg>';
+function lineDone(){
+  const d = screen==='repertoire' && rep && rep.drill; if(!d || !d.done || !(d.clean || d.allDone)) return;
+  const t = document.querySelector('#app .layer:not(.ghost) .line-tick'); if(!t) return;
+  if(d.fxAt==null){ d.fxAt = performance.now(); setTimeout(()=>{ if(!rep || rep.drill!==d) return; celebrateSound(d.allDone ? 'full' : 'found'); const e = document.querySelector('#app .layer:not(.ghost) .line-tick'); if(d.allDone && e && !CALM()) sparksFrom(e); }, 200); }   // (just after the last move's own sound)
+  timedFade(t, 200, performance.now() - d.fxAt, 400, 'tickIn', 'ease-out');
+}
 // A button or card held down dips a little, at least long enough to be seen
 if(document.documentElement.classList.contains('beta')) document.addEventListener('pointerdown', e=>{   // (BETA is set further down)
   const b = !e.button && e.target.closest && e.target.closest('.btn, .icon-btn, .title-chip, .acct-chip, .chip-btn, .set-opt, .seg-btn, button.card'); if(!b || b.disabled) return;
@@ -6082,7 +6102,7 @@ function dailyToday(d = dayNo()){
   const a = ((d % 2) + 2) % 2 ? 'candidates' : 'final', list = DAILY[a]; if(!list || !list.length) return null;
   const n = list.length, e = list[((Math.floor(d / 2) % n) + n) % n], p = masterPosAt('g' + e[0], e[1]); if(!p) return null;
   const r = results.find(x=>x.a===a && x.key===p.key && dayNo(x.ts)===d);
-  return { a, p, d, acc: r ? r.acc : null, ans: r && r.ans || null };
+  return { a, p, d, acc: r ? r.acc : null, ans: r && r.ans || null, found: !!(r && r.ans) && (a==='final' ? r.ans.split(',')[0]===p.hist.uci : r.ans.split(',').includes(p.hist.uci)) };
 }
 // Played already (beta): straight to the reveal, with the answer given then (dailyBack). Its evaluations are waited for, 2 s at most.
 function dailyBack(t){
@@ -6136,7 +6156,7 @@ function renderHomeBeta(app){
       <div class="home-top"><h1 data-no-i18n>ChessStrategy${SITE_TLD}</h1>${isDesk() ? '' : acctChip}</div>
     </div>
     <div class="cards pv-cards">
-      ${t ? card('data-daily', t.p, 'Position of the day', t.acc!=null ? `<span class="pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : 'Can you play like a grandmaster?',
+      ${t ? card('data-daily', t.p, 'Position of the day', t.acc!=null ? BETA ? `<span class="pv-done pv-score${t.acc===100 ? ' full' : ''}" data-no-i18n>${pct(t.acc)}${t.found ? GAME_MARK : ''}</span><span>Next in ${left()} h</span>` : `<span class="pv-done">Done · ${t.acc}% · next in ${left()} h</span>` : 'Can you play like a grandmaster?',
         pvWho(t.p), false, t.a) : ''}
       <div class="source-row">
         <div class="seg seg-sm" role="radiogroup" aria-label="Positions from">${['masters', 'mine'].map(k=>{ const v = SOURCES[k], off = k==='mine' && !myPositions.length && !connectNeeded();
@@ -7536,6 +7556,7 @@ function renderCandidates(){
       document.querySelectorAll('.review-col')[0]?.querySelectorAll('.mini-result')
         .forEach(r=>timedFade(r, 30, el, TOP_FADE, 'rowIn', SORT_EASE));
     }
+    if(BETA && s.sortDone && !s.noted && !rushMode){ s.noted = true; const b = arrowList.find(m=>m.outcome && m.outcome.label==='Best'); if(b && !CALM()) arrowGlow(b.color); }
     celebrateFull(s, document.getElementById('candAcc')); if(s.sortDone) masterFound(s);
     s.justSorted = false; s.justCounted = false;
     if(canSort && !s.sortStarted){ s.sortStarted = true; recordResult(s, 'candidates', acc); animateSort(s, mine, acc); }
@@ -7822,6 +7843,10 @@ function renderFinal(){
     if(!ready && !failed) document.querySelectorAll('#reviewRows .move-result, #reviewRows .badges').forEach(x=>{ x.style.opacity = '0'; });
     if(ready && !s.revDone){
       const els = document.querySelectorAll('#reviewRows .review-row');
+      if(BETA && !s.noted && !rushMode && !CALM()){ s.noted = true; rows.forEach((m, i)=>setTimeout(()=>{   // (each grade with its note as it comes in, the best move's arrow lit; opened again: no sound)
+        if(screen!=='final' || pos().key!==p.key || !s.checked || !m.outcome) return;
+        if(s.back==null) celebrateSound('grade', m.outcome.label); if(m.outcome.label==='Best') arrowGlow(m.color);
+      }, Math.max(0, REV_START + i*REV_STEP - e))); }
       els.forEach((row,i)=>{
         const d = REV_START + i*REV_STEP;
         row.querySelectorAll('.move-result, .badges').forEach(x=>timedFade(x, d, e, REV_FADE, 'rowIn'));
@@ -8005,7 +8030,7 @@ function render(){
   keepFades();
   syncHistory();
   if(!masterEvals && progressLoaded) setTimeout(loadMasterEvals, 1500);
-  if(BETA) effects();
+  if(BETA){ effects(); lineDone(); }
   reviewOpened();
   if(sfBusy) preemptForOpen();   // a position opened whose search was queued earlier (prepared ahead): it goes now
 }
@@ -8428,6 +8453,8 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Not the move: evaluating…": "Pas le coup : évaluation…",
 ", but not your move.": ", mais pas votre coup.",
 "Line complete.": "Ligne terminée.",
+"Line complete, no mistakes.": "Ligne terminée, sans erreur.",
+"All done for today.": "Terminé pour aujourd'hui.",
 "Next line": "Ligne suivante",
 "Allow studies": "Autoriser les études",
 "Your line": "Votre ligne",
@@ -9030,6 +9057,7 @@ const I18N_FR_RE = [
   [/^(\d+) lines?\.$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'ligne' : 'lignes'))(a) + '.'],
   [/^(\d+) chapters? · (\d+) lines?(?: · (\d+) to examine)?$/, (m, a, b, c)=>`${a} ${a==='1' ? 'chapitre' : 'chapitres'} · ${b} ${b==='1' ? 'ligne' : 'lignes'}` + (c ? ` · ${c} à examiner` : '')],
   [/^Done · (\d+)% · next in (\d+) h$/, 'Fait · $1 % · prochaine dans $2 h'],
+  [/^Next in (\d+) h$/, 'Prochaine dans $1 h'],
   [/^· checking (\d+) more$/, (m, n)=>`· encore ${n} à vérifier`],
   [/^(White|Black) · (\d+) lines?$/, (m, c, a)=>(c==='White' ? 'Blancs' : 'Noirs') + ' · ' + (n=>n + ' ' + (n==='1' ? 'ligne' : 'lignes'))(a)],
   [/^Import (\d+) chapters?$/, (m, a)=>'Importer ' + (n=>n + ' ' + (n==='1' ? 'chapitre' : 'chapitres'))(a)],
@@ -9250,6 +9278,8 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Not the move: evaluating…": "Nicht der Zug: wird bewertet…",
 ", but not your move.": ", aber nicht dein Zug.",
 "Line complete.": "Linie abgeschlossen.",
+"Line complete, no mistakes.": "Linie abgeschlossen, ohne Fehler.",
+"All done for today.": "Für heute alles erledigt.",
 "Next line": "Nächste Linie",
 "Allow studies": "Studien erlauben",
 "Your line": "Deine Linie",
@@ -9944,6 +9974,8 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Not the move: evaluating…": "No es la jugada: evaluando…",
 ", but not your move.": ", pero no es tu jugada.",
 "Line complete.": "Línea completada.",
+"Line complete, no mistakes.": "Línea completada, sin errores.",
+"All done for today.": "Todo listo por hoy.",
 "Next line": "Siguiente línea",
 "Allow studies": "Permitir estudios",
 "Your line": "Tu línea",
@@ -10638,6 +10670,8 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Not the move: evaluating…": "Non è la mossa: valutazione…",
 ", but not your move.": ", ma non è la tua mossa.",
 "Line complete.": "Linea completata.",
+"Line complete, no mistakes.": "Linea completata, senza errori.",
+"All done for today.": "Tutto fatto per oggi.",
 "Next line": "Linea successiva",
 "Allow studies": "Consenti gli studi",
 "Your line": "La tua linea",
@@ -11244,6 +11278,7 @@ const I18N_DE_RE = [
   [/^(\d+) lines?\.$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'Linie' : 'Linien'))(a) + '.'],
   [/^(\d+) chapters? · (\d+) lines?(?: · (\d+) to examine)?$/, (m, a, b, c)=>`${a} ${a==='1' ? 'Kapitel' : 'Kapitel'} · ${b} ${b==='1' ? 'Linie' : 'Linien'}` + (c ? ` · ${c} zu prüfen` : '')],
   [/^Done · (\d+)% · next in (\d+) h$/, 'Erledigt · $1 % · nächste in $2 Std.'],
+  [/^Next in (\d+) h$/, 'Nächste in $1 Std.'],
   [/^· checking (\d+) more$/, (m, n)=>`· noch ${n} in Prüfung`],
   [/^(White|Black) · (\d+) lines?$/, (m, c, a)=>(c==='White' ? 'Weiß' : 'Schwarz') + ' · ' + (n=>n + ' ' + (n==='1' ? 'Linie' : 'Linien'))(a)],
   [/^Import (\d+) chapters?$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'Kapitel' : 'Kapitel'))(a) + ' importieren'],
@@ -11373,6 +11408,7 @@ const I18N_ES_RE = [
   [/^(\d+) lines?\.$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'línea' : 'líneas'))(a) + '.'],
   [/^(\d+) chapters? · (\d+) lines?(?: · (\d+) to examine)?$/, (m, a, b, c)=>`${a} ${a==='1' ? 'capítulo' : 'capítulos'} · ${b} ${b==='1' ? 'línea' : 'líneas'}` + (c ? ` · ${c} por examinar` : '')],
   [/^Done · (\d+)% · next in (\d+) h$/, 'Hecho · $1 % · siguiente en $2 h'],
+  [/^Next in (\d+) h$/, 'Siguiente en $1 h'],
   [/^· checking (\d+) more$/, (m, n)=>`· revisando ${n} más`],
   [/^(White|Black) · (\d+) lines?$/, (m, c, a)=>(c==='White' ? 'Blancas' : 'Negras') + ' · ' + (n=>n + ' ' + (n==='1' ? 'línea' : 'líneas'))(a)],
   [/^Import (\d+) chapters?$/, (m, a)=>'Importar ' + (n=>n + ' ' + (n==='1' ? 'capítulo' : 'capítulos'))(a)],
@@ -11501,6 +11537,7 @@ const I18N_IT_RE = [
   [/^(\d+) lines?\.$/, (m, a)=>(n=>n + ' ' + (n==='1' ? 'linea' : 'linee'))(a) + '.'],
   [/^(\d+) chapters? · (\d+) lines?(?: · (\d+) to examine)?$/, (m, a, b, c)=>`${a} ${a==='1' ? 'capitolo' : 'capitoli'} · ${b} ${b==='1' ? 'linea' : 'linee'}` + (c ? ` · ${c} da esaminare` : '')],
   [/^Done · (\d+)% · next in (\d+) h$/, 'Fatto · $1% · prossima tra $2 h'],
+  [/^Next in (\d+) h$/, 'Prossima tra $1 h'],
   [/^· checking (\d+) more$/, (m, n)=>`· ancora ${n} da verificare`],
   [/^(White|Black) · (\d+) lines?$/, (m, c, a)=>(c==='White' ? 'Bianco' : 'Nero') + ' · ' + (n=>n + ' ' + (n==='1' ? 'linea' : 'linee'))(a)],
   [/^Import (\d+) chapters?$/, (m, a)=>'Importa ' + (n=>n + ' ' + (n==='1' ? 'capitolo' : 'capitoli'))(a)],
@@ -12235,16 +12272,19 @@ function bellTone(ac, t, f, v, d){
 }
 const noteHz = n=>440 * Math.pow(2, (n - 69) / 12);
 const CEL_SOUNDS = {
+  // (beta, Move selection's reveal: a note a row, lower as the grade goes down; a Blunder's two notes fall, with overtones a phone's speaker can play)
+  grade: (ac, t, g)=>{ const m = (at, n, v)=>{ const f = noteHz(n); bellTone(ac, at, f, v, 0.5); bellTone(ac, at, f*3.93, v*0.28, 0.12); bellTone(ac, at, f*9.2, v*0.08, 0.04); }, n = { Best:84, Good:79, Ok:76, Inaccuracy:72, Mistake:67 }[g];
+    if(n) m(t, n, 0.17); else [63, 57].forEach((x, i)=>{ const at = t + i*0.13, f = noteHz(x); [[1, .2], [2, .13], [3, .07], [4, .03]].forEach(([k, v])=>bellTone(ac, at, f*k, v, 0.3)); }); },
   found: (ac, t)=>[84, 88, 91].forEach((n, i)=>bellNote(ac, t + i*0.065, n, 0.1)),
   full: (ac, t)=>{ const f = noteHz(72); bellTone(ac, t, f, 0.24, 0.55); bellTone(ac, t, f*3.93, 0.067, 0.12); bellTone(ac, t, f*9.2, 0.019, 0.04);
     [84, 91, 88, 96, 93, 100, 96, 103].forEach((n, i)=>bellNote(ac, t + 0.05 + i*0.055, n, 0.075)); },
 };
 function bellNote(ac, t, n, v){ const f = noteHz(n); bellTone(ac, t, f, v, 0.5); bellTone(ac, t, f*2.76, v*0.3, 0.25); bellTone(ac, t, f*5.4, v*0.12, 0.11); }
-function celebrateSound(k){
+function celebrateSound(k, arg){
   if(!soundOn() || document.hidden) return;
   try{
     xpAudio = xpAudio || new (window.AudioContext || window.webkitAudioContext)();
-    const ac = xpAudio, go = ()=>CEL_SOUNDS[k](ac, ac.currentTime + 0.01);
+    const ac = xpAudio, go = ()=>CEL_SOUNDS[k](ac, ac.currentTime + 0.01, arg);
     if(ac.state==='running') go(); else ac.resume().then(go, ()=>{});
   }catch(e){}
 }
@@ -13318,7 +13358,7 @@ function repLineScore(ch, now){
 // The line played to its end: graded as a whole (all found first time: the next step; otherwise checked for today,
 // back to the first step, one more miss)
 function repLineGrade(d){
-  const ch = d.chunk; if(!ch || d.graded) return; d.graded = true;
+  const ch = d.chunk; if(!ch || d.graded) return; d.graded = true; const due = BETA ? repCounts().due : 0;
   stat('rep', { a:'line', src:d.c, n1:repSummary(d) ? 0 : 1 });   // (usage: a line drilled to its end, clean or not)
   const st = repLineSt(ch) || [0, 0, 0, 0, 0], now = Date.now(), checked = st[2] && st[1] > now, gaps = repGaps(), day = repMidnight(now);
   const clean = d.marks.length && d.marks.every(x=>x===2);
@@ -13327,6 +13367,7 @@ function repLineGrade(d){
         return [box, Math.max(checked ? st[1] : 0, day + gaps[box - 1] * REP_DAY), st[2] + 1, now, (st[4] || 0) / 2]; })()
     : [0, day + REP_DAY, st[2] + 1, now, (st[4] || 0) + 1];
   repSave();
+  if(BETA){ d.clean = clean; d.allDone = due > 0 && !repCounts().due; }   // (lineDone: its tick, its sound)
 }
 const repColours = ()=>rep.c==='both' ? ['w', 'b'] : [rep.c];
 // Lines: every way through your study (your move where it's yours, each of the opponent's replies), cut where its
@@ -13738,7 +13779,7 @@ function renderRepertoire_(){
   if(!rep.drill){ repStart(); repIntro(); }
   const app = document.getElementById('app'), d = rep.drill, p = repPos(), cn = repCounts(), o = repStore.o;
   const colourSel = repColourSel();
-  const prompt = !d ? 'No lines in your repertoire yet.' : d.done ? `Line complete${repSummary(d) ? ': ' + repSummary(d) : ''}.` : d.wait ? '…' : (d.wrong && d.wrong.checking ? 'Not the move: evaluating…' : d.msg || 'Your move?');
+  const prompt = !d ? 'No lines in your repertoire yet.' : d.done && (d.clean || d.allDone) ? LINE_TICK + `<span>${d.allDone ? 'All done for today.' : 'Line complete, no mistakes.'}</span>` : d.done ? `Line complete${repSummary(d) ? ': ' + repSummary(d) : ''}.` : d.wait ? '…' : (d.wrong && d.wrong.checking ? 'Not the move: evaluating…' : d.msg || 'Your move?');
   // the comment: the study's, on the move just played (a wrong move: the study's word on it), with its marks; one
   // toggle, at all times; only your line's study's (a move it shares with another opening: not that one's word)
   const fen = d ? d.fens[d.fens.length - 1] : EXPLORER_START;
@@ -13777,7 +13818,7 @@ function renderRepertoire_(){
     ${REP_SIDES_ROOM}
     ${stackedPanel(`
       ${repMvIn(d ? repMovesText(d) || 'Start position' : '')}
-      <p class="prompt rep-prompt">${prompt}</p>
+      <p class="prompt rep-prompt${d && d.done && (d.clean || d.allDone) ? ' line-ok' : ''}">${prompt}</p>
       <p class="rep-note">${showNote ? escHtml(note) : ''}</p>
       <div class="actions-row ${steps ? 'xp-nav rep-drill' : 'split'}">${actions}</div>`, [])}`;
   // a long line: its end in view, or where you scrolled it to (kept through redraws, until the next move); the

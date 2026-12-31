@@ -353,7 +353,7 @@ function repLineScore(ch, now){
 // The line played to its end: graded as a whole (all found first time: the next step; otherwise checked for today,
 // back to the first step, one more miss)
 function repLineGrade(d){
-  const ch = d.chunk; if(!ch || d.graded) return; d.graded = true;
+  const ch = d.chunk; if(!ch || d.graded) return; d.graded = true; const due = BETA ? repCounts().due : 0;
   stat('rep', { a:'line', src:d.c, n1:repSummary(d) ? 0 : 1 });   // (usage: a line drilled to its end, clean or not)
   const st = repLineSt(ch) || [0, 0, 0, 0, 0], now = Date.now(), checked = st[2] && st[1] > now, gaps = repGaps(), day = repMidnight(now);
   const clean = d.marks.length && d.marks.every(x=>x===2);
@@ -362,6 +362,7 @@ function repLineGrade(d){
         return [box, Math.max(checked ? st[1] : 0, day + gaps[box - 1] * REP_DAY), st[2] + 1, now, (st[4] || 0) / 2]; })()
     : [0, day + REP_DAY, st[2] + 1, now, (st[4] || 0) + 1];
   repSave();
+  if(BETA){ d.clean = clean; d.allDone = due > 0 && !repCounts().due; }   // (lineDone: its tick, its sound)
 }
 const repColours = ()=>rep.c==='both' ? ['w', 'b'] : [rep.c];
 // Lines: every way through your study (your move where it's yours, each of the opponent's replies), cut where its
@@ -773,7 +774,7 @@ function renderRepertoire_(){
   if(!rep.drill){ repStart(); repIntro(); }
   const app = document.getElementById('app'), d = rep.drill, p = repPos(), cn = repCounts(), o = repStore.o;
   const colourSel = repColourSel();
-  const prompt = !d ? 'No lines in your repertoire yet.' : d.done ? `Line complete${repSummary(d) ? ': ' + repSummary(d) : ''}.` : d.wait ? '…' : (d.wrong && d.wrong.checking ? 'Not the move: evaluating…' : d.msg || 'Your move?');
+  const prompt = !d ? 'No lines in your repertoire yet.' : d.done && (d.clean || d.allDone) ? LINE_TICK + `<span>${d.allDone ? 'All done for today.' : 'Line complete, no mistakes.'}</span>` : d.done ? `Line complete${repSummary(d) ? ': ' + repSummary(d) : ''}.` : d.wait ? '…' : (d.wrong && d.wrong.checking ? 'Not the move: evaluating…' : d.msg || 'Your move?');
   // the comment: the study's, on the move just played (a wrong move: the study's word on it), with its marks; one
   // toggle, at all times; only your line's study's (a move it shares with another opening: not that one's word)
   const fen = d ? d.fens[d.fens.length - 1] : EXPLORER_START;
@@ -812,7 +813,7 @@ function renderRepertoire_(){
     ${REP_SIDES_ROOM}
     ${stackedPanel(`
       ${repMvIn(d ? repMovesText(d) || 'Start position' : '')}
-      <p class="prompt rep-prompt">${prompt}</p>
+      <p class="prompt rep-prompt${d && d.done && (d.clean || d.allDone) ? ' line-ok' : ''}">${prompt}</p>
       <p class="rep-note">${showNote ? escHtml(note) : ''}</p>
       <div class="actions-row ${steps ? 'xp-nav rep-drill' : 'split'}">${actions}</div>`, [])}`;
   // a long line: its end in view, or where you scrolled it to (kept through redraws, until the next move); the
