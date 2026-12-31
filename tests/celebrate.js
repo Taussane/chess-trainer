@@ -13,7 +13,7 @@ const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL 
   // today's position or yesterday's: odd days Candidate moves, even ones Move selection. how: 'full' (all right), 'miss' (the game move not found)
   const play = async (p, a, how) => { await p.evaluate(a => { const d = dayNo() + 1000; openDaily((d % 2 ? 'candidates' : 'final') === a ? d : d + 1); }, a); await p.waitForTimeout(700); if (a === 'final') await p.waitForFunction(() => Array.isArray(finalMoves(pos())));
     await p.evaluate(([a, how]) => { const q = pos(), s = st(a);
-      if (a === 'candidates') { const t = candEvals[q.key][3].split(',').map(x => x.split(':')[0]); s.picks = (how === 'miss' ? [t[1], t[2], t[3]] : [t[0], t[1], t[2]]).map((u, i) => ({ id: 'c_' + u, san: sanForUci(q.fen, u), from: u.slice(0, 2), to: u.slice(2, 4), uci: u, slot: i })); }
+      if (a === 'candidates') { const t = candEvals[q.key][3].split(',').map(x => x.split(':')[0]); s.picks = (how === 'miss' ? [t[1], t[2], t[4]] : [t[0], t[1], t[2]]).map((u, i) => ({ id: 'c_' + u, san: sanForUci(q.fen, u), from: u.slice(0, 2), to: u.slice(2, 4), uci: u, slot: i })); }
       else { const m = finalMoves(q), ev = finalEval(q, m), v = x => moveOutcome(q.fen, x.uci, ev).moverCp; s.order = m.slice().sort((x, y) => v(y) - v(x)).map(x => x.id); if (how === 'miss') s.order.reverse(); s.swapped = true; }
       render(); const c = document.getElementById('check'); c.disabled = false; c.click(); }, [a, how]);
     await p.waitForFunction(a => a === 'final' ? st(a).revDone : st(a).countDone, a, { timeout: 30000 }); };

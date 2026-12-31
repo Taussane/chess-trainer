@@ -46,6 +46,10 @@ const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL 
       extractOwnPositions0(g); return g.positions.filter(x => x.acts.includes('candidates')).map(x => x.ply); });
     const o1 = await own(p); check('your games: 3 good of 5 kept, all 5 or only 1 left out', o1.join() === '10', o1);
     const q = await open('/beta/', phone), l = await q.evaluate(() => ({ n: POOLS.candidates.length, h: [0, 3].map(pickHint) })); check('the beta: the same exercise', l.n === o.n && /^Find three good moves for (White|Black)\.$/.test(l.h[0]) && /^Check when/.test(l.h[1]), l);
+    // the beta's score, on every position and every three of its top 5: 100% exactly when all three are Best or Good, never more for a worse move
+    await q.waitForFunction(() => candEvals); const rule = await q.evaluate(() => { let n = 0; const bad = []; POOLS.candidates.forEach(x => { const ev = knownTop(x); if (!ev) return; n++; const L = ev.lines.map((l, i) => lineGrade(ev.lines[0], l, i === 0).label), P = (...i) => pickAccuracyPct(i.map(k => ev.lines[k]), ev);
+      for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) for (let k = j + 1; k < 5; k++) { const v = P(i, j, k); if ([i, j, k].every(z => /^(Best|Good)$/.test(L[z])) !== (v === 100) || k < 4 && P(i, j, k + 1) > v) bad.push([x.key, i, j, k, L.join(), v]); } }); return { n, bad: bad.length, ex: bad.slice(0, 3) }; });
+    check('the beta: any three good moves make 100%, nothing else does', rule.n > 1500 && !rule.bad, rule);
     if (OUT) { const d = await open('/', desk); await d.screenshot({ path: OUT + '/beta_home_desktop.png' }); await d.evaluate(() => document.querySelector('[data-go="candidates"]').click()); await d.waitForTimeout(1200); await d.screenshot({ path: OUT + '/beta_find_desktop.png' }); await p.evaluate(() => {}); }
     check('no page error', !errs.length, errs.slice(0, 3));
   } catch (e) { bad++; console.log('FAIL', e); } finally { await b.close(); s.kill(); }
