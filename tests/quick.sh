@@ -40,6 +40,7 @@ TESTS=(
   tests/candidates_three.js
   tests/game_mark.js
   tests/celebrate.js
+  tests/effects.js
   tests/own_spacing.js
   tests/one_eval.js
   tests/lichess_review.js

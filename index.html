@@ -713,6 +713,12 @@
   .depth-btn.off{border-style:dashed; background:transparent;} .depth-btn.off b{font-size:.85rem; font-weight:600; opacity:.7;}   /* (the explorer's engine off) */
   .depth-note{position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:5; margin:0; padding:8px 10px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; box-shadow:0 6px 18px var(--shadow); font-size:0.8rem; line-height:1.4; color:var(--text-mute); text-align:center;}   /* over the review, nothing moves */
   .score-num{font-family:var(--font-display); font-size:1.7rem; line-height:1; font-variant-numeric:tabular-nums;}
+  /* The effects (beta): a soft press on buttons and cards, the shine (shineOn), a border's (.shine.edge) */
+  html.beta :is(.btn, .icon-btn, .title-chip, .acct-chip, .chip-btn, .set-opt, .seg-btn){transition:scale .16s cubic-bezier(.3,1.6,.5,1);} html.beta button.card{transition:scale .16s cubic-bezier(.3,1.6,.5,1), background .15s, transform .15s;}
+  html.beta .down.down{scale:.97; transition-duration:.07s;}
+  .shine{position:absolute; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none; z-index:2;} .shine i{position:absolute; top:-20%; bottom:-20%; left:0; width:34%; background:linear-gradient(90deg, transparent, rgba(255,255,255,.8), transparent);}
+  .shine.edge{inset:-1px; overflow:visible;} .shine.edge.glow{filter:blur(5px); opacity:.7;} .shine.edge > b{position:absolute; inset:0; padding:2px; border-radius:inherit; overflow:hidden; -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;}
+  .shine.edge i{width:40%; background:linear-gradient(90deg, transparent, rgba(255,226,130,.9) 35%, #FFFBE8 50%, rgba(255,226,130,.9) 65%, transparent);}
   .score-num.full{color:var(--system);}   /* (100%: gold, with a bounce and sparks, celebrateFull) */
   @keyframes scorePop{0%,100%{transform:none;} 40%{transform:scale(1.28);}}
   .score-num.full{display:inline-block; transform-origin:20% 60%;}
@@ -2861,16 +2867,17 @@ function pctOrDash(v){ return v!=null ? v+'%' : '—'; }
 function wireDragReorder(listEl, orderArr, onDrop){
   const rows = Array.from(listEl.children);
   const rowH = rows[0] ? rows[0].getBoundingClientRect().height : 0;
-  let dragRow = null, startIndex = -1, hoverIndex = -1, startY = 0;
+  let dragRow = null, startIndex = -1, hoverIndex = -1, startY = 0, settling = false;   // (beta: the other rows glide aside with a tick for each, and the row let go settles in its place)
 
   rows.forEach((row, i)=>{
     row.style.touchAction = 'none';
     row.addEventListener('pointerdown', e=>{
-      if(parseFloat(getComputedStyle(row).opacity) < 0.5) return;   // still fading in: not grabbable yet
+      if(settling || parseFloat(getComputedStyle(row).opacity) < 0.5) return;   // still fading in: not grabbable yet
       holdRender();
       dragRow = row; startIndex = i; hoverIndex = i; startY = e.clientY;
       row.setPointerCapture(e.pointerId);
       row.classList.add('dragging');
+      if(BETA) rows.forEach(r=>{ r.style.transition = r===row ? 'none' : 'transform .17s cubic-bezier(.2,.8,.2,1)'; });
     });
     row.addEventListener('pointermove', e=>{
       if(dragRow!==row) return;
@@ -2879,7 +2886,7 @@ function wireDragReorder(listEl, orderArr, onDrop){
       const shift = Math.round(dy / rowH);
       const newHover = Math.max(0, Math.min(rows.length-1, startIndex + shift));
       if(newHover !== hoverIndex){
-        hoverIndex = newHover;
+        hoverIndex = newHover; if(BETA) knock(0.3, 1.7, 6);
         rows.forEach((r,j)=>{
           if(r===dragRow) return;
           let offset = 0;
@@ -2891,16 +2898,16 @@ function wireDragReorder(listEl, orderArr, onDrop){
     });
     const finish = e=>{
       if(dragRow!==row) return;
-      row.classList.remove('dragging');
-      row.style.transform = '';
-      rows.forEach(r=>{ if(r!==row) r.style.transform=''; });
-      const changed = hoverIndex!==startIndex;
+      const changed = hoverIndex!==startIndex, to = (hoverIndex - startIndex) * rowH, settle = BETA && !CALM();
+      if(settle){ settling = true; row.style.transition = 'transform .16s cubic-bezier(.3,1.4,.5,1)'; row.style.transform = `translateY(${to}px)`; }
+      else { row.classList.remove('dragging'); row.style.transform = ''; rows.forEach(r=>{ if(r!==row) r.style.transform=''; }); }
+      if(BETA && changed) knock(0.45, 1.25, 10);
       if(changed){
         const [id] = orderArr.splice(startIndex,1);
         orderArr.splice(hoverIndex,0,id);
       }
       dragRow = null; startIndex = -1; hoverIndex = -1;
-      onDrop(changed);
+      if(settle) setTimeout(()=>{ if(row.isConnected) onDrop(changed); }, 165); else onDrop(changed);
     };
     row.addEventListener('pointerup', finish);
     row.addEventListener('pointercancel', finish);
@@ -5199,6 +5206,50 @@ function masterFound(s){
   else { e.classList.remove('ban'); say(L({ en:'You found it!', fr:'Vous l\'avez trouvé\u00a0!', de:'Gefunden!', es:'¡La has encontrado!', it:'L\'hai trovata!' })); line.removeAttribute('aria-hidden'); line.appendChild(e); }
   timedFade(e, 0, performance.now() - s.foundAt, 500, 'foundIn', 'cubic-bezier(.3,1.5,.5,1)');
 }
+// ---- The effects (beta) ----
+// The one thing to tap next shines from time to time, at random: the position of the day's border on the home until it's
+// played; Check, with a pulse as it unlocks (Move selection: at the first change of order); Continue and Next line.
+const fxNow = { k:'', t0:-1e9, lit:-1e9, timer:0 }, SHINE_MS = { edge:1100, btn:750 }, PULSE_MS = 520;
+function fxTarget(){
+  if(rushMode || CALM()) return null;
+  if(screen==='home'){ const c = document.querySelector('#app .card[data-daily]'); return c && !c.disabled && !c.querySelector('.pv-done') ? { k:'day', el:c, edge:true, wait:1500, min:6000, max:10000 } : null; }
+  const p = ACTIVITIES.includes(screen) ? curPos : null, n = document.getElementById('nextPos') || document.getElementById('repNext');
+  if(n) return n.closest('.pending') ? null : { k:'next ' + screen + (p ? p.key : ''), el:n, wait:3000, min:7000, max:14000 };
+  const c = p && document.getElementById('check'); if(!c || c.disabled || screen==='final' && !st('final').swapped) return null;
+  return { k:'check ' + screen + p.key, el:c, pulse:true, wait:0, min:7000, max:14000 };
+}
+// After every redraw: a new thing to tap starts its own timing; a shine under way goes on where it was
+function effects(){
+  const t = fxTarget(), now = performance.now(), k = t ? t.k : '';
+  if(k!==fxNow.k){ clearTimeout(fxNow.timer); fxNow.k = k; fxNow.t0 = fxNow.lit = -1e9; if(!t) return; if(t.pulse) fxNow.lit = now; if(t.wait) fxNow.timer = setTimeout(fxShine, t.wait); else { fxShine(); return; } }
+  if(t) fxDraw(t, now);
+}
+function fxShine(){
+  const t = fxTarget(); if(!t || t.k!==fxNow.k) return;
+  fxNow.timer = setTimeout(fxShine, t.min + Math.random()*(t.max - t.min));
+  if(document.hidden) return;
+  fxNow.t0 = performance.now(); fxDraw(t, fxNow.t0);
+}
+function fxDraw(t, now){
+  const at = now - fxNow.t0, lit = now - fxNow.lit;
+  if(at < SHINE_MS[t.edge ? 'edge' : 'btn'] && !t.el.querySelector('.shine')) shineOn(t.el, t.edge, at);
+  if(lit < PULSE_MS && !t.el.dataset.lit){ t.el.dataset.lit = 1; t.el.animate([{ scale:1, boxShadow:'0 0 0 0 rgba(224,185,60,.6)' }, { scale:1.07, offset:.35 }, { scale:1, boxShadow:'0 0 0 12px rgba(224,185,60,0)' }], { duration:PULSE_MS, easing:'ease-out' }).currentTime = lit; }
+}
+function shineOn(el, edge, at){
+  if(getComputedStyle(el).position==='static') el.style.position = 'relative';
+  for(const c of edge ? ['edge glow', 'edge'] : ['']){
+    const w = document.createElement('span'), b = document.createElement('i'); w.className = 'shine ' + c; w.setAttribute('aria-hidden', 'true');
+    if(edge){ const m = document.createElement('b'); m.append(b); w.append(m); } else w.append(b);
+    el.append(w); const a = b.animate([{ transform:'translateX(-120%) skewX(-18deg)' }, { transform:`translateX(${edge ? 270 : 320}%) skewX(-18deg)` }], { duration:SHINE_MS[edge ? 'edge' : 'btn'], easing:'cubic-bezier(.4,0,.4,1)', fill:'both' });
+    a.currentTime = at; a.onfinish = ()=>w.remove();
+  }
+}
+// A button or card held down dips a little, at least long enough to be seen
+if(document.documentElement.classList.contains('beta')) document.addEventListener('pointerdown', e=>{   // (BETA is set further down)
+  const b = !e.button && e.target.closest && e.target.closest('.btn, .icon-btn, .title-chip, .acct-chip, .chip-btn, .set-opt, .seg-btn, button.card'); if(!b || b.disabled) return;
+  b.classList.add('down'); const up = ()=>{ removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); setTimeout(()=>b.classList.remove('down'), 70); };
+  addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+}, true);
 // Move selection review row: grade as plain coloured text, like the Candidate moves lists.
 function reviewRowHtml(m){
   const label = m.outcome ? m.outcome.label : m.na ? '—' : '…';
@@ -7937,6 +7988,7 @@ function render(){
   keepFades();
   syncHistory();
   if(!masterEvals && progressLoaded) setTimeout(loadMasterEvals, 1500);
+  if(BETA) effects();
   reviewOpened();
   if(sfBusy) preemptForOpen();   // a position opened whose search was queued earlier (prepared ahead): it goes now
 }
@@ -12180,7 +12232,8 @@ function celebrateSound(k){
   }catch(e){}
 }
 const soundOn = ()=>!settings.mute;   // (the speaker beside the language: every sound)
-function explorerSound(capture){
+function knock(vol, rate, ms){ explorerSound(false, vol, rate); try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }   // (a row passed or let go: the move's sound, softer and higher, with a light vibration)
+function explorerSound(capture, vol = 1, rate = 1){
   if(!soundOn()) return;
   try{
     xpAudio = xpAudio || new (window.AudioContext || window.webkitAudioContext)();
@@ -12189,12 +12242,12 @@ function explorerSound(capture){
       xpBuffers = {};
       for(const k of ['move', 'capture']){
         const bin = atob(XP_SOUNDS[k]), a = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
-        ac.decodeAudioData(a.buffer, b=>{ xpBuffers[k] = b; if(xpBuffers.wanted===k){ xpBuffers.wanted = null; explorerSound(k==='capture'); } }, ()=>{});
+        ac.decodeAudioData(a.buffer, b=>{ xpBuffers[k] = b; const w = xpBuffers.wanted; if(w && w[0]===k){ xpBuffers.wanted = null; explorerSound(k==='capture', w[1], w[2]); } }, ()=>{});
       }
     }
     const b = xpBuffers[capture ? 'capture' : 'move'];
-    if(!b){ xpBuffers.wanted = capture ? 'capture' : 'move'; return; }   // (the first time: played as soon as it's decoded)
-    const src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start();
+    if(!b){ xpBuffers.wanted = [capture ? 'capture' : 'move', vol, rate]; return; }   // (the first time: played as soon as it's decoded)
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; src.playbackRate.value = rate; g.gain.value = vol; src.connect(g).connect(ac.destination); src.start();
   }catch(e){}
 }
 // Pieces slide to their square (a move, or one step back or forward): one animation across redraws, which
