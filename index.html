@@ -2822,16 +2822,12 @@ function pickAccuracyPct(picksIn, evalData){
   const dist = l => scoreGap(bestCp, moverScore(l), cap);
   const zero = n * cap;                                                  // 0%
   const good = topGoodLines(evalData, n);
-  // The beta's rule (31 Dec 2026): a good move is never penalised. Each pick is worth a third: all of it if Good or Best (so any
-  // three good moves make 100%), else what its distance leaves compared with the 3rd best move's (an Ok one a part, an Inaccuracy none).
-  const isGood = l=>['Best', 'Good'].includes(lineGrade(evalData.lines[0], l, l===evalData.lines[0]).label);
-  if(BETA && n===3 && good.length===3 && good.every(isGood)){
-    const ref = cap - dist(good[2]);
-    const part = l=>isGood(l) ? 1 : ref > 0 && !BAD_GRADES.includes(lineGrade(evalData.lines[0], l, false).label) ? Math.max(0, Math.min(0.9, (cap - dist(l)) / ref)) : 0;   // (an Ok one never in full)
-    return Math.round(100 * picks.reduce((t, l)=>t + part(l), 0) / 3);
-  }
+  // The beta's rule (31 Dec 2026): a good move below the 3rd best counts as the 3rd best (they're that close, and vary from one
+  // search to the next), so the two best and any other good one make 100%.
+  const third = BETA && n===3 && good.length===3 ? dist(good[2]) : null;
+  const lost = l=>third!=null && dist(l) > third && !BAD_GRADES.includes(lineGrade(evalData.lines[0], l, false).label) && lineGrade(evalData.lines[0], l, false).label!=='Ok' ? third : dist(l);
   const full = good.reduce((t,l)=>t+dist(l), 0) + (n - good.length) * cap;    // 100% (always three moves: fewer than three good ones, as in an older link, can still make 100%)
-  const yours = picks.reduce((t,l)=>t+dist(l), 0) + (n - picks.length) * cap;
+  const yours = picks.reduce((t,l)=>t+lost(l), 0) + (n - picks.length) * cap;
   if(zero - full <= 0) return yours <= full ? 100 : 0;
   return Math.round(100 * Math.max(0, Math.min(1, (zero - yours) / (zero - full))));
 }
@@ -5760,7 +5756,7 @@ const FEEDBACK_PILL = `<button class="feedback-badge" data-feedback><svg viewBox
 // The logo's ending: the beta says so. And, tried on the beta: the app on Google Play (Google's own badge,
 // never altered), between Support me and Feedback: on Android, and on computers (Google Play's site installs it on your
 // phone from there); not on iPhones and iPads, nor inside the app itself.
-if(BETA) HELP.candidates.review[0][2] = ["A Best or Good move scores in full: three of them make 100%.", "An Ok move scores a little, an inaccuracy or worse zero."];   // (the beta's rule: pickAccuracyPct)
+if(BETA) HELP.candidates.review[0][2].splice(1, 0, "The two best moves and any other good one make 100%.");   // (the beta's rule: pickAccuracyPct)
 const SITE_TLD = `<span class="tld">${BETA ? 'beta' : '.org'}</span>`;
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=org.chessstrategy.app';
 const playBadge = ()=>BETA && !IN_PLAY && !isIOS() ? `<a class="play-badge" href="${PLAY_URL}" target="_blank" rel="noopener" data-no-i18n aria-label="Get it on Google Play"><img src="vendor/google-play/${LANG}.svg" width="101" height="30" alt=""></a>` : '';
@@ -8699,7 +8695,7 @@ const I18N_FR = new Map(Object.entries(/*I18N_FR*/{
 "Arrows": "Flèches",
 "Notation": "Notation",
 "Coordinates": "Coordonnées",
-"A Best or Good move scores in full: three of them make 100%.": "Un coup Meilleur ou Bon rapporte tous ses points : trois font 100 %.",
+"The two best moves and any other good one make 100%.": "Les deux meilleurs coups et n'importe quel autre bon coup font 100 %.",
 "Sounds": "Sons",
 "Board hue": "Teinte",
 "Support": "Soutenir",
@@ -9521,7 +9517,7 @@ const I18N_DE = new Map(Object.entries(/*I18N_DE*/{
 "Arrows": "Pfeile",
 "Notation": "Notation",
 "Coordinates": "Koordinaten",
-"A Best or Good move scores in full: three of them make 100%.": "Ein bester oder guter Zug zählt voll: drei davon ergeben 100 %.",
+"The two best moves and any other good one make 100%.": "Die zwei besten Züge und ein beliebiger weiterer guter Zug ergeben 100 %.",
 "Sounds": "Töne",
 "Board hue": "Farbton",
 "Support": "Unterstützen",
@@ -10215,7 +10211,7 @@ const I18N_ES = new Map(Object.entries(/*I18N_ES*/{
 "Arrows": "Flechas",
 "Notation": "Notación",
 "Coordinates": "Coordenadas",
-"A Best or Good move scores in full: three of them make 100%.": "Una jugada Mejor o Buena puntúa al completo: tres dan el 100 %.",
+"The two best moves and any other good one make 100%.": "Las dos mejores jugadas y cualquier otra buena dan el 100 %.",
 "Sounds": "Sonidos",
 "Board hue": "Tono",
 "Support": "Apoyar",
@@ -10909,7 +10905,7 @@ const I18N_IT = new Map(Object.entries(/*I18N_IT*/{
 "Arrows": "Frecce",
 "Notation": "Notazione",
 "Coordinates": "Coordinate",
-"A Best or Good move scores in full: three of them make 100%.": "Una mossa Migliore o Buona vale il punteggio pieno: tre fanno il 100%.",
+"The two best moves and any other good one make 100%.": "Le due mosse migliori e un'altra buona qualsiasi fanno il 100%.",
 "Sounds": "Suoni",
 "Board hue": "Tonalità",
 "Support": "Sostieni",
