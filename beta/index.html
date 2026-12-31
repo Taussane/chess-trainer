@@ -5210,21 +5210,23 @@ function masterFound(s){
 }
 // ---- The effects (beta) ----
 // The one thing to tap next shines from time to time, at random: the position of the day's border on the home until it's
-// played; Check, as it unlocks, with a pulse if it was disabled (Move selection: at the first change of order); Continue and Next line, once
-// they have faded in.
-const fxNow = { k:'', t0:-1e9, lit:-1e9, timer:0 }, SHINE_MS = { edge:1700, btn:750 }, PULSE_MS = 520;
+// played; Check, with a pulse, as it unlocks (enabled from the start, or come back to: from time to time only); Continue and Next
+// line, once they have faded in.
+const fxNow = { k:'', t0:-1e9, lit:-1e9, timer:0 }, SHINE_MS = { edge:1000, btn:750 }, PULSE_MS = 520;
 function fxTarget(){
   if(rushMode || CALM()) return null;
   if(screen==='home'){ const c = document.querySelector('#app .card[data-daily]'); return c && !c.disabled && !c.querySelector('.pv-done') ? { k:'day', el:c, edge:true, wait:1500, min:6000, max:10000 } : null; }
   const p = ACTIVITIES.includes(screen) ? curPos : null, n = document.getElementById('nextPos') || document.getElementById('repNext');
   if(n) return n.closest('.pending') ? null : { k:'next ' + screen + (p ? p.key : ''), el:n, wait:SLIDE_MS, min:7000, max:14000 };
-  const c = p && document.getElementById('check'); if(!c || c.disabled || screen==='final' && !st('final').swapped) return null;
-  return { k:'check ' + screen + p.key, el:c, pulse:screen==='candidates' || !!st('final').checkOff, wait:0, min:7000, max:14000 };
+  const c = p && document.getElementById('check'); if(!c || c.disabled) return null;
+  return { k:'check ' + screen + p.key, el:c, s:st(screen), min:7000, max:14000 };
 }
 // After every redraw: a new thing to tap starts its own timing; a shine under way goes on where it was
 function effects(){
   const t = fxTarget(), now = performance.now(), k = t ? t.k : '';
-  if(k!==fxNow.k){ clearTimeout(fxNow.timer); fxNow.k = k; fxNow.t0 = fxNow.lit = -1e9; if(!t) return; if(t.pulse) fxNow.lit = now; if(t.wait) fxNow.timer = setTimeout(fxShine, t.wait); else { fxShine(); return; } }
+  if(k!==fxNow.k){ clearTimeout(fxNow.timer); fxNow.k = k; fxNow.t0 = fxNow.lit = -1e9; if(!t) return;
+    if(t.s && t.s.checkOff){ t.s.checkOff = false; fxNow.lit = now; fxShine(); return; }   // (just unlocked)
+    fxNow.timer = setTimeout(fxShine, t.wait || t.min + Math.random()*(t.max - t.min)); }
   if(t) fxDraw(t, now);
 }
 function fxShine(){
@@ -5587,9 +5589,9 @@ function startReplay(a){
   replayMode = true; routine = false; testMode = false; replayIdx = 0;
   openReplayAt(0);
 }
-function openReplayAt(i){
+function openReplayAt(i, s0){   // (s0: its state, when it's not to be played)
   const e = replayQueue[i], t = 'x-' + e.a;
-  orders[t] = [e.pos]; seqBy[t] = 0; store[t] = {};
+  orders[t] = [e.pos]; seqBy[t] = 0; store[t] = s0 ? { [e.pos.key]: s0 } : {};
   delete poolShuffleCache['final' + t + e.pos.key];
   openActivity(e.a);
 }
@@ -5663,6 +5665,7 @@ function levelNow(a){
 // review shows: the level after this position and how much it moved.
 function recordResult(s, a, acc){
   if(s.rec || acc==null) return;
+  if(s.back!=null){ const l = levelNow(a); s.rec = { n: l.n, level: l.level, delta: null, rated: l.rated }; return; }   // (today's answer shown again: counted already)
   if(rushMode){ s.rec = { rush: true }; rushScored(a, pos(), acc); return; }   // (a rush's positions count in its run only)
   markPlayed(pos().key);
   if(testMode){ s.rec = { test:true }; return; }   // test positions never count
@@ -5671,6 +5674,7 @@ function recordResult(s, a, acc){
   // average at the time, so the position is on your missed list until played well again.
   const r = { a, acc: Math.round(acc), ts: Date.now(), src: pos().gameId ? 'mine' : 'masters', key: pos().key, miss: before.level!=null && acc < before.level };
   if(isOwner()){ const ms = timeSpent(s); if(ms!=null) r.ms = ms; }   // (the owner: the time it took, for his Timing section)
+  if(dailyNow()) r.ans = (a==='candidates' ? s.picks.map(m=>m.uci) : s.order).join();   // (the position of the day: your answer, shown when it's opened again)
   results.push(r);
   stat('pos', { a, acc: r.acc, src: r.src, n1: dailyNow() ? 2 : routine ? 1 : 0, n2: a!=='imbalances' && reviewDepth ? reviewDepth : 0 });   // (anonymous usage count; n2: the search's depth)
   if(resultsDb) resultsDb.add(r).catch(()=>{});
@@ -6079,12 +6083,21 @@ function dailyToday(d = dayNo()){
   const a = ((d % 2) + 2) % 2 ? 'candidates' : 'final', list = DAILY[a]; if(!list || !list.length) return null;
   const n = list.length, e = list[((Math.floor(d / 2) % n) + n) % n], p = masterPosAt('g' + e[0], e[1]); if(!p) return null;
   const r = results.find(x=>x.a===a && x.key===p.key && dayNo(x.ts)===d);
-  return { a, p, d, acc: r ? r.acc : null };
+  return { a, p, d, acc: r ? r.acc : null, ans: r && r.ans || null };
 }
-function openDaily(d){
-  const t = dailyToday(d); if(!t) return; stat('daily');   // (opened, by any way: the metrics' completion)
+// Played already (beta): straight to the reveal, with the answer given then (dailyBack). Its evaluations are waited for, 2 s at most.
+function dailyBack(t){
+  const o = { checked:true, back:t.acc, boardTouched:true, fullAt:-1e9, foundAt:-1e9, t0:activeNow() }, us = t.ans.split(',');   // (celebrated once, when it was played)
+  introKey = t.a + '|' + t.p.key;   // (the last move isn't played again)
+  return t.a==='final' ? { ...o, order:us, swapped:true, revAt:null, revDone:false }
+    : { ...o, picks:us.map((u, i)=>({ id:'c_' + u, san:sanForUci(t.p.fen, u), from:u.slice(0, 2), to:u.slice(2, 4), uci:u, slot:i })), sortDone:false, countStarted:false, countDone:false, sortStarted:false, topAt:null };
+}
+function openDaily(d, tries = 0){
+  const t = dailyToday(d); if(!t) return; const back = BETA && !!t.ans, known = ((t.a==='final' ? masterEvals : candEvals) || {})[t.p.key];
+  if(back && !known && tries < 20){ const at = screen; loadMasterEvals(); setTimeout(()=>{ if(screen===at) openDaily(d, tries + 1); }, 100); return; }
+  if(!back) stat('daily');   // (opened, by any way: the metrics' completion)
   dailyOpen = t.d; sharedOpen = t.a; replayQueue = [{ a: t.a, key: t.p.key, pos: t.p }]; replayMode = true; routine = false; testMode = false; replayIdx = 0;
-  openReplayAt(0);
+  openReplayAt(0, back && known ? dailyBack(t) : null);
 }
 const dailyNow = ()=>{ if(dailyOpen==null || !replayMode) return null; const t = dailyToday(dailyOpen); let p = null; try{ p = pos(); }catch(e){} return t && p && p.key===t.p.key ? t : null; };
 // A small board (a card's preview): from the side to play, its last move highlighted; Move selection's four moves
@@ -7477,7 +7490,7 @@ function renderCandidates(){
       r.color = r.muted ? 'var(--text-mute)' : picked ? cols[picked.slot] : TOP_COLS[nextTop++];
       return r;
     }) : [];
-    const acc = pickAccuracyPct(s.picks, ev);
+    const acc = ev && s.back!=null ? s.back : pickAccuracyPct(s.picks, ev);
     // Both lists are always shown; the two headers only switch each list's arrows on the board.
     // By default only your own moves are drawn, so the board doesn't start out crowded.
     const showMine = s.showMine!==false, showTop = !!s.showTop;
@@ -7599,6 +7612,7 @@ function renderCandidates(){
     listEl.appendChild(row);
   });
   introFade(s, ['candHint', 'candCheckRow']);
+  if(document.getElementById('check').disabled) s.checkOff = true;
   document.getElementById('check').onclick = ()=>{ s.checked = true; s.ref = undefined; s.tc = activeNow(); rushPause(); s.sortDone = false; s.countStarted = false; s.countDone = false; s.sortStarted = false; s.topAt = null; selSquare = null; candidatesEval(p, s.picks); render(); };
   wireCommon('candidates', false);
 }
@@ -7772,7 +7786,7 @@ function renderFinal(){
     rows.forEach(r=>{ r.na = (!!ev || failed) && !r.outcome; });
     const cpById = {};
     rows.forEach(r=>{ cpById[r.id] = r.outcome ? r.outcome.moverCp : null; });
-    const acc = ev ? rankAccuracyPct(s.order, cpById) : null;
+    const acc = ev ? s.back ?? rankAccuracyPct(s.order, cpById) : null;
     // The reveal, timed from when the evaluation is in (so re-renders pick it up mid-way):
     //   1. each move's grade + score (and the Best highlight, on its row) fades in, row 1 to 4;
     //   2. then the accuracy counts up from 0%;
@@ -7874,7 +7888,7 @@ function renderFinal(){
   rankedEl.classList.toggle('hinting', !s.rankTouched && hintsOn('final'));
   if(!s.rankTouched && hintsOn('final')){ rankedEl.addEventListener('pointerdown', ()=>{ if(!s.rankTouched){ s.rankTouched = true; hintStop(); } }, { capture:true, once:true }); hintStart(Math.max(HINT_PAUSE, tLast + SLIDE_MS - introEl + HINT_PAUSE)); }
   wireDragReorder(rankedEl, s.order, changed=>{ s.moved = true; if(changed) s.swapped = true; render(); });
-  if(document.getElementById('check').disabled) s.checkOff = true;   // (a newcomer's: it pulses once it unlocks)
+  if(document.getElementById('check').disabled) s.checkOff = true;   // (a newcomer's: it pulses and shines once it unlocks)
   document.getElementById('check').onclick = ()=>{ s.checked = true; s.tc = activeNow(); rushPause(); s.revAt = null; s.revDone = false; render(); };
   wireCommon('final', false);
 }
