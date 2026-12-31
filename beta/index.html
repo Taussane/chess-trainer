@@ -843,6 +843,7 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .game-mark{width:12px; height:12px; flex:none; fill:var(--accent); vertical-align:-1px; margin-right:4px;}
   .mini-game{width:1ch; font-size:0.85rem; display:flex; justify-content:center;}   /* (in place of the row's number, as wide) */
   .mini-game .game-mark{width:14px; height:15px; margin:0 -4px;}
+  .mini-game.in{animation:rowIn .5s ease-out both;}   /* (with Best's highlight) */
   .mini-row .num{opacity:.6; font-size:0.85rem; font-variant-numeric:tabular-nums;}
   .mini-row.best-row{background:var(--best-row); border-left-color:var(--system);}
   .mini-row.best-in{animation:bestIn .5s ease-out both;}
@@ -5156,9 +5157,9 @@ function reviewRowHtml(m){
 // (same colour as its arrow), the grade and evaluation sit stacked on the right.
 function miniRowHtml(m, highlight, fadeIn){
   const label = m.outcome ? m.outcome.label : m.na ? '—' : '…';
-  const best = highlight && label==='Best', game = m.outcome && m.uci===pos().hist.uci;   // (the game move's mark comes with the grades)
+  const best = highlight && label==='Best', game = highlight && m.outcome && m.uci===pos().hist.uci;   // (the game move's mark comes with Best's highlight, the number until then)
   return `<div class="mini-row${game ? ' game' : ''}${best ? ' best-row' : ''}${best && fadeIn ? ' best-in' : ''}${m.muted ? ' muted' : ''}" data-key="${m.from}${m.to}">
-      ${game ? `<span class="mini-game" role="img" aria-label="${gameMoveName()}" title="${gameMoveName()}">${GAME_MARK}</span>` : `<span class="num">${m.num}</span>`}
+      ${game ? `<span class="mini-game${fadeIn ? ' in' : ''}" role="img" aria-label="${gameMoveName()}" title="${gameMoveName()}">${GAME_MARK}</span>` : `<span class="num">${m.num}</span>`}
       <span class="move-chip" style="background:${m.color}">${chipSan(m.san, pos().side)}</span>
       <span class="mini-result"><span class="mini-label" style="${m.outcome ? 'color:'+labelColor(label) : ''}">${label}</span><span class="move-eval">${m.outcome ? fmtSigned(m.outcome) : m.na ? '' : '…'}</span></span>
     </div>`;
@@ -7408,7 +7409,7 @@ function renderCandidates(){
       document.querySelectorAll('.review-col')[1]?.querySelectorAll('.mini-row')
         .forEach(r=>timedFade(r, 30, el, TOP_FADE, 'rowIn', SORT_EASE));   // same start, length and curve as the re-order
       // ...and the grades + scores of your own moves fade in with them, all at once.
-      document.querySelectorAll('.review-col')[0]?.querySelectorAll('.mini-result, .mini-game')
+      document.querySelectorAll('.review-col')[0]?.querySelectorAll('.mini-result')
         .forEach(r=>timedFade(r, 30, el, TOP_FADE, 'rowIn', SORT_EASE));
     }
     s.justSorted = false; s.justCounted = false;
