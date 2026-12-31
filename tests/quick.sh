@@ -39,6 +39,7 @@ TESTS=(
   tests/repertoire_fenimport.js
   tests/candidates_three.js
   tests/game_mark.js
+  tests/celebrate.js
   tests/own_spacing.js
   tests/one_eval.js
   tests/lichess_review.js

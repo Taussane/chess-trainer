@@ -710,6 +710,16 @@
   .depth-btn.off{border-style:dashed; background:transparent;} .depth-btn.off b{font-size:.85rem; font-weight:600; opacity:.7;}   /* (the explorer's engine off) */
   .depth-note{position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:5; margin:0; padding:8px 10px; background:var(--panel-2); border:1px solid var(--border); border-radius:8px; box-shadow:0 6px 18px var(--shadow); font-size:0.8rem; line-height:1.4; color:var(--text-mute); text-align:center;}   /* over the review, nothing moves */
   .score-num{font-family:var(--font-display); font-size:1.7rem; line-height:1; font-variant-numeric:tabular-nums;}
+  .score-num.full{color:var(--system);}   /* (100%: gold, with a bounce and sparks, celebrateFull) */
+  @keyframes scorePop{0%,100%{transform:none;} 40%{transform:scale(1.28);}}
+  .score-num.full{display:inline-block; transform-origin:20% 60%;}
+  .spark{position:fixed; z-index:40; width:6px; height:6px; margin:-3px; border-radius:1px; pointer-events:none;}
+  /* The position of the day, the master's move found: a banner under the board, or beside the player's name (masterFound) */
+  .found{display:flex; align-items:center; gap:7px; color:var(--system); font-weight:600; font-size:.85rem; white-space:nowrap;}
+  .found .game-mark{margin:0; fill:currentColor;}
+  .found.ban{position:absolute; z-index:3; padding:5px 14px; border-radius:16px; border:1px solid color-mix(in srgb, var(--system) 50%, transparent); background:var(--best-row); pointer-events:none;}
+  .pl-line > .found{margin-left:auto; gap:5px; font-size:inherit;}
+  @keyframes foundIn{from{opacity:0; transform:translateY(5px) scale(.94);}}
   .score-label{color:var(--text-mute); font-size:0.86rem;}
 
   .prompt{margin:0; font-size:1rem; line-height:1.45;}
@@ -5140,6 +5150,48 @@ function boardHtml(){
 }
 // What the game move is called: yours in your own games
 const gameMoveName = ()=>pos().gameId && (myGames.find(g=>g.id===pos().gameId) || {}).me===pos().side ? 'Your move' : 'Game move';
+// ---- Celebrations (beta) ----
+// 100%: the score turns gold and bounces, sparks fly out of it, once a review
+const CALM = ()=>!!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function celebrateFull(s, el){
+  if(!el || !el.classList.contains('full')) return;
+  if(s.fullAt==null){ s.fullAt = performance.now(); if(!CALM() && !rushMode) sparksFrom(el); }
+  timedFade(el, 0, performance.now() - s.fullAt, 500, 'scorePop', 'cubic-bezier(.3,1.6,.5,1)');
+}
+function sparksFrom(el){
+  const b = el.getBoundingClientRect(), x = b.left + b.width/2, y = b.top + b.height/2, cols4 = ['var(--system)', '#FFF1B8', 'var(--accent)', 'var(--text)'];
+  for(let i=0; i<22; i++){
+    const e = document.createElement('i'), a = -Math.PI * (0.04 + 0.92*Math.random()), d = 45 + 75*Math.random(), dx = Math.cos(a)*d, dy = Math.sin(a)*d, t = 540*Math.random();
+    e.className = 'spark'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = `left:${x}px; top:${y}px; background:${cols4[i%4]}`; document.body.appendChild(e);
+    e.animate([{ transform:'none', opacity:1 }, { transform:`translate(${dx}px,${dy}px) rotate(${t/2}deg)`, opacity:1, offset:0.45, easing:'ease-in' }, { transform:`translate(${dx*1.25}px,${dy+70}px) rotate(${t}deg) scale(.5)`, opacity:0 }],
+      { duration: 900 + 400*Math.random(), easing:'cubic-bezier(.1,.8,.3,1)' }).onfinish = ()=>e.remove();
+  }
+}
+// The position of the day: the master's name when their move is found (one of your three in Candidate moves, ranked 1st in Move selection)
+function foundMaster(){
+  if(!BETA || !dailyNow()) return null;
+  const p = pos(), s = st(screen), names = (p.title || '').split(' – '); if(!s.checked || names.length!==2) return null;
+  const mine = screen==='candidates' ? s.picks.map(m=>m.uci) : screen==='final' && s.order ? [s.order[0]] : [];
+  return mine.includes(p.hist.uci) ? names[p.side==='w' ? 0 : 1] : null;
+}
+const deName = n=>(/^[AEIOUÀ-ÅÈ-ËÌ-ÏÒ-ÖÙ-Ü]/.test(n) ? "d'" : 'de ') + n;   // (French: d'Anand, de Kramnik)
+// Said as the accuracy starts counting: a banner in the room under the board, or, where there isn't enough, by the player's name
+function masterFound(s){
+  document.querySelectorAll('.found').forEach(e=>e.remove());
+  const n = foundMaster(), col = document.querySelector('#app .board-col'), app = document.getElementById('app'); if(!n || !col) return;
+  const line = col.lastElementChild, panel = document.querySelector('#app .panel'); if(!line || !panel) return;
+  if(s.foundAt==null) s.foundAt = performance.now();
+  const e = document.createElement('div'); e.className = 'found ban'; e.setAttribute('role', 'status'); e.dataset.noI18n = '';
+  const say = t=>{ e.innerHTML = GAME_MARK + `<span>${escHtml(t)}</span>`; };
+  say(L({ en:`You found ${n}'s move!`, fr:`Vous avez trouvé le coup ${deName(n)}\u00a0!`, de:`Du hast den Zug von ${n} gefunden!`, es:`¡Has encontrado la jugada de ${n}!`, it:`Hai trovato la mossa di ${n}!` }));
+  if(getComputedStyle(app).position==='static') app.style.position = 'relative';
+  e.style.left = e.style.top = '0'; app.appendChild(e);
+  const l = line.getBoundingClientRect(), b = col.querySelector('.board-outer').getBoundingClientRect(), pn = panel.getBoundingClientRect(), o = e.getBoundingClientRect(), box = [e.offsetWidth, e.offsetHeight];
+  const top = Math.max(l.bottom, b.bottom), end = pn.top >= top ? pn.top : window.innerHeight;   // (the panel under the board, or beside it)
+  if(end - top >= box[1] + 12 && box[0] <= b.width){ e.style.left = b.left + b.width/2 - box[0]/2 - o.left + 'px'; e.style.top = top + (Math.min(end - top, 70) - box[1])/2 - o.top + 'px'; }
+  else { e.classList.remove('ban'); say(L({ en:'You found it!', fr:'Vous l\'avez trouvé\u00a0!', de:'Gefunden!', es:'¡La has encontrado!', it:'L\'hai trovata!' })); line.removeAttribute('aria-hidden'); line.appendChild(e); }
+  timedFade(e, 0, performance.now() - s.foundAt, 500, 'foundIn', 'cubic-bezier(.3,1.5,.5,1)');
+}
 // Move selection review row: grade as plain coloured text, like the Candidate moves lists.
 function reviewRowHtml(m){
   const label = m.outcome ? m.outcome.label : m.na ? '—' : '…';
@@ -7383,7 +7435,7 @@ function renderCandidates(){
       ${posBar()}
       ${boardHtml()}
       ${stackedPanel(`
-        <div class="score"><span class="score-num" id="candAcc">${s.countDone ? pctOrDash(acc) : s.countStarted ? '0%' : '—'}</span><span class="score-label" id="candAccLabel">${failed ? 'Engine unavailable' : s.countStarted || s.countDone ? 'Accuracy' : 'Evaluating…'}</span>${levelChip(s, s.countDone, s.justCounted)}${depthBtnHtml(ev0, p.fen)}${depthNoteHtml(s, ev, p.fen)}</div>
+        <div class="score"><span class="score-num${BETA && s.countDone && acc===100 ? ' full' : ''}" id="candAcc">${s.countDone ? pctOrDash(acc) : s.countStarted ? '0%' : '—'}</span><span class="score-label" id="candAccLabel">${failed ? 'Engine unavailable' : s.countStarted || s.countDone ? 'Accuracy' : 'Evaluating…'}</span>${levelChip(s, s.countDone, s.justCounted)}${depthBtnHtml(ev0, p.fen)}${depthNoteHtml(s, ev, p.fen)}</div>
         <div class="review-cols">
           ${col('Your moves', 'mine', showMine, mine, '')}
           ${col('Top 3 moves', 'top', showTop, top, failed ? 'Unavailable' : 'Evaluating…')}
@@ -7410,6 +7462,7 @@ function renderCandidates(){
       document.querySelectorAll('.review-col')[0]?.querySelectorAll('.mini-result')
         .forEach(r=>timedFade(r, 30, el, TOP_FADE, 'rowIn', SORT_EASE));
     }
+    celebrateFull(s, document.getElementById('candAcc')); if(s.sortDone) masterFound(s);
     s.justSorted = false; s.justCounted = false;
     if(canSort && !s.sortStarted){ s.sortStarted = true; recordResult(s, 'candidates', acc); animateSort(s, mine, acc); }
     return;
@@ -7679,7 +7732,7 @@ function renderFinal(){
       ${posBar()}
       ${boardHtml()}
       ${stackedPanel(`
-        <div class="score"><span class="score-num" id="finalAcc">${scoreText}</span><span class="score-label" id="finalAccLabel">${failed ? 'Engine unavailable' : counting ? 'Accuracy' : 'Evaluating…'}</span>${levelChip(s, s.revDone, s.justDone)}${depthBtnHtml(ev0, p.fen)}${depthNoteHtml(s, ev, p.fen)}</div>
+        <div class="score"><span class="score-num${BETA && s.revDone && acc===100 ? ' full' : ''}" id="finalAcc">${scoreText}</span><span class="score-label" id="finalAccLabel">${failed ? 'Engine unavailable' : counting ? 'Accuracy' : 'Evaluating…'}</span>${levelChip(s, s.revDone, s.justDone)}${depthBtnHtml(ev0, p.fen)}${depthNoteHtml(s, ev, p.fen)}</div>
         <div id="reviewRows" class="rev-list">${rows.map(reviewRowHtml).join('')}</div>
         <div class="actions-row split${s.revDone ? (s.justDone ? ' fade-in' : '') : failed ? '' : ' pending'}">${firstVisit ? allExercisesBtn() : lichessLink(p)}<button class="btn" id="nextPos">${nextLabel()}</button></div>`, ghostFinal(), engineErrorBanner())}`;
     renderBoard(document.getElementById('board'), bs, p.last);
@@ -7687,6 +7740,7 @@ function renderFinal(){
     fadeOnce(s, 'score', reviewPart('.score'));   // "— Evaluating…", as the review opens
     wireDepthBtn(s);
     wireCommon('final', true);
+    celebrateFull(s, document.getElementById('finalAcc')); if(counting && ready) masterFound(s);
     s.justDone = false;
     // Until the evaluation is in, each move's grade, score and badges (Game move...) stay hidden: they fade in
     // with the reveal, never shown before it.
@@ -7709,6 +7763,7 @@ function renderFinal(){
             const num = document.getElementById('finalAcc'), lab = document.getElementById('finalAccLabel');
             if(num) num.textContent = Math.round(acc * easeOut((t - tCount)/COUNT_MS)) + '%';
             if(lab) lab.textContent = 'Accuracy';
+            if(s.foundAt==null) masterFound(s);
           }
           requestAnimationFrame(tick);
         };
@@ -7838,7 +7893,7 @@ function fitPosTitles(){
     }
   }
 }
-addEventListener('resize', ()=>requestAnimationFrame(()=>{ fitPosTitles(); fitHomeMore(); fitHomeTop(); }));
+addEventListener('resize', ()=>requestAnimationFrame(()=>{ fitPosTitles(); fitHomeMore(); fitHomeTop(); if(document.querySelector('.found')) masterFound(st(screen)); }));
 function render(){
   for(const id of ['fbModal', 'gpModal', 'ppModal', 'flModal', 'cnModal']){ const m = document.getElementById(id); if(m && m.dataset.scr!==screen) m.remove(); }
   if(renderHeld || selHold){ renderWaiting = true; return; }
@@ -16326,7 +16381,9 @@ async function shareDaily(){
   const t = dailyNow(); if(!t) return;
   if(t.acc==null){ const r = results.filter(x=>x.a===t.a && x.key===t.p.key).pop(); if(r) t.acc = r.acc; }
   const url = location.origin + location.pathname + '?daily';   // (one sentence, in the page's language: the score, or an invitation)
-  const text = t.acc!=null ? tr('I scored {n}% on the position of the day. Can you play like a grandmaster?').replace('{n}', t.acc) : tr('Try the position of the day on ChessStrategy.org.');
+  const who = foundMaster();   // (their move found: said instead of the score, never the move)
+  const text = who ? L({ en:`I found ${who}'s move in the position of the day. Can you?`, fr:`J'ai trouvé le coup ${deName(who)} dans la position du jour. Et toi\u00a0?`, de:`Ich habe in der Stellung des Tages den Zug von ${who} gefunden. Schaffst du das auch?`, es:`He encontrado la jugada de ${who} en la posición del día. ¿Y tú?`, it:`Ho trovato la mossa di ${who} nella posizione del giorno. E tu?` })
+    : t.acc!=null ? tr('I scored {n}% on the position of the day. Can you play like a grandmaster?').replace('{n}', t.acc) : tr('Try the position of the day on ChessStrategy.org.');
   if(navigator.share){ try{ await navigator.share({ title: 'ChessStrategy.org', text, url }); stat('share', { a:'daily', src:'native' }); }catch(e){} return; }
   try{ await navigator.clipboard.writeText(text + '\n' + url); flashNote('Copied: paste it to share'); stat('share', { a:'daily', src:'copy' }); }catch(e){ window.prompt(tr('Copy the link'), text + '\n' + url); }
 }
