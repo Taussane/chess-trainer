@@ -840,6 +840,12 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .col-toggle.on .col-toggle-box{background:var(--accent); border-color:var(--accent);}
   .col-toggle.on .col-toggle-box::after{content:""; position:absolute; left:3.5px; top:0.5px; width:3px; height:7px; border:solid var(--on-accent); border-width:0 2px 2px 0; transform:rotate(45deg);}
   .mini-row{display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:7px; padding:2px 6px 2px 4px; border-bottom:1px solid var(--border); border-left:3px solid transparent; border-radius:5px;}
+  .mini-row.game{grid-template-columns:auto auto auto 1fr;}
+  .game-mark{width:12px; height:12px; flex:none; fill:var(--accent); vertical-align:-1px; margin-right:4px;}
+  .mini-game .game-mark{display:block; width:15px; height:15px; margin:0 0 0 -1px;}
+  .mini-game.low{align-self:end; padding-bottom:3px;}
+  .mini-game.low .game-mark{width:12px; height:12px;}
+  @media (max-width:399px){ .mini-row.game{grid-template-columns:auto auto 1fr;} .mini-row.game .num{display:none;} .mini-game, .mini-game.low{order:-1; align-self:center; padding:0;} .mini-game .game-mark, .mini-game.low .game-mark{width:12px; height:14px; margin:0 -2px;} }   /* (a narrow phone: in place of the row's number) */
   .mini-row .num{opacity:.6; font-size:0.85rem; font-variant-numeric:tabular-nums;}
   .mini-row.best-row{background:var(--best-row); border-left-color:var(--system);}
   .mini-row.best-in{animation:bestIn .5s ease-out both;}
@@ -1999,6 +2005,9 @@ function labelColor(label){
 }
 
 
+// The move played in the game (a master's or yours): its mark in both exercises' reviews, neutral as it can be a mistake
+const GAME_MARK = '<svg class="game-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18.5l-6-4.6-6 4.6z"/></svg>';
+const GAME_MOVE_HELP = GAME_MARK + '<strong>Game move</strong>: played in the game.';
 const GRADES = ["<strong>Best</strong>: the engine's top choice.", "<strong>Good, Ok, Inaccuracy, Mistake, Blunder</strong>: how much winning chance a move gives up."];
 // Help (the ? button): `task` while you answer, `review` once checked. Each is a list of paragraphs:
 // a string, or [heading, text, bullets?] (text may be ''). In a review with an imbalance selected (a
@@ -2036,7 +2045,7 @@ const HELP = {
     ],
     review:[
       ['Score', '', ["Each move is compared with the engine's best.", "An Ok move scores a little, an inaccuracy or worse zero."]],
-      ['Grades', '', GRADES],
+      ['Grades', '', GRADES.concat([GAME_MOVE_HELP])],
       ['Lists', '', ["Tap a list's title to show its arrows.", "Greyed-out moves are inaccuracies or worse."]],
     ],
   },
@@ -2050,7 +2059,7 @@ const HELP = {
     ],
     review:[
       ['Score', '', ["1st place: 50%, 2nd: 30%, 3rd: 20%.", "Each place is compared with the best move left: full points if yours is as good, zero if it's an inaccuracy or worse."]],
-      ['Grades', '', GRADES.concat(["<strong>Game move</strong>: played in the game."])],
+      ['Grades', '', GRADES.concat([GAME_MOVE_HELP])],
     ],
   },
 };
@@ -5123,7 +5132,7 @@ function ghostCandidates(){
 function ghostFinal(){
   const chip = `<span class="move-chip" style="background:var(--text-mute)">Qxd8+</span>`;
   const rank = `<div class="rate-row"><div class="move-tag"><span class="num">1</span>${chip}</div><span class="drag-handle">⠿</span></div>`;
-  const rev = tag=>`<div class="review-row"><div class="move-tag"><span class="num">1</span>${chip}${tag ? '<span class="badges"><span class="badge">Game move</span></span>' : ''}</div><div class="move-result"><span class="grade">Inaccuracy</span><span class="move-eval">−1.6</span></div></div>`;
+  const rev = tag=>`<div class="review-row"><div class="move-tag"><span class="num">1</span>${chip}${tag ? `<span class="badges"><span class="badge">${GAME_MARK}Game move</span></span>` : ''}</div><div class="move-result"><span class="grade">Inaccuracy</span><span class="move-eval">−1.6</span></div></div>`;
   return [
     `<p class="prompt top">Order the moves, best first.</p><div>${rank.repeat(4)}</div><div class="actions-row"><span class="btn">Check</span></div>`,
     `<div class="score"><span class="score-num">100%</span><span class="score-label">Accuracy</span></div><div class="rev-list">${rev(true)}${rev(false).repeat(3)}</div>${GHOST_ACTIONS}`,
@@ -5133,13 +5142,15 @@ function boardHtml(){
   const b = `<div class="board-outer"><div class="board" id="board"></div><svg class="arrows" id="arrows" viewBox="0 0 480 480"></svg></div>`;
   return `<div class="stage"><div class="board-col">${playerLine('top')}${b}${playerLine('bottom')}</div></div>`;
 }
+// What the game move is called: yours in your own games
+const gameMoveName = ()=>pos().gameId && (myGames.find(g=>g.id===pos().gameId) || {}).me===pos().side ? 'Your move' : 'Game move';
 // Move selection review row: grade as plain coloured text, like the Candidate moves lists.
 function reviewRowHtml(m){
   const label = m.outcome ? m.outcome.label : m.na ? '—' : '…';
-  const tags = m.historical ? [pos().gameId && (myGames.find(g=>g.id===pos().gameId) || {}).me===pos().side ? 'Your move' : 'Game move'] : [];
+  const tags = m.historical ? [gameMoveName()] : [];
   const labelStyle = m.outcome ? `color:${labelColor(label)};` : '';
   return `<div class="review-row${label==='Best' ? ' best-row' : ''}">
-      <div class="move-tag"><span class="num">${m.num}</span><span class="move-chip" style="background:${m.color}">${chipSan(m.san, pos().side)}</span>${tags.length ? `<span class="badges">${tags.map(t=>`<span class="badge">${t}</span>`).join('')}</span>` : ''}</div>
+      <div class="move-tag"><span class="num">${m.num}</span><span class="move-chip" style="background:${m.color}">${chipSan(m.san, pos().side)}</span>${tags.length ? `<span class="badges">${tags.map(t=>`<span class="badge">${GAME_MARK}${t}</span>`).join('')}</span>` : ''}</div>
       <div class="move-result"><span class="grade" style="${labelStyle}">${label}</span><span class="move-eval">${m.outcome ? fmtSigned(m.outcome) : m.na ? '—' : '…'}</span></div>
     </div>`;
 }
@@ -5148,11 +5159,12 @@ function reviewRowHtml(m){
 // (same colour as its arrow), the grade and evaluation sit stacked on the right.
 function miniRowHtml(m, highlight, fadeIn){
   const label = m.outcome ? m.outcome.label : m.na ? '—' : '…';
-  const best = highlight && label==='Best';
-  return `<div class="mini-row${best ? ' best-row' : ''}${best && fadeIn ? ' best-in' : ''}${m.muted ? ' muted' : ''}" data-key="${m.from}${m.to}">
+  const best = highlight && label==='Best', game = m.outcome && m.uci===pos().hist.uci;   // (the game move's mark comes with the grades)
+  const low = game && (m.san.length > 4 || BAD_GRADES.includes(label));   // (a long move or grade: the mark lower, beside the evaluation, clear of the grade)
+  return `<div class="mini-row${game ? ' game' : ''}${best ? ' best-row' : ''}${best && fadeIn ? ' best-in' : ''}${m.muted ? ' muted' : ''}" data-key="${m.from}${m.to}">
       <span class="num">${m.num}</span>
       <span class="move-chip" style="background:${m.color}">${chipSan(m.san, pos().side)}</span>
-      <span class="mini-result"><span class="mini-label" style="${m.outcome ? 'color:'+labelColor(label) : ''}">${label}</span><span class="move-eval">${m.outcome ? fmtSigned(m.outcome) : m.na ? '' : '…'}</span></span>
+      ${game ? `<span class="mini-game${low ? ' low' : ''}" role="img" aria-label="${gameMoveName()}" title="${gameMoveName()}">${GAME_MARK}</span>` : ''}<span class="mini-result"><span class="mini-label" style="${m.outcome ? 'color:'+labelColor(label) : ''}">${label}</span><span class="move-eval">${m.outcome ? fmtSigned(m.outcome) : m.na ? '' : '…'}</span></span>
     </div>`;
 }
 
@@ -7400,7 +7412,7 @@ function renderCandidates(){
       document.querySelectorAll('.review-col')[1]?.querySelectorAll('.mini-row')
         .forEach(r=>timedFade(r, 30, el, TOP_FADE, 'rowIn', SORT_EASE));   // same start, length and curve as the re-order
       // ...and the grades + scores of your own moves fade in with them, all at once.
-      document.querySelectorAll('.review-col')[0]?.querySelectorAll('.mini-result')
+      document.querySelectorAll('.review-col')[0]?.querySelectorAll('.mini-result, .mini-game')
         .forEach(r=>timedFade(r, 30, el, TOP_FADE, 'rowIn', SORT_EASE));
     }
     s.justSorted = false; s.justCounted = false;
