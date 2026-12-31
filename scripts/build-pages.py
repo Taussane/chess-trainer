@@ -32,7 +32,7 @@ GUIDES = [
 
 <h2>The exercise</h2>
 <p>Unlike in a tactics puzzle, there isn't a single solution: each position has three or four good moves. Find three.</p>
-<p>Stockfish grades each against its best move: Best, Good, Ok, Inaccuracy, Mistake or Blunder. An Ok move scores a little, an inaccuracy or worse zero.</p>
+<p>Stockfish grades each against its best move: Best, Good, Ok, Inaccuracy, Mistake or Blunder. The two best moves and any other good one make 100%. An Ok move scores a little, an inaccuracy or worse zero.</p>
 """),
     fr=dict(slug='coups-candidats', name='Coups candidats', sub='Trouver trois bons coups',
       title="Les coups candidats aux échecs : trouver plus d'un bon coup",
@@ -50,7 +50,7 @@ GUIDES = [
 
 <h2>L'exercice</h2>
 <p>Contrairement à un puzzle tactique, il n'y a pas qu'une seule solution : chaque position a trois ou quatre bons coups. Trouvez-en trois.</p>
-<p>Stockfish note chacun par rapport à son meilleur coup : Meilleur, Bon, Correct, Imprécision, Erreur ou Gaffe. Un coup Correct rapporte un peu, une imprécision ou pire rien.</p>
+<p>Stockfish note chacun par rapport à son meilleur coup : Meilleur, Bon, Correct, Imprécision, Erreur ou Gaffe. Les deux meilleurs coups et n'importe quel autre bon coup font 100 %. Un coup Correct rapporte un peu, une imprécision ou pire rien.</p>
 """)),
 
   dict(play='final', img='move-selection',

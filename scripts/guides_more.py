@@ -19,7 +19,7 @@ GUIDES_MORE = {
 
 <h2>Die Übung</h2>
 <p>Anders als bei einer Taktikaufgabe gibt es nicht nur eine Lösung: Jede Stellung hat drei oder vier gute Züge. Finde drei.</p>
-<p>Stockfish bewertet jeden im Vergleich zu seinem besten Zug: Bester, Gut, Ok, Ungenauigkeit, Fehler oder Patzer. Ein Ok-Zug bringt ein wenig, eine Ungenauigkeit oder schlechter nichts.</p>
+<p>Stockfish bewertet jeden im Vergleich zu seinem besten Zug: Bester, Gut, Ok, Ungenauigkeit, Fehler oder Patzer. Die zwei besten Züge und ein beliebiger weiterer guter Zug ergeben 100 %. Ein Ok-Zug bringt ein wenig, eine Ungenauigkeit oder schlechter nichts.</p>
 """),
   es=dict(slug='jugadas-candidatas', name='Jugadas candidatas', sub='Encuentra tres buenas jugadas',
     title='Jugadas candidatas en ajedrez: encuentra más de una buena jugada',
@@ -37,7 +37,7 @@ GUIDES_MORE = {
 
 <h2>El ejercicio</h2>
 <p>A diferencia de un problema de táctica, no hay una única solución: cada posición tiene tres o cuatro buenas jugadas. Encuentra tres.</p>
-<p>Stockfish califica cada una frente a su mejor jugada: Mejor, Buena, Aceptable, Imprecisión, Error o Error grave. Una jugada Aceptable suma un poco; una imprecisión o peor, nada.</p>
+<p>Stockfish califica cada una frente a su mejor jugada: Mejor, Buena, Aceptable, Imprecisión, Error o Error grave. Las dos mejores jugadas y cualquier otra buena dan el 100 %. Una jugada Aceptable suma un poco; una imprecisión o peor, nada.</p>
 """),
   it=dict(slug='mosse-candidate', name='Mosse candidate', sub='Trova tre buone mosse',
     title='Le mosse candidate negli scacchi: trova più di una buona mossa',
@@ -55,7 +55,7 @@ GUIDES_MORE = {
 
 <h2>L'esercizio</h2>
 <p>A differenza di un problema di tattica, non c'è una sola soluzione: ogni posizione ha tre o quattro buone mosse. Trovane tre.</p>
-<p>Stockfish valuta ciascuna rispetto alla sua mossa migliore: Migliore, Buona, Accettabile, Imprecisione, Errore o Errore grave. Una mossa Accettabile vale un po', un'imprecisione o peggio niente.</p>
+<p>Stockfish valuta ciascuna rispetto alla sua mossa migliore: Migliore, Buona, Accettabile, Imprecisione, Errore o Errore grave. Le due mosse migliori e un'altra buona qualsiasi fanno il 100%. Una mossa Accettabile vale un po', un'imprecisione o peggio niente.</p>
 """)),
 
 'final': dict(
