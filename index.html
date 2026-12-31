@@ -719,7 +719,6 @@
   .shine{position:absolute; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none; z-index:2;} .shine i{position:absolute; top:-20%; bottom:-20%; left:0; width:34%; background:linear-gradient(90deg, transparent, rgba(255,255,255,.8), transparent);}
   .shine.edge{inset:-1px; overflow:visible;} .shine.edge.glow{filter:blur(5px); opacity:.7;} .shine.edge > b{position:absolute; inset:0; padding:2px; border-radius:inherit; overflow:hidden; -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;}
   .shine.edge i{width:40%; background:linear-gradient(90deg, transparent, rgba(255,226,130,.9) 35%, #FFFBE8 50%, rgba(255,226,130,.9) 65%, transparent);}
-  .arrow-glow{filter:drop-shadow(0 0 5px #FFD75E) drop-shadow(0 0 9px #FFD75E);}
   .rep-prompt.line-ok{overflow:visible; color:var(--system);} .line-tick{width:20px; height:20px; margin-right:8px; vertical-align:-4px; overflow:visible;} .line-tick circle{fill:var(--system);} .line-tick path{fill:none; stroke:var(--bg); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round;}
   @keyframes tickIn{from{transform:scale(0);} 60%{transform:scale(1.25);} to{transform:none;}}
   .pv-score{display:flex; align-items:center; gap:7px; color:var(--text); font-family:"Inter Display", "Inter", sans-serif; font-weight:700; font-size:1.75rem; line-height:1.15;} .pv-score.full{color:var(--system);} .pv-score .game-mark{width:17px; height:17px; color:var(--system);}
@@ -5252,13 +5251,6 @@ function shineOn(el, edge, at){
     a.currentTime = at; a.onfinish = ()=>w.remove();
   }
 }
-// The best move's arrow lights up once, as its row does
-function arrowGlow(color){
-  const l = [...document.querySelectorAll('#arrows line')].find(x=>x.getAttribute('stroke')===color), mk = l && document.getElementById((l.getAttribute('marker-end') || '').slice(5, -1)); if(!mk) return;
-  const g = l.cloneNode(), m = mk.cloneNode(true); m.id = 'fxGlow'; m.firstElementChild.setAttribute('fill', '#FFE9A0'); mk.after(m);
-  for(const [k, v] of [['marker-end', 'url(#fxGlow)'], ['stroke', '#FFE9A0'], ['opacity', 1], ['class', 'arrow-glow']]) g.setAttribute(k, v); g.removeAttribute('filter'); l.after(g);
-  g.animate([{ opacity:0 }, { opacity:.95, offset:.35 }, { opacity:0 }], { duration:1100, easing:'ease-in-out', fill:'both' }).onfinish = ()=>{ g.remove(); m.remove(); };
-}
 // The Opening trainer: a line without a mistake gets a gold tick and a sparkle; the one that leaves nothing due, the 100%'s sparks
 // and sound. Once a line.
 const LINE_TICK = '<svg class="line-tick" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4l3.1 3.1 6-7"/></svg>';
@@ -7556,7 +7548,6 @@ function renderCandidates(){
       document.querySelectorAll('.review-col')[0]?.querySelectorAll('.mini-result')
         .forEach(r=>timedFade(r, 30, el, TOP_FADE, 'rowIn', SORT_EASE));
     }
-    if(BETA && s.sortDone && !s.noted && !rushMode){ s.noted = true; const b = arrowList.find(m=>m.outcome && m.outcome.label==='Best'); if(b && !CALM()) arrowGlow(b.color); }
     celebrateFull(s, document.getElementById('candAcc')); if(s.sortDone) masterFound(s);
     s.justSorted = false; s.justCounted = false;
     if(canSort && !s.sortStarted){ s.sortStarted = true; recordResult(s, 'candidates', acc); animateSort(s, mine, acc); }
@@ -7843,10 +7834,6 @@ function renderFinal(){
     if(!ready && !failed) document.querySelectorAll('#reviewRows .move-result, #reviewRows .badges').forEach(x=>{ x.style.opacity = '0'; });
     if(ready && !s.revDone){
       const els = document.querySelectorAll('#reviewRows .review-row');
-      if(BETA && !s.noted && !rushMode && !CALM()){ s.noted = true; rows.forEach((m, i)=>setTimeout(()=>{   // (each grade with its note as it comes in, the best move's arrow lit; opened again: no sound)
-        if(screen!=='final' || pos().key!==p.key || !s.checked || !m.outcome) return;
-        if(s.back==null) celebrateSound('grade', m.outcome.label); if(m.outcome.label==='Best') arrowGlow(m.color);
-      }, Math.max(0, REV_START + i*REV_STEP - e))); }
       els.forEach((row,i)=>{
         const d = REV_START + i*REV_STEP;
         row.querySelectorAll('.move-result, .badges').forEach(x=>timedFade(x, d, e, REV_FADE, 'rowIn'));
@@ -12272,19 +12259,16 @@ function bellTone(ac, t, f, v, d){
 }
 const noteHz = n=>440 * Math.pow(2, (n - 69) / 12);
 const CEL_SOUNDS = {
-  // (beta, Move selection's reveal: a note a row, lower as the grade goes down; a Blunder's two notes fall, with overtones a phone's speaker can play)
-  grade: (ac, t, g)=>{ const m = (at, n, v)=>{ const f = noteHz(n); bellTone(ac, at, f, v, 0.5); bellTone(ac, at, f*3.93, v*0.28, 0.12); bellTone(ac, at, f*9.2, v*0.08, 0.04); }, n = { Best:84, Good:79, Ok:76, Inaccuracy:72, Mistake:67 }[g];
-    if(n) m(t, n, 0.17); else [63, 57].forEach((x, i)=>{ const at = t + i*0.13, f = noteHz(x); [[1, .2], [2, .13], [3, .07], [4, .03]].forEach(([k, v])=>bellTone(ac, at, f*k, v, 0.3)); }); },
   found: (ac, t)=>[84, 88, 91].forEach((n, i)=>bellNote(ac, t + i*0.065, n, 0.1)),
   full: (ac, t)=>{ const f = noteHz(72); bellTone(ac, t, f, 0.24, 0.55); bellTone(ac, t, f*3.93, 0.067, 0.12); bellTone(ac, t, f*9.2, 0.019, 0.04);
     [84, 91, 88, 96, 93, 100, 96, 103].forEach((n, i)=>bellNote(ac, t + 0.05 + i*0.055, n, 0.075)); },
 };
 function bellNote(ac, t, n, v){ const f = noteHz(n); bellTone(ac, t, f, v, 0.5); bellTone(ac, t, f*2.76, v*0.3, 0.25); bellTone(ac, t, f*5.4, v*0.12, 0.11); }
-function celebrateSound(k, arg){
+function celebrateSound(k){
   if(!soundOn() || document.hidden) return;
   try{
     xpAudio = xpAudio || new (window.AudioContext || window.webkitAudioContext)();
-    const ac = xpAudio, go = ()=>CEL_SOUNDS[k](ac, ac.currentTime + 0.01, arg);
+    const ac = xpAudio, go = ()=>CEL_SOUNDS[k](ac, ac.currentTime + 0.01);
     if(ac.state==='running') go(); else ac.resume().then(go, ()=>{});
   }catch(e){}
 }
