@@ -838,12 +838,9 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   .col-toggle.on .col-toggle-box{background:var(--accent); border-color:var(--accent);}
   .col-toggle.on .col-toggle-box::after{content:""; position:absolute; left:3.5px; top:0.5px; width:3px; height:7px; border:solid var(--on-accent); border-width:0 2px 2px 0; transform:rotate(45deg);}
   .mini-row{display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:7px; padding:2px 6px 2px 4px; border-bottom:1px solid var(--border); border-left:3px solid transparent; border-radius:5px;}
-  .mini-row.game{grid-template-columns:auto auto auto 1fr;}
   .game-mark{width:12px; height:12px; flex:none; fill:var(--accent); vertical-align:-1px; margin-right:4px;}
-  .mini-game .game-mark{display:block; width:15px; height:15px; margin:0 0 0 -1px;}
-  .mini-game.low{align-self:end; padding-bottom:3px;}
-  .mini-game.low .game-mark{width:12px; height:12px;}
-  @media (max-width:399px){ .mini-row.game{grid-template-columns:auto auto 1fr;} .mini-row.game .num{display:none;} .mini-game, .mini-game.low{order:-1; align-self:center; padding:0;} .mini-game .game-mark, .mini-game.low .game-mark{width:12px; height:14px; margin:0 -2px;} }   /* (a narrow phone: in place of the row's number) */
+  .mini-game{width:1ch; font-size:0.85rem; display:flex; justify-content:center;}   /* (in place of the row's number, as wide) */
+  .mini-game .game-mark{width:14px; height:15px; margin:0 -4px;}
   .mini-row .num{opacity:.6; font-size:0.85rem; font-variant-numeric:tabular-nums;}
   .mini-row.best-row{background:var(--best-row); border-left-color:var(--system);}
   .mini-row.best-in{animation:bestIn .5s ease-out both;}
@@ -5158,11 +5155,10 @@ function reviewRowHtml(m){
 function miniRowHtml(m, highlight, fadeIn){
   const label = m.outcome ? m.outcome.label : m.na ? '—' : '…';
   const best = highlight && label==='Best', game = m.outcome && m.uci===pos().hist.uci;   // (the game move's mark comes with the grades)
-  const low = game && (m.san.length > 4 || BAD_GRADES.includes(label));   // (a long move or grade: the mark lower, beside the evaluation, clear of the grade)
   return `<div class="mini-row${game ? ' game' : ''}${best ? ' best-row' : ''}${best && fadeIn ? ' best-in' : ''}${m.muted ? ' muted' : ''}" data-key="${m.from}${m.to}">
-      <span class="num">${m.num}</span>
+      ${game ? `<span class="mini-game" role="img" aria-label="${gameMoveName()}" title="${gameMoveName()}">${GAME_MARK}</span>` : `<span class="num">${m.num}</span>`}
       <span class="move-chip" style="background:${m.color}">${chipSan(m.san, pos().side)}</span>
-      ${game ? `<span class="mini-game${low ? ' low' : ''}" role="img" aria-label="${gameMoveName()}" title="${gameMoveName()}">${GAME_MARK}</span>` : ''}<span class="mini-result"><span class="mini-label" style="${m.outcome ? 'color:'+labelColor(label) : ''}">${label}</span><span class="move-eval">${m.outcome ? fmtSigned(m.outcome) : m.na ? '' : '…'}</span></span>
+      <span class="mini-result"><span class="mini-label" style="${m.outcome ? 'color:'+labelColor(label) : ''}">${label}</span><span class="move-eval">${m.outcome ? fmtSigned(m.outcome) : m.na ? '' : '…'}</span></span>
     </div>`;
 }
 

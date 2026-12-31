@@ -1,5 +1,5 @@
 // The game move's mark (a bookmark) in both reviews: Candidate moves in each list that has it, Move selection in its tag;
-// long moves and grades still on one line, in five languages; "Your move" in your games; the help says what it is.
+// in place of the row's number, the moves still aligned; long moves and grades still on one line, in five languages; "Your move" in your games; the help says what it is.
 const { chromium, devices } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), PORT = 8979, cj = fs.readFileSync(R + '/vendor/chess.js/chess.js', 'utf8'), OUT = process.env.SHOTS; let bad = 0;
 const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : ': ' + JSON.stringify(v))); };
@@ -24,7 +24,7 @@ const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL 
           for (const [san, label, cp] of [['Qxd8+', 'Inaccuracy', -160], ['Nbxd7', 'Best', 40], ['Nf3', 'Blunder', -1250], ['Qxd8', 'Best', 50], ['Nxe4', 'Good', 30]]) {
             const old = host.querySelector('.mini-row'), d = document.createElement('div'); d.innerHTML = miniRowHtml({ uci: u, from: 'a1', to: 'a2', san, num: '1', color: '#888', outcome: { label, cp, mate: null } }); const r = d.firstElementChild; old.before(r); old.style.display = 'none'; await new Promise(q => setTimeout(q, 60));
             const box = (e, txt) => { if (txt) { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); } return e.getBoundingClientRect(); }, m = box(r.querySelector('.game-mark')), hit = b => b.left < m.right + 1 && b.right > m.left - 1 && b.top + 2 < m.bottom && b.bottom - 2 > m.top;
-            out.push({ l, san, grade: r.querySelector('.mini-label').textContent, bad: hit(box(r.querySelector('.move-chip'))) || hit(box(r.querySelector('.mini-label'), 1)) || hit(box(r.querySelector('.move-eval'), 1)), h: box(r).height, name: r.querySelector('.mini-game').getAttribute('aria-label') }); if (window.__keep !== san + l) { r.remove(); old.style.display = ''; } } }
+            out.push({ l, san, grade: r.querySelector('.mini-label').textContent, bad: hit(box(r.querySelector('.move-chip'))) || !!r.querySelector('.num') || Math.abs(box(r.querySelector('.move-chip')).left - box(host.querySelectorAll('.mini-row:not(.game) .move-chip')[0]).left) > 1.5 || hit(box(r.querySelector('.mini-label'), 1)) || hit(box(r.querySelector('.move-eval'), 1)), h: box(r).height, name: r.querySelector('.mini-game').getAttribute('aria-label') }); if (window.__keep !== san + l) { r.remove(); old.style.display = ''; } } }
         settings.lang = 'en'; setLanguage(); render(); return out; });
       check(nm + ': a long move and grade fit with the mark', fit.every(x => !x.bad && x.h <= 34.5), fit.filter(x => x.bad || x.h > 34.5));
       if (nm === 'phone') check('its name is translated', fit.filter(x => x.san === 'Nf3').map(x => x.name).join() === 'Game move,Coup joué,Partiezug,Jugada de la partida,Mossa della partita', fit.map(x => x.name));
