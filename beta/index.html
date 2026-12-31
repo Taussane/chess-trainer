@@ -201,10 +201,10 @@
     width:100%; text-align:left; cursor:pointer; color:var(--text);
     background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px 14px;
   }
-  .card:hover{border-color:var(--accent);}
+  @media (hover:hover){ .card:hover{border-color:var(--accent);} }   /* (a mouse only: a finger held down lit the card, lifted it and gave it a border) */
   /* the Strategy explorer's entry: a tool, not an exercise: inverted (gold background, dark text) */
   .card.xp-entry{background:var(--accent); border-color:var(--accent); color:var(--on-accent);}
-  .card.xp-entry:hover{filter:brightness(1.06);}
+  @media (hover:hover){ .card.xp-entry:hover{filter:brightness(1.06);} }
   .card.xp-entry .card-glyph, .card.xp-entry .card-desc{color:var(--on-accent);} .card.xp-entry .card-desc{opacity:.8;}
   .card.xp-entry .title-badge{color:var(--on-accent); border-color:var(--on-accent);}
   /* Rush: its end page (results, timeline, history), the clock in a run, the home switch and card */
@@ -717,7 +717,7 @@
   .score-num{font-family:var(--font-display); font-size:1.7rem; line-height:1; font-variant-numeric:tabular-nums;}
   /* The effects (beta): a soft press on buttons and cards, the shine (shineOn), a border's (.shine.edge) */
   html.beta :is(.btn, .icon-btn, .title-chip, .acct-chip, .chip-btn, .set-opt, .seg-btn){transition:scale .16s cubic-bezier(.3,1.6,.5,1);} html.beta button.card{transition:scale .16s cubic-bezier(.3,1.6,.5,1), background .15s, transform .15s;}
-  html.beta .down.down{scale:.97; transition-duration:.07s;}
+  html.beta .down.down{scale:.97; transform:none; filter:none; transition-duration:.07s;}
   .shine{position:absolute; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none; z-index:2;} .shine i{position:absolute; top:-20%; bottom:-20%; left:0; width:34%; background:linear-gradient(90deg, transparent, rgba(255,255,255,.8), transparent);}
   .shine.edge{inset:-1px; overflow:visible;} .shine.edge.glow{filter:blur(5px); opacity:.7;} .shine.edge > b{position:absolute; inset:0; padding:2px; border-radius:inherit; overflow:hidden; -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;}
   .shine.edge i{width:40%; background:linear-gradient(90deg, transparent, rgba(255,226,130,.9) 35%, #FFFBE8 50%, rgba(255,226,130,.9) 65%, transparent);}
@@ -1215,8 +1215,8 @@ html .rep-depth .card.rep-wcard, html .rep-depth .card.rep-wcard:hover, html .re
   /* surfaces: shade and a soft shadow */
   .card, .routine, .panel, .mg-card, .pf-card, .chart-box, .rush-stat:not(.rush-total), .rush-chart, .test-item, .gp-row, .title-chip, .flash-note, .depth-note, .lang-menu, .modal-box, .xpg-chart{border-color:transparent;}
   .card{border-radius:14px; padding:14px 16px; box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 6px 18px rgba(0,0,0,.22); transition:background .15s, transform .15s;}
-  .card:hover{background:var(--panel-2); transform:translateY(-1px);}
-  .card.xp-entry:hover{background:var(--accent); border-color:transparent;}   /* (the explorer's yellow card stays yellow: only brighter) */
+  @media (hover:hover){ .card:hover{background:var(--panel-2); transform:translateY(-1px);} }
+  @media (hover:hover){ .card.xp-entry:hover{background:var(--accent); border-color:transparent;} }   /* (the explorer's yellow card stays yellow: only brighter) */
   .routine{background:linear-gradient(180deg, var(--panel-2), var(--panel)) border-box; border-radius:16px; box-shadow:0 10px 28px rgba(0,0,0,.28);}
   .panel, .mg-card, .pf-card, .chart-box, .rush-chart, .test-item{border-radius:14px; box-shadow:0 6px 18px rgba(0,0,0,.18);}
   .gp-row{background:var(--panel-2);} .gp-row:hover{background:#2A333E;}
@@ -2869,21 +2869,21 @@ function pctOrDash(v){ return v!=null ? v+'%' : '—'; }
 function wireDragReorder(listEl, orderArr, onDrop){
   const rows = Array.from(listEl.children);
   const rowH = rows[0] ? rows[0].getBoundingClientRect().height : 0;
-  let dragRow = null, startIndex = -1, hoverIndex = -1, startY = 0, settling = false;   // (beta: the other rows glide aside with a tick for each, and the row let go settles in its place)
+  let dragRow = null, startIndex = -1, hoverIndex = -1, startY = 0, settling = false, moved = false;   // (beta: the other rows glide aside with a tick for each, and the row let go settles in its place)
 
   rows.forEach((row, i)=>{
     row.style.touchAction = 'none';
     row.addEventListener('pointerdown', e=>{
       if(settling || parseFloat(getComputedStyle(row).opacity) < 0.5) return;   // still fading in: not grabbable yet
       holdRender();
-      dragRow = row; startIndex = i; hoverIndex = i; startY = e.clientY;
+      dragRow = row; startIndex = i; hoverIndex = i; startY = e.clientY; moved = false;
       row.setPointerCapture(e.pointerId);
       row.classList.add('dragging');
       if(BETA) rows.forEach(r=>{ r.style.transition = r===row ? 'none' : 'transform .17s cubic-bezier(.2,.8,.2,1)'; });
     });
     row.addEventListener('pointermove', e=>{
       if(dragRow!==row) return;
-      const dy = e.clientY - startY;
+      const dy = e.clientY - startY; if(Math.abs(dy) > 4) moved = true;
       row.style.transform = `translateY(${dy}px)`;
       const shift = Math.round(dy / rowH);
       const newHover = Math.max(0, Math.min(rows.length-1, startIndex + shift));
@@ -2903,7 +2903,7 @@ function wireDragReorder(listEl, orderArr, onDrop){
       const changed = hoverIndex!==startIndex, to = (hoverIndex - startIndex) * rowH, settle = BETA && !CALM();
       if(settle){ settling = true; row.style.transition = 'transform .16s cubic-bezier(.3,1.4,.5,1)'; row.style.transform = `translateY(${to}px)`; }
       else { row.classList.remove('dragging'); row.style.transform = ''; rows.forEach(r=>{ if(r!==row) r.style.transform=''; }); }
-      if(BETA && changed) knock(0.45, 1.25, 10);
+      if(BETA && moved) knock(0.45, 1.25, 10);   // (put back where it was too)
       if(changed){
         const [id] = orderArr.splice(startIndex,1);
         orderArr.splice(hoverIndex,0,id);
@@ -5210,15 +5210,16 @@ function masterFound(s){
 }
 // ---- The effects (beta) ----
 // The one thing to tap next shines from time to time, at random: the position of the day's border on the home until it's
-// played; Check, with a pulse as it unlocks (Move selection: at the first change of order); Continue and Next line.
-const fxNow = { k:'', t0:-1e9, lit:-1e9, timer:0 }, SHINE_MS = { edge:1100, btn:750 }, PULSE_MS = 520;
+// played; Check, as it unlocks, with a pulse if it was disabled (Move selection: at the first change of order); Continue and Next line, once
+// they have faded in.
+const fxNow = { k:'', t0:-1e9, lit:-1e9, timer:0 }, SHINE_MS = { edge:1700, btn:750 }, PULSE_MS = 520;
 function fxTarget(){
   if(rushMode || CALM()) return null;
   if(screen==='home'){ const c = document.querySelector('#app .card[data-daily]'); return c && !c.disabled && !c.querySelector('.pv-done') ? { k:'day', el:c, edge:true, wait:1500, min:6000, max:10000 } : null; }
   const p = ACTIVITIES.includes(screen) ? curPos : null, n = document.getElementById('nextPos') || document.getElementById('repNext');
-  if(n) return n.closest('.pending') ? null : { k:'next ' + screen + (p ? p.key : ''), el:n, wait:3000, min:7000, max:14000 };
+  if(n) return n.closest('.pending') ? null : { k:'next ' + screen + (p ? p.key : ''), el:n, wait:SLIDE_MS, min:7000, max:14000 };
   const c = p && document.getElementById('check'); if(!c || c.disabled || screen==='final' && !st('final').swapped) return null;
-  return { k:'check ' + screen + p.key, el:c, pulse:true, wait:0, min:7000, max:14000 };
+  return { k:'check ' + screen + p.key, el:c, pulse:screen==='candidates' || !!st('final').checkOff, wait:0, min:7000, max:14000 };
 }
 // After every redraw: a new thing to tap starts its own timing; a shine under way goes on where it was
 function effects(){
@@ -5242,7 +5243,7 @@ function shineOn(el, edge, at){
   for(const c of edge ? ['edge glow', 'edge'] : ['']){
     const w = document.createElement('span'), b = document.createElement('i'); w.className = 'shine ' + c; w.setAttribute('aria-hidden', 'true');
     if(edge){ const m = document.createElement('b'); m.append(b); w.append(m); } else w.append(b);
-    el.append(w); const a = b.animate([{ transform:'translateX(-120%) skewX(-18deg)' }, { transform:`translateX(${edge ? 270 : 320}%) skewX(-18deg)` }], { duration:SHINE_MS[edge ? 'edge' : 'btn'], easing:'cubic-bezier(.4,0,.4,1)', fill:'both' });
+    el.append(w); const a = b.animate([{ transform:`translateX(${edge ? -105 : -120}%) skewX(-18deg)` }, { transform:`translateX(${edge ? 255 : 320}%) skewX(-18deg)` }], { duration:SHINE_MS[edge ? 'edge' : 'btn'], easing:edge ? 'cubic-bezier(.4,.2,.6,.8)' : 'cubic-bezier(.4,0,.4,1)', fill:'both' });
     a.currentTime = at; a.onfinish = ()=>w.remove();
   }
 }
@@ -7873,6 +7874,7 @@ function renderFinal(){
   rankedEl.classList.toggle('hinting', !s.rankTouched && hintsOn('final'));
   if(!s.rankTouched && hintsOn('final')){ rankedEl.addEventListener('pointerdown', ()=>{ if(!s.rankTouched){ s.rankTouched = true; hintStop(); } }, { capture:true, once:true }); hintStart(Math.max(HINT_PAUSE, tLast + SLIDE_MS - introEl + HINT_PAUSE)); }
   wireDragReorder(rankedEl, s.order, changed=>{ s.moved = true; if(changed) s.swapped = true; render(); });
+  if(document.getElementById('check').disabled) s.checkOff = true;   // (a newcomer's: it pulses once it unlocks)
   document.getElementById('check').onclick = ()=>{ s.checked = true; s.tc = activeNow(); rushPause(); s.revAt = null; s.revDone = false; render(); };
   wireCommon('final', false);
 }
