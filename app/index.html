@@ -4560,8 +4560,8 @@ function fxShine(){
   fxNow.t0 = performance.now(); fxDraw(t, fxNow.t0);
 }
 function fxDraw(t, now){
-  const at = now - fxNow.t0, lit = now - fxNow.lit;
-  if(at < shineMs(t.el, t.edge) && !t.el.querySelector('.shine')) shineOn(t.el, t.edge, at);
+  const at = now - fxNow.t0, lit = now - fxNow.lit;   // (the card's width asked only around a shine: it makes the page lay itself out at each redraw)
+  if(at < 3000 && at < shineMs(t.el, t.edge) && !t.el.querySelector('.shine')) shineOn(t.el, t.edge, at);
   if(lit < PULSE_MS && !t.el.dataset.lit){ t.el.dataset.lit = 1; t.el.animate([{ scale:1, boxShadow:'0 0 0 0 rgba(224,185,60,.6)' }, { scale:1.07, offset:.35 }, { scale:1, boxShadow:'0 0 0 12px rgba(224,185,60,0)' }], { duration:PULSE_MS, easing:'ease-out' }).currentTime = lit; }
 }
 function shineOn(el, edge, at){
