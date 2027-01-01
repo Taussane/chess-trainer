@@ -7490,7 +7490,7 @@ const umClear = ()=>{ if(UM.arrows.length || UM.rings.length){ UM.arrows = []; U
   const pt = e=>e.changedTouches[0];
   document.addEventListener('touchstart', e=>{ touchAt = Date.now(); const b = e.touches.length===1 && onBoard(e); if(!b){ t = null; return; }
     const sq = umSq(b, pt(e)); if(!sq){ t = null; return; }
-    holdRender(); document.addEventListener('touchmove', tmove, { passive:false }); t = { sq, drew:false, held:false, timer: setTimeout(()=>{ if(t && !t.drew){ t.held = true; umToggle(t.sq, t.sq); if(navigator.vibrate) navigator.vibrate(10); } }, 500) }; }, { passive:true });
+    holdRender(); document.addEventListener('touchmove', tmove, { passive:false }); t = { sq, drew:false, held:false, timer: setTimeout(()=>{ if(t && !t.drew){ t.held = true; umToggle(t.sq, t.sq); } }, 500) }; }, { passive:true });
   // (the touchmove that stops the page scrolling: only while a touch began on the board, so elsewhere the browser
   // scrolls at once, never waiting on the page)
   const tmove = e=>{ if(!t){ document.removeEventListener('touchmove', tmove); return; } const b = document.getElementById('board'), sq = b && umSq(b, pt(e));
