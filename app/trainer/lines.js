@@ -353,7 +353,7 @@ function repLineScore(ch, now){
 // The line played to its end: graded as a whole (all found first time: the next step; otherwise checked for today,
 // back to the first step, one more miss)
 function repLineGrade(d){
-  const ch = d.chunk; if(!ch || d.graded) return; d.graded = true; const due = BETA ? repCounts().due : 0;
+  const ch = d.chunk; if(!ch || d.graded) return; d.graded = true; const due = repCounts().due;
   stat('rep', { a:'line', src:d.c, n1:repSummary(d) ? 0 : 1 });   // (usage: a line drilled to its end, clean or not)
   const st = repLineSt(ch) || [0, 0, 0, 0, 0], now = Date.now(), checked = st[2] && st[1] > now, gaps = repGaps(), day = repMidnight(now);
   const clean = d.marks.length && d.marks.every(x=>x===2);
@@ -362,7 +362,7 @@ function repLineGrade(d){
         return [box, Math.max(checked ? st[1] : 0, day + gaps[box - 1] * REP_DAY), st[2] + 1, now, (st[4] || 0) / 2]; })()
     : [0, day + REP_DAY, st[2] + 1, now, (st[4] || 0) + 1];
   repSave();
-  if(BETA){ d.clean = clean; d.allDone = due > 0 && !repCounts().due; }   // (lineDone: its tick, its sound)
+  d.clean = clean; d.allDone = due > 0 && !repCounts().due;   // (lineDone: its tick, its sound)
 }
 const repColours = ()=>rep.c==='both' ? ['w', 'b'] : [rep.c];
 // Lines: every way through your study (your move where it's yours, each of the opponent's replies), cut where its
