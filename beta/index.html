@@ -5253,13 +5253,13 @@ function shineOn(el, edge, at){
     a.currentTime = at; a.onfinish = ()=>w.remove();
   }
 }
-// The Opening trainer: a line without a mistake gets a gold tick and a sparkle; the one that leaves nothing due, the 100%'s sparks
+// The Opening trainer: a line without a mistake gets a gold tick, without a sound; the one that leaves nothing due, the 100%'s sparks
 // and sound. Once a line.
 const LINE_TICK = '<svg class="line-tick" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.4 10.4l3.1 3.1 6-7"/></svg>';
 function lineDone(){
   const d = screen==='repertoire' && rep && rep.drill; if(!d || !d.done || !(d.clean || d.allDone)) return;
   const t = document.querySelector('#app .layer:not(.ghost) .line-tick'); if(!t) return;
-  if(d.fxAt==null){ d.fxAt = performance.now(); setTimeout(()=>{ if(!rep || rep.drill!==d) return; celebrateSound(d.allDone ? 'full' : 'found'); const e = document.querySelector('#app .layer:not(.ghost) .line-tick'); if(d.allDone && e && !CALM()) sparksFrom(e); }, 200); }   // (just after the last move's own sound)
+  if(d.fxAt==null){ d.fxAt = performance.now(); setTimeout(()=>{ if(!rep || rep.drill!==d) return; if(d.allDone) celebrateSound('full'); const e = document.querySelector('#app .layer:not(.ghost) .line-tick'); if(d.allDone && e && !CALM()) sparksFrom(e); }, 200); }   // (just after the last move's own sound)
   timedFade(t, 200, performance.now() - d.fxAt, 400, 'tickIn', 'ease-out');
 }
 // A button or card held down dips a little, at least long enough to be seen
