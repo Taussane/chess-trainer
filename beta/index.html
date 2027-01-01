@@ -3332,7 +3332,7 @@ function openActivity(name){
   if(!curPos){ render(); return; }
   const s0 = st(name);
   if(s0.checked && (s0.rec || sfState==='error')){ advance(name); syncPos(); }   // a review still waiting for its evaluation stays, so it gets recorded
-  { const s1 = st(name); if(!s1.checked && !s1.moved) s1.introAt = null; }   // (opened again, nothing done yet: its moves come in again, one after another)
+  { const s1 = st(name); if(!s1.checked && (!s1.moved || introKey!==name + '|' + curPos.key)) s1.introAt = null; }   // (opened again: its moves come in again, one after another, in your order if you changed it; only when you come straight back to it are they already there, as the move that led to it)
   prefetchCurrent();
   render();
 }
@@ -5229,7 +5229,7 @@ function fxTarget(){
 function effects(){
   const t = fxTarget(), now = performance.now(), k = t ? t.k : '';
   if(k!==fxNow.k){ clearTimeout(fxNow.timer); fxNow.k = k; fxNow.t0 = fxNow.lit = -1e9; if(!t) return;
-    if(t.s && t.s.checkOff){ t.s.checkOff = false; fxNow.lit = now; fxShine(); return; }   // (just unlocked)
+    if(t.s && t.s.checkOff){ t.s.checkOff = false; fxNow.lit = now; fxNow.timer = setTimeout(fxShine, PULSE_MS); fxDraw(t, now); return; }   // (just unlocked: the pulse, then the shine)
     fxNow.timer = setTimeout(fxShine, t.wait || t.min + Math.random()*(t.max - t.min)); }
   if(t) fxDraw(t, now);
 }
@@ -5687,7 +5687,9 @@ function recordResult(s, a, acc){
   // average at the time, so the position is on your missed list until played well again.
   const r = { a, acc: Math.round(acc), ts: Date.now(), src: pos().gameId ? 'mine' : 'masters', key: pos().key, miss: before.level!=null && acc < before.level };
   if(isOwner()){ const ms = timeSpent(s); if(ms!=null) r.ms = ms; }   // (the owner: the time it took, for his Timing section)
-  if(dailyNow()) r.ans = (a==='candidates' ? s.picks.map(m=>m.uci) : s.order).join();   // (the position of the day: your answer, shown when it's opened again)
+  if(dailyNow()){ r.ans = (a==='candidates' ? s.picks.map(m=>m.uci) : s.order).join();   // (the position of the day: your answer, shown when it's opened again)
+    const ev = a==='candidates' && s.ref && candidatesEval(pos(), s.picks), out = ev && !evalFailed(ev) ? ev.lines.filter(l=>s.picks.some(m=>m.uci===l.uci) && !s.ref.lines.some(x=>x.uci===l.uci)) : [];
+    if(out.length) r.ansEv = out.map(l=>l.uci + ':' + (l.mate!=null ? 'm' + l.mate : l.cp)).join(); }   // (and its moves' evaluations outside the top 5, so it opens without a search)
   results.push(r);
   stat('pos', { a, acc: r.acc, src: r.src, n1: dailyNow() ? 2 : routine ? 1 : 0, n2: a!=='imbalances' && reviewDepth ? reviewDepth : 0 });   // (anonymous usage count; n2: the search's depth)
   if(resultsDb) resultsDb.add(r).catch(()=>{});
@@ -6096,21 +6098,28 @@ function dailyToday(d = dayNo()){
   const a = ((d % 2) + 2) % 2 ? 'candidates' : 'final', list = DAILY[a]; if(!list || !list.length) return null;
   const n = list.length, e = list[((Math.floor(d / 2) % n) + n) % n], p = masterPosAt('g' + e[0], e[1]); if(!p) return null;
   const r = results.find(x=>x.a===a && x.key===p.key && dayNo(x.ts)===d);
-  return { a, p, d, acc: r ? r.acc : null, ans: r && r.ans || null, found: !!(r && r.ans) && (a==='final' ? r.ans.split(',')[0]===p.hist.uci : r.ans.split(',').includes(p.hist.uci)) };
+  return { a, p, d, acc: r ? r.acc : null, ans: r && r.ans || null, ansEv: r && r.ansEv || '', found: !!(r && r.ans) && (a==='final' ? r.ans.split(',')[0]===p.hist.uci : r.ans.split(',').includes(p.hist.uci)) };
 }
-// Played already (beta): straight to the reveal, with the answer given then (dailyBack). Its evaluations are waited for, 2 s at most.
+// Played already (beta): straight to the end of the review, everything shown, nothing animated (dailyBack). First its
+// evaluations are waited for, 2 s at most: the files', and a pick's outside the top 5 (saved with the answer, ansEv; else searched).
+const DAILY_SHOWN = -1e9;   // (the times of a review's steps, long past)
+const evLine = x=>{ const [uci, v] = x.split(':'); return v[0]==='m' ? { uci, cp:null, mate:+v.slice(1) } : { uci, cp:+v, mate:null }; };
 function dailyBack(t){
-  const o = { checked:true, back:t.acc, boardTouched:true, fullAt:-1e9, foundAt:-1e9, t0:activeNow() }, us = t.ans.split(',');   // (celebrated once, when it was played)
-  introKey = t.a + '|' + t.p.key;   // (the last move isn't played again)
-  return t.a==='final' ? { ...o, order:us, swapped:true, revAt:null, revDone:false }
-    : { ...o, picks:us.map((u, i)=>({ id:'c_' + u, san:sanForUci(t.p.fen, u), from:u.slice(0, 2), to:u.slice(2, 4), uci:u, slot:i })), sortDone:false, countStarted:false, countDone:false, sortStarted:false, topAt:null };
+  const old = DAILY_SHOWN, o = { checked:true, back:t.acc, boardTouched:true, fullAt:old, foundAt:old, fades:{ score:old, col0:old, col1:old }, t0:activeNow() }, us = t.ans.split(',');   // (celebrated once, when it was played)
+  if(t.a==='final') return { ...o, order:us, swapped:true, revAt:old, revDone:true };
+  const ref = knownTop(t.p), more = t.ansEv ? t.ansEv.split(',').map(evLine).filter(l=>ref && !ref.lines.some(x=>x.uci===l.uci)) : [], w = l=>winPercent(l.cp, l.mate);
+  if(more.length) ref.lines = ref.lines.concat(more).map((l, i)=>[l, i]).sort((a, b)=>w(b[0]) - w(a[0]) || a[1] - b[1]).map(x=>x[0]);   // (placed as knownEval does)
+  return { ...o, ref, picks:us.map((u, i)=>({ id:'c_' + u, san:sanForUci(t.p.fen, u), from:u.slice(0, 2), to:u.slice(2, 4), uci:u, slot:i })), sortDone:true, countStarted:true, countDone:true, sortStarted:true, topAt:old };
 }
 function openDaily(d, tries = 0){
   const t = dailyToday(d); if(!t) return; const back = BETA && !!t.ans, known = ((t.a==='final' ? masterEvals : candEvals) || {})[t.p.key];
-  if(back && !known && tries < 20){ const at = screen; loadMasterEvals(); setTimeout(()=>{ if(screen===at) openDaily(d, tries + 1); }, 100); return; }
+  const s0 = back && known ? dailyBack(t) : null, ready = !!s0 && (t.a==='final' || !s0.ref || !!knownEval(t.p, s0.picks, s0.ref));
+  if(back && !ready && tries < 20){ const at = screen; loadMasterEvals(); setTimeout(()=>{ if(screen===at) openDaily(d, tries + 1); }, 100); return; }
   if(!back) stat('daily');   // (opened, by any way: the metrics' completion)
   dailyOpen = t.d; sharedOpen = t.a; replayQueue = [{ a: t.a, key: t.p.key, pos: t.p }]; replayMode = true; routine = false; testMode = false; replayIdx = 0;
-  openReplayAt(0, back && known ? dailyBack(t) : null);
+  if(s0) introKey = t.a + '|' + t.p.key;   // (the last move isn't played again)
+  openReplayAt(0, s0);
+  if(s0) prefetchNext();
 }
 const dailyNow = ()=>{ if(dailyOpen==null || !replayMode) return null; const t = dailyToday(dailyOpen); let p = null; try{ p = pos(); }catch(e){} return t && p && p.key===t.p.key ? t : null; };
 // A small board (a card's preview): from the side to play, its last move highlighted; Move selection's four moves
@@ -7504,6 +7513,7 @@ function renderCandidates(){
       return r;
     }) : [];
     const acc = ev && s.back!=null ? s.back : pickAccuracyPct(s.picks, ev);
+    if(ev && s.back!=null) recordResult(s, 'candidates', acc);   // (today's position opened again: its average, nothing counted)
     // Both lists are always shown; the two headers only switch each list's arrows on the board.
     // By default only your own moves are drawn, so the board doesn't start out crowded.
     const showMine = s.showMine!==false, showTop = !!s.showTop;
@@ -7805,6 +7815,7 @@ function renderFinal(){
     //   2. then the accuracy counts up from 0%;
     //   3. the buttons fade and slide in.
     const ready = !!ev;
+    if(ready && s.back!=null) recordResult(s, 'final', acc);   // (today's position opened again: its average, nothing counted)
     if(ready && s.revAt==null){
       s.revAt = performance.now();
       recordResult(s, 'final', acc);
