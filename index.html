@@ -15876,6 +15876,13 @@ function repImIn(x){
   walk(root, new Chess(root.fen)); return x.in;
 }
 const repImDone = x=>repImIn(x) >= x.lines;
+// (its moves yours, by your study or added yourself: one that's there only by an opening goes with it when you remove the opening)
+function repImYours(x){
+  const c = x.col==='b' ? 'b' : 'w', st = repLoad(), made = new Set(st.newCh.filter(y=>y.c===c).map(y=>y.name));
+  const mine = new Set(repStudyPaths(c).filter(([n])=>!made.has(n)).map(y=>y[1]).concat(st.lines.filter(y=>y.c===c && y.own).map(y=>y.line)).flatMap(l=>repPairs(l)));
+  const walk = (n, g)=>n.kids.every(k=>{ const h = new Chess(g.fen()), mv = h.move(k.san); return !mv || mine.has(repKey(g.fen()) + ' ' + mv.san) && walk(k, h); }), root = pgnRead(x.pgn)[0].root;
+  return walk(root, new Chess(root.fen));
+}
 // (your repertoire as a short number, the same from one visit to the next while nothing in it changes)
 let repImSigM = ['', ''];
 function repImSig(){ const v = repDataVer + '|' + repLinesVer; if(repImSigM[0]===v) return repImSigM[1]; const t = JSON.stringify(['w', 'b'].map(c=>REPERTOIRE[c] && REPERTOIRE[c].n)) + repLinesSig; let h = 5381, k = 52711; for(let i = 0; i < t.length; i++){ const z = t.charCodeAt(i); h = (h * 33) ^ z; k = (k * 31 + z) | 0; } repImSigM = [v, (h >>> 0).toString(36) + (k >>> 0).toString(36) + t.length]; return repImSigM[1]; }
@@ -16148,7 +16155,7 @@ function renderRepImportFrom(app, im){
   on('repImStudy', async ()=>{ const tok = lichessAuth && lichessAuth.studyToken; if(!tok){ try{ sessionStorage.setItem('cst.repIm', JSON.stringify({ src:im.src, link:im.link || '' })); }catch(e){} lichessLogin(!!googleAuth, 'study:read study:write', 'welcome'); return; } await repCreateStudy(); render(); });   // (as the welcome's: signed in, your study made, back here)
   on('repImOpen', ()=>{ const v = (document.getElementById('repImLink') || {}).value || ''; im.link = v; const m = v.match(/study\/([A-Za-z0-9]{8})/); if(!m){ im.err = "That isn't a Lichess study's link."; render(); return; } repImLoadStudy(m[1]); });
   app.querySelectorAll('[data-study]').forEach(b=>b.onclick = ()=>repImLoadStudy(b.dataset.study));
-  on('repImAll', ()=>{ { const all = im.sel.ch.map((x, i)=>i), fresh = all.filter(i=>!repImDone(im.sel.ch[i])), to = fresh.length ? fresh : all; im.sel.on = to.every(i=>im.sel.on.has(i)) ? new Set() : new Set(to); } render(); });   // (all ticked: none; else all, those in your repertoire already left out unless they all are)
+  on('repImAll', ()=>{ { const all = im.sel.ch.map((x, i)=>i), fresh = all.filter(i=>!repImDone(im.sel.ch[i]) || !repImYours(im.sel.ch[i])), to = fresh.length ? fresh : all; im.sel.on = to.every(i=>im.sel.on.has(i)) ? new Set() : new Set(to); } render(); });   // (all ticked: none; else all, those yours already left out unless they all are)
   app.querySelectorAll('[data-ch]').forEach(b=>b.onclick = ()=>{ const i = +b.dataset.ch; im.sel.on.has(i) ? im.sel.on.delete(i) : im.sel.on.add(i); render(); });
   on('repImGo', ()=>repImImport());
 }
