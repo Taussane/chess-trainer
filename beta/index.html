@@ -2891,7 +2891,7 @@ function wireDragReorder(listEl, orderArr, onDrop){
       const shift = Math.round(dy / rowH);
       const newHover = Math.max(0, Math.min(rows.length-1, startIndex + shift));
       if(newHover !== hoverIndex){
-        hoverIndex = newHover; if(BETA) knock(0.3, 1.7, 6);
+        hoverIndex = newHover; if(BETA) knock(0.3, 1.7);
         rows.forEach((r,j)=>{
           if(r===dragRow) return;
           let offset = 0;
@@ -2906,7 +2906,7 @@ function wireDragReorder(listEl, orderArr, onDrop){
       const changed = hoverIndex!==startIndex, to = (hoverIndex - startIndex) * rowH, settle = BETA && !CALM();
       if(settle){ settling = true; row.style.transition = 'transform .16s cubic-bezier(.3,1.4,.5,1)'; row.style.transform = `translateY(${to}px)`; }
       else { row.classList.remove('dragging'); row.style.transform = ''; rows.forEach(r=>{ if(r!==row) r.style.transform=''; }); }
-      if(BETA && moved) knock(0.45, 1.25, 10);   // (put back where it was too)
+      if(BETA && moved) knock(0.45, 1.25);   // (put back where it was too)
       if(changed){
         const [id] = orderArr.splice(startIndex,1);
         orderArr.splice(hoverIndex,0,id);
@@ -12286,7 +12286,7 @@ function celebrateSound(k){
   }catch(e){}
 }
 const soundOn = ()=>!settings.mute;   // (the speaker beside the language: every sound)
-function knock(vol, rate, ms){ explorerSound(false, vol, rate); try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }   // (a row passed or let go: the move's sound, softer and higher, with a light vibration)
+function knock(vol, rate){ explorerSound(false, vol, rate); }   // (a row passed or let go: the move's sound, softer and higher)
 function explorerSound(capture, vol = 1, rate = 1){
   if(!soundOn()) return;
   try{
