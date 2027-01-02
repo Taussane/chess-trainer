@@ -1986,7 +1986,7 @@ function moveOutcome(baseFen, uci, evalData){
 
 
 // Board seen from the side to play: when Black is to play, Black's pieces sit at the bottom.
-function boardFlipped(){ return screen==='repertoire' ? repFlip() : screen==='explorer' && explorer ? explorer.flip : !settingsPreview && (pos() || {}).side==='b'; }
+function boardFlipped(){ return screen==='puzzle' ? !!pz && pz.c==='b' : screen==='repertoire' ? repFlip() : screen==='explorer' && explorer ? explorer.flip : !settingsPreview && (pos() || {}).side==='b'; }
 function squareCenter(sq){
   const file = FILES.indexOf(sq[0]);
   const rank = parseInt(sq[1],10);
@@ -2548,7 +2548,7 @@ const TIME_CAP_MS = 15 * 60e3;   // a position left open longer than that (on sc
 // the time from a position first shown to its Check (s.t0, s.tc), or null
 const timeSpent = s=>{ if(!s || s.t0==null) return null; const ms = (s.tc!=null ? s.tc : activeNow()) - s.t0; return ms > 0 && ms <= TIME_CAP_MS ? Math.round(ms) : null; };
 // `store`: per track and per position, so leaving an exercise and coming back keeps what was entered.
-function pos(){ return screen==='repertoire' ? repPos() : screen==='explorer' && explorer ? explorerPos() : curPos; }
+function pos(){ return screen==='puzzle' ? pzPos() : screen==='repertoire' ? repPos() : screen==='explorer' && explorer ? explorerPos() : curPos; }
 function st(activity){
   ensureTrack(ctx(activity));
   const p = pos(), bucket = store[ctx(activity)];
@@ -5266,7 +5266,8 @@ function profileMoreSection(){
   if(repOn()){ repLoad(); const cn = repCounts(['w', 'b']);
     if(cn.total) out += `<h2 class="pf-h">Opening trainer</h2><section class="mg-card"><div class="mg-table-wrap"><table class="mg-table pf-rep">
       <thead><tr><th scope="col">Lines</th><th scope="col">Checked today</th><th scope="col">Due</th></tr></thead><tbody><tr><td>${cn.total}</td><td>${cn.today}</td><td>${cn.due}</td></tr></tbody></table></div></section>`; }
-  if(BETA && isOwner()) out += `<h2 class="pf-h">Beta <span class="title-badge">Owner</span></h2><section class="pf-card"><div class="set-row"><span class="set-label">Classic home: Rush, routine, Imbalance reading</span>
+  if(BETA && isOwner()) out += `<h2 class="pf-h">Beta <span class="title-badge">Owner</span></h2><section class="pf-card"><div class="set-row"><span class="set-label">Puzzles, a first test</span><button class="btn secondary" id="pfPuzzles">Play</button></div>
+      <div class="set-row"><span class="set-label">Classic home: Rush, routine, Imbalance reading</span>
       <button class="set-toggle${classicHome ? ' on' : ''}" id="pfClassic" role="switch" aria-checked="${classicHome}" aria-label="Classic home"><span></span></button></div>
       <div class="set-row"><span class="set-label">Starter lines, from Lichess's games</span><button class="btn secondary" id="pfStb">Build</button></div>
       <div class="set-row"><span class="set-label">Lichess's figures, for the tests</span><button class="btn secondary" id="pfLxDl">Download</button></div>
@@ -5314,7 +5315,7 @@ function renderAccount(){
   on('lichessLogin', ()=>lichessLogin()); on('googleLogin', ()=>googleLogin());
   on('pfLogout', logout);
   on('pfClassic', ()=>{ setClassicHome(!classicHome); render(); });
-  on('pfLxDl', lxDownload); on('pfSpeed', speedTest);
+  on('pfPuzzles', pzOpen); on('pfLxDl', lxDownload); on('pfSpeed', speedTest);
   document.querySelectorAll('[data-engines]').forEach(b=>b.onclick = ()=>{ try{ localStorage.setItem('cst.engines', b.dataset.engines); }catch(e){} render(); });
   on('pfStb', ()=>{ screen = 'repertoire'; repLoad(); rep = rep || { c:repStore.c, drill:null, view:'train' }; rep.view = 'stbuild'; render(); window.scrollTo(0, 0); });
   on('pfDelete', ()=>{ pfConfirmDelete = true; render(); }); on('pfDeleteNo', ()=>{ pfConfirmDelete = false; render(); }); on('pfDeleteYes', deleteMyAccount);
@@ -7334,7 +7335,7 @@ function render(){
   shownScreen = screen;
   // pages slide: in from the right going deeper (home → a page, profile → settings), from the left coming back
   const forced = pageSlide; pageSlide = null;   // (set by the FAQ's pages: openDoc, docBack)
-  const sub = x=>x==='settings' || x==='support' || x==='metrics', settingsStep = (sub(from) && onProfile()) || (sub(screen) && ['account', 'progress', 'mygames'].includes(from));
+  const sub = x=>x==='settings' || x==='support' || x==='metrics' || x==='puzzle', settingsStep = (sub(from) && onProfile()) || (sub(screen) && ['account', 'progress', 'mygames'].includes(from));
   // the Opening trainer's pages, and the explorer opened from them: by their level (pageDepth0). Not Import's search, a letter at a time
   const level = pageDepth0(), searching = screen==='repertoire' && !!rep && rep.view==='import' && !!rep.im && !!rep.im.q;
   const step = (from==='repertoire' || screen==='repertoire') && from && from!=='home' && screen!=='home' && !(searching || drawnSearch && from===screen && rep.view==='import') ? Math.sign(level - drawnLevel) : 0;
@@ -7392,7 +7393,7 @@ function pageDepth0(){
   if(screen==='home') return 0;
   if(screen==='doc') return (doc.from==='home' ? 0 : 1) + 1 + doc.stack.length;
   if(screen==='explorer' && explorer && explorer.ret){ const s0 = screen, x0 = explorer; screen = x0.ret.screen; explorer = x0.ret.saved; try{ return pageDepth0() + 1; } finally { screen = s0; explorer = x0; } }
-  let d = ['settings', 'metrics', 'tests'].includes(screen) ? 2
+  let d = ['settings', 'metrics', 'tests', 'puzzle'].includes(screen) ? 2
         : screen==='support' ? (supportFrom==='home' ? 1 : 2)
         : ACTIVITIES.includes(screen) ? (testMode ? 3 : replayMode || rushMode ? 2 : 1) : 1;
   if(screen==='repertoire' && typeof rep!=='undefined' && rep) { const imD = rep.im && !rep.im.q && Array.isArray(rep.im.path) ? rep.im.path.length : 0;   // (Import's openings: a level per opening opened; a study opened: one)
@@ -12320,6 +12321,7 @@ function renderExplorer(){
 /*PART trainer/openings*//*END PART trainer/openings*/
 /*PART trainer/import*//*END PART trainer/import*/
 /*PART picture*//*END PART picture*/
+/*PART puzzles*//*END PART puzzles*/
 // ================= Imbalance reading's agreement with Stockfish 10 =================
 // Our grades against Stockfish 10's own terms (parseAspects, in pawns; Material left out, a plain count, and Activity
 // while it's Development, King safety in an endgame): one of its three biggest (half a pawn or more) on the other
@@ -12474,9 +12476,9 @@ function renderScreen(){
   syncPos();
   const wrap = document.querySelector('.wrap');
   const repFlat = screen==='repertoire' && ((rep && (rep.view==='review' || rep.view==='import' || rep.view==='wizard')) || ((!rep || !rep.view || rep.view==='train') && (repLoad(), !repChunks('w').length && !repChunks('b').length)));   // (Repertoire, Import, the welcome: no board)
-  wrap.classList.toggle('ex', ACTIVITIES.includes(screen) || screen==='explorer' || screen==='repertoire' && !repFlat);
+  wrap.classList.toggle('ex', ACTIVITIES.includes(screen) || screen==='explorer' || screen==='puzzle' || screen==='repertoire' && !repFlat);
   wrap.classList.toggle('rvw', repFlat);   // (its title where the drills' is)
-  wrap.classList.toggle('repxl', screen==='repertoire' && !repFlat);   // (the trainer's boards laid out as the explorer's)
+  wrap.classList.toggle('repxl', screen==='puzzle' || screen==='repertoire' && !repFlat);   // (the trainer's boards laid out as the explorer's)
   wrap.classList.toggle('home', screen==='home');
   wrap.dataset.scr = onProfile() ? 'account' : screen;
   renderSide();
@@ -12489,6 +12491,7 @@ function renderScreen(){
   else if(screen==='metrics') renderMetrics();
   else if(screen==='explorer') renderExplorer();
   else if(screen==='repertoire'){ renderRepertoire(); repRoomModal(); }
+  else if(screen==='puzzle') renderPuzzle();
   else if(screen==='rush') renderRush();
   else if(screen==='imbalances') renderImbalances();
   else if(screen==='candidates') renderCandidates();
