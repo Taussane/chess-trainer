@@ -36,8 +36,10 @@ export function drawCard(p, pic) {
       if (+c) for (let i = 0; i < S; i++) px.fill(p.squares[kind], at(x * S, y * S + i), at(x * S + S, y * S + i));
       else put(p.tiles, (('PNBRQK'.indexOf(c.toUpperCase()) + (c > 'Z' ? 6 : 0)) * 4 + kind) * S * S, S, S, x * S, y * S);
     } });
-  // the arrows: a shaft, then a head a little past the middle of its square
-  pic.m.forEach((u, k) => {
+  // the arrows, the longest first (a short one going the same way stays visible on it): a shaft, then a head a little
+  // past the middle of its square
+  const long = u => Math.hypot(u.charCodeAt(2) - u.charCodeAt(0), u[3] - u[1]);
+  pic.m.map((u, k) => [u, k]).sort((a, b) => long(b[0]) - long(a[0])).forEach(([u, k]) => {
     const [a, b] = [spot(u.slice(0, 2)), spot(u.slice(2, 4))].map(q => q.map(v => (v + .5) * S)), len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!len) return;
     const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len, tip = len + .1 * S, neck = tip - .66 * S, half = .11 * S, wide = .33 * S, from = .25 * S, pad = wide + 2;
     for (let y = Math.max(0, Math.min(a[1], b[1]) - pad | 0); y < Math.min(H, Math.max(a[1], b[1]) + pad); y++) for (let x = Math.max(0, Math.min(a[0], b[0]) - pad | 0); x < Math.min(8 * S, Math.max(a[0], b[0]) + pad); x++) {
