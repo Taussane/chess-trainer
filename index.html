@@ -16516,18 +16516,37 @@ function sharedPos(code){
 // id (POST /api/share). Asked for as soon as the share button shows, so a tap can share at once (a browser only
 // lets a page share straight after the tap); until it's there, or offline, the long link.
 const shortIds = new Map();
+// On the beta: every shared position, and the day's, by go.chessstrategy.org/<id>, whose preview in a chat is a picture of
+// the board (drawn by the server from sharePic: the board, Move selection's arrows, the players, the date, your language).
+const PIC_LINKS = BETA, GO_BASE = /\.workers\.dev$/.test(API_BASE) ? 'https://go.chessstrategy.org' : API_BASE;
+function sharePic(a, p, daily){
+  if(!PIC_LINKS || !['candidates', 'final'].includes(a)) return null;
+  const m = a==='final' ? finalArrows(p) : []; if(!m) return null;
+  const tmp = document.createElement('div'); tmp.innerHTML = posPlayersDate(p).replace('<br>', '\n'); const [t, w] = p.title ? tmp.textContent.split('\n') : ['', tmp.textContent];
+  return { k: daily ? 'daily' : a, g: LANG, f: p.fen.split(' ').slice(0, 2).join(' '), l: p.last && p.last.squares ? p.last.squares.join('') : '', m: m.map(x=>x.from + x.to), t: t || '', w: w || '' };
+}
+// What the server is asked for a link: the position's code, and its picture
+function shareAsk(){ const p = pos(), daily = !!dailyNow(), pic = sharePic(screen, p, daily); return { code: daily && pic ? 'daily' : shareCode(screen, p), pic }; }
+const askBody = q=>JSON.stringify(q.pic ? q : { code: q.code });
+const askKey = q=>q.pic ? JSON.stringify(q) : q.code;
+// The picture link, when it's there; its picture drawn now, so it's ready when the chat asks for it
+function picLink(){
+  const q = shareAsk(), id = q.pic && shortIds.get(askKey(q)); if(!id) return null;
+  try{ fetch(API_BASE + '/' + id + '.png').catch(()=>{}); }catch(e){}
+  return GO_BASE + '/' + id;
+}
 function prefetchShort(){
   const p = document.querySelector('[data-share]') && pos(); if(!p) return;
-  const code = shareCode(screen, p);
-  if(/^[a-z]+\.g\d+\.\d+$/.test(code) || shortIds.has(code)) return;
-  shortIds.set(code, null);
-  try{ fetch(API_BASE + '/api/share', { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: JSON.stringify({ code }) })
-    .then(r=>r.ok ? r.json() : null).then(d=>{ if(d && /^[A-Za-z0-9]{7,12}$/.test(d.id)) shortIds.set(code, d.id); else shortIds.delete(code); }).catch(()=>shortIds.delete(code)); }catch(e){ shortIds.delete(code); }
+  const q = shareAsk(), key = askKey(q);
+  if((!q.pic && /^[a-z]+\.g\d+\.\d+$/.test(q.code)) || shortIds.has(key)) return;
+  shortIds.set(key, null);
+  try{ fetch(API_BASE + '/api/share', { method:'POST', headers:{ 'Content-Type':'text/plain' }, body: askBody(q) })
+    .then(r=>r.ok ? r.json() : null).then(d=>{ if(d && /^[A-Za-z0-9]{7,12}$/.test(d.id)) shortIds.set(key, d.id); else shortIds.delete(key); }).catch(()=>shortIds.delete(key)); }catch(e){ shortIds.delete(key); }
 }
 async function sharePosition(){
   if(dailyNow()) return shareDaily();
   const a = screen, p = pos(); if(!p) return;
-  const code = shareCode(a, p), url = location.origin + location.pathname + '?s=' + (shortIds.get(code) || code);
+  const code = shareCode(a, p), url = picLink() || location.origin + location.pathname + '?s=' + (shortIds.get(code) || code);
   if(navigator.share){ try{ await navigator.share({ title: 'Chess Strategy', text: L({ en:'A position to try in ', fr:'Une position à essayer : ', de:'Eine Stellung zum Ausprobieren: ', es:'Una posición para probar: ', it:'Una posizione da provare: ' }) + tr(ACT_NAMES[a]), url }); stat('share', { a:'position', src:'native' }); return; }catch(e){ if(e && e.name==='AbortError') return; } }
   try{ await navigator.clipboard.writeText(url); flashNote('Link copied'); stat('share', { a:'position', src:'copy' }); }catch(e){ window.prompt(tr('Copy the link'), url); }
 }
@@ -16536,7 +16555,7 @@ async function sharePosition(){
 async function shareDaily(){
   const t = dailyNow(); if(!t) return;
   if(t.acc==null){ const r = results.filter(x=>x.a===t.a && x.key===t.p.key).pop(); if(r) t.acc = r.acc; }
-  const url = location.origin + location.pathname + '?daily';   // (one sentence, in the page's language: the score, or an invitation)
+  const url = picLink() || location.origin + location.pathname + '?daily';   // (one sentence, in the page's language: the score, or an invitation)
   const who = foundMaster();   // (their move found: said instead of the score, never the move)
   const text = who ? L({ en:`I found ${who}'s move in the position of the day. Can you?`, fr:`J'ai trouvé le coup ${deName(who)} dans la position du jour. Et toi\u00a0?`, de:`Ich habe in der Stellung des Tages den Zug von ${who} gefunden. Schaffst du das auch?`, es:`He encontrado la jugada de ${who} en la posición del día. ¿Y tú?`, it:`Ho trovato la mossa di ${who} nella posizione del giorno. E tu?` })
     : t.acc!=null ? tr('I scored {n}% on the position of the day. Can you play like a grandmaster?').replace('{n}', t.acc) : tr('Try the position of the day on ChessStrategy.org.');

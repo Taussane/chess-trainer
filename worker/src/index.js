@@ -40,6 +40,8 @@
 //   DELETE /api/report?a=&key=          dismiss a reported position (the owner's account only)
 //   POST   /api/share {code}            a shared position's link made short -> {id} (no sign-in; from this site only)
 //   GET    /api/share/:id               the shared position behind a short link -> {code} (no sign-in)
+//   POST   /api/share {code, pic}       the same with its picture (card.js) -> {id}, for go.chessstrategy.org/:id
+//   GET    /:id  /:id.png               that link's page (its picture for the chat apps, then on to the site), its picture
 //   DELETE /api/session                 forget this sign-in here (log out)
 //   DELETE /api/account                 delete the account and everything in it
 
@@ -55,6 +57,7 @@ const SITES = {
     return a && a.id && a.username ? { id: String(a.id), username: String(a.username) } : null;
   },
 };
+import { cardPng, cardWords, cleanPic } from './card.js';
 const VERSION = '2026-11-15.9';   // shown by /api/health: which version is deployed
 const DAY = 864e5, APP_SESSION_DAYS = 180, MAX_ROWS = 500, MAX_GAME_BYTES = 200000, MAX_RESULT_BYTES = 4000;
 // What one account can keep. Games: the app keeps per site your newest 100 plus up to 100 older ones with
@@ -116,6 +119,7 @@ async function route(req, env) {
   if (m === 'POST' && path === '/api/report') return reportPosition(req, env);
   if (m === 'POST' && path === '/api/share') return makeShare(req, env);
   if (m === 'GET' && path.startsWith('/api/share/')) return getShare(env, decodeURIComponent(path.slice('/api/share/'.length)));
+  if (m === 'GET' && /^\/[A-Za-z0-9]{7,12}(\.png)?$/.test(path)) return path.endsWith('.png') ? sharePicture(env, path.slice(1, -4)) : sharePage(req, env, path.slice(1));
   if (m === 'POST' && path === '/api/login/google') { await limit(req, env, 'RL_OUT'); return googleLogin(env, (await body(req)).idToken); }
   if (m === 'GET' && path.startsWith('/api/chesscom/')) await limit(req, env, 'RL_OUT');
   if (m === 'GET' && path === '/api/chesscom/player') {   // public data: no sign-in needed (also before logging in)
@@ -514,13 +518,16 @@ async function hiddenList(env) {
 const FEN_RE = /^[1-8pnbrqkPNBRQK/]{15,71} [wb] [KQkq-]{1,4} (?:-|[a-h][36])(?: \d{1,3} \d{1,4})?$/;
 // Short links (?s=<id>): a shared position's code (the app's shareCode: exercise, then the position) kept under an
 // id made from its own hash, so the same position always gets the same link; a longer id if two ever collide.
+// With what its picture shows (pic), it's the link of go.chessstrategy.org: one for each position and language. The
+// position of the day's code is "daily": its page always opens today's.
 let sharesReady = false;
 async function ensureShares(env) {
   if (sharesReady) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS shares (id TEXT PRIMARY KEY, code TEXT NOT NULL, ts INTEGER NOT NULL) WITHOUT ROWID').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS cards (id TEXT PRIMARY KEY, pic TEXT NOT NULL, png BLOB)').run();   // (png: once drawn)
   sharesReady = true;
 }
-const SHARE_CODE = /^(imbalances|candidates|final)\.[A-Za-z0-9_.-]{4,1500}$/, SHARE_ID = /^[A-Za-z0-9]{7,12}$/;
+const SHARE_CODE = /^(imbalances|candidates|final)\.[A-Za-z0-9_.-]{4,1500}$/, SHARE_ID = /^[A-Za-z0-9]{7,12}$/, SITE_URL = 'https://chessstrategy.org/';
 const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 async function shareId(code, n) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)));
@@ -529,13 +536,16 @@ async function shareId(code, n) {
 async function makeShare(req, env) {
   const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!allowed.includes(req.headers.get('Origin') || '')) throw fail(403, 'not from this site');
-  const code = String((await body(req)).code || '');
-  if (!SHARE_CODE.test(code)) throw fail(400, 'not a shared position');
+  const b = await body(req), code = String(b.code || ''), clean = b.pic ? cleanPic(b.pic) : null;
+  if (b.pic && !clean) throw fail(400, 'not a picture');
+  if (!SHARE_CODE.test(code) && !(code === 'daily' && clean && clean.k === 'daily')) throw fail(400, 'not a shared position');
   await ensureShares(env);
+  const pic = clean ? JSON.stringify(clean) : null;
   for (const n of [7, 9, 12]) {
-    const id = await shareId(code, n), row = await env.DB.prepare('SELECT code FROM shares WHERE id = ?').bind(id).first();
-    if (row && row.code !== code) continue;   // (taken by another position)
-    if (!row) await env.DB.prepare('INSERT OR IGNORE INTO shares (id, code, ts) VALUES (?, ?, ?)').bind(id, code, Date.now()).run();
+    const id = await shareId(pic ? code + '|' + pic : code, n), row = await env.DB.prepare('SELECT s.code, c.pic FROM shares s LEFT JOIN cards c ON c.id = s.id WHERE s.id = ?').bind(id).first();
+    if (row && (row.code !== code || (row.pic || null) !== pic)) continue;   // (taken by another position)
+    if (!row) await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO shares (id, code, ts) VALUES (?, ?, ?)').bind(id, code, Date.now()),
+      ...(pic ? [env.DB.prepare('INSERT OR IGNORE INTO cards (id, pic) VALUES (?, ?)').bind(id, pic)] : [])]);
     return json({ id });
   }
   throw fail(500, 'no short link');
@@ -546,6 +556,30 @@ async function getShare(env, id) {
   const row = await env.DB.prepare('SELECT code FROM shares WHERE id = ?').bind(id).first();
   if (!row) throw fail(404, 'no such link');
   const res = json({ code: row.code }); res.headers.set('Cache-Control', 'public, max-age=86400'); return res;
+}
+// The link's page: the title, the question and the picture for the chat apps (they read the page, they don't run it);
+// anyone else goes on to the site at once. An unknown link: the site.
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+async function sharePage(req, env, id) {
+  await ensureShares(env);
+  const row = await env.DB.prepare('SELECT s.code, c.pic FROM shares s LEFT JOIN cards c ON c.id = s.id WHERE s.id = ?').bind(id).first();
+  const to = SITE_URL + (!row ? '' : row.code === 'daily' ? '?daily' : '?s=' + id);
+  if (!row || !row.pic) return new Response(null, { status: 302, headers: { Location: to } });
+  const pic = JSON.parse(row.pic), w = await cardWords(pic), img = new URL(req.url).origin + '/' + id + '.png';
+  return new Response(`<!doctype html><html lang="${pic.g}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(w.title)} · ChessStrategy.org</title>
+<meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:site_name" content="ChessStrategy.org"><meta property="og:title" content="${esc(w.title)}"><meta property="og:description" content="${esc(w.question)}">
+<meta property="og:url" content="${img.slice(0, -4)}"><meta property="og:image" content="${img}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="916"><meta property="og:image:height" content="480"><meta property="og:image:alt" content="${esc([w.side, pic.t].filter(Boolean).join(', '))}">
+<meta name="twitter:card" content="summary_large_image"><style>body{background:#12161b}a{color:#c9a227;font:18px sans-serif}</style><script>location.replace(${JSON.stringify(to)})</script></head><body><noscript><a href="${to}">ChessStrategy.org</a></noscript></body></html>`,
+    { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+}
+// Its picture: drawn the first time it's asked for, kept since.
+async function sharePicture(env, id) {
+  await ensureShares(env);
+  const row = await env.DB.prepare('SELECT pic, png FROM cards WHERE id = ?').bind(id).first();
+  if (!row) throw fail(404, 'no such picture');
+  let png = row.png && new Uint8Array(row.png);
+  if (!png) { png = await cardPng(JSON.parse(row.pic)); await env.DB.prepare('UPDATE cards SET png = ? WHERE id = ?').bind(png, id).run(); }
+  return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } });
 }
 
 // Ko-fi payments (donations, memberships, shop orders): Ko-fi posts a form whose "data" field is JSON, with the token

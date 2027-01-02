@@ -40,6 +40,7 @@ TESTS=(
   tests/candidates_three.js
   tests/game_mark.js
   tests/celebrate.js
+  tests/share_links.js
   tests/effects.js
   tests/own_spacing.js
   tests/one_eval.js

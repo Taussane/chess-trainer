@@ -7,7 +7,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { registerHooks } from 'node:module';
 import worker from '../src/index.js';
+
+// card.bin (the pictures' parts), as Cloudflare gives it: its bytes
+registerHooks({ load: (url, ctx, next) => url.endsWith('.bin') ? { format: 'module', shortCircuit: true, source: `import { readFileSync } from 'node:fs'; const b = readFileSync(new URL(${JSON.stringify(url)})); export default b.buffer.slice(b.byteOffset, b.byteOffset + b.length);` } : next(url, ctx) });
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 

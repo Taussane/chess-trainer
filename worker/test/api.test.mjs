@@ -2,6 +2,7 @@
 // node --test worker/test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { inflateSync } from 'node:zlib';
 import { makeEnv, lichessCalls, chesscomCalls, googleIdToken, googleCalls } from './local.mjs';
 import worker from '../src/index.js';
 
@@ -299,6 +300,24 @@ test('short links: a shared position kept under an id from its hash, read back b
   env.DB.raw.prepare('UPDATE shares SET code = ? WHERE id = ?').run('final.g1.1', id7);
   const longer = (await j(await mk(other))).body.id;
   assert.equal(longer.length, 9); assert.equal((await j(await call(env, 'GET', '/api/share/' + longer, { token: null }))).body.code, other);
+});
+
+test('shared links with a picture: the page for the chat apps, the picture drawn once, on to the site', async () => {
+  const env = makeEnv(), pic = { k: 'final', g: 'fr', f: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w', l: 'h8g8', m: ['a1a8', 'g1f1'], t: 'A "x" – B', w: '1 janv. 2027' };
+  const mk = (code, pic) => call(env, 'POST', '/api/share', { token: null, body: { code, pic } }), get = p => call(env, 'GET', p, { token: null });
+  const a = (await j(await mk('final.g1.20', pic))).body.id, b = (await j(await mk('final.g1.20', { ...pic, g: 'en' }))).body.id;
+  assert.notEqual(a, b, 'one link a language'); assert.equal((await j(await mk('final.g1.20', pic))).body.id, a);
+  const h = await (await get('/' + a)).text();
+  assert.ok(h.includes('og:title" content="Choix du coup') || /og:title" content="[^"]+"/.test(h)); assert.ok(h.includes(`https://api.test/${a}.png`) && h.includes(`"https://chessstrategy.org/?s=${a}"`) && h.includes('A &quot;x&quot; – B'));
+  const r = await get(`/${a}.png`), d = new Uint8Array(await r.arrayBuffer());
+  assert.equal(r.headers.get('Content-Type'), 'image/png'); assert.deepEqual([...d.slice(1, 4)], [80, 78, 71]);
+  let at = 33 + 12 + 768, n = new DataView(d.buffer).getUint32(at); assert.equal(inflateSync(d.subarray(at + 8, at + 8 + n)).length, 917 * 480, 'every pixel there, its checksum right');
+  assert.deepEqual(new Uint8Array(await (await get(`/${a}.png`)).arrayBuffer()), d, 'the one kept');
+  const day = (await j(await mk('daily', { ...pic, k: 'daily' }))).body.id; assert.ok((await (await get('/' + day)).text()).includes('https://chessstrategy.org/?daily'));
+  const old = (await j(await mk('final.g1.20'))).body.id; assert.equal((await get('/' + old)).headers.get('Location'), 'https://chessstrategy.org/?s=' + old);
+  assert.equal((await get('/zzzzzzz')).status, 302); assert.equal((await get('/zzzzzzz.png')).status, 404);
+  for (const bad of [{ ...pic, f: '9/8/8/8/8/8/8/8 w' }, { ...pic, m: ['a1a9'] }, { ...pic, k: 'x' }, { ...pic, g: 'xx' }]) assert.equal((await mk('final.g1.20', bad)).status, 400);
+  assert.equal((await mk('daily')).status, 400);
 });
 
 test('usage counts: Rush runs and the Opening trainer', async () => {

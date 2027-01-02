@@ -6,6 +6,10 @@ compatibility_date = "2026-09-01"
 # Keep the variables set in Cloudflare's dashboard (KOFI_TOKEN and the like) when a push deploys.
 keep_vars = true
 
+# The shared links' address: go.chessstrategy.org/<id> (Cloudflare makes its DNS record by itself).
+routes = [{ pattern = "go.chessstrategy.org", custom_domain = true }]
+workers_dev = true
+
 [vars]
 # Websites allowed to call this server (comma-separated).
 ALLOWED_ORIGINS = "https://chessstrategy.org,https://taussane.github.io"
