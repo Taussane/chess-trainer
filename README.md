@@ -78,4 +78,4 @@ Free software under the GNU Affero General Public License v3.0 (`LICENSE`): anyo
 
 ## Shared links' pictures
 
-On the beta, a shared position's link is `go.chessstrategy.org/<id>`: its preview in a chat is a picture of the board, drawn by the account server (`worker/src/card.js`) from ready-made parts (`worker/src/card.bin`). After changing a title, an exercise's question, the logo or the pieces: build, then `NODE_PATH=$(npm root -g) node scripts/share-card.js`. Test: `tests/share_links.js`.
+A shared position's link is `go.chessstrategy.org/<id>`: its preview in a chat is a picture of the board, drawn by the account server (`worker/src/card.js`) from ready-made parts (`worker/src/card.bin`). After changing a title, an exercise's question, the logo or the pieces: build, then `NODE_PATH=$(npm root -g) node scripts/share-card.js`. Test: `tests/share_links.js`.

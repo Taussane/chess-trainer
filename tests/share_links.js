@@ -1,6 +1,6 @@
-// The shared links with a picture (beta): the review's Share gives the server's link for the position of the day and for
+// The shared links with a picture : the review's Share gives the server's link for the position of the day and for
 // a position, in the page's language; its page shows that position's picture and goes on to the site; without the
-// server, or on the live site, the links as before.
+// server, the plain links. The live site, and once the beta.
 const { chromium, devices } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..'), PORT = 8986, API = 8987, LOCAL = 'http://localhost:' + API, cj = fs.readFileSync(R + '/vendor/chess.js/chess.js', 'utf8'), OUT = process.env.SHOTS; let bad = 0;
 const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : ': ' + JSON.stringify(v))); };
@@ -21,7 +21,7 @@ const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL 
   const share = async p => { await p.click('[data-share]'); await p.waitForTimeout(150); return p.evaluate(() => ({ ...window.__share, fen: pos().fen, arrows: screen === 'final' ? finalMoves(pos()).map(m => m.from + m.to).join() : '', title: pos().title })); };
   try {
     for (const [a, daily] of [['candidates', true], ['final', true], ['candidates', false], ['final', false]]) {
-      const n = a + (daily ? ', of the day' : ''), p = await open('/beta/'); if (daily && a === 'final') await p.evaluate(() => { settings.lang = 'fr'; setLanguage(); });
+      const n = a + (daily ? ', of the day' : ''), p = await open(a === 'final' && !daily ? '/beta/' : '/'); if (daily && a === 'final') await p.evaluate(() => { settings.lang = 'fr'; setLanguage(); });
       await review(p, a, daily); if (OUT) await p.screenshot({ path: `${OUT}/share_${a}_${daily ? 'day' : 'pos'}.png` }); const s = await share(p), id = (s.url.match(/^https:\/\/go\.chessstrategy\.org\/(\w{7})$/) || [])[1]; check(n + ': the server\'s link', !!id, s.url); if (!id) continue;
       const pic = JSON.parse(env.DB.raw.prepare('SELECT pic FROM cards WHERE id = ?').get(id).pic), html = await (await fetch(`${LOCAL}/${id}`)).text(), img = await fetch(`${LOCAL}/${id}.png`);
       check(n + ': its picture shows that position', pic.k === (daily ? 'daily' : a) && s.fen.startsWith(pic.f) && pic.m.join() === s.arrows && pic.t === s.title && /\d{4}$/.test(pic.w) && pic.g === (daily && a === 'final' ? 'fr' : 'en'), [pic, s]);
@@ -29,8 +29,7 @@ const check = (n, ok, v) => { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL 
       const buf = Buffer.from(await img.arrayBuffer()); check(n + ': the picture', img.status === 200 && buf.length > 20000, buf.length); if (OUT) fs.writeFileSync(`${OUT}/pic_${a}_${daily ? 'day' : 'pos'}.png`, buf);
       if (!daily) { const q = await open('/?s=' + id); await q.waitForFunction(() => replayMode, null, { timeout: 15000 }); const f = await q.evaluate(() => [screen, pos().fen]); check(n + ': the friend gets that position, on the live site', f[0] === a && f[1].startsWith(pic.f), f); await q.context().close(); }
       await p.context().close(); }
-    const off = await open('/beta/', false); await review(off, 'candidates', true); check('no server: the usual link', (await share(off)).url.endsWith('/beta/?daily'), 0);
-    const live = await open('/'); await review(live, 'final', true); check('the live site: as before', (await share(live)).url === `http://localhost:${PORT}/?daily`, 0);
+    const off = await open('/', false); await review(off, 'candidates', true); check('no server: the plain link', (await share(off)).url === `http://localhost:${PORT}/?daily`, 0);
     check('no page error', !errs.length, errs.slice(0, 3));
   } catch (e) { bad++; console.log('FAIL', e); } finally { await b.close(); srv.kill(); }
   console.log(bad ? 'FAILED ' + bad : 'all passed'); process.exit(bad ? 1 : 0);
