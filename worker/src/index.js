@@ -119,6 +119,7 @@ async function route(req, env) {
   if (m === 'POST' && path === '/api/report') return reportPosition(req, env);
   if (m === 'POST' && path === '/api/share') return makeShare(req, env);
   if (m === 'GET' && path.startsWith('/api/share/')) return getShare(env, decodeURIComponent(path.slice('/api/share/'.length)));
+  if (m === 'GET' && path === '/favicon.ico') return new Response(null, { status: 302, headers: { Location: SITE_URL + 'icons/favicon-32.png', 'Cache-Control': 'public, max-age=86400' } });   // (the shared links' address shows the site's icon)
   if (m === 'GET' && /^\/[A-Za-z0-9]{7,12}(\.png)?$/.test(path)) return path.endsWith('.png') ? sharePicture(env, path.slice(1, -4)) : sharePage(req, env, path.slice(1));
   if (m === 'POST' && path === '/api/login/google') { await limit(req, env, 'RL_OUT'); return googleLogin(env, (await body(req)).idToken); }
   if (m === 'GET' && path.startsWith('/api/chesscom/')) await limit(req, env, 'RL_OUT');
@@ -567,6 +568,7 @@ async function sharePage(req, env, id) {
   if (!row || !row.pic) return new Response(null, { status: 302, headers: { Location: to } });
   const pic = JSON.parse(row.pic), w = await cardWords(pic), img = new URL(req.url).origin + '/' + id + '.png';
   return new Response(`<!doctype html><html lang="${pic.g}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(w.title)} · ChessStrategy.org</title>
+<link rel="icon" type="image/png" sizes="192x192" href="${SITE_URL}icons/icon-192.png"><link rel="apple-touch-icon" href="${SITE_URL}icons/apple-touch-icon.png">
 <meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:site_name" content="ChessStrategy.org"><meta property="og:title" content="${esc(w.title)}"><meta property="og:description" content="${esc(w.question)}">
 <meta property="og:url" content="${img.slice(0, -4)}"><meta property="og:image" content="${img}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="916"><meta property="og:image:height" content="480"><meta property="og:image:alt" content="${esc([w.side, pic.t].filter(Boolean).join(', '))}">
 <meta name="twitter:card" content="summary_large_image"><style>body{background:#12161b}a{color:#c9a227;font:18px sans-serif}</style><script>location.replace(${JSON.stringify(to)})</script></head><body><noscript><a href="${to}">ChessStrategy.org</a></noscript></body></html>`,

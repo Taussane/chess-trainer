@@ -309,6 +309,7 @@ test('shared links with a picture: the page for the chat apps, the picture drawn
   assert.notEqual(a, b, 'one link a language'); assert.equal((await j(await mk('final.g1.20', pic))).body.id, a);
   const h = await (await get('/' + a)).text();
   assert.ok(h.includes('og:title" content="Choix du coup') || /og:title" content="[^"]+"/.test(h)); assert.ok(h.includes(`https://api.test/${a}.png`) && h.includes(`"https://chessstrategy.org/?s=${a}"`) && h.includes('A &quot;x&quot; – B'));
+  assert.ok(h.includes('rel="icon"') && h.includes('https://chessstrategy.org/icons/icon-192.png')); assert.equal((await get('/favicon.ico')).headers.get('Location'), 'https://chessstrategy.org/icons/favicon-32.png');
   const r = await get(`/${a}.png`), d = new Uint8Array(await r.arrayBuffer());
   assert.equal(r.headers.get('Content-Type'), 'image/png'); assert.deepEqual([...d.slice(1, 4)], [80, 78, 71]);
   let at = 33 + 12 + 768, n = new DataView(d.buffer).getUint32(at); assert.equal(inflateSync(d.subarray(at + 8, at + 8 + n)).length, 917 * 480, 'every pixel there, its checksum right');
